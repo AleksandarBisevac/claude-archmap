@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "node --test tests/merge.test.mjs tests/pipeline.test.mjs tests/golden.test.mjs tests/commands.test.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-12T03:39:14Z",
+    "basis": "`node --test --test-name-pattern=m40 tests/merge.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: all five steps kept; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/merge.mjs: new fillStep() completes a step before the schema check when the rest of it names its shape (frag without t -> '', message with m,k,t gets d '' and r [], note with note,t gets tone 'info'); only missing (undefined) fields are filled, so a wrong-typed field or ambiguous step is still dropped. placeSteps records one {area:'synthesizer',type:'normalisation',sequence,fixed,note} row per sequence that was filled (not for a sequence dropped for <2 steps; a clean one-step sequence is still untouched); the stale-row cleanup also clears a previous synthesizer normalisation row for a re-synthesised sequence. Header comment updated. scripts/pipeline.mjs synthBrief: fragment step now shows {\"frag\":\"alt|else|opt|loop\",\"t\":\"condition\"} or {\"frag\":\"end\"}. tests/pipeline.test.mjs has no assertion on the brief fragment text (grep), so unchanged. Ran node --test on merge, pipeline, golden, commands test files: 149 pass, 0 fail (exit 0). Dependants: golden/pipeline/merge tests still pass; docs/architecture model files and docs/roadmap.md reference these paths only and are not affected; schema untouched.",
+    "descriptive": "A synth end fragment without t (and message/note steps missing d, r or tone) is now kept and filled instead of dropped, so opt/alt/loop blocks stay closed; the synthesizer brief shows end without a condition."
+  },
+  "testsAdded": [
+    "m40: opt..end sequence with {frag:'end'} keeps all 5 steps, end gets t '', one normalisation row; message d/r and note tone filled with a counted row; clean synth no row; ambiguous steps still dropped"
+  ],
+  "casesAdded": [
+    "m40"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:3b70d33b4745112f91ae4448c7f5497cdaf28944c78c345a203d33a51eec264f\",\"dirtyDigest\":\"sha256:ab0b279cc4c5f9282de7415417bf3ba4e93cde39e8909123bccb4cd46d1d387e\",\"dirtyPaths\":{\"scripts/merge.mjs\":\"59d1636924a9acf7\",\"scripts/pipeline.mjs\":\"180947c8b1b70540\",\"tests/merge.test.mjs\":\"4566cf9d158f7d19\"},\"head\":\"93b3adb\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/merge.mjs\",\"scripts/pipeline.mjs\",\"tests/merge.test.mjs\",\"tests/pipeline.test.mjs\"],\"scopeDigest\":\"sha256:e921f265f93f37f4da4498c9341dbbf28f69bf9e6e16ff08aa79dc41f18c0cb9\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

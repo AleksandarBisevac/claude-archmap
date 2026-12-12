@@ -2347,3 +2347,43 @@ test('m39c the cited file counts for the from end only: an edge to area:<id> who
   const { model } = merge({ fragments: toolsFrags(edges), repo: dir, meta: { ...META, commit: sha } });
   assert.equal(model.edges.find((x) => x.id === 'web-to-tools').to, 'tools-a', 'the evidence is the caller\'s code, not the target\'s: the hub');
 });
+
+// BF3.4 (BUG-9): a synth step missing a trivially-fillable field is completed, not dropped.
+test('m40 an end fragment without t, a message without d or r and a note without tone are kept with the field filled, in one normalisation row per sequence; a step that matches no shape is still dropped', () => {
+  const synth = synthWith([seqOf('fill-gaps', [
+    goodStep('A'), { frag: 'opt', t: 'c' }, goodStep('B'), { frag: 'end' }, goodStep('C'),
+  ])]);
+  const { model } = merge({ fragments: buildFrags(), synth, meta: META });
+  assert.equal(validate(model).ok, true, JSON.stringify(validate(model).findings));
+  const steps = model.sequences.find((s) => s.id === 'fill-gaps').steps;
+  assert.equal(steps.length, 5, 'all five steps kept');
+  assert.deepEqual(steps[3], { frag: 'end', t: '' });
+  assert.deepEqual(model.meta.sources.filter((r) => r.type === 'dropped-step'), []);
+  const norm = model.meta.sources.filter((r) => r.area === 'synthesizer' && r.type === 'normalisation');
+  assert.equal(norm.length, 1, JSON.stringify(norm));
+  assert.equal(norm[0].sequence, 'fill-gaps');
+  assert.equal(norm[0].fixed, 1);
+
+  // message without d / r, note without tone: filled; one row for the sequence, counting each step
+  const more = synthWith([seqOf('fill-more', [
+    { m: ['ui', 'svc'], k: 'api', t: 'A' }, { m: ['svc', 'ui'], k: 'api', t: 'B', d: 'x' },
+    { note: ['ui'], t: 'n' }, { frag: 'alt', t: 'c' }, { frag: 'end' }, { frag: 'end', t: 'kept' },
+  ])]);
+  const r2 = merge({ fragments: buildFrags(), synth: more, meta: META });
+  assert.equal(validate(r2.model).ok, true, JSON.stringify(validate(r2.model).findings));
+  const s2 = r2.model.sequences.find((s) => s.id === 'fill-more').steps;
+  assert.equal(s2.length, 6);
+  assert.deepEqual([s2[0].d, s2[0].r], ['', []]);
+  assert.deepEqual([s2[1].d, s2[1].r], ['x', []]);
+  assert.equal(s2[2].tone, 'info');
+  assert.equal(s2[5].t, 'kept', 'an end that has t keeps it');
+  const n2 = r2.model.meta.sources.filter((r) => r.area === 'synthesizer' && r.type === 'normalisation');
+  assert.equal(n2.length, 1);
+  assert.equal(n2[0].fixed, 5);
+
+  // a clean synth gets no row; a step that is still ambiguous is dropped
+  const clean = merge({ fragments: buildFrags(), synth: synthWith([seqOf('clean', [goodStep('A'), goodStep('B')])]), meta: META });
+  assert.deepEqual(clean.model.meta.sources.filter((r) => r.area === 'synthesizer'), []);
+  const bad = merge({ fragments: buildFrags(), synth: synthWith([seqOf('bad', [goodStep('A'), goodStep('B'), { t: 'x' }, { frag: 'end', t: 3 }])]), meta: META });
+  assert.deepEqual(bad.model.meta.sources.filter((r) => r.type === 'dropped-step').map((r) => r.index), [2, 3]);
+});

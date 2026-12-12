@@ -98,7 +98,9 @@
 // step shape of the schema (message, fragment or note) is dropped, and a sequence that a drop leaves under 2 steps goes
 // with it, one meta.sources row {area: "synthesizer", type: "dropped-step", sequence, index, reason} each (index is the
 // step's place in the synth sequence; the row of a dropped sequence has none): a slip of the synthesizer never costs the
-// build a refusal, and nobody asks the agent again.
+// build a refusal, and nobody asks the agent again. A step that only lacks a field the model fills without guessing (an
+// end fragment's t, a message's d and r, a note's tone) is completed first, one {area: "synthesizer", type:
+// "normalisation", sequence, fixed} row per sequence.
 //
 // User-authored fields (node locked + notes) are never overwritten or dropped. A locked node keeps its
 // authored content; if the new analysis disagrees, or no longer finds it, a conflict is reported. Notes on an
@@ -1476,6 +1478,23 @@ const STEP_SCHEMA = (() => {
 })();
 
 /**
+ * Complete a synth step that is missing a field the model can fill without guessing, when the rest of the step names
+ * its shape: a fragment without t (an end has no condition) gets "", a message with m, k and t gets d "" and r [],
+ * a note with note and t gets tone "info". Returns the step (a copy when something was filled) and how many fields.
+ */
+function fillStep(step) {
+  if (!isObj(step)) return { step, fixed: 0 };
+  const has = (k) => step[k] !== undefined;
+  let fill = null;
+  if (has('frag') && !has('m') && !has('note')) fill = { t: '' };
+  else if (Array.isArray(step.m) && has('k') && has('t') && !has('frag') && !has('note')) fill = { d: '', r: [] };
+  else if (Array.isArray(step.note) && has('t') && !has('m') && !has('frag')) fill = { tone: 'info' };
+  const missing = fill ? Object.keys(fill).filter((k) => !has(k)) : [];
+  if (!missing.length) return { step, fixed: 0 };
+  return { step: { ...step, ...Object.fromEntries(missing.map((k) => [k, fill[k]])) }, fixed: missing.length };
+}
+
+/**
  * Keep the steps of a synth sequence that match a step shape. Returns the sequence (or null when a drop left it under
  * 2 steps) and the meta.sources rows for what was dropped. A sequence nothing was dropped from is returned as it came.
  */
@@ -1483,16 +1502,23 @@ function placeSteps(seq) {
   if (!Array.isArray(seq.steps)) return { seq, rows: [] };
   const rows = [];
   const kept = [];
-  seq.steps.forEach((step, index) => {
+  let fixed = 0;
+  seq.steps.forEach((raw, index) => {
+    const filled = fillStep(raw);
+    const step = filled.step;
     const problems = validateSchema(STEP_SCHEMA, step);
-    if (problems.length === 0) kept.push(step);
-    else rows.push({ area: 'synthesizer', type: 'dropped-step', sequence: seq.id, index, reason: `step matches no step shape: ${problems[0].message}` });
+    if (problems.length === 0) {
+      kept.push(step);
+      fixed += filled.fixed;
+    } else rows.push({ area: 'synthesizer', type: 'dropped-step', sequence: seq.id, index, reason: `step matches no step shape: ${problems[0].message}` });
   });
-  if (rows.length === 0) return { seq, rows };
-  if (kept.length < 2) {
-    rows.push({ area: 'synthesizer', type: 'dropped-step', sequence: seq.id, reason: `sequence left with ${kept.length} step(s) after ${rows.length} unplaceable step(s) were dropped, fewer than 2: sequence dropped` });
+  const dropped = rows.length;
+  if (dropped === 0 && fixed === 0) return { seq, rows };
+  if (dropped > 0 && kept.length < 2) {
+    rows.push({ area: 'synthesizer', type: 'dropped-step', sequence: seq.id, reason: `sequence left with ${kept.length} step(s) after ${dropped} unplaceable step(s) were dropped, fewer than 2: sequence dropped` });
     return { seq: null, rows };
   }
+  if (fixed > 0) rows.push({ area: 'synthesizer', type: 'normalisation', sequence: seq.id, fixed, note: `sequence ${seq.id}: ${fixed} step field(s) filled (fragment t, message d and r, note tone)` });
   return { seq: { ...seq, steps: kept }, rows };
 }
 
@@ -2269,7 +2295,7 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
     const synthSeqs = list(synth.sequences).filter((s) => isObj(s) && typeof s.id === 'string');
     const staleIds = new Set(synthSeqs.map((s) => s.id));
     for (let i = sources.length - 1; i >= 0; i--) {
-      if (isObj(sources[i]) && sources[i].type === 'dropped-step' && staleIds.has(sources[i].sequence)) sources.splice(i, 1);
+      if (isObj(sources[i]) && (sources[i].type === 'dropped-step' || (sources[i].type === 'normalisation' && sources[i].area === 'synthesizer')) && staleIds.has(sources[i].sequence)) sources.splice(i, 1);
     }
     for (const s of synthSeqs) {
       const placed = placeSteps(clone(s));
