@@ -692,12 +692,12 @@ function renderGraph(svg, view, opt){
     const mono = !!MONO[n.id];
     const g = S("g", {class:"node zc-" + kind + (mono ? " monolith" : ""), "data-id":n.id}, gN);
     g.setAttribute("tabindex", "0"); g.setAttribute("role", "button"); g.setAttribute("aria-label", n.title + (sub.length ? ". " + sub.join(", ") : "") + (mono ? ". Monolith: inner structure not mapped" : "") + (iss.length ? ". " + iss.length + " issue" + (iss.length > 1 ? "s" : "") : ""));
-    S("rect", {x:r.x, y:r.y, width:r.w, height:r.h, rx:6, class:"nb", "stroke-dasharray":mono ? "6 3" : null}, g);
+    S("rect", {x:r.x, y:r.y, width:r.w, height:r.h, rx:6, class:"nb"}, g);
     const single = sub.length === 0;
     const t = S("text", {x:r.x + 10, y:single ? r.y + r.h/2 + 4.4 : r.y + 19, class:"nt"}, g); t.textContent = n.title;
     sub.forEach((s, j) => { const st = S("text", {x:r.x + 10, y:r.y + 34 + j*13, class:"ns"}, g); st.textContent = s; });
     if (mono){
-      const mt = S("text", {x:r.x + r.w - 8, y:r.y + r.h - 6, class:"ns mono-tag", "text-anchor":"end"}, g); mt.textContent = "monolith";
+      const mt = S("text", {x:r.x + r.w - 8, y:r.y + r.h - 6, class:"ns mono-tag"}, g); mt.textContent = "monolith";
     }
     if (iss.length){
       const cx = r.x + r.w - 3, cy = r.y + 3;

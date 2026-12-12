@@ -12959,7 +12959,7 @@
         {
           "id": "BF4.10-p5e",
           "title": "CHANGELOG Unreleased entries for the BF4 fixes",
-          "status": "in_progress",
+          "status": "done",
           "description": "Record every BF4 fix under ## [Unreleased] (Added/Changed/Fixed as fits): BUG-11 finish-error.json on a refused finish; BUG-12 update carries a node whose paths no changed file matches, with a carried-unconfirmed meta.sources row; BUG-13 concurrent suite runs guarded (e7/e8; no shared path found); BUG-14 PNG export no longer times out when a loaded headless Chrome writes the image but does not exit; and BUG-15 to BUG-18 and BUG-20-p5e as they land (read their task outcomes in the manifest). Keep mf3/mf8/mf9 passing. Generic wording: public repo.",
           "files": [
             "CHANGELOG.md",
@@ -12987,25 +12987,35 @@
           ],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "e5b7c43b1fa3",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "CHANGELOG.md: ## [Unreleased] now has Added (audit reporter BUG-18, monolith marker BUG-17, finish-error.json BUG-11/BUG-20-p5e), Changed (BUG-12 carried-unconfirmed nodes on update, BUG-15 to-side in-area evidence owner) and Fixed (BUG-14 PNG export finishes on image written, BUG-16 view switch no longer leaves graph faded, small-after-Fit by design; BUG-20-p5e finish.json written only after validate passes; BUG-13 concurrent runs guarded by e7/e8, no shared path found). No entries for BUG-21-p5e or BUG-24-p5e. Wording read from the BF4.1-BF4.9-p5e outcomes in the manifest. Scope note: tests/manifest.test.mjs mf9 asserted the Unreleased section is empty (deepEqual []), which any entry breaks; it now asserts the section exists and names BUG-11..BUG-18 and BUG-20-p5e (not exact content, so BF4.11/12 lines can be added), and the case title was adjusted; id mf9 unchanged. Gate: node --test --test-reporter=./tests/audit-reporter.mjs, exit 0, ALL PASS: 624/624, 0 FAIL lines; PASS mf3, mf8, mf9 seen. Dependants: .claude/audit.config.json, tests/readme.test.mjs, README.md, docs/design.md - still correct, none reads the Unreleased section's content (readme/design tests passed in the full run); tests/manifest.test.mjs has no tracked dependants.",
+            "descriptive": "The BF4 fixes are recorded under CHANGELOG Unreleased; mf9 no longer requires that section to be empty."
           },
           "startedAt": "2026-12-12T22:23:14Z",
-          "completedAt": null,
+          "completedAt": "2026-12-12T22:29:21Z",
           "verifiedBy": [],
           "reviewPerTask": "phase",
           "testEvidence": {
             "runId": "2026-12-12T22:29:19Z.135d6b",
             "status": "passed",
             "at": "2026-12-12T22:29:19Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "e5b7c43b1fa3",
+            "at": "2026-12-12T22:29:21Z"
+          },
+          "redFirst": {
+            "status": "not-attempted",
+            "basis": "gate-only task, tests.expectRedFirst false; no test added",
+            "at": "n/a"
           }
         },
         {
           "id": "BF4.11-p5e",
           "title": "Fix BUG-21-p5e: Monolith marker styled only by SVG attributes; no viewer.css rule",
-          "status": "pending",
+          "status": "in_progress",
           "description": "BF4.7 marks a monolith node with class monolith and a detail line (.d-mono) but styles it by SVG attributes only. Add .node.monolith and .d-mono rules to viewer.css consistent with the existing provenance styles (light and dark), move the inline styling there, and re-render docs/architecture/archmap.html in place (node scripts/render.mjs docs/architecture/architecture.model.json --layout docs/architecture/architecture.layout.json --out docs/architecture/archmap.html).\nExpected: the monolith marker is styled by CSS like the other node states.\nActual: inline SVG attributes only.",
           "files": [
             "assets/viewer/viewer.css",
@@ -13044,14 +13054,14 @@
           "dependsOn": [
             "BF4.7"
           ],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-12T22:29:31Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-21-p5e",
@@ -13064,8 +13074,19 @@
             {
               "at": "2026-12-12T22:23:32Z",
               "text": "Add this fix as one line under ## [Unreleased] in CHANGELOG.md (BF4.10-p5e ran before this task and could not record it)."
+            },
+            {
+              "at": "2026-12-12T22:29:29Z",
+              "text": "it checks the shape of ## [Unreleased] and the ids already there; this task only appends one well-formed entry line, which those checks accept",
+              "waives": "tests/manifest.test.mjs"
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-12T22:32:53Z.326216",
+            "status": "passed",
+            "at": "2026-12-12T22:32:53Z"
+          }
         },
         {
           "id": "BF4.12-p5e",
@@ -13113,6 +13134,11 @@
               "at": "2026-12-12T22:23:35Z",
               "text": "a generated snapshot of the committed map; it quotes script text captured at its last render, and this task's change cannot alter it until the map is rebuilt",
               "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-12T22:29:30Z",
+              "text": "it checks the shape of ## [Unreleased] and the ids already there; this task only appends one well-formed entry line, which those checks accept",
+              "waives": "tests/manifest.test.mjs"
             }
           ]
         },
@@ -13156,6 +13182,47 @@
             {
               "at": "2026-12-12T22:28:12Z",
               "text": "regression, not tdd: every file BUG-25-p5e names is a test file (tests/manifest.test.mjs), so the defect is in the test itself and a red-first run at HEAD would pass with the fixed test; the gate proves it by the suite running"
+            }
+          ]
+        },
+        {
+          "id": "BF4.14-p5e",
+          "title": "Fix BUG-26-p5e: Viewer hover-state parity is checked by rule presence only",
+          "status": "pending",
+          "description": "v13/v26 only assert that :hover/:focus rules exist for the parity controls. Add a headless-Chromium computed-style check (reuse the --dump-dom probe of v21/v22, skip cleanly without Chromium) that, for each listed control, compares its own computed style at rest and in hover/focus and asserts a visible difference. If a control turns out to have no visible state change, report it (that is a viewer finding for the orchestrator) rather than weakening the check.\nExpected: each listed control shows a computed-style change in its own box on hover/focus, asserted in a real browser.\nActual: only the presence of a CSS rule is asserted.",
+          "files": [
+            "tests/viewer.test.mjs"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-26-p5e",
+          "notes": [
+            {
+              "at": "2026-12-12T22:31:55Z",
+              "text": "a generated snapshot of the committed map; this task changes only a test file, which cannot alter it",
+              "waives": "docs/architecture/archmap.html"
             }
           ]
         }
@@ -13274,7 +13341,8 @@
       "BF3.8-3wc",
       "BF4.6",
       "BF4.7",
-      "BF4.11-p5e"
+      "BF4.11-p5e",
+      "BF4.14-p5e"
     ],
     "tests/visual/screenshots.py": [
       "P2.5",
@@ -14834,6 +14902,24 @@
         "tests/manifest.test.mjs"
       ],
       "taskId": "BF4.13-p5e",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-26-p5e",
+      "title": "Viewer hover-state parity is checked by rule presence only, not by the rendered hover state",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-12T22:31:53Z",
+      "reportedBy": null,
+      "description": "The viewer interaction-state parity requirement (each listed control, e.g. nav.sections .navtab, the view chips, the figure scale buttons, .node and .ent, styled in its own box in hover and focus as well as at rest) is covered by v13/v26, which only assert that a :hover or :focus rule exists in viewer.css. A rule that exists but does nothing visible, or that targets the wrong box, passes. Add a headless-Chromium check (the --dump-dom probe approach v21/v22 use, skipped without Chromium) that hovers or focuses each control and compares its own computed style against rest.",
+      "repro": null,
+      "expected": "each listed control shows a computed-style change in its own box on hover/focus, asserted in a real browser.",
+      "actual": "only the presence of a CSS rule is asserted.",
+      "files": [
+        "tests/viewer.test.mjs"
+      ],
+      "taskId": "BF4.14-p5e",
       "fixedIn": null,
       "notes": null
     }

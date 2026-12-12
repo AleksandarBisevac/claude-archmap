@@ -810,10 +810,40 @@ test('v24 the drawn graph marks a monolith node with a dashed outline and a tag,
   const parts = all(marked[0]);
   assert.ok(parts.some((e) => /(^| )mono-tag( |$)/.test(e.attrs.class ?? '') && e.textContent === 'monolith'), 'a tag reading "monolith"');
   const nb = parts.find((e) => /(^| )nb( |$)/.test(e.attrs.class ?? ''));
-  assert.ok(nb.attrs['stroke-dasharray'], 'a dashed outline');
+  assert.ok(/(^| )monolith( |$)/.test(marked[0].attrs.class), 'the outline is dashed by the .monolith class (v25 checks the rule)');
   assert.ok(/not mapped/.test(marked[0].attrs['aria-label']), 'the label names it for a screen reader');
   for (const g of nodes.filter((x) => x !== marked[0])) {
     assert.ok(!all(g).some((e) => /mono-tag/.test(e.attrs.class ?? '') || e.attrs['stroke-dasharray']), `${g.attrs['data-id']} stays plain`);
+    assert.ok(!/(^| )monolith( |$)/.test(g.attrs.class), `${g.attrs['data-id']} is not marked`);
   }
   assert.ok(viewerScriptOf(html).includes('monolithNoteHtml(MONO[id])'), 'the detail panel writes the line');
+});
+
+// BF4.11 (BUG-21-p5e): the monolith marker is styled by viewer.css like the other node states, not by SVG attributes.
+test('v25 viewer.css styles the monolith marker (.node.monolith .nb dashed, .mono-tag, .d-mono, dark-safe) and the drawn monolith node carries no inline marker styling', () => {
+  const rule = (sel) => { const m = cssText.match(new RegExp(`(^|\\n)${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`)); return m ? m[2] : null; };
+  const nbRule = rule('.node.monolith .nb');
+  assert.ok(nbRule && /stroke-dasharray\s*:\s*6 3/.test(nbRule), `.node.monolith .nb draws the dashed outline: ${nbRule}`);
+  const tagRule = rule('.node.monolith .mono-tag');
+  assert.ok(tagRule && /text-anchor\s*:\s*end/.test(tagRule), `.node.monolith .mono-tag is styled: ${tagRule}`);
+  const dRule = rule('.d-mono');
+  assert.ok(dRule && /var\(--/.test(dRule), `.d-mono is styled with theme variables: ${dRule}`);
+  for (const r of [nbRule, tagRule, dRule]) assert.ok(!/#[0-9a-fA-F]{3,8}\b|rgb\(/.test(r), `no literal colour, so light and dark both follow the theme: ${r}`);
+  const html = renderHtml({ model: monoModel(), layout, mode: 'clean' });
+  const all = (el) => [el, ...el.children.flatMap(all)];
+  const g = drawnGraph(html).find((e) => e.tagName === 'G' && /(^| )monolith( |$)/.test(e.attrs.class ?? ''));
+  assert.ok(g, 'a monolith node is drawn');
+  for (const e of all(g)) {
+    assert.ok(!('stroke-dasharray' in e.attrs), `${e.tagName} carries no stroke-dasharray attribute`);
+    assert.ok(!('text-anchor' in e.attrs && /mono-tag/.test(e.attrs.class ?? '')), 'the tag carries no text-anchor attribute');
+    assert.ok(!('style' in e.attrs), `${e.tagName} carries no style attribute`);
+  }
+  assert.ok(!/class="d-mono"[^>]*style=/.test(jsText), 'the detail line has no inline style');
+});
+
+// BF4.11: interaction-state parity - each interactive control has a hover rule (and focus where it is focusable), not only a rest rule.
+test('v26 every interactive control in viewer.css has its own hover rule, and the focusable graph nodes and entities a focus rule too', () => {
+  const hover = ['#qres li', '.btn', '.ent', '.evchip', '.fld', '.ilink', '.lnk', '.node', '.opb', '.tab', 'nav.sections .navtab', 'a'];
+  for (const sel of hover) assert.ok(cssText.split('\n').some((l) => l.startsWith(sel + ':hover') || l.includes(',' + sel + ':hover') || l.includes(sel + ':hover ')), `${sel} has a :hover rule`);
+  for (const sel of ['.ent', '.node']) assert.ok(cssText.includes(sel + ':focus-visible') && cssText.includes(sel + ':focus{'), `${sel} has focus rules`);
 });

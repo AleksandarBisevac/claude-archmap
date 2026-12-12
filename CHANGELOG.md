@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Switching the view with the pointer parked on a node no longer leaves the whole graph faded: the focus state is cleared when the view is redrawn. A small drawing after Fit is by design (BUG-16).
 - A finish that was refused by validate no longer leaves `finish.json`, so `render` stops with "run pipeline.mjs finish" instead of drawing a model that validate refused (BUG-20-p5e).
 - The test suite is safe to run concurrently: no test writes to a shared path, and a case runs two suites side by side to keep it so (BUG-13).
+- The monolith marker is styled by `viewer.css` (`.node.monolith`, `.mono-tag`, `.d-mono`) like the other node states, not by SVG attributes set in the script; the look is unchanged (BUG-21-p5e).
 
 ## [1.1.1] - 2026-12-12
 
