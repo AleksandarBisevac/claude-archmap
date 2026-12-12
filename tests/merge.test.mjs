@@ -2387,3 +2387,145 @@ test('m40 an end fragment without t, a message without d or r and a note without
   const bad = merge({ fragments: buildFrags(), synth: synthWith([seqOf('bad', [goodStep('A'), goodStep('B'), { t: 'x' }, { frag: 'end', t: 3 }])]), meta: META });
   assert.deepEqual(bad.model.meta.sources.filter((r) => r.type === 'dropped-step').map((r) => r.index), [2, 3]);
 });
+
+// ---------------------------------------------------------------------------------------------
+// BUG-12: update with --changed carried a node of an affected area only on its evidence. A node whose evidence file
+// changed, or one its explorer did not re-report because it never reads those files one by one (an images folder), was
+// removed even when nothing under its paths changed. A node whose paths globs no changed file matches is now carried
+// unchanged when the fragment leaves it out, with one carried-unconfirmed row saying no explorer re-confirmed it. A node
+// the fragment re-emits takes the fragment's version when its evidence changed; edges and entities keep the evidence rule.
+const imgPrev = () => merge({
+  fragments: [
+    frag('web', { nodes: [node('web-app', { zone: 'z', kind: 'app', paths: ['web/**'], evidence: ev('web/app.js') })] }),
+    frag('site', {
+      nodes: [
+        node('site-app', { zone: 'z', kind: 'app', paths: ['site/src/**'], title: 'Site', evidence: ev('site/src/app.js', '1-20') }),
+        node('site-images', { zone: 'z', kind: 'store', level: 3, paths: ['site/images/**'], title: 'Images', evidence: ev('site/src/gallery.js', '3-4') }),
+        node('site-legacy', { zone: 'z', level: 3, paths: ['site/legacy/**'], evidence: ev('site/legacy/old.js', '1-3') }),
+        node('site-cfg', { zone: 'z', level: 3, paths: ['site/cfg/**'], evidence: ev('site/cfg/app.json', '1-2') }),
+      ],
+      edges: [
+        { id: 'app-reads-images', from: 'site-app', to: 'site-images', type: 'call', desc: 'lists images', evidence: ev('site/src/gallery.js', '3-4'), confidence: 'verified' },
+      ],
+    }),
+  ],
+  synth: {
+    views: [{ id: 'site-view', title: 'Site', nodes: ['site-app', 'site-images'] }],
+    sequences: [{
+      id: 'show-gallery', title: 'Show gallery', summary: 'a gallery read',
+      participants: [{ id: 'app', label: 'App', node: 'site-app' }, { id: 'img', label: 'Images', node: 'site-images' }],
+      steps: [
+        { m: ['app', 'img'], k: 'api', t: 'list', d: 'lists images', r: ['site/src/gallery.js:3'] },
+        { m: ['img', 'app'], k: 'api', t: 'files', d: 'the files', r: ['site/src/gallery.js:4'] },
+      ],
+    }],
+    notes: [], conflicts: [],
+  },
+  meta: META,
+}).model;
+// the re-explored site area: the app re-described; images, legacy and cfg left out
+const imgFrag = (extra = []) => frag('site', {
+  nodes: [node('site-app', { zone: 'z', kind: 'app', paths: ['site/src/**'], title: 'Site v2', evidence: ev('site/src/app.js', '1-22') }), ...extra],
+});
+// gallery.js (the images node's only evidence) and app.js changed, and a file under the legacy node's paths
+const IMG_CHANGED = ['site/src/app.js', 'site/src/gallery.js', 'site/legacy/old.js'];
+const unconfirmed = (m) => m.meta.sources.filter((s) => s.type === 'carried-unconfirmed');
+
+test('m41 update with --changed: a node whose paths no changed file matches is carried unchanged when the fragment leaves it out, even though its evidence file changed, with one carried-unconfirmed row and no dropped row', () => {
+  const first = imgPrev();
+  assert.equal(validate(first).ok, true, JSON.stringify(validate(first).findings));
+  const { model } = merge({ fragments: [imgFrag()], previous: first, areas: ['site'], changed: IMG_CHANGED, meta: { commit: 'c2' } });
+  assert.equal(validate(model).ok, true, JSON.stringify(validate(model).findings));
+  const n = (m, id) => m.nodes.find((x) => x.id === id);
+  assert.ok(n(model, 'site-images'), `the images node is carried: ${json(ids(model.nodes))}`);
+  assert.equal(json(n(model, 'site-images')), json(n(first, 'site-images')), 'carried byte-identical');
+  assert.deepEqual(unconfirmed(model).map((s) => [s.area, s.id]), [['site', 'site-images']], `one carried-unconfirmed row: ${json(model.meta.sources)}`);
+  assert.equal(typeof unconfirmed(model)[0].note, 'string');
+  assert.match(unconfirmed(model)[0].note, /re-confirm/);
+  assert.equal(model.meta.sources.some((s) => s.id === 'site-images' && /dropped/.test(s.type)), false, `no dropped row for it: ${json(model.meta.sources)}`);
+  // a node whose paths a changed file matches is still removed when the fragment leaves it out
+  assert.equal(n(model, 'site-legacy'), undefined);
+  assert.ok(model.meta.sources.some((s) => s.id === 'site-legacy' && /dropped/.test(s.type)), json(model.meta.sources));
+  // the re-emitted app takes the fragment's version
+  assert.equal(n(model, 'site-app').title, 'Site v2');
+  assert.equal(json(merge({ fragments: [imgFrag()], previous: first, areas: ['site'], changed: [...IMG_CHANGED].reverse(), meta: { commit: 'c2' } }).model), json(model), 'deterministic');
+});
+
+test('m41b the carried node is not pruned: the view still names it and the sequence participant keeps its node link, with no dropped-ref row for it', () => {
+  const first = imgPrev();
+  const { model } = merge({ fragments: [imgFrag()], previous: first, areas: ['site'], changed: IMG_CHANGED, meta: { commit: 'c2' } });
+  assert.deepEqual(model.views.find((v) => v.id === 'site-view').nodes, ['site-app', 'site-images']);
+  const img = model.sequences.find((s) => s.id === 'show-gallery').participants.find((p) => p.id === 'img');
+  assert.equal(img.node, 'site-images', json(img));
+  assert.deepEqual(model.meta.sources.filter((s) => s.type === 'dropped-ref' && s.target === 'site-images'), []);
+});
+
+test('m41c a node the fragment re-emits takes the fragment\'s version when its evidence changed, with no carried-unconfirmed row; one whose evidence is unchanged is carried by evidence, unmarked; the edge keeps the evidence rule', () => {
+  const first = imgPrev();
+  const again = node('site-images', { zone: 'z', kind: 'store', level: 3, paths: ['site/images/**'], title: 'Images v2', evidence: ev('site/src/gallery.js', '5-6') });
+  const { model } = merge({ fragments: [imgFrag([again])], previous: first, areas: ['site'], changed: IMG_CHANGED, meta: { commit: 'c2' } });
+  assert.equal(validate(model).ok, true, JSON.stringify(validate(model).findings));
+  const n = (id) => model.nodes.find((x) => x.id === id);
+  assert.equal(n('site-images').title, 'Images v2', 'evidence changed and re-reported: the fragment decides');
+  assert.deepEqual(n('site-images').evidence, ev('site/src/gallery.js', '5-6'));
+  assert.deepEqual(unconfirmed(model), [], json(model.meta.sources));
+  // site-cfg: evidence and paths unchanged, left out: carried by evidence as before, with no carried-unconfirmed row
+  assert.equal(json(n('site-cfg')), json(first.nodes.find((x) => x.id === 'site-cfg')));
+  // the edge's evidence changed and the fragment left it out: removed, as edges are carried only on evidence
+  assert.equal(model.edges.some((e) => e.id === 'app-reads-images'), false, json(model.edges));
+});
+
+test('m41d through the CLI the same update exits 0, writes the carried node with its carried-unconfirmed row, and validate accepts what was written', () => {
+  const dir = tmp();
+  const prevPath = join(dir, 'prev.json');
+  writeFileSync(prevPath, JSON.stringify(imgPrev()));
+  mkdirSync(join(dir, 'fragments'));
+  writeFileSync(join(dir, 'fragments', 'site.json'), JSON.stringify(imgFrag()));
+  const report = join(dir, 'diffmap.json');
+  writeFileSync(report, JSON.stringify({ base: 'a', head: 'b', behind: 1, files: IMG_CHANGED, areas: ['site'], nodes: ['site-app', 'site-images', 'site-legacy'], dependents: [], entities: [], sequences: ['show-gallery'], uncovered: [] }));
+  const out = join(dir, 'model.json');
+  const r = cli([join(dir, 'fragments'), '--out', out, '--previous', prevPath, '--areas', 'site', '--changed', report, '--commit', 'c2']);
+  assert.equal(r.status, 0, r.stderr);
+  const m = readJson(out);
+  assert.equal(validate(m).ok, true, JSON.stringify(validate(m).findings));
+  assert.ok(m.nodes.some((x) => x.id === 'site-images'));
+  assert.deepEqual(unconfirmed(m).map((s) => s.id), ['site-images']);
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test('m41e with --repo a node carried by its paths has its evidence held to the commit: a shortened file is clamped with a row and the node kept; a deleted file leaves it no evidence, so it is removed with a dropped-changed row', () => {
+  const dir = tmp();
+  for (const d of ['web', 'site/src', 'site/cfg']) mkdirSync(join(dir, d), { recursive: true });
+  writeFileSync(join(dir, 'web', 'app.js'), numbered(4));
+  writeFileSync(join(dir, 'site', 'src', 'app.js'), numbered(30));
+  writeFileSync(join(dir, 'site', 'src', 'gallery.js'), numbered(2)); // was cited at 3-4: now past the end
+  writeFileSync(join(dir, 'site', 'cfg', 'app.json'), numbered(4));
+  assert.equal(git(dir, 'init', '-q').status, 0);
+  assert.equal(git(dir, 'add', '-A').status, 0);
+  assert.equal(git(dir, 'commit', '-q', '-m', 'init').status, 0);
+  const sha = git(dir, 'rev-parse', 'HEAD').stdout.trim();
+  const first = imgPrev();
+  const { model } = merge({ fragments: [imgFrag()], previous: first, areas: ['site'], changed: IMG_CHANGED, repo: dir, meta: { commit: sha } });
+  const img = model.nodes.find((x) => x.id === 'site-images');
+  assert.ok(img, json(ids(model.nodes)));
+  assert.deepEqual(img.evidence, ev('site/src/gallery.js', '2'));
+  assert.equal(json({ ...img, evidence: undefined }), json({ ...first.nodes.find((x) => x.id === 'site-images'), evidence: undefined }), 'otherwise unchanged');
+  assert.ok(model.meta.sources.some((s) => s.type === 'clamped-evidence' && s.id === 'site-images'), json(model.meta.sources));
+  assert.deepEqual(unconfirmed(model).map((s) => s.id), ['site-images']);
+  assert.deepEqual(validate(model, { repo: dir }).findings, []);
+  // the derivation row counts it among the carried and says it was not re-confirmed: site-cfg by evidence, site-images by paths
+  const row = model.meta.sources.find((s) => s.type === 'derivation');
+  assert.equal(row.derived.carried, 2, json(row));
+  assert.match(row.note, /1 node\(s\) by their paths/);
+  // the cited file deleted: no evidence is left, so the node cannot be carried
+  rmSync(join(dir, 'site', 'src', 'gallery.js'));
+  assert.equal(git(dir, 'commit', '-q', '-am', 'drop gallery').status, 0);
+  const sha2 = git(dir, 'rev-parse', 'HEAD').stdout.trim();
+  const gone = merge({ fragments: [imgFrag()], previous: first, areas: ['site'], changed: IMG_CHANGED, repo: dir, meta: { commit: sha2 } }).model;
+  assert.equal(gone.nodes.some((x) => x.id === 'site-images'), false);
+  assert.ok(gone.meta.sources.some((s) => s.type === 'dropped-changed' && s.id === 'site-images'), json(gone.meta.sources));
+  assert.deepEqual(unconfirmed(gone), []);
+  assert.equal(gone.meta.sources.some((s) => s.type === 'dropped-evidence' && s.id === 'site-images'), false, 'no row for evidence of a node that was not kept');
+  assert.equal(validate(gone).ok, true, JSON.stringify(validate(gone).findings));
+  rmSync(dir, { recursive: true, force: true });
+});

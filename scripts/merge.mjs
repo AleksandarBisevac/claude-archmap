@@ -82,7 +82,13 @@
 // evidence files are all unchanged is carried over byte-identical from --previous, whether the fragment spells it
 // differently or leaves it out; one with evidence in a changed file, or with no evidence at all (nothing shows it
 // unchanged), takes the fragment's version; an id --previous lacks is added; one the fragment leaves out that is not
-// carried is removed, one meta.sources row {area, type: "dropped-changed", id, note} each. Entities on
+// carried is removed, one meta.sources row {area, type: "dropped-changed", id, note} each. A node is also carried
+// when the fragment leaves it out and no changed file matches its paths globs, even if its evidence file changed or
+// its explorer never reads those files one by one (BUG-12): byte-identical but for evidence the repository at the
+// commit no longer backs (clamped, or the node removed when none is left), with one meta.sources row
+// {area, type: "carried-unconfirmed", id, note} each, since no explorer re-confirmed it. A node the fragment re-emits
+// is never carried this way: with its evidence changed the fragment's version wins. Edges and entities are carried on
+// evidence only. Entities on
 // a carried store keep its id, the extracts merge nothing into a carried entity, and a store made for the area is the
 // carried one of that id, never a -2 sibling. The derivation row counts what was carried (`derived.carried`). Access
 // rows and relations carry no id and are recomputed as before. Without --changed update mode is as described above.
@@ -1366,8 +1372,11 @@ function deriveLayer({ nodes, edges, entities, access, relations, slices, repo, 
 
 /** The update-mode carry-over, said in the derivation row's note. */
 function carriedText(c) {
-  return `update: ${c.total} carried from the previous model unchanged (${c.nodes} node(s), ${c.edges} edge(s), ${c.entities} entit${c.entities === 1 ? 'y' : 'ies'}): ` +
-    `their evidence files are not among the ${c.changed} changed file(s)`;
+  const evidenced = c.total - (c.unconfirmed ?? 0);
+  return `update: ${c.total} carried from the previous model unchanged (${c.nodes} node(s), ${c.edges} edge(s), ${c.entities} entit${c.entities === 1 ? 'y' : 'ies'}` +
+    (c.unconfirmed ? `, and ${c.unconfirmed} node(s) by their paths` : '') + `): ` +
+    `${c.unconfirmed ? `${evidenced} because ` : ''}their evidence files are not among the ${c.changed} changed file(s)` +
+    (c.unconfirmed ? `; ${c.unconfirmed} because no changed file matches their paths, not re-confirmed by the explorer (one carried-unconfirmed row each)` : '');
 }
 
 // ---------------------------------------------------------------------------
@@ -1983,6 +1992,7 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
   // is removed, and said. Before the app nodes and the references, so both see the carried nodes.
   const carried = { nodes: new Set(), edges: new Set(), entities: new Set() };
   const leftOut = []; // touched by the change and not in the fragment: removed unless the extracts make it again
+  const unconfirmed = []; // carried by their paths alone, the fragment having left them out: one row each
   if (changedFiles !== null) {
     const globsOf = new Map([...replaced].sort(cmp).map((a) => [a, list(prev.meta?.coverage?.[a]).filter((g) => typeof g === 'string')]));
     const areaOwning = (el) => {
@@ -1996,13 +2006,36 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
     const touched = (el) => files(el).some((p) => changedFiles.has(p));
     // carried only on evidence: an element that cites no file has nothing to show it unchanged, so the fragment decides
     const carriable = (el) => files(el).length > 0 && !touched(el);
+    // BUG-12: a node's paths are the files it stands for. One the fragment left out whose paths globs no changed file
+    // matches is still there, whatever happened to the file it cites (an explorer that never reads an images folder
+    // file by file cannot re-report it): carried, marked as not re-confirmed. A node the fragment re-emits is not
+    // carried this way: when its evidence changed the explorer re-read it, and its version wins.
+    const changedList = [...changedFiles].sort(cmp);
+    const pathsUnchanged = (el) => {
+      const globs = list(el.paths).filter((g) => typeof g === 'string' && g !== '');
+      return globs.length > 0 && !changedList.some((f) => matchAny(globs, f));
+    };
+    // its evidence is held to the commit as a fragment's is (clamped, or an entry gone with its file dropped); a node
+    // left with none is not carried
+    const backedAtCommit = (el, area) => {
+      const copy = clone(el);
+      const rows = [];
+      const ok = reader === null || normaliseEvidence(copy, { id: el.id, area, required: true, reader, rows });
+      return ok ? { copy, rows } : null;
+    };
     const what = { nodes: 'node', edges: 'edge', entities: 'entity' };
     for (const [kind, part, map] of [['nodes', nodePart.gone, nodes], ['edges', edgePart.gone, edges], ['entities', entityPart.gone, entities]]) {
       for (const p of part) {
         if (!isObj(p) || typeof p.id !== 'string') continue;
+        const byPaths = kind === 'nodes' && !carriable(p) && !map.has(p.id) && pathsUnchanged(p) ? backedAtCommit(p, areaOwning(p)) : null;
         if (carriable(p)) {
           map.set(p.id, clone(p));
           carried[kind].add(p.id);
+        } else if (byPaths !== null) {
+          map.set(p.id, byPaths.copy);
+          carried.nodes.add(p.id);
+          unconfirmed.push({ area: areaOwning(p), id: p.id });
+          sources.push(...byPaths.rows);
         } else if (!map.has(p.id)) {
           const why = touched(p) ? 'its evidence changed' : 'it cites no evidence that could show it unchanged';
           leftOut.push({ map, id: p.id, area: areaOwning(p), what: what[kind], why });
@@ -2192,7 +2225,8 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
     }
   }
   const carriedCount = changedFiles === null ? null : {
-    nodes: carried.nodes.size, edges: carried.edges.size, entities: carried.entities.size,
+    nodes: carried.nodes.size - unconfirmed.length, edges: carried.edges.size, entities: carried.entities.size,
+    unconfirmed: unconfirmed.length,
     total: carried.nodes.size + carried.edges.size + carried.entities.size, changed: changedFiles.size,
   };
   const derived = deriveLayer({ nodes, edges, entities, access, relations, slices, repo, queues: gen.queues, platform: gen.platform, made: gen.made, carried: carriedCount });
@@ -2264,6 +2298,10 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
         note: `introspection was skipped, so nothing observed a field: ${relabelled.length} field(s) marked observed and named by no static source relabelled inferred (${relabelled.slice(0, 5).join(', ')}${relabelled.length > 5 ? ', ...' : ''})`,
       });
     }
+  }
+  for (const x of unconfirmed) {
+    if (!nodes.has(x.id)) continue;
+    sources.push({ area: x.area, type: 'carried-unconfirmed', id: x.id, note: `area ${x.area}: node ${x.id} carried from the previous model unchanged: no changed file matches its paths, and the explorer did not re-report it, so nothing re-confirmed it` });
   }
   for (const x of leftOut) {
     if (x.map.has(x.id)) continue;

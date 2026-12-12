@@ -1,0 +1,34 @@
+{
+  "gates": {
+    "node --test tests/merge.test.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-12T20:17:46Z",
+    "basis": "`node --test tests/merge.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: [\"site-app\",\"site-cfg\",\"web-app\"]; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/merge.mjs, update with --changed carry block: a previous node of an affected area that is not carriable on evidence, that the fragment left out, and whose paths globs no changed file matches (matchAny from lib/glob.mjs, the same matcher diffmap uses) is carried, added to carried.nodes (so placement, the store/-2 sibling logic and the BF3.1 view/sequence prune all see it as present) and gets one meta.sources row {area, type: 'carried-unconfirmed', id, note}. Decision for a node whose evidence file changed but whose paths have no changed file: when the fragment RE-EMITS it, the fragment's version wins (the explorer re-read the evidence, so it decides); when the fragment leaves it out, it is carried by paths, marked, because paths are the node's territory and nothing in it changed (this is exactly the repro: its only evidence changed outside data/images). With --repo, a paths-carried node's evidence is held to the commit through normaliseEvidence like a fragment's (clamped with a clamped-evidence row; if no entry is left, e.g. the cited file was deleted, it is not carried and gets the old dropped-changed row) so a carry can never turn a merge into a validate --repo refusal. A node with no paths keeps the old evidence-only rule; edges and entities are untouched (evidence-only). derived.carried counts paths-carried nodes too; the derivation note splits them ('and N node(s) by their paths ... not re-confirmed by the explorer'); carriedCount.nodes stays the evidence-carried count. Rows of replaced areas from --previous are already filtered, so a stale carried-unconfirmed row never accumulates; a node still unconfirmed next update gets a fresh row. Schema: meta.sources items are {type:'object'} only, so the new row type is additive with no schema or validate.mjs change. Adjacent file edited: skills/architecture-map/references/model-schema.md (sources row list + update-mode paragraph) - required because m36 asserts the contract reference names every row type merge.mjs writes; the plan gate allowed the Edit and the orchestrator widened the scope to it. merge.mjs header comment updated. Tests: 5 new cases m41-m41e in tests/merge.test.mjs; node --test tests/merge.test.mjs -> 93 tests, 93 pass, 0 fail (exit 0). Dependants: scripts/pipeline.mjs (still correct - passes --changed unchanged; behaviour only differs for left-out nodes with untouched paths); tests/pipeline.test.mjs p37 (still correct by reading: its canned fragment re-emits every node, so no paths-carry; note its invariant same.length >= derived.carried could be broken only by a paths-carried node whose evidence was clamped - not run, own-tests only); tests/golden.test.mjs (imports merge without --changed; unaffected); tests/merge.test.mjs (the new cases); docs/architecture/architecture.model.json and archmap.html (generated artifacts, not regenerated; unaffected until the next map update); scripts/prescan.mjs and tests/agents.test.mjs (basename mentions only; unaffected); docs/roadmap.md (path mention; not changed). Only own-tests were run per executor.runsGate; the full node --test gate was not run by me.",
+    "descriptive": "Update mode now keeps a node whose paths no changed file touches when its explorer leaves it out, marked with a carried-unconfirmed row, instead of removing it."
+  },
+  "testsAdded": [
+    "m41 repro: node whose only evidence file changed but whose paths (site/images/**) no changed file matches, left out by the fragment, is carried byte-identical with one carried-unconfirmed row and no dropped row; a node whose paths a changed file matches is still dropped; deterministic",
+    "m41b the paths-carried node is not pruned from a carried view or sequence participant (BF3.1 prune)",
+    "m41c a re-emitted node with changed evidence takes the fragment's version and gets no row; evidence-carried node unmarked; edge keeps the evidence rule",
+    "m41d CLI update exits 0, writes the carried node and row, validate accepts it",
+    "m41e with --repo the paths-carried node's evidence is clamped at the commit (node kept, clamped-evidence row, validate --repo clean, derivation counts and notes it); a deleted cited file leaves no evidence so the node is removed with dropped-changed"
+  ],
+  "casesAdded": [
+    [
+      "m41",
+      "m41b",
+      "m41c",
+      "m41d",
+      "m41e"
+    ]
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:274f445623e5fb82d7c65412f1108480d0a636a50062d893d131e7e88e87b04c\",\"dirtyDigest\":\"sha256:63b0bb7dfb4664322dc21cef9a4b233a2c532b6325dbc07eaff4ed881f9d8f6e\",\"dirtyPaths\":{\"scripts/merge.mjs\":\"8389752bcbb22899\",\"skills/architecture-map/references/model-schema.md\":\"eb0919de61a6ab48\",\"tests/merge.test.mjs\":\"7bdda2cb74474855\"},\"head\":\"72f7ed9\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/merge.mjs\",\"skills/architecture-map/references/model-schema.md\",\"tests/merge.test.mjs\"],\"scopeDigest\":\"sha256:ede609ec5e4b7c5f4a746ef4ccf82d7a8eecc70ecdc5733b142c035f2052388b\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

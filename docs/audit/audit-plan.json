@@ -12336,7 +12336,7 @@
         {
           "id": "BF4.1",
           "title": "Fix BUG-11: A refused merge or validate at pipeline finish leaves no record in the work dir",
-          "status": "in_progress",
+          "status": "done",
           "description": "When merge.mjs or validate.mjs refuses the result at pipeline.mjs finish, the findings are only printed in the step output (and finish.json is removed first). A session that is lost or summarised loses the diagnosis, as happened in a first real-project /archmap:update whose error text could not be recovered. Write the refusal (step, exit code, findings, merge args) to a file in the work dir, e.g. finish-error.json, and name it in the step output.\n\nRepro: Run pipeline.mjs finish on a work dir whose fragments make merge exit 1.\nExpected: a finish-error.json in the work dir holding the findings, kept until the next successful finish.\nActual: nothing on disk; the findings exist only in the printed step output.",
           "files": [
             "scripts/pipeline.mjs",
@@ -12360,14 +12360,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "72f7ed9d4131",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/pipeline.mjs: finish now writes <work>/finish-error.json ({step: merge|validate, exit, findings, command}) via writeFinishError when merge or validate refuses. The command shows <work>/<repo> aliases (no absolute path), so output is deterministic. The returned next names the absolute file path ('recorded in <path>; do not patch the model by hand'). A stale finish-error.json is removed at the same point finish.json/model.json/digest.json are removed (after the fragment/usage checks, just before merge), so a finish that stops on a usage error (exit 2, missing fragment) keeps it and the next finish that gets as far as merge replaces or removes it. finish-error.json was added to BUILD_FILES so a fresh plan clears it. tests/pipeline.test.mjs: new case p44 (merge refusal via a node with empty evidence: record on disk with step/exit/findings equal to the printed findings/command with <work>, next names the file, byte-identical on repeat, kept through an exit-2 finish, removed by a later successful finish). Full suite: node --test, 597 pass, 0 fail (exit 0). Limits: the validate-step branch is implemented but not exercised by a test, because merge runs the same validation first and no fixture fragment I tried (missing evidence file, out-of-range lines, bogus zone/kind/role) makes validate.mjs refuse a model merge accepted. Dependants (usage.mjs, commands/evals/merge/readme tests, architecture model and html) read finish output only on success paths or the file list; the success output is unchanged and the failure output only gains a sentence in next, so still correct; readme/commands tests passed in the full run. The architecture model/html of this repo were not regenerated.",
+            "descriptive": "A refused merge or validate at pipeline finish now leaves <work>/finish-error.json with the findings, named in next, kept until a later finish succeeds."
           },
           "startedAt": "2026-12-12T20:05:50Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-12T20:12:25Z",
+          "verifiedBy": [
+            "p44: refused finish writes finish-error.json with step, exit, findings and command; next names it; deterministic; kept through a usage error; removed by a later successful finish"
+          ],
           "bugId": "BUG-11",
           "notes": [
             {
@@ -12381,16 +12383,28 @@
             "runId": "2026-12-12T20:12:22Z.78da40",
             "status": "passed",
             "at": "2026-12-12T20:12:22Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "72f7ed9d4131",
+            "at": "2026-12-12T20:12:25Z"
+          },
+          "redFirst": {
+            "at": "2026-12-12T20:09:56Z",
+            "basis": "`node --test --test-name-pattern=p44 tests/pipeline.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the refusal is on disk; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF4.2",
           "title": "Fix BUG-12: Update removes a node whose files are unchanged when it cites no evidence or its explorer did not re-read them",
-          "status": "pending",
+          "status": "in_progress",
           "description": "In update mode a node of an affected area is carried only when it cites evidence and none of its evidence files changed. A node with no evidence, or one the explorer did not re-report because it never reads those files individually (e.g. an images folder), is removed (dropped-changed) even when nothing under its paths changed. Proposed: carry a node when no changed file matches its paths globs, marked as not re-confirmed. This changes released update behaviour.\n\nRepro: Previous model with a store node whose paths is data/images/** and whose only evidence is in another area; an update with a changed file outside data/images; the fragment omits the node.\nExpected: the node is carried, marked not re-confirmed.\nActual: the node is removed with a dropped-changed row.\n\nOwner decision (2026-12-12): carry by paths, marked - when no changed file matches the node paths globs, keep the previous node unchanged and add a meta.sources row saying it was carried without re-confirmation.",
           "files": [
             "scripts/merge.mjs",
-            "tests/merge.test.mjs"
+            "tests/merge.test.mjs",
+            "skills/architecture-map/references/model-schema.md"
           ],
           "tests": {
             "mode": "tdd",
@@ -12408,14 +12422,14 @@
           "risk": "high",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-12T20:12:28Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-12",
@@ -12424,8 +12438,18 @@
               "at": "2026-12-12T20:05:46Z",
               "text": "a generated snapshot of the committed map; it quotes script text captured at its last render, and this task's change to the script cannot alter it until the map is rebuilt",
               "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-12T20:17:21Z",
+              "text": "Scope widened to skills/architecture-map/references/model-schema.md: m36 requires that reference to name every meta.sources row type merge writes, and the fix adds carried-unconfirmed; its update-mode paragraph also described the old evidence-only carry rule."
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-12T20:18:49Z.69b598",
+            "status": "passed",
+            "at": "2026-12-12T20:18:49Z"
+          }
         },
         {
           "id": "BF4.3",
@@ -12683,6 +12707,50 @@
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-18"
+        },
+        {
+          "id": "BF4.9-p5e",
+          "title": "Fix BUG-20-p5e: pipeline finish validate-refusal branch has no test",
+          "status": "pending",
+          "description": "BF4.1 writes finish-error.json when merge or validate refuses at finish. The merge branch is tested (p44); the validate branch is not, because no fragment found so far makes validate.mjs refuse a model merge accepted. Make that branch reachable in a test, or, if provably unreachable, fold the two refusal paths into one so the tested path covers it.\nExpected: a test exercises the validate refusal record, or the branch is merged into the tested one.\nActual: an untested branch.",
+          "files": [
+            "scripts/pipeline.mjs",
+            "tests/pipeline.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/pipeline.test.mjs: a finish whose validate step refuses writes finish-error.json with step validate (or the validate branch is removed and p44 covers the single refusal path)"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-20-p5e",
+          "notes": [
+            {
+              "at": "2026-12-12T20:12:40Z",
+              "text": "a generated snapshot of the committed map; it quotes script text captured at its last render, and this task's change to the script cannot alter it until the map is rebuilt",
+              "waives": "docs/architecture/archmap.html"
+            }
+          ]
         }
       ],
       "area": "merge",
@@ -13114,7 +13182,8 @@
       "P10.17-6rm",
       "P8.7",
       "P13.5",
-      "P13.16-exy"
+      "P13.16-exy",
+      "BF4.2"
     ],
     "skills/architecture-map/references/relation-taxonomy.md": [
       "P4.1",
@@ -13588,7 +13657,8 @@
       "P13.12-exy",
       "P13.15-exy",
       "BF3.4",
-      "BF4.1"
+      "BF4.1",
+      "BF4.9-p5e"
     ],
     "tests/pipeline.test.mjs": [
       "P10.4-2xj",
@@ -13612,7 +13682,8 @@
       "P13.15-exy",
       "BF3.4",
       "BF4.1",
-      "BF4.3"
+      "BF4.3",
+      "BF4.9-p5e"
     ],
     "tests/fixtures/e2e": [
       "P10.4-2xj"
@@ -14058,7 +14129,7 @@
     {
       "id": "BUG-11",
       "title": "A refused merge or validate at pipeline finish leaves no record in the work dir",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "med",
       "reportedAt": "2026-12-12T09:41:26Z",
       "reportedBy": null,
@@ -14071,7 +14142,7 @@
         "tests/pipeline.test.mjs"
       ],
       "taskId": "BF4.1",
-      "fixedIn": null,
+      "fixedIn": "72f7ed9d4131",
       "notes": null
     },
     {
@@ -14229,7 +14300,7 @@
     {
       "id": "BUG-20-p5e",
       "title": "pipeline finish validate-refusal branch has no test",
-      "status": "open",
+      "status": "in_progress",
       "severity": "low",
       "reportedAt": "2026-12-12T20:10:14Z",
       "reportedBy": null,
@@ -14241,7 +14312,7 @@
         "scripts/pipeline.mjs",
         "tests/pipeline.test.mjs"
       ],
-      "taskId": null,
+      "taskId": "BF4.9-p5e",
       "fixedIn": null,
       "notes": null
     }
