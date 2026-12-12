@@ -11508,7 +11508,7 @@
       "review": {
         "tool": null,
         "model": "sonnet",
-        "status": "pending",
+        "status": "passed",
         "findings": [
           {
             "id": "BF3-R1",
@@ -11525,13 +11525,21 @@
             "severity": "low",
             "file": "assets/viewer/viewer.js:51-57",
             "issue": "edgeDash makes an inferred edge dashed only for the 4 solid relation types (pull, sql, cache, call). For the 9 types that already carry a dash pattern (auth, persist, link, deploy, event, queue, depends, lineage, artifact) it multiplies the dash lengths by 1.6 (e.g. 'depends' 3 3 -> 4.8 3, 'queue' 6 3 -> 9.6 3), so for most types the cue is the opacity drop .78 -> .62 and a small rhythm change, close to the 'barely distinguishable' defect BUG-10 reports; the legend text 'Inferred edge (fainter, dashed)' overstates it. v17 only asserts the dasharray string differs from the verified one, and v18 greps the source for the edgeDash call rather than checking a rendered path.",
-            "resolution": "Give dashed types a clearly different pattern (e.g. a dotted/short-dash rhythm, or an inferred-only overlay) and have v17 assert a minimum difference; or word the legend as 'fainter' for dashed types. Optionally render one inferred edge in v18 and read its stroke-dasharray.",
-            "fixTask": "BF3.8-3wc"
+            "resolution": "fixed in BF3.8-3wc (fa67bb03cec2): Give dashed types a clearly different pattern (e.g. a dotted/short-dash rhythm, or an inferred-only overlay) and have v17 assert a minimum difference; or word the legend as 'fainter' for dashed types. Optionally render one inferred edge in v18 and read its stroke-dasharray.",
+            "fixTask": "BF3.8-3wc",
+            "commit": "fa67bb03cec2",
+            "status": "fixed"
           }
         ],
-        "outcome": "[findings: 2 - 0 high, 0 med, 2 low; 1 with a recorded fix commit]"
+        "outcome": "phase review filed at head 9fedf4c4338e [findings: 2 - 0 high, 0 med, 2 low; 2 with a recorded fix commit]",
+        "readReturns": [
+          {
+            "return": "returns/BF3/9fedf4c4338e783f98de23dafa7e00bc0ac8c35e.reviewer.json",
+            "sha256": "041026935b2a9e3c7e2f5031065593f5262b3837616d9f0654c6276bee777c6d"
+          }
+        ]
       },
-      "summary": null,
+      "summary": "BF3 fixes BUG-6..BUG-10 from the first real-project use of 1.1.0: update no longer aborts when a carried view or sequence names a removed node (pruned with dropped-ref rows); access rows resolve their entity by table name after entities are final; an area-addressed from endpoint goes to the node owning its evidence file; synth steps missing a trivially-fillable field are completed with a normalisation row and the brief shows {\"frag\":\"end\"}; inferred edges are fainter, dashed and carry an open arrowhead for every relation type, with a legend key. README documents running the pipeline without /plugin install; CHANGELOG Unreleased records it. Review findings R1 (mf5 snapshot) and R2 (inferred cue on dashed types) fixed in BF3.7 and BF3.8. Full suite green; x37 is a known flaky real-browser test.",
       "tasks": [
         {
           "id": "BF3.1",
@@ -11579,9 +11587,14 @@
             "at": "2026-12-12T02:57:27Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "37ca5dbd4079",
-            "at": "2026-12-12T03:02:40Z"
+            "at": "2026-12-12T04:16:35Z",
+            "return": "returns/BF3/9fedf4c4338e783f98de23dafa7e00bc0ac8c35e.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test --test-name-pattern=^m37 tests/merge.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: invalid: dangling-ref  /sequences/0/participants/2/node  node \"api-cache\" does not exist; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF3.1/20261212T024941Z.executor.json, at 2026-12-12T02:54:34Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "computed: each gate command is its runner with no operand and no flag outside the no-selection set (`node --test`), so the gate is read as running the whole project"
           },
           "redFirst": {
             "at": "2026-12-12T02:54:34Z",
@@ -11636,9 +11649,14 @@
             "at": "2026-12-12T03:14:59Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "ed31af904572",
-            "at": "2026-12-12T03:15:02Z"
+            "at": "2026-12-12T04:16:35Z",
+            "return": "returns/BF3/9fedf4c4338e783f98de23dafa7e00bc0ac8c35e.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test --test-name-pattern=m38 tests/merge.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF3.2/20261212T030246Z.executor.json, at 2026-12-12T03:06:48Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "computed: each gate command is its runner with no operand and no flag outside the no-selection set (`node --test`), so the gate is read as running the whole project"
           },
           "redFirst": {
             "at": "2026-12-12T03:06:48Z",
@@ -11694,9 +11712,14 @@
             "at": "2026-12-12T03:28:47Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "93b3adbb859a",
-            "at": "2026-12-12T03:28:52Z"
+            "at": "2026-12-12T04:16:35Z",
+            "return": "returns/BF3/9fedf4c4338e783f98de23dafa7e00bc0ac8c35e.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test --test-name-pattern=m39 tests/merge.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: line 5 names tools/a.py but the edge is cited from tools/b.py; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF3.3/20261212T031504Z.executor.json, at 2026-12-12T03:24:21Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "computed: each gate command is its runner with no operand and no flag outside the no-selection set (`node --test`), so the gate is read as running the whole project"
           },
           "redFirst": {
             "at": "2026-12-12T03:24:21Z",
@@ -11765,9 +11788,14 @@
             "at": "2026-12-12T03:52:51Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "3c1e2456078b",
-            "at": "2026-12-12T03:52:57Z"
+            "at": "2026-12-12T04:16:35Z",
+            "return": "returns/BF3/9fedf4c4338e783f98de23dafa7e00bc0ac8c35e.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test --test-name-pattern=m40 tests/merge.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: all five steps kept; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF3.4/20261212T032908Z.executor.json, at 2026-12-12T03:39:14Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "computed: each gate command is its runner with no operand and no flag outside the no-selection set (`node --test`), so the gate is read as running the whole project"
           },
           "redFirst": {
             "at": "2026-12-12T03:39:14Z",
@@ -11843,9 +11871,14 @@
             "at": "2026-12-12T03:56:47Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "13fc81e977ff",
-            "at": "2026-12-12T03:56:53Z"
+            "at": "2026-12-12T04:16:35Z",
+            "return": "returns/BF3/9fedf4c4338e783f98de23dafa7e00bc0ac8c35e.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF3.5/20261212T035315Z.executor.json, at 2026-12-12T03:54:58Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "computed: each gate command is its runner with no operand and no flag outside the no-selection set (`node --test`), so the gate is read as running the whole project"
           },
           "redFirst": {
             "at": "2026-12-12T03:54:58Z",
@@ -11913,9 +11946,14 @@
             "at": "2026-12-12T04:00:24Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "9fedf4c4338e",
-            "at": "2026-12-12T04:00:29Z"
+            "at": "2026-12-12T04:16:35Z",
+            "return": "returns/BF3/9fedf4c4338e783f98de23dafa7e00bc0ac8c35e.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test tests/readme.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the README has a \"## ... without /plugin install\" section; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF3.6/20261212T035707Z.executor.json, at 2026-12-12T03:58:22Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "computed: each gate command is its runner with no operand and no flag outside the no-selection set (`node --test`), so the gate is read as running the whole project"
           },
           "redFirst": {
             "at": "2026-12-12T03:58:22Z",
@@ -11994,7 +12032,7 @@
         {
           "id": "BF3.8-3wc",
           "title": "fix BF3-R2: edgeDash makes an inferred edge dashed only for the 4 solid relat...",
-          "status": "in_progress",
+          "status": "done",
           "description": "edgeDash makes an inferred edge dashed only for the 4 solid relation types (pull, sql, cache, call). For the 9 types that already carry a dash pattern (auth, persist, link, deploy, event, queue, depends, lineage, artifact) it multiplies the dash lengths by 1.6 (e.g. 'depends' 3 3 -> 4.8 3, 'queue' 6 3 -> 9.6 3), so for most types the cue is the opacity drop .78 -> .62 and a small rhythm change, close to the 'barely distinguishable' defect BUG-10 reports; the legend text 'Inferred edge (fainter, dashed)' overstates it. v17 only asserts the dasharray string differs from the verified one, and v18 greps the source for the edgeDash call rather than checking a rendered path.\n\nResolution asked: Give dashed types a clearly different pattern (e.g. a dotted/short-dash rhythm, or an inferred-only overlay) and have v17 assert a minimum difference; or word the legend as 'fainter' for dashed types. Optionally render one inferred edge in v18 and read its stroke-dasharray.",
           "files": [
             "assets/viewer/viewer.js",
@@ -12019,14 +12057,18 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "fa67bb03cec2",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "viewer.js: new edgeMarkerId(pre,k,inferred) exported; addMarkers defines a hollow '-mi-<type>' marker (class mki, inline style fill:var(--surface);stroke:var(--ec)) for all 13 REL types; renderGraph points inferred edges at it (verified edges keep '-m-'); legend text now 'Inferred edge (fainter, dashed, open arrowhead)'. The dash scaling stays but is documented as the weaker cue. No CSS needed (inline style), viewer.css untouched (I briefly edited it by mistake, outside my files, and reverted it with an Edit; git diff --stat shows no change). tests/viewer.test.mjs: v18 asserts legend wording; v19 asserts for every REL key a distinct hollow marker exists in the rendered defs; v20 renders the golden graph on the stub DOM and asserts inferred edges carry marker-end -mi- and verified ones -m-. archmap.html re-rendered with render.mjs; its diff is the viewer.js changes only (9+/4-). Full node --test: 595 pass, 0 fail (x37 passed). Dependants: renders in README/CHANGELOG/commands/evals reference archmap.html by path only, still correct; readme.test.mjs r10 passes with the re-rendered file; architecture.model.json, render.mjs, export.mjs unaffected (full suite green).",
+            "descriptive": "Inferred edges of all 13 relation types now end in a hollow arrowhead, independent of their dash, and the legend names it."
           },
           "startedAt": "2026-12-12T04:09:15Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-12T04:14:49Z",
+          "verifiedBy": [
+            "v19: every relation type has a hollow inferred arrowhead marker defined, distinct from the verified one",
+            "v20: drawn inferred edges use the open head, verified edges the solid one",
+            "v18 extended: legend wording names the open arrowhead"
+          ],
           "notes": [
             {
               "at": "2026-12-12T04:03:21Z",
@@ -12050,12 +12092,29 @@
             "runId": "2026-12-12T04:14:47Z.a8c14b",
             "status": "passed",
             "at": "2026-12-12T04:14:47Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "fa67bb03cec2",
+            "at": "2026-12-12T04:14:49Z",
+            "basis": "a fix task for BF3-R2, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "at": "2026-12-12T04:13:28Z",
+            "basis": "`node --test tests/viewer.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: e-web-ingress: inferred edge uses the open head; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         }
       ],
       "area": "merge",
       "reviewPerTask": "phase",
-      "startedAt": "2026-12-12T02:49:41Z"
+      "startedAt": "2026-12-12T02:49:41Z",
+      "testEvidence": {
+        "runId": "2026-12-12T04:16:32Z.ae6e9c",
+        "status": "passed",
+        "at": "2026-12-12T04:16:32Z"
+      }
     }
   ],
   "fileIndex": {
