@@ -12201,6 +12201,10 @@
               "at": "2026-12-12T09:22:28Z",
               "text": "a generated snapshot that quotes README.md text captured at its last render ('model is behind HEAD'); changing the README status line does not alter it until the map is re-rendered",
               "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-12T09:41:57Z",
+              "text": "Its testsAdded entry names mf5 (CHANGELOG); P15.2-3n9 renamed that case to mf9 because mf5 was taken by the marketplace-entry test."
             }
           ],
           "reviewPerTask": "phase",
@@ -12307,6 +12311,345 @@
         "at": "2026-12-12T09:39:54Z"
       },
       "mergedHead": "fac99e95072eef20e8ede7781b5b88f0369b224a"
+    },
+    {
+      "id": "BF4",
+      "title": "Bugfix batch 4",
+      "status": "pending",
+      "description": "Findings BUG-11 to BUG-18 under the every-finding rule (.claude/rules/findings.md). BUG-19 (write guard) is fixed in the audit plugin repository. Generic wording and fixtures: public repo.",
+      "desiredOutcome": "Every finding logged after BF3 and the 1.1.1 release is fixed: a refused finish leaves a record, update carries nodes whose paths did not change (marked not re-confirmed), the suite is safe to run concurrently and x37 is deterministic, area-addressed to endpoints use an in-area evidence owner, the System overview Fit issue is reproduced and fixed or shown correct, monolith nodes are marked, and the audit red-first proof reads node --test output.",
+      "testGate": [
+        "test"
+      ],
+      "blockedBy": [],
+      "baseRef": null,
+      "branch": null,
+      "mergedAt": null,
+      "review": {
+        "tool": null,
+        "model": "sonnet",
+        "status": "pending",
+        "findings": []
+      },
+      "summary": null,
+      "tasks": [
+        {
+          "id": "BF4.1",
+          "title": "Fix BUG-11: A refused merge or validate at pipeline finish leaves no record in the work dir",
+          "status": "pending",
+          "description": "When merge.mjs or validate.mjs refuses the result at pipeline.mjs finish, the findings are only printed in the step output (and finish.json is removed first). A session that is lost or summarised loses the diagnosis, as happened in a first real-project /archmap:update whose error text could not be recovered. Write the refusal (step, exit code, findings, merge args) to a file in the work dir, e.g. finish-error.json, and name it in the step output.\n\nRepro: Run pipeline.mjs finish on a work dir whose fragments make merge exit 1.\nExpected: a finish-error.json in the work dir holding the findings, kept until the next successful finish.\nActual: nothing on disk; the findings exist only in the printed step output.",
+          "files": [
+            "scripts/pipeline.mjs",
+            "tests/pipeline.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/pipeline.test.mjs: repro that FAILS on current code - a finish-error.json in the work dir holding the findings, kept until the next successful finish. vs nothing on disk; the findings exist only in the printed step output."
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "med",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-11"
+        },
+        {
+          "id": "BF4.2",
+          "title": "Fix BUG-12: Update removes a node whose files are unchanged when it cites no evidence or its explorer did not re-read them",
+          "status": "pending",
+          "description": "In update mode a node of an affected area is carried only when it cites evidence and none of its evidence files changed. A node with no evidence, or one the explorer did not re-report because it never reads those files individually (e.g. an images folder), is removed (dropped-changed) even when nothing under its paths changed. Proposed: carry a node when no changed file matches its paths globs, marked as not re-confirmed. This changes released update behaviour.\n\nRepro: Previous model with a store node whose paths is data/images/** and whose only evidence is in another area; an update with a changed file outside data/images; the fragment omits the node.\nExpected: the node is carried, marked not re-confirmed.\nActual: the node is removed with a dropped-changed row.\n\nOwner decision (2026-12-12): carry by paths, marked - when no changed file matches the node paths globs, keep the previous node unchanged and add a meta.sources row saying it was carried without re-confirmation.",
+          "files": [
+            "scripts/merge.mjs",
+            "tests/merge.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/merge.test.mjs: repro that FAILS on current code - the node is carried, marked not re-confirmed. vs the node is removed with a dropped-changed row."
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "opus",
+          "skills": [],
+          "risk": "high",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-12"
+        },
+        {
+          "id": "BF4.3",
+          "title": "Fix BUG-13: Two concurrent node --test runs of the suite collide",
+          "status": "pending",
+          "description": "During BF3 a gate run overlapped an executor background run of the full suite and went red with no readable failing case, while the same tree passed when run alone. Suites likely share fixed fixture or temp output paths. Find the shared paths and make each test use its own mkdtemp directory so concurrent runs are independent.\n\nRepro: Start two `node --test` runs of the whole suite at the same time in one checkout.\nExpected: both pass.\nActual: one goes red (observed once during BF3; to be reproduced).",
+          "files": [
+            "tests/e2e.test.mjs",
+            "tests/pipeline.test.mjs",
+            "tests/export.test.mjs"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [
+              "tests/e2e.test.mjs: repro that FAILS on current code - both pass. vs one goes red (observed once during BF3; to be reproduced)."
+            ],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "med",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-13",
+          "notes": [
+            {
+              "at": "2026-12-12T20:05:22Z",
+              "text": "regression, not tdd: every file BUG-13 names is a test file (tests/e2e.test.mjs, tests/pipeline.test.mjs, tests/export.test.mjs), so the defect is in the test itself and a red-first run at HEAD would pass with the fixed test; the gate proves it by the suite running"
+            }
+          ]
+        },
+        {
+          "id": "BF4.4",
+          "title": "Fix BUG-14: x37 real-browser PNG rasterise test is flaky",
+          "status": "pending",
+          "description": "tests/export.test.mjs x37 (real Chromium rasterises the svg to a PNG) failed several times during BF3 and P15 and passed on rerun with no code change, producing false red gates. Find the race (timeouts, readiness, page load) and make it deterministic; do not skip it.\n\nRepro: Run node --test --test-name-pattern=^x37 tests/export.test.mjs 20 times.\nExpected: 20 passes.\nActual: intermittent AssertionError.",
+          "files": [
+            "tests/export.test.mjs",
+            "scripts/export.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/export.test.mjs: repro that FAILS on current code - 20 passes. vs intermittent AssertionError."
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "med",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-14"
+        },
+        {
+          "id": "BF4.5",
+          "title": "Fix BUG-15: An area-addressed to endpoint whose evidence file lies inside the target area stays on the area hub",
+          "status": "pending",
+          "description": "BF3.3 (BUG-8) resolves an area-addressed from endpoint to the owner of its evidence file. A to endpoint deliberately does not use the evidence file, because its evidence is normally the caller code; but when a to edge cites a file inside the target area, the owner of that file is the right node and the edge still lands on the hub unless the cited lines name a path.\n\nRepro: Edge to \"area:tools\" whose evidence is tools/b.py lines (owned by node B) that name no path.\nExpected: edge.to is B.\nActual: edge.to is the tools hub.",
+          "files": [
+            "scripts/merge.mjs",
+            "tests/merge.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/merge.test.mjs: repro that FAILS on current code - edge.to is B. vs edge.to is the tools hub."
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-15"
+        },
+        {
+          "id": "BF4.6",
+          "title": "Fix BUG-16: System overview looks empty after Fit: nodes small and faded until hovered",
+          "status": "pending",
+          "description": "Reported from a first real-project use: after Fit on the System overview view, nodes are tiny and faded until the pointer is over them. Not reproduced from the code: the faded state is the .focusing/.flowing/.pinning opacity rule, which should only apply while a node is focused or a flow plays. Reproduce in a browser on a 29-node map; if confirmed, set a minimum node scale after Fit and keep full contrast unless another node is focused.\n\nRepro: Open a rendered map with about 30 nodes, choose System overview, press Fit.\nExpected: nodes legible at full contrast.\nActual: reported small and faded until hover (unconfirmed).\n\nIf a browser reproduction shows the behaviour is correct, say so with the evidence instead of changing code.",
+          "files": [
+            "assets/viewer/viewer.js",
+            "assets/viewer/viewer.css",
+            "tests/viewer.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/viewer.test.mjs: repro that FAILS on current code - nodes legible at full contrast. vs reported small and faded until hover (unconfirmed).",
+              "assets/viewer/viewer.css: #qres li interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .btn interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .ent interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .evchip interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .fld interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .ilink interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .lnk interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .node interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .opb interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .tab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: a interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: nav.sections .navtab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-16"
+        },
+        {
+          "id": "BF4.7",
+          "title": "Fix BUG-17: A large single-file module is mapped as one node with no inner structure and no marker",
+          "status": "pending",
+          "description": "A client whose code is one large file (or one inlined HTML page) becomes a single node; the explorer notes it did not read the file in full. The map gives least value exactly there. At least mark such a node in the model and viewer as a monolith whose inside is not mapped; under the balanced or deep profile consider sub-nodes per logical section with line ranges as evidence.\n\nRepro: -\nExpected: the node is marked as an unmapped monolith (and, for deeper profiles, split into sections).\nActual: one plain node, indistinguishable from a small component.",
+          "files": [
+            "scripts/merge.mjs",
+            "assets/viewer/viewer.js",
+            "agents/archmap-explorer.md",
+            "tests/merge.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/merge.test.mjs: repro that FAILS on current code - the node is marked as an unmapped monolith (and, for deeper profiles, split into sections). vs one plain node, indistinguishable from a small component."
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-17"
+        },
+        {
+          "id": "BF4.8",
+          "title": "Fix BUG-18: The audit red-first proof cannot read node --test output, so every task records could-not-prove",
+          "status": "pending",
+          "description": "Every BF3 and P15 task recorded redFirst could-not-prove and unchecked case ids, because the drive reads no per-case labels from the default node --test reporter. meta.buildCommands.test is `node --test`. Try `node --test --test-reporter=tap` (or spec) as the gate command and confirm the drive then reads failing cases and case ids; keep CI and the documented commands in step.\n\nRepro: -\nExpected: red-first proved and case ids checked for a tdd task.\nActual: could-not-prove on every task.\n\nThe gate command lives in the manifest meta.buildCommands (change it with audit-task.py build-command, never by hand); the CI workflow should run the same command.",
+          "files": [
+            ".github/workflows/ci.yml"
+          ],
+          "tests": {
+            "mode": "gate-only",
+            "add": [],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "med",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-18"
+        }
+      ],
+      "area": "merge"
     }
   ],
   "fileIndex": {
@@ -12378,7 +12721,8 @@
       "P2.4",
       "P13.11",
       "P13.5",
-      "BF3.5"
+      "BF3.5",
+      "BF4.6"
     ],
     "assets/viewer/viewer.js": [
       "P2.3",
@@ -12392,7 +12736,9 @@
       "P13.5",
       "P13.17-exy",
       "BF3.5",
-      "BF3.8-3wc"
+      "BF3.8-3wc",
+      "BF4.6",
+      "BF4.7"
     ],
     "scripts/render.mjs": [
       "P2.3"
@@ -12410,7 +12756,8 @@
       "P13.5",
       "P13.17-exy",
       "BF3.5",
-      "BF3.8-3wc"
+      "BF3.8-3wc",
+      "BF4.6"
     ],
     "tests/visual/screenshots.py": [
       "P2.5",
@@ -12840,7 +13187,8 @@
       "P10.13-6rm",
       "P10.19-6rm",
       "P8.5",
-      "P13.5"
+      "P13.5",
+      "BF4.7"
     ],
     "agents/archmap-synthesizer.md": [
       "P4.5",
@@ -12893,7 +13241,10 @@
       "BF3.1",
       "BF3.2",
       "BF3.3",
-      "BF3.4"
+      "BF3.4",
+      "BF4.2",
+      "BF4.5",
+      "BF4.7"
     ],
     "tests/merge.test.mjs": [
       "P5.1",
@@ -12922,7 +13273,10 @@
       "BF3.1",
       "BF3.2",
       "BF3.3",
-      "BF3.4"
+      "BF3.4",
+      "BF4.2",
+      "BF4.5",
+      "BF4.7"
     ],
     "tests/fixtures/merge/": [
       "P5.1"
@@ -12974,7 +13328,8 @@
       "P5.6-2zy",
       "P5.7-2zy",
       "P10.4-2xj",
-      "P13.8"
+      "P13.8",
+      "BF4.3"
     ],
     "tests/fixtures/e2e/": [
       "P5.5",
@@ -13033,7 +13388,8 @@
       "P7.7-5ye",
       "P7.8-5ye",
       "P7.9-5ye",
-      "P13.5"
+      "P13.5",
+      "BF4.4"
     ],
     "tests/export.test.mjs": [
       "P7.1",
@@ -13045,7 +13401,9 @@
       "P7.8-5ye",
       "P7.9-5ye",
       "P13.5",
-      "P13.17-exy"
+      "P13.17-exy",
+      "BF4.3",
+      "BF4.4"
     ],
     "commands/export.md": [
       "P7.6"
@@ -13191,7 +13549,8 @@
       "P13.5",
       "P13.12-exy",
       "P13.15-exy",
-      "BF3.4"
+      "BF3.4",
+      "BF4.1"
     ],
     "tests/pipeline.test.mjs": [
       "P10.4-2xj",
@@ -13213,7 +13572,9 @@
       "P13.5",
       "P13.12-exy",
       "P13.15-exy",
-      "BF3.4"
+      "BF3.4",
+      "BF4.1",
+      "BF4.3"
     ],
     "tests/fixtures/e2e": [
       "P10.4-2xj"
@@ -13465,6 +13826,9 @@
     ],
     "skills/architecture-map/evals/evidence/iteration-3/self-with-skill-5.json": [
       "P14.2"
+    ],
+    ".github/workflows/ci.yml": [
+      "BF4.8"
     ]
   },
   "bugs": [
@@ -13649,6 +14013,177 @@
       ],
       "taskId": "BF3.5",
       "fixedIn": "13fc81e977ff",
+      "notes": null
+    },
+    {
+      "id": "BUG-11",
+      "title": "A refused merge or validate at pipeline finish leaves no record in the work dir",
+      "status": "in_progress",
+      "severity": "med",
+      "reportedAt": "2026-12-12T09:41:26Z",
+      "reportedBy": null,
+      "description": "When merge.mjs or validate.mjs refuses the result at pipeline.mjs finish, the findings are only printed in the step output (and finish.json is removed first). A session that is lost or summarised loses the diagnosis, as happened in a first real-project /archmap:update whose error text could not be recovered. Write the refusal (step, exit code, findings, merge args) to a file in the work dir, e.g. finish-error.json, and name it in the step output.",
+      "repro": "Run pipeline.mjs finish on a work dir whose fragments make merge exit 1.",
+      "expected": "a finish-error.json in the work dir holding the findings, kept until the next successful finish.",
+      "actual": "nothing on disk; the findings exist only in the printed step output.",
+      "files": [
+        "scripts/pipeline.mjs",
+        "tests/pipeline.test.mjs"
+      ],
+      "taskId": "BF4.1",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-12",
+      "title": "Update removes a node whose files are unchanged when it cites no evidence or its explorer did not re-read them",
+      "status": "in_progress",
+      "severity": "high",
+      "reportedAt": "2026-12-12T09:41:29Z",
+      "reportedBy": null,
+      "description": "In update mode a node of an affected area is carried only when it cites evidence and none of its evidence files changed. A node with no evidence, or one the explorer did not re-report because it never reads those files individually (e.g. an images folder), is removed (dropped-changed) even when nothing under its paths changed. Proposed: carry a node when no changed file matches its paths globs, marked as not re-confirmed. This changes released update behaviour.",
+      "repro": "Previous model with a store node whose paths is data/images/** and whose only evidence is in another area; an update with a changed file outside data/images; the fragment omits the node.",
+      "expected": "the node is carried, marked not re-confirmed.",
+      "actual": "the node is removed with a dropped-changed row.",
+      "files": [
+        "scripts/merge.mjs",
+        "tests/merge.test.mjs"
+      ],
+      "taskId": "BF4.2",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-13",
+      "title": "Two concurrent node --test runs of the suite collide",
+      "status": "in_progress",
+      "severity": "med",
+      "reportedAt": "2026-12-12T09:41:31Z",
+      "reportedBy": null,
+      "description": "During BF3 a gate run overlapped an executor background run of the full suite and went red with no readable failing case, while the same tree passed when run alone. Suites likely share fixed fixture or temp output paths. Find the shared paths and make each test use its own mkdtemp directory so concurrent runs are independent.",
+      "repro": "Start two `node --test` runs of the whole suite at the same time in one checkout.",
+      "expected": "both pass.",
+      "actual": "one goes red (observed once during BF3; to be reproduced).",
+      "files": [
+        "tests/e2e.test.mjs",
+        "tests/pipeline.test.mjs",
+        "tests/export.test.mjs"
+      ],
+      "taskId": "BF4.3",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-14",
+      "title": "x37 real-browser PNG rasterise test is flaky",
+      "status": "in_progress",
+      "severity": "med",
+      "reportedAt": "2026-12-12T09:41:34Z",
+      "reportedBy": null,
+      "description": "tests/export.test.mjs x37 (real Chromium rasterises the svg to a PNG) failed several times during BF3 and P15 and passed on rerun with no code change, producing false red gates. Find the race (timeouts, readiness, page load) and make it deterministic; do not skip it.",
+      "repro": "Run node --test --test-name-pattern=^x37 tests/export.test.mjs 20 times.",
+      "expected": "20 passes.",
+      "actual": "intermittent AssertionError.",
+      "files": [
+        "tests/export.test.mjs",
+        "scripts/export.mjs"
+      ],
+      "taskId": "BF4.4",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-15",
+      "title": "An area-addressed to endpoint whose evidence file lies inside the target area stays on the area hub",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-12T09:41:37Z",
+      "reportedBy": null,
+      "description": "BF3.3 (BUG-8) resolves an area-addressed from endpoint to the owner of its evidence file. A to endpoint deliberately does not use the evidence file, because its evidence is normally the caller code; but when a to edge cites a file inside the target area, the owner of that file is the right node and the edge still lands on the hub unless the cited lines name a path.",
+      "repro": "Edge to \"area:tools\" whose evidence is tools/b.py lines (owned by node B) that name no path.",
+      "expected": "edge.to is B.",
+      "actual": "edge.to is the tools hub.",
+      "files": [
+        "scripts/merge.mjs",
+        "tests/merge.test.mjs"
+      ],
+      "taskId": "BF4.5",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-16",
+      "title": "System overview looks empty after Fit: nodes small and faded until hovered",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-12T09:41:40Z",
+      "reportedBy": null,
+      "description": "Reported from a first real-project use: after Fit on the System overview view, nodes are tiny and faded until the pointer is over them. Not reproduced from the code: the faded state is the .focusing/.flowing/.pinning opacity rule, which should only apply while a node is focused or a flow plays. Reproduce in a browser on a 29-node map; if confirmed, set a minimum node scale after Fit and keep full contrast unless another node is focused.",
+      "repro": "Open a rendered map with about 30 nodes, choose System overview, press Fit.",
+      "expected": "nodes legible at full contrast.",
+      "actual": "reported small and faded until hover (unconfirmed).",
+      "files": [
+        "assets/viewer/viewer.js",
+        "assets/viewer/viewer.css",
+        "tests/viewer.test.mjs"
+      ],
+      "taskId": "BF4.6",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-17",
+      "title": "A large single-file module is mapped as one node with no inner structure and no marker",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-12T09:41:43Z",
+      "reportedBy": null,
+      "description": "A client whose code is one large file (or one inlined HTML page) becomes a single node; the explorer notes it did not read the file in full. The map gives least value exactly there. At least mark such a node in the model and viewer as a monolith whose inside is not mapped; under the balanced or deep profile consider sub-nodes per logical section with line ranges as evidence.",
+      "repro": null,
+      "expected": "the node is marked as an unmapped monolith (and, for deeper profiles, split into sections).",
+      "actual": "one plain node, indistinguishable from a small component.",
+      "files": [
+        "scripts/merge.mjs",
+        "assets/viewer/viewer.js",
+        "agents/archmap-explorer.md",
+        "tests/merge.test.mjs"
+      ],
+      "taskId": "BF4.7",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-18",
+      "title": "The audit red-first proof cannot read node --test output, so every task records could-not-prove",
+      "status": "in_progress",
+      "severity": "med",
+      "reportedAt": "2026-12-12T09:41:46Z",
+      "reportedBy": null,
+      "description": "Every BF3 and P15 task recorded redFirst could-not-prove and unchecked case ids, because the drive reads no per-case labels from the default node --test reporter. meta.buildCommands.test is `node --test`. Try `node --test --test-reporter=tap` (or spec) as the gate command and confirm the drive then reads failing cases and case ids; keep CI and the documented commands in step.",
+      "repro": null,
+      "expected": "red-first proved and case ids checked for a tdd task.",
+      "actual": "could-not-prove on every task.",
+      "files": [
+        ".github/workflows/ci.yml"
+      ],
+      "taskId": "BF4.8",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-19",
+      "title": "An executor wrote a file outside its declared scope through a python write",
+      "status": "open",
+      "severity": "high",
+      "reportedAt": "2026-12-12T09:41:49Z",
+      "reportedBy": null,
+      "description": "During BF3.8 the executor edited assets/viewer/viewer.css, outside its declared files, with a python write; the Bash write guard had blocked a cp out of scope earlier in BF3.5 but did not catch this. The executor reverted it itself. The guard belongs to the audit plugin (quality-gates marketplace repo), so the fix lands there, not in archmap.",
+      "repro": null,
+      "expected": "an out-of-scope write by any interpreter is refused.",
+      "actual": "a python write passed the guard.",
+      "files": [],
+      "taskId": null,
+      "fixedIn": null,
       "notes": null
     }
   ],
