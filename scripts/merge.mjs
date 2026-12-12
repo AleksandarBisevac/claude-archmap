@@ -2097,20 +2097,21 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
       return ids.find((id) => isHub(nodes.get(id))) ?? ids[0] ?? null;
     };
     // The node of `area` an edge's evidence points at, when exactly one does; null otherwise, and the caller keeps the hub.
-    // For the `from` end the file the evidence cites comes first: an edge's evidence is the code of its source, so the node
-    // that owns the cited file of this area is the source, whatever its lines mention (a line of tools/b.py that writes
-    // data/x.json). That needs no repo. The `to` end does not take it: the evidence there is the caller's file, and a
-    // target named only by area stays with the paths the lines name. Otherwise, and when the cited files give no single
+    // The file the evidence cites comes first: the node that owns a cited file of this area is the endpoint, whatever its
+    // lines mention (a line of tools/b.py that writes data/x.json). That needs no repo. For the `from` end the evidence is
+    // the source's own code, so every cite counts. For the `to` end the evidence is normally the caller's code, so a cite
+    // counts only when it lies inside the target area and its owner is not the edge's own source node (`caller`): a cite
+    // in the caller's area, or in the caller's own file, keeps the hub. Otherwise, and when the cited files give no single
     // owner in this area, the paths the cited lines name are read at meta.commit and counted: exactly one owning node.
     const PATH_TOKEN = /[\w@.+-]+(?:\/[\w@.+-]+)*\.[A-Za-z0-9]+/g;
     const ownerOf = new Map();
-    const namedOwner = (area, e, fromEnd) => {
+    const namedOwner = (area, e, caller) => {
       if (!ownerOf.has(area)) ownerOf.set(area, nodeResolver(new Map(areaIds(area).map((nid) => [nid, nodes.get(nid)]))));
       const owner = ownerOf.get(area);
       const cited = new Set();
-      for (const cite of fromEnd ? list(e.evidence) : []) {
+      for (const cite of list(e.evidence)) {
         const id = isObj(cite) && typeof cite.path === 'string' ? owner(cite.path.replace(/^(\.\/)+/, '')) : null;
-        if (id !== null) cited.add(id);
+        if (id !== null && id !== caller) cited.add(id);
       }
       if (cited.size === 1) return [...cited][0];
       if (reader === null) return null;
@@ -2131,15 +2132,15 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
       }
       return found.size === 1 ? [...found][0] : null;
     };
-    const resolveNode = (ref, e = null, fromEnd = false) => {
+    const resolveNode = (ref, e = null, caller = null) => {
       if (typeof ref !== 'string') return null;
       if (nodes.has(follow(ref))) return ref;
       const area = ref.startsWith('area:') ? ref.slice('area:'.length) : ref;
-      return (e !== null ? namedOwner(area, e, fromEnd) : null) ?? hubOf(area);
+      return (e !== null ? namedOwner(area, e, caller) : null) ?? hubOf(area);
     };
     for (const [id, e] of [...edges]) {
-      const from = resolveNode(e.from, e, true);
-      const to = resolveNode(e.to, e);
+      const from = resolveNode(e.from, e);
+      const to = resolveNode(e.to, e, from);
       if (from === null || to === null) {
         edges.delete(id);
         dropRow(areaOf(origin.edges, id), id, from === null ? e.from : e.to, `edge ${id}`);

@@ -12539,7 +12539,7 @@
         {
           "id": "BF4.4",
           "title": "Fix BUG-14: x37 real-browser PNG rasterise test is flaky",
-          "status": "in_progress",
+          "status": "done",
           "description": "tests/export.test.mjs x37 (real Chromium rasterises the svg to a PNG) failed several times during BF3 and P15 and passed on rerun with no code change, producing false red gates. Find the race (timeouts, readiness, page load) and make it deterministic; do not skip it.\n\nRepro: Run node --test --test-name-pattern=^x37 tests/export.test.mjs 20 times.\nExpected: 20 passes.\nActual: intermittent AssertionError.",
           "files": [
             "tests/export.test.mjs",
@@ -12563,14 +12563,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "590a9350c145",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "ROOT CAUSE: scripts/export.mjs rasterise() used execFile and waited for the headless Chrome PROCESS to exit under a 30s timeout. A loaded Chrome writes the screenshot and prints 'N bytes written to file <png>' to stderr but stays alive; execFile then SIGKILLs it at 30s and the exporter reports 'timed out after 30s' (exit 2) although the image is complete. Reproduced directly: 40 parallel Chrome launches with the exporter's exact args under 8 CPU burners -> 9 were KILLED at 30s, all 9 with a finished 1389-byte PNG and the 'bytes written' stderr line. With the real CLI (40 parallel png runs, 8 burners): OLD (HEAD export.mjs from a scratch copy) 40/40 failed with 'failed on system-context.svg: timed out after 30s'; NEW 0/40 failed. At moderate load (12 parallel, 4 burners) both 0/12; sequential quiet old code 0/20 and 6 full suites 0 flakes, so the flake needs contention (siblings running suites/gates). FIX: replaced execFile with spawn in a new runBrowser(): readiness signal is Chrome's own 'N bytes written to file' stderr line; on it the browser is SIGKILLed and its exit awaited (bounded 5s); exit before the line resolves on code 0 and rejects otherwise (last stderr line kept as message); no image within CHROME_TIMEOUT_MS (now 60s, applies to producing the image, not exiting) is the timeout error; spawn error is reported. Profile dir rmSync now has maxRetries/retryDelay since the browser may still be tearing down. Header comment no longer says execFile. x37 single run now ~1.8s vs 2.5-14s before. No orphan Chrome processes accumulate (53 before/after 5 runs). TEST: added behaviour 'linger' to fakeChrome and case x39 in tests/export.test.mjs; BF4.3's one-line change in x34 kept. PROOF: x37 30 consecutive passes quiet (0/30 fail); 30 consecutive passes while a full node --test ran concurrently plus 4 CPU burners (0/30 fail); that concurrent full suite: 605 pass, 0 fail. Failure rate before: 0/20 quiet, 0/12 moderate, 9/40 Chrome launches and 40/40 CLI runs under heavy load; after: 0 in all. Dependants: tests/export.test.mjs still correct (x34 forbids shell:true and exec(/execSync( - spawn is neither; x35/x36/x37 pass); docs/architecture/architecture.model.json and archmap.html cite scripts/export.mjs by path only - the png export contract (exit 2 on failure/timeout, exit 3 no browser, argv array, throwaway profile) is unchanged, so still correct; tests/commands.test.mjs, tests/skill.test.mjs, commands/export.md, skills/architecture-map/SKILL.md, CHANGELOG.md reference the export command/path not the spawn mechanism, still correct (full suite green). CHANGELOG not edited (not in files).",
+            "descriptive": "x37 no longer flakes: png export waits for Chrome's 'image written' signal instead of its process exit, so a lingering loaded Chrome is no longer killed into a false 'timed out' failure."
           },
           "startedAt": "2026-12-12T21:25:48Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-12T21:46:32Z",
+          "verifiedBy": [
+            "x39: a fake browser that writes and announces the image but never exits; png must exit 0 promptly (<15s) with the PNG and remove the profile dir"
+          ],
           "bugId": "BUG-14",
           "notes": [
             {
@@ -12584,12 +12586,23 @@
             "runId": "2026-12-12T21:46:31Z.5d916c",
             "status": "passed",
             "at": "2026-12-12T21:46:31Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "590a9350c145",
+            "at": "2026-12-12T21:46:32Z"
+          },
+          "redFirst": {
+            "at": "2026-12-12T21:45:13Z",
+            "basis": "`node --test --test-name-pattern=^x39 tests/export.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: exit null after 20011ms:; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF4.5",
           "title": "Fix BUG-15: An area-addressed to endpoint whose evidence file lies inside the target area stays on the area hub",
-          "status": "pending",
+          "status": "in_progress",
           "description": "BF3.3 (BUG-8) resolves an area-addressed from endpoint to the owner of its evidence file. A to endpoint deliberately does not use the evidence file, because its evidence is normally the caller code; but when a to edge cites a file inside the target area, the owner of that file is the right node and the edge still lands on the hub unless the cited lines name a path.\n\nRepro: Edge to \"area:tools\" whose evidence is tools/b.py lines (owned by node B) that name no path.\nExpected: edge.to is B.\nActual: edge.to is the tools hub.",
           "files": [
             "scripts/merge.mjs",
@@ -12611,14 +12624,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-12T21:46:33Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-15",
@@ -12628,7 +12641,13 @@
               "text": "a generated snapshot of the committed map; it quotes script text captured at its last render, and this task's change to the script cannot alter it until the map is rebuilt",
               "waives": "docs/architecture/archmap.html"
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-12T21:49:24Z.842a08",
+            "status": "passed",
+            "at": "2026-12-12T21:49:24Z"
+          }
         },
         {
           "id": "BF4.6",
@@ -14283,7 +14302,7 @@
     {
       "id": "BUG-14",
       "title": "x37 real-browser PNG rasterise test is flaky",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "med",
       "reportedAt": "2026-12-12T09:41:34Z",
       "reportedBy": null,
@@ -14296,7 +14315,7 @@
         "scripts/export.mjs"
       ],
       "taskId": "BF4.4",
-      "fixedIn": null,
+      "fixedIn": "590a9350c145",
       "notes": null
     },
     {

@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "node --test tests/merge.test.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-12T21:48:15Z",
+    "basis": "`node --test --test-name-pattern=^m42 tests/merge.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the cited file is inside the target area: its owner, not the hub; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/merge.mjs namedOwner: the cited-file step now runs for both ends (was from only). owner() resolves only against the target area's nodes, so a cite counts only when it lies inside the target area. A new 'caller' argument (the already-resolved from id, passed for the to end) excludes a cite whose owner is the edge's own source node: m24's hub-svc -> area:misc edge cites hub-svc's own file, which is inside misc, so without that exclusion m24 broke. Line-path fallback untouched. tests/merge.test.mjs: added m42 (edge to area:tools citing tools/b.py lands on tools-b; a cite in web/ keeps the hub tools-a; order-independent; validate ok). m39c necessarily changed: its old assertion (to area:tools citing tools/b.py -> hub) is exactly the behaviour BUG-15 reverses, so it now pins the caller-area cite keeps the hub and points to m42. m24, m31, m39, m39b still pass. node --test tests/merge.test.mjs: 94 pass, 0 fail. Dependants (golden, pipeline, prescan, agents, e2e tests; architecture.model.json/archmap.html; roadmap.md) were NOT run or inspected; I judge them unaffected because the change only alters the to endpoint of area-addressed edges with in-area cited files, and the checked-in model/html are generated artifacts that only change on regeneration. Unverified by run.",
+    "descriptive": "An edge to area:X whose evidence file is owned by a node of X now lands on that node instead of the hub; a caller-area or caller-own-file cite still keeps the hub."
+  },
+  "testsAdded": [
+    "m42: edge to area:tools citing tools/b.py lands on tools-b, a web/ cite keeps the hub, fragment order does not matter"
+  ],
+  "casesAdded": [
+    "m42"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:8a130e461763ce0760bb7f705e47d6075504d57d30df51c6947ec11ee6c519e1\",\"dirtyDigest\":\"sha256:70208cf363119b5566bf0158ec30f787d47538faac470404c13d325b8fffebdf\",\"dirtyPaths\":{\"scripts/merge.mjs\":\"3b9c3481267ca4d4\",\"tests/merge.test.mjs\":\"b56a6075fdc524ea\"},\"head\":\"590a935\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/merge.mjs\",\"tests/merge.test.mjs\"],\"scopeDigest\":\"sha256:2f55892a6b0f67ee4d2c2d60fccf6f0a0cf431ee6b58213545ce07693c68c278\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

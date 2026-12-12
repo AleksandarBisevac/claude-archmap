@@ -2341,9 +2341,9 @@ test('m39b the cited file wins over a path the cited line names; the line paths 
   assert.equal(again.edges.find((x) => x.id === 'web-names-b').from, 'tools-b', 'the line token still decides when the cited file is outside the area');
 });
 
-test('m39c the cited file counts for the from end only: an edge to area:<id> whose evidence is in that area keeps the hub unless the lines name a file', () => {
+test('m39c the caller\'s own area adds no candidate to the to end: an edge to area:<id> whose evidence is in the caller\'s area keeps the hub unless the lines name a file (a cite inside the target area: m42)', () => {
   const { dir, sha } = toolsRepo();
-  const edges = [{ id: 'web-to-tools', from: 'web-app', to: 'area:tools', type: 'call', desc: 'x', evidence: ev('tools/b.py', '3'), confidence: 'verified' }];
+  const edges = [{ id: 'web-to-tools', from: 'web-app', to: 'area:tools', type: 'call', desc: 'x', evidence: ev('web/app.js', '1-2'), confidence: 'verified' }];
   const { model } = merge({ fragments: toolsFrags(edges), repo: dir, meta: { ...META, commit: sha } });
   assert.equal(model.edges.find((x) => x.id === 'web-to-tools').to, 'tools-a', 'the evidence is the caller\'s code, not the target\'s: the hub');
 });
@@ -2528,4 +2528,21 @@ test('m41e with --repo a node carried by its paths has its evidence held to the 
   assert.equal(gone.meta.sources.some((s) => s.type === 'dropped-evidence' && s.id === 'site-images'), false, 'no row for evidence of a node that was not kept');
   assert.equal(validate(gone).ok, true, JSON.stringify(validate(gone).findings));
   rmSync(dir, { recursive: true, force: true });
+});
+
+// BF4.5 (BUG-15): an area-addressed to endpoint whose evidence file lies inside the target area lands on the owner of that file.
+test('m42 an edge to area:<id> whose evidence file is owned by a node of that area lands on that node; a cite in the caller\'s own area keeps the hub', () => {
+  const { dir, sha } = toolsRepo();
+  const edges = [
+    { id: 'web-to-b', from: 'web-app', to: 'area:tools', type: 'call', desc: 'calls the tools', evidence: ev('tools/b.py', '1-2'), confidence: 'verified' },
+    { id: 'web-to-hub', from: 'web-app', to: 'area:tools', type: 'call', desc: 'caller code, in the caller\'s area', evidence: ev('web/app.js', '1-2'), confidence: 'verified' },
+  ];
+  const { model } = merge({ fragments: toolsFrags(edges), repo: dir, meta: { ...META, commit: sha } });
+  const edge = (id) => model.edges.find((x) => x.id === id);
+  assert.equal(edge('web-to-b').to, 'tools-b', 'the cited file is inside the target area: its owner, not the hub');
+  assert.deepEqual(edge('web-to-b').evidence, ev('tools/b.py', '1-2'), 'the evidence stays');
+  assert.equal(edge('web-to-hub').to, 'tools-a', 'a cite in the caller\'s own area keeps the hub');
+  assert.equal(validate(model, { repo: dir }).ok, true, JSON.stringify(validate(model, { repo: dir }).findings));
+  const flipped = merge({ fragments: toolsFrags(edges).reverse(), repo: dir, meta: { ...META, commit: sha } }).model;
+  assert.deepEqual(flipped.edges, model.edges, 'fragment order does not change the edges');
 });
