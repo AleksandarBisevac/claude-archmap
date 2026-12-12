@@ -12120,7 +12120,7 @@
     {
       "id": "P15",
       "title": "Release 1.1.1",
-      "status": "in_progress",
+      "status": "done",
       "description": "Patch release of the BF3 fixes found by the first real-project use of 1.1.0. The marketplace entry follows the default branch, so the push of this phase is the release; the tag v1.1.1 is a record, as v1.1.0 was.",
       "desiredOutcome": "Version 1.1.1 in plugin.json with a dated CHANGELOG entry holding the BF3 fixes (BUG-6 to BUG-10 and the README section), an empty Unreleased section above it, and the README status naming 1.1.1, every version pinned by the existing tests.",
       "testGate": [
@@ -12129,7 +12129,7 @@
       "blockedBy": [],
       "baseRef": "71a87eb382d52def818848985d6f305bf46cffd6",
       "branch": "audit/p15-release-1-1-1",
-      "mergedAt": null,
+      "mergedAt": "2026-12-12T09:40:07Z",
       "review": {
         "tool": null,
         "model": "sonnet",
@@ -12305,7 +12305,8 @@
         "runId": "2026-12-12T09:39:54Z.8c4014",
         "status": "passed",
         "at": "2026-12-12T09:39:54Z"
-      }
+      },
+      "mergedHead": "fac99e95072eef20e8ede7781b5b88f0369b224a"
     }
   ],
   "fileIndex": {
