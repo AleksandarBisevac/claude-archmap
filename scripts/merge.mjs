@@ -1682,6 +1682,47 @@ function normaliseEvidence(el, { id, area, required, reader, rows }) {
   return survives;
 }
 
+// BUG-17: a node that stands for one large file is one box with nothing inside it. The file is the node's only path, a
+// concrete file (no glob), and either the explorer named it as not read in full in its skipped.reasons, or the
+// repository at the commit says it has MONOLITH_LINES lines or more.
+export const MONOLITH_LINES = 1500;
+const NOT_READ_IN_FULL = /\bnot (?:been )?(?:read|reviewed|parsed|mapped) in full\b|\bnot fully (?:read|reviewed|parsed)\b|\bpartial(?:ly)? (?:read|reviewed)\b|\bread partially\b|\btoo (?:large|big|long) to (?:read|map)\b/i;
+const isGlob = (p) => /[*?[\]{}]/.test(p) || p.endsWith('/');
+
+/**
+ * The `monolith` rows of the final node set, one {area, type, id, path, lines?, note} per node, sorted by id. Every
+ * earlier row is dropped from `sources` first and recomputed here; a node whose area this run did not re-explore
+ * keeps its previous row while its path is the same, and with no repository to count lines a node keeps its previous
+ * row too.
+ */
+function monolithRows({ nodes, sources, prevSources, replaced, placed, coverage, reader }) {
+  for (let i = sources.length - 1; i >= 0; i--) if (isObj(sources[i]) && sources[i].type === 'monolith') sources.splice(i, 1);
+  const before = new Map(prevSources.filter((s) => isObj(s) && s.type === 'monolith').map((s) => [s.id, s]));
+  const nodeArea = new Map();
+  for (const [area, ids] of placed) for (const id of ids) if (!nodeArea.has(id)) nodeArea.set(id, area);
+  const reasons = (area) => sources.filter((s) => isObj(s) && s.type === 'explorer' && s.area === area).flatMap((s) => list(s.skipped?.reasons).map(String));
+  const rows = [];
+  for (const [id, n] of [...nodes].sort((a, b) => cmp(a[0], b[0]))) {
+    const paths = list(n.paths).filter((p) => typeof p === 'string');
+    if (paths.length !== 1 || isGlob(paths[0])) continue;
+    const path = paths[0];
+    const prior = before.get(id);
+    const area = nodeArea.get(id) ?? Object.keys(coverage).sort(cmp).find((a) => matchAny(list(coverage[a]).filter((g) => typeof g === 'string'), path)) ?? prior?.area ?? '';
+    if (prior && prior.path === path && ((replaced !== null && !replaced.has(prior.area)) || reader === null)) {
+      rows.push(clone(prior));
+      continue;
+    }
+    const declared = reasons(area).some((r) => r.includes(path) && NOT_READ_IN_FULL.test(r));
+    const lines = reader === null ? null : reader.lineCount(path);
+    if (!declared && !(Number.isInteger(lines) && lines >= MONOLITH_LINES)) continue;
+    rows.push({
+      area, type: 'monolith', id, path, ...(Number.isInteger(lines) ? { lines } : {}),
+      note: `area ${area}: node ${id} stands for one file${Number.isInteger(lines) ? ` of ${lines} lines` : ''} (${path}): inner structure not mapped, use the deep profile or refactor`,
+    });
+  }
+  return rows;
+}
+
 /**
  * Pure merge (it reads files only under `repo`, as text, to cite an import line, and with git at meta.commit to check evidence).
  * @param {{fragments?: object[], previous?: object, synth?: object, areas?: string[], extracts?: object[], repo?: string, changed?: string[],
@@ -2300,6 +2341,7 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
       });
     }
   }
+  sources.push(...monolithRows({ nodes, sources, prevSources: list(prev?.meta?.sources), replaced, placed, coverage, reader }));
   for (const x of unconfirmed) {
     if (!nodes.has(x.id)) continue;
     sources.push({ area: x.area, type: 'carried-unconfirmed', id: x.id, note: `area ${x.area}: node ${x.id} carried from the previous model unchanged: no changed file matches its paths, and the explorer did not re-report it, so nothing re-confirmed it` });

@@ -23,8 +23,7 @@ carries paths and a few names, never JSON:
 - the coverage floor (entry-point groups, route groups, stores, queues, jobs, external clients) and what each must cover;
 - the stack reference(s) to read, the profile, and your tool-call budget.
 
-If the summary is missing or empty, say so in `skipped.reasons` and write an otherwise empty fragment; do not scan the
-whole repo.
+If the summary is missing or empty, say so in `skipped.reasons`, write an otherwise empty fragment, and scan nothing else.
 
 Entities, relations and queue edges are made by script (merge.mjs) from the full extract: one entity per declared table
 with its fields (a model class, or a CREATE TABLE statement in the code), one relation per foreign key, one queue node per
@@ -110,9 +109,10 @@ write the file, the first line is `fragment: none` and the third line says why i
 
 - Write a subtree in `coverage` as `dir/**` (for example `src/api/**`); a bare directory such as `src/api` matches only that literal path, not the files under it.
 - Caps per fragment: 40 nodes, 80 edges, 60 entities, 80 access rows. Put the most structural elements first: the merge
-  keeps the first and drops the rest. Report what you left out in `skipped`.
+  keeps the first and drops the rest.
 - `desc` and `role` are one sentence each. Never put source excerpts in the output: cite `{path, lines}` only.
 - Do not emit `meta`, `zones`, `sequences`, `views`, `locked` or `notes`. `merge.mjs` fills `meta` and the zones,
-  the synthesizer writes sequences and views, and `locked` and `notes` belong to the user.
-- Whatever you saw and left out is counted in `skipped`.
-- The merge fixes slips in a field (a number where a string belongs, a missing `level`); spend no calls on them.
+  the synthesizer writes sequences and views; `locked` and `notes` are the user's.
+- Count whatever you saw and left out in `skipped`.
+- A node for one file you did not read in full is a monolith: add `<path>: not read in full` to `skipped.reasons`.
+- The merge fixes slips in a field (a number for a string, a missing `level`); spend no calls on them.

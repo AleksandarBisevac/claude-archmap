@@ -451,8 +451,8 @@ class StubEl {
   querySelectorAll() { return []; }
 }
 
-function flowRig(script) {
-  const jsons = Object.fromEntries([...clean.matchAll(/<script\b([^>]*application\/json[^>]*)>([\s\S]*?)<\/script>/g)].map((m) => [/\bid="([^"]+)"/.exec(m[1])[1], m[2]]));
+function flowRig(script, html = clean) {
+  const jsons = Object.fromEntries([...html.matchAll(/<script\b([^>]*application\/json[^>]*)>([\s\S]*?)<\/script>/g)].map((m) => [/\bid="([^"]+)"/.exec(m[1])[1], m[2]]));
   const doc = { focused: null, created: [], byId: new Map(), listeners: {}, tabs: [] };
   const timers = { list: [], next: 1 };
   const env = {
@@ -662,8 +662,8 @@ test('v18 the edge drawing applies the inferred dash, the sheet fades inferred e
 
 // BF3.8: the dash alone cannot carry "inferred" (nine types already have a dash and only lengthen it); an open arrowhead
 // is drawn for every relation type, independent of its dasharray.
-const drawnGraph = () => {
-  const r = flowRig(viewerScriptOf(clean));
+const drawnGraph = (html = clean) => {
+  const r = flowRig(viewerScriptOf(html), html);
   const all = (el) => [el, ...el.children.flatMap(all)];
   return all(r.svg);
 };
@@ -773,4 +773,47 @@ test('v22 a real browser: switching the view while a component is hovered (point
   assert.match(res.hovered.cls, /focusing/, 'the probe did hover a component');
   assert.ok(res.hovered.ops.includes('1'), 'the hovered component is at full contrast');
   for (const label of ['switched', 'switchedfit', 'back']) assert.ok(atFullContrast(res[label]), `${label}: still faded after the view switch (class "${res[label].cls}", opacities ${res[label].ops})`);
+});
+
+// BF4.7 (BUG-17): a node that stands for one large file is drawn as a monolith (dashed outline and a tag) and its detail
+// panel says its inside is not mapped. The rows come from meta.sources (type "monolith"), written by merge.mjs.
+const MONO_TEXT = 'monolith: inner structure not mapped - use the deep profile or refactor';
+const monoModel = () => {
+  const m = JSON.parse(JSON.stringify(model));
+  m.meta.sources = [...(m.meta.sources ?? []), { area: 'web', type: 'monolith', id: m.nodes[0].id, path: 'web/<app>.html', lines: 4200, note: 'x' }, { area: 'web', type: 'explorer', skipped: { count: 0, reasons: [] } }];
+  return m;
+};
+
+test('v23 monolithRows reads the monolith rows of meta.sources by node id (none for a model without them) and the detail line carries the exact words with the path and line count escaped', () => {
+  assert.equal(typeof V.monolithRows, 'function', 'the viewer exports monolithRows(model)');
+  assert.deepEqual(V.monolithRows(model), {}, 'the golden model has no monolith row');
+  assert.deepEqual(V.monolithRows({ meta: {} }), {});
+  assert.deepEqual(V.monolithRows({}), {});
+  const m = monoModel();
+  const rows = V.monolithRows(m);
+  assert.deepEqual(Object.keys(rows), [m.nodes[0].id]);
+  const html = V.monolithNoteHtml(rows[m.nodes[0].id]);
+  assert.ok(html.includes(MONO_TEXT), html);
+  assert.ok(html.includes('web/&lt;app&gt;.html') && html.includes('4200'), `the file and its size are named, escaped: ${html}`);
+  assert.ok(!html.includes('<app>'));
+  assert.ok(V.monolithNoteHtml({ id: 'x' }).includes(MONO_TEXT), 'a row without path or lines still says it');
+});
+
+test('v24 the drawn graph marks a monolith node with a dashed outline and a tag, leaves every other node plain, and the detail panel code shows the line', () => {
+  const m = monoModel();
+  const html = renderHtml({ model: m, layout, mode: 'clean' });
+  const all = (el) => [el, ...el.children.flatMap(all)];
+  const nodes = drawnGraph(html).filter((e) => e.tagName === 'G' && /(^| )node( |$)/.test(e.attrs.class ?? ''));
+  assert.ok(nodes.length > 1);
+  const marked = nodes.filter((g) => /(^| )monolith( |$)/.test(g.attrs.class));
+  assert.deepEqual(marked.map((g) => g.attrs['data-id']), [m.nodes[0].id]);
+  const parts = all(marked[0]);
+  assert.ok(parts.some((e) => /(^| )mono-tag( |$)/.test(e.attrs.class ?? '') && e.textContent === 'monolith'), 'a tag reading "monolith"');
+  const nb = parts.find((e) => /(^| )nb( |$)/.test(e.attrs.class ?? ''));
+  assert.ok(nb.attrs['stroke-dasharray'], 'a dashed outline');
+  assert.ok(/not mapped/.test(marked[0].attrs['aria-label']), 'the label names it for a screen reader');
+  for (const g of nodes.filter((x) => x !== marked[0])) {
+    assert.ok(!all(g).some((e) => /mono-tag/.test(e.attrs.class ?? '') || e.attrs['stroke-dasharray']), `${g.attrs['data-id']} stays plain`);
+  }
+  assert.ok(viewerScriptOf(html).includes('monolithNoteHtml(MONO[id])'), 'the detail panel writes the line');
 });

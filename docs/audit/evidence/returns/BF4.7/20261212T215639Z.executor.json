@@ -1,0 +1,32 @@
+{
+  "gates": {
+    "node --test (full, foreground)": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-12T22:04:09Z",
+    "basis": "`node --test tests/merge.test.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/merge.mjs: new exported MONOLITH_LINES=1500 and monolithRows(): a node whose only path is one concrete file (no glob, not a directory) gets one meta.sources row {area, type:'monolith', id, path, lines?, note} when the explorer's skipped.reasons for its area name that path with a not-read-in-full phrase (works without --repo), or when the repository at meta.commit counts >=1500 lines in it (evidenceReader.lineCount, deterministic). Rows sorted by id; recomputed every merge; an area not re-explored in update mode keeps its previous row while the path is unchanged; with no repo the previous row is kept. Additive, backward compatible: no node field, no schema change (meta.sources items are open objects). viewer.js: monolithRows(model)/monolithNoteHtml(row) exported; node drawn with class monolith, dashed outline (stroke-dasharray attribute, no CSS file change), a 'monolith' tag, aria-label; detail panel line 'monolith: inner structure not mapped - use the deep profile or refactor' plus path and line count (escaped). agents/archmap-explorer.md: one line telling the explorer to add '<path>: not read in full' to skipped.reasons (plus trims so agent file + summary stay under pc9/pc11's 12 K cap: 7788 bytes now). skills/architecture-map/references/model-schema.md (scope now widened by the orchestrator): the sources row-type list names monolith, required by existing case m36. docs/architecture/archmap.html re-rendered with node scripts/render.mjs docs/architecture/architecture.model.json --layout docs/architecture/architecture.layout.json; its git diff is the viewer.js change only (23 insertions, 4 deletions). tests/viewer.test.mjs: flowRig and drawnGraph take an optional html argument (default unchanged). Full suite: node --test -> 613 tests, 613 pass, 0 fail (foreground). Dependants (pipeline.mjs, golden, pipeline, e2e tests, architecture.model.json, prescan.mjs, agents/readme/prescan-core tests, viewer.css, export/render): still correct, full suite passes; model.json gains no row until the next merge. Not in scope and not done: splitting a monolith into per-section sub-nodes with line-range evidence for balanced/deep profiles (worth filing), and a viewer.css rule for .node.monolith/.d-mono.",
+    "descriptive": "A node standing for one large unread file is now marked as an unmapped monolith in meta.sources and in the viewer (dashed outline, tag, detail-panel line)."
+  },
+  "testsAdded": [
+    "m43: with --repo a single-file node of >=1500 lines gets a monolith row; small file, glob, multi-path node and 1499 lines do not; validate accepts; deterministic",
+    "m43b: explorer naming the file as not read in full marks it without --repo; unrelated or read-in-full reasons do not",
+    "m43c: update keeps an unreplaced area's row and recomputes a replaced area's away when the file shrinks",
+    "v23: monolithRows/monolithNoteHtml pure functions, escaped path",
+    "v24: drawn graph marks only the monolith node (class, dashed outline, tag, aria-label) and the detail panel writes the line"
+  ],
+  "casesAdded": [
+    [
+      "m43",
+      "m43b",
+      "m43c"
+    ]
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:2bc35508ee5f39e9ecf8526c2005517e28d5378c553c604088f63d5ef0e8464c\",\"dirtyDigest\":\"sha256:8a516ed8103c04342a468be62df6d056ff8c8d1e8201b8998fc4dd86050ff3f6\",\"dirtyPaths\":{\"agents/archmap-explorer.md\":\"abf82360c5003dd2\",\"assets/viewer/viewer.js\":\"b5f595a9172ba74e\",\"docs/architecture/archmap.html\":\"9f6d87affe718984\",\"scripts/merge.mjs\":\"54ad735072ecc5b9\",\"skills/architecture-map/references/model-schema.md\":\"5144f57f6afee237\",\"tests/merge.test.mjs\":\"c7961faab3e1c5c9\",\"tests/viewer.test.mjs\":\"a0b7acf5e9edf6d6\"},\"head\":\"9f5ceed\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"agents/archmap-explorer.md\",\"assets/viewer/viewer.js\",\"docs/architecture/archmap.html\",\"scripts/merge.mjs\",\"skills/architecture-map/references/model-schema.md\",\"tests/merge.test.mjs\",\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:90cbba2b227a021249bf39730bde0c250ed00fb1827a424786c216b97f3fb439\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

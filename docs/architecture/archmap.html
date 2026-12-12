@@ -957,9 +957,22 @@ function flowStepHtml(f, i, n){
     (f.detail ? '<p>' + codeify(f.detail) + '</p>' : '');
 }
 
+// A node that stands for one large file the explorer did not read in full is an unmapped monolith: merge.mjs writes one
+// meta.sources row {type: "monolith", id, path, lines?} for it (BUG-17). monolithRows(model) is {node id: row}.
+function monolithRows(model){
+  const out = {};
+  const src = model && model.meta && Array.isArray(model.meta.sources) ? model.meta.sources : [];
+  src.forEach(r => { if (r && r.type === "monolith" && typeof r.id === "string" && !(r.id in out)) out[r.id] = r; });
+  return out;
+}
+function monolithNoteHtml(row){
+  const what = row && row.path ? " <span class=\"muted\">(" + esc(row.path) + (row.lines ? ", " + esc(row.lines) + " lines" : "") + ")</span>" : "";
+  return '<p class="d-mono"><b>monolith: inner structure not mapped - use the deep profile or refactor</b>' + what + '</p>';
+}
+
 if (typeof document === "undefined"){
   if (typeof module !== "undefined" && module && typeof module === "object") {
-    module.exports = {findPath:findPath, lineageOf:lineageOf, searchModel:searchModel, crudMatrix:crudMatrix, crudHtml:crudHtml,
+    module.exports = {monolithRows:monolithRows, monolithNoteHtml:monolithNoteHtml, findPath:findPath, lineageOf:lineageOf, searchModel:searchModel, crudMatrix:crudMatrix, crudHtml:crudHtml,
       erScene:erScene, erMarkup:erMarkup, crowFoot:crowFoot, manyEnds:manyEnds, relationKeys:relationKeys, evidenceUrl:evidenceUrl,
       evidenceChipHtml:evidenceChipHtml, viewRole:viewRole, figureScale:figureScale, FIG_MIN_SCALE:FIG_MIN_SCALE, MIN_FONT_PX:MIN_FONT_PX, SMALLEST_FIG_FONT:SMALLEST_FIG_FONT, trustBoundaries:trustBoundaries, crossesTrust:crossesTrust,
       flowFrames:flowFrames, flowMarks:flowMarks, flowMove:flowMove, flowKeyAction:flowKeyAction, flowTick:flowTick, flowStepHtml:flowStepHtml, FLOW_TICK_MS:FLOW_TICK_MS,
@@ -982,6 +995,7 @@ const ISSUE_DATA = readJson("archmap-issues");
 const META = MODEL.meta || {};
 const ZONES = MODEL.zones || [], NODES = MODEL.nodes || [], EDGES = MODEL.edges || [], SEQS = MODEL.sequences || [];
 const ENTITIES = MODEL.entities || [], ACCESS = MODEL.access || [];
+const MONO = monolithRows(MODEL);
 const GRAPH = LAYOUT.graph || {};
 const NP = GRAPH.nodes || {}, ZP = GRAPH.zones || {}, EP = GRAPH.edges || {};
 const ISSUES = ((ISSUE_DATA && ISSUE_DATA.issues) || []).slice();
@@ -1213,12 +1227,16 @@ function renderGraph(svg, view, opt){
     const r = NP[n.id], kind = zoneKind(n.zone);
     const iss = issuesOfNode(n.id);
     const sub = (n.sub || []).filter(Boolean);
-    const g = S("g", {class:"node zc-" + kind, "data-id":n.id}, gN);
-    g.setAttribute("tabindex", "0"); g.setAttribute("role", "button"); g.setAttribute("aria-label", n.title + (sub.length ? ". " + sub.join(", ") : "") + (iss.length ? ". " + iss.length + " issue" + (iss.length > 1 ? "s" : "") : ""));
-    S("rect", {x:r.x, y:r.y, width:r.w, height:r.h, rx:6, class:"nb"}, g);
+    const mono = !!MONO[n.id];
+    const g = S("g", {class:"node zc-" + kind + (mono ? " monolith" : ""), "data-id":n.id}, gN);
+    g.setAttribute("tabindex", "0"); g.setAttribute("role", "button"); g.setAttribute("aria-label", n.title + (sub.length ? ". " + sub.join(", ") : "") + (mono ? ". Monolith: inner structure not mapped" : "") + (iss.length ? ". " + iss.length + " issue" + (iss.length > 1 ? "s" : "") : ""));
+    S("rect", {x:r.x, y:r.y, width:r.w, height:r.h, rx:6, class:"nb", "stroke-dasharray":mono ? "6 3" : null}, g);
     const single = sub.length === 0;
     const t = S("text", {x:r.x + 10, y:single ? r.y + r.h/2 + 4.4 : r.y + 19, class:"nt"}, g); t.textContent = n.title;
     sub.forEach((s, j) => { const st = S("text", {x:r.x + 10, y:r.y + 34 + j*13, class:"ns"}, g); st.textContent = s; });
+    if (mono){
+      const mt = S("text", {x:r.x + r.w - 8, y:r.y + r.h - 6, class:"ns mono-tag", "text-anchor":"end"}, g); mt.textContent = "monolith";
+    }
     if (iss.length){
       const cx = r.x + r.w - 3, cy = r.y + 3;
       S("circle", {cx:cx, cy:cy, r:8.5, class:"bdg sev-" + maxSev(iss)}, g);
@@ -1323,6 +1341,7 @@ function makePane(p, views, opt){
     detailEl.innerHTML =
       '<div class="d-head"><span class="zchip zc-' + zoneKind(n.zone) + '">' + esc((ZONE[n.zone] && ZONE[n.zone].label) || n.zone) + '</span><h3>' + esc(n.title) + '</h3></div>' +
       (n.role ? '<p class="d-role">' + codeify(n.role) + '</p>' : '') +
+      (MONO[id] ? monolithNoteHtml(MONO[id]) : '') +
       '<div class="d-cols">' +
         '<div><h4>Facts</h4>' + ((n.facts && n.facts.length) ? '<ul>' + n.facts.map(f => '<li>' + codeify(f) + '</li>').join("") + '</ul>' : '<p class="muted">Nothing beyond the label.</p>') + '</div>' +
         '<div><h4>Connections</h4>' + (conns ? '<ul class="conn">' + conns + '</ul>' : '<p class="muted">None drawn.</p>') + '</div>' +

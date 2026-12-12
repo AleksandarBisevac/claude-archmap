@@ -2546,3 +2546,74 @@ test('m42 an edge to area:<id> whose evidence file is owned by a node of that ar
   const flipped = merge({ fragments: toolsFrags(edges).reverse(), repo: dir, meta: { ...META, commit: sha } }).model;
   assert.deepEqual(flipped.edges, model.edges, 'fragment order does not change the edges');
 });
+
+// BF4.7 (BUG-17): a node that stands for one large file is marked as an unmapped monolith in meta.sources.
+function monolithRepo(bigLines = 2400) {
+  const dir = tmp();
+  mkdirSync(join(dir, 'site'), { recursive: true });
+  writeFileSync(join(dir, 'site', 'index.html'), numbered(bigLines));
+  writeFileSync(join(dir, 'site', 'small.js'), numbered(40));
+  writeFileSync(join(dir, 'site', 'other.js'), numbered(3000));
+  assert.equal(git(dir, 'init', '-q').status, 0);
+  assert.equal(git(dir, 'add', '-A').status, 0);
+  assert.equal(git(dir, 'commit', '-q', '-m', 'init').status, 0);
+  return { dir, sha: git(dir, 'rev-parse', 'HEAD').stdout.trim() };
+}
+const monoFrag = (extra = {}) =>
+  frag('site', {
+    coverage: ['site/**'],
+    nodes: [
+      node('site-page', { zone: 'web', paths: ['site/index.html'], evidence: ev('site/index.html', '1-40') }),
+      node('site-small', { zone: 'web', paths: ['site/small.js'], evidence: ev('site/small.js', '1-10') }),
+      node('site-glob', { zone: 'web', paths: ['site/**'], evidence: ev('site/other.js', '1-10') }),
+      node('site-pair', { zone: 'web', paths: ['site/other.js', 'site/small.js'], evidence: ev('site/other.js', '1-10') }),
+    ],
+    ...extra,
+  });
+const monoRows = (model) => model.meta.sources.filter((s) => s.type === 'monolith');
+
+test('m43 with --repo a node whose only path is one file of 1500 lines or more gets a monolith row (file and line count); a small file, a glob and a multi-path node do not', () => {
+  const { dir, sha } = monolithRepo();
+  const { model } = merge({ fragments: [monoFrag()], repo: dir, meta: { ...META, commit: sha } });
+  const rows = monoRows(model);
+  assert.deepEqual(rows.map((r) => r.id), ['site-page'], json(rows));
+  assert.equal(rows[0].area, 'site');
+  assert.equal(rows[0].path, 'site/index.html');
+  assert.equal(rows[0].lines, 2400);
+  assert.match(rows[0].note, /inner structure not mapped/);
+  assert.equal(validate(model, { repo: dir }).ok, true, JSON.stringify(validate(model, { repo: dir }).findings));
+  // the same input gives the same rows
+  assert.deepEqual(monoRows(merge({ fragments: [monoFrag()], repo: dir, meta: { ...META, commit: sha } }).model), rows);
+  // just under the threshold: not marked
+  const small = monolithRepo(1499);
+  assert.deepEqual(monoRows(merge({ fragments: [monoFrag()], repo: small.dir, meta: { ...META, commit: small.sha } }).model), []);
+  rmSync(dir, { recursive: true, force: true });
+  rmSync(small.dir, { recursive: true, force: true });
+});
+
+test('m43b the explorer naming the node\'s single file as not read in full in skipped.reasons marks it, with no --repo; a reason that names another file, or the file read in full, does not', () => {
+  const named = merge({ fragments: [monoFrag({ skipped: { count: 1, reasons: ['site/index.html: not read in full (about 5000 lines)'] } })], meta: META }).model;
+  assert.deepEqual(monoRows(named).map((r) => r.id), ['site-page'], json(monoRows(named)));
+  assert.equal(monoRows(named)[0].path, 'site/index.html');
+  assert.equal('lines' in monoRows(named)[0], false, 'no repository, no line count');
+  const other = merge({ fragments: [monoFrag({ skipped: { count: 1, reasons: ['site/gen.js: not read in full', 'site/index.html read in full'] } })], meta: META }).model;
+  assert.deepEqual(monoRows(other), []);
+  assert.equal(validate(named).ok, true, JSON.stringify(validate(named).findings));
+});
+
+test('m43c update: another area\'s monolith row is kept as it was; a replaced area\'s is recomputed, and goes when the file no longer qualifies', () => {
+  const { dir, sha } = monolithRepo();
+  const withRow = merge({ fragments: [monoFrag({ skipped: { count: 1, reasons: ['site/index.html: not read in full'] } })], repo: dir, meta: { ...META, commit: sha } }).model;
+  assert.equal(monoRows(withRow).length, 1);
+  const prev = clone(withRow);
+  // updating an area that is not site keeps site's row
+  prev.meta.coverage.api = ['api/**'];
+  const kept = merge({ fragments: [frag('api', { coverage: ['api/**'], nodes: [node('api-svc', { paths: ['api/**'], evidence: ev('api/x.js') })] })], previous: prev, areas: ['api'], meta: META }).model;
+  assert.deepEqual(monoRows(kept), monoRows(prev));
+  // updating site against a repository where the file is short: the row is recomputed away
+  const shrunk = monolithRepo(30);
+  const gone = merge({ fragments: [monoFrag()], previous: prev, areas: ['site'], repo: shrunk.dir, meta: { ...META, commit: shrunk.sha } }).model;
+  assert.deepEqual(monoRows(gone), []);
+  rmSync(dir, { recursive: true, force: true });
+  rmSync(shrunk.dir, { recursive: true, force: true });
+});

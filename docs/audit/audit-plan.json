@@ -12665,7 +12665,7 @@
         {
           "id": "BF4.6",
           "title": "Fix BUG-16: System overview looks empty after Fit: nodes small and faded until hovered",
-          "status": "in_progress",
+          "status": "done",
           "description": "Reported from a first real-project use: after Fit on the System overview view, nodes are tiny and faded until the pointer is over them. Not reproduced from the code: the faded state is the .focusing/.flowing/.pinning opacity rule, which should only apply while a node is focused or a flow plays. Reproduce in a browser on a 29-node map; if confirmed, set a minimum node scale after Fit and keep full contrast unless another node is focused.\n\nRepro: Open a rendered map with about 30 nodes, choose System overview, press Fit.\nExpected: nodes legible at full contrast.\nActual: reported small and faded until hover (unconfirmed).\n\nIf a browser reproduction shows the behaviour is correct, say so with the evidence instead of changing code.",
           "files": [
             "assets/viewer/viewer.js",
@@ -12703,14 +12703,17 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "9f5ceedee545",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Reproduced in headless Chromium (Playwright from the repo .venv, golden map: 34 nodes, 9 zones, rendered to a scratch dir). Measured at viewport 1440/1000/700/400: at load the System context figure is at the floor (node box 178.9px of 200 = 0.895 = FIG_MIN_SCALE, svg class empty, all .node computed opacity 1). After Fit (1440): scale 0.405, node box 80.9x27.5px - this is Fit's documented contract (whole drawing, however small; the page opens at the floor, Fit/100% are explicit buttons), svg class empty, opacity 1 on every node, in all 4 views and at all 4 widths; after 100% likewise. So the 'small' half is Fit working as designed and I left it unchanged. The 'faded' half was reproduced through a different path: hover a node (svg gets .focusing, .hl on it and neighbours), then switch the view with the pointer still parked on the diagram (keyboard Enter on a view tab). draw() replaces every node; no mouseleave/blur fires for removed nodes, so svg keeps .focusing with zero .hl: every node computed opacity 0.16 (measured: class 'focusing', hl 0, ops ['0.16']), stays through Fit, and clears only after a node is hovered and left. Fix: assets/viewer/viewer.js draw() calls clearFocus() right after renderGraph (pane graph/deployment/trust), and drawEr() calls erFocus(null) after replacing the cards (same latent fault). No CSS change (viewer.css untouched, so the interaction-state parity entries are covered by the existing v13 which still passes). Tests in tests/viewer.test.mjs: v21 (real-browser lock: opens at/above floor, full contrast after load/Fit/100%/each view switch+Fit, Fit smaller by design, and the probe is shown able to see a fade by forcing .focusing) and v22 (hover then view switch leaves full contrast; failed before the fix). Both use headless Chrome --dump-dom through findChromium with an injected probe script, no new deps; skipped when no Chromium. Re-rendered docs/architecture/archmap.html in place with the given command: diff is exactly the 4 added viewer.js lines (3 comment/clearFocus in draw, 1 erFocus), nothing else. Full node --test run in the foreground: 608 tests, 608 pass, 0 fail (r10 failed until archmap.html was re-rendered, then passed). Dependants: tests/readme.test.mjs still correct (passes with re-rendered html); scripts/export.mjs, scripts/render.mjs, tests/export.test.mjs, docs/design.md, docs/architecture/architecture.model.json unaffected (no CSS/markup/interface change, only a clearFocus call on redraw); viewer.css unchanged.",
+            "descriptive": "A view switch made while a component was hovered no longer leaves the whole map faded at 0.16 until the next hover; the small-after-Fit half is shown to be Fit's design and the page still opens at the legible floor."
           },
           "startedAt": "2026-12-12T21:49:35Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-12T21:56:28Z",
+          "verifiedBy": [
+            "v21: real-browser lock that the 34-node graph opens at the legible floor and stays at full contrast after load, Fit, 100% and each view switch, with a forced .focusing proving the probe sees a fade",
+            "v22: real-browser regression that hover then view switch leaves the new view unfaded (red before fix)"
+          ],
           "bugId": "BUG-16",
           "notes": [
             {
@@ -12724,19 +12727,32 @@
             "runId": "2026-12-12T21:56:26Z.6af2b5",
             "status": "passed",
             "at": "2026-12-12T21:56:26Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "9f5ceedee545",
+            "at": "2026-12-12T21:56:28Z"
+          },
+          "redFirst": {
+            "at": "2026-12-12T21:55:10Z",
+            "basis": "`node --test tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF4.7",
           "title": "Fix BUG-17: A large single-file module is mapped as one node with no inner structure and no marker",
-          "status": "pending",
+          "status": "in_progress",
           "description": "A client whose code is one large file (or one inlined HTML page) becomes a single node; the explorer notes it did not read the file in full. The map gives least value exactly there. At least mark such a node in the model and viewer as a monolith whose inside is not mapped; under the balanced or deep profile consider sub-nodes per logical section with line ranges as evidence.\n\nRepro: -\nExpected: the node is marked as an unmapped monolith (and, for deeper profiles, split into sections).\nActual: one plain node, indistinguishable from a small component.",
           "files": [
             "scripts/merge.mjs",
             "assets/viewer/viewer.js",
             "agents/archmap-explorer.md",
             "tests/merge.test.mjs",
-            "docs/architecture/archmap.html"
+            "docs/architecture/archmap.html",
+            "tests/viewer.test.mjs",
+            "skills/architecture-map/references/model-schema.md"
           ],
           "tests": {
             "mode": "tdd",
@@ -12754,14 +12770,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-12T21:56:39Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-17",
@@ -12770,8 +12786,24 @@
               "at": "2026-12-12T21:49:33Z",
               "text": "it quotes viewer.js only for the 'Play on graph' control text; this task does not change that text",
               "waives": "tests/readme.test.mjs"
+            },
+            {
+              "at": "2026-12-12T21:56:37Z",
+              "reader": "tests/viewer.test.mjs",
+              "reads": "assets/viewer/viewer.js",
+              "text": "declared to answer a reading: tests/viewer.test.mjs reads assets/viewer/viewer.js - its own suite"
+            },
+            {
+              "at": "2026-12-12T22:03:13Z",
+              "text": "Scope widened to skills/architecture-map/references/model-schema.md: m36 requires that reference to name every meta.sources row type merge writes, and the fix adds the monolith row type."
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-12T22:05:13Z.90b953",
+            "status": "passed",
+            "at": "2026-12-12T22:05:13Z"
+          }
         },
         {
           "id": "BF4.8",
@@ -12897,6 +12929,66 @@
           "startedAt": null,
           "completedAt": null,
           "verifiedBy": []
+        },
+        {
+          "id": "BF4.11-p5e",
+          "title": "Fix BUG-21-p5e: Monolith marker styled only by SVG attributes; no viewer.css rule",
+          "status": "pending",
+          "description": "BF4.7 marks a monolith node with class monolith and a detail line (.d-mono) but styles it by SVG attributes only. Add .node.monolith and .d-mono rules to viewer.css consistent with the existing provenance styles (light and dark), move the inline styling there, and re-render docs/architecture/archmap.html in place (node scripts/render.mjs docs/architecture/architecture.model.json --layout docs/architecture/architecture.layout.json --out docs/architecture/archmap.html).\nExpected: the monolith marker is styled by CSS like the other node states.\nActual: inline SVG attributes only.",
+          "files": [
+            "assets/viewer/viewer.css",
+            "assets/viewer/viewer.js",
+            "tests/viewer.test.mjs",
+            "docs/architecture/archmap.html"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/viewer.test.mjs: viewer.css has .node.monolith and .d-mono rules and the drawn monolith node carries no inline marker styling",
+              "assets/viewer/viewer.css: #qres li interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .btn interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .ent interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .evchip interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .fld interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .ilink interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .lnk interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .node interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .opb interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .tab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: a interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: nav.sections .navtab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [
+            "BF4.7"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-21-p5e",
+          "notes": [
+            {
+              "at": "2026-12-12T22:03:31Z",
+              "text": "it quotes viewer.js only for the 'Play on graph' control text; this task does not change that text",
+              "waives": "tests/readme.test.mjs"
+            }
+          ]
         }
       ],
       "area": "merge",
@@ -12974,7 +13066,8 @@
       "P13.11",
       "P13.5",
       "BF3.5",
-      "BF4.6"
+      "BF4.6",
+      "BF4.11-p5e"
     ],
     "assets/viewer/viewer.js": [
       "P2.3",
@@ -12990,7 +13083,8 @@
       "BF3.5",
       "BF3.8-3wc",
       "BF4.6",
-      "BF4.7"
+      "BF4.7",
+      "BF4.11-p5e"
     ],
     "scripts/render.mjs": [
       "P2.3"
@@ -13009,7 +13103,9 @@
       "P13.17-exy",
       "BF3.5",
       "BF3.8-3wc",
-      "BF4.6"
+      "BF4.6",
+      "BF4.7",
+      "BF4.11-p5e"
     ],
     "tests/visual/screenshots.py": [
       "P2.5",
@@ -13329,7 +13425,8 @@
       "P8.7",
       "P13.5",
       "P13.16-exy",
-      "BF4.2"
+      "BF4.2",
+      "BF4.7"
     ],
     "skills/architecture-map/references/relation-taxonomy.md": [
       "P4.1",
@@ -13988,7 +14085,8 @@
       "BF3.5",
       "BF3.8-3wc",
       "BF4.6",
-      "BF4.7"
+      "BF4.7",
+      "BF4.11-p5e"
     ],
     "scripts/lib/prescan/containers.mjs": [
       "P13.1",
@@ -14373,7 +14471,7 @@
     {
       "id": "BUG-16",
       "title": "System overview looks empty after Fit: nodes small and faded until hovered",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-12T09:41:40Z",
       "reportedBy": null,
@@ -14387,7 +14485,7 @@
         "tests/viewer.test.mjs"
       ],
       "taskId": "BF4.6",
-      "fixedIn": null,
+      "fixedIn": "9f5ceedee545",
       "notes": null
     },
     {
@@ -14461,6 +14559,48 @@
         "tests/pipeline.test.mjs"
       ],
       "taskId": "BF4.9-p5e",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-21-p5e",
+      "title": "Monolith marker styled only by SVG attributes; no viewer.css rule",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-12T22:03:21Z",
+      "reportedBy": null,
+      "description": "BF4.7 marks a monolith node with class monolith and a detail line (.d-mono) but, with viewer.css outside its files, styles the marker by SVG attributes only. Add .node.monolith and .d-mono rules to viewer.css consistent with the existing provenance styles (light and dark), move the inline styling there, and re-render the committed map.",
+      "repro": null,
+      "expected": "the monolith marker is styled by CSS like the other node states.",
+      "actual": "inline SVG attributes only.",
+      "files": [
+        "assets/viewer/viewer.css",
+        "assets/viewer/viewer.js",
+        "tests/viewer.test.mjs",
+        "docs/architecture/archmap.html"
+      ],
+      "taskId": "BF4.11-p5e",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-22-p5e",
+      "title": "A monolith file is still mapped as one node: no per-section sub-nodes for the balanced and deep profiles",
+      "status": "open",
+      "severity": "med",
+      "reportedAt": "2026-12-12T22:03:22Z",
+      "reportedBy": null,
+      "description": "BF4.7 marks a node that stands for one large file not read in full, but the map still shows nothing inside it, where the map would help most. For the balanced and deep profiles, split such a file into sub-nodes per logical section (functions, sections, screens) with line-range evidence, linked to the parent. This changes explorer output and the model shape of affected nodes.",
+      "repro": null,
+      "expected": "a large single-file module shows its inner sections as sub-nodes with line-range evidence under the balanced and deep profiles.",
+      "actual": "one node with a monolith marker.",
+      "files": [
+        "agents/archmap-explorer.md",
+        "scripts/merge.mjs",
+        "assets/viewer/viewer.js",
+        "tests/merge.test.mjs"
+      ],
+      "taskId": null,
       "fixedIn": null,
       "notes": null
     }
