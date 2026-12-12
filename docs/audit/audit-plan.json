@@ -12315,15 +12315,15 @@
     {
       "id": "BF4",
       "title": "Bugfix batch 4",
-      "status": "pending",
+      "status": "in_progress",
       "description": "Findings BUG-11 to BUG-18 under the every-finding rule (.claude/rules/findings.md). BUG-19 (write guard) is fixed in the audit plugin repository. Generic wording and fixtures: public repo.",
       "desiredOutcome": "Every finding logged after BF3 and the 1.1.1 release is fixed: a refused finish leaves a record, update carries nodes whose paths did not change (marked not re-confirmed), the suite is safe to run concurrently and x37 is deterministic, area-addressed to endpoints use an in-area evidence owner, the System overview Fit issue is reproduced and fixed or shown correct, monolith nodes are marked, and the audit red-first proof reads node --test output.",
       "testGate": [
         "test"
       ],
       "blockedBy": [],
-      "baseRef": null,
-      "branch": null,
+      "baseRef": "8d0c7f4831e9207af67ab65dda5950c0bb68fe09",
+      "branch": "audit/bf4-bugfix-batch-4",
       "mergedAt": null,
       "review": {
         "tool": null,
@@ -12336,7 +12336,7 @@
         {
           "id": "BF4.1",
           "title": "Fix BUG-11: A refused merge or validate at pipeline finish leaves no record in the work dir",
-          "status": "pending",
+          "status": "in_progress",
           "description": "When merge.mjs or validate.mjs refuses the result at pipeline.mjs finish, the findings are only printed in the step output (and finish.json is removed first). A session that is lost or summarised loses the diagnosis, as happened in a first real-project /archmap:update whose error text could not be recovered. Write the refusal (step, exit code, findings, merge args) to a file in the work dir, e.g. finish-error.json, and name it in the step output.\n\nRepro: Run pipeline.mjs finish on a work dir whose fragments make merge exit 1.\nExpected: a finish-error.json in the work dir holding the findings, kept until the next successful finish.\nActual: nothing on disk; the findings exist only in the printed step output.",
           "files": [
             "scripts/pipeline.mjs",
@@ -12358,17 +12358,30 @@
           "risk": "med",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-12T20:05:50Z",
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-11"
+          "bugId": "BUG-11",
+          "notes": [
+            {
+              "at": "2026-12-12T20:05:45Z",
+              "text": "a generated snapshot of the committed map; it quotes script text captured at its last render, and this task's change to the script cannot alter it until the map is rebuilt",
+              "waives": "docs/architecture/archmap.html"
+            }
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-12T20:12:22Z.78da40",
+            "status": "passed",
+            "at": "2026-12-12T20:12:22Z"
+          }
         },
         {
           "id": "BF4.2",
@@ -12405,7 +12418,14 @@
           "startedAt": null,
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-12"
+          "bugId": "BUG-12",
+          "notes": [
+            {
+              "at": "2026-12-12T20:05:46Z",
+              "text": "a generated snapshot of the committed map; it quotes script text captured at its last render, and this task's change to the script cannot alter it until the map is rebuilt",
+              "waives": "docs/architecture/archmap.html"
+            }
+          ]
         },
         {
           "id": "BF4.3",
@@ -12486,7 +12506,14 @@
           "startedAt": null,
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-14"
+          "bugId": "BUG-14",
+          "notes": [
+            {
+              "at": "2026-12-12T20:05:46Z",
+              "text": "a generated snapshot of the committed map; it quotes script text captured at its last render, and this task's change to the script cannot alter it until the map is rebuilt",
+              "waives": "docs/architecture/archmap.html"
+            }
+          ]
         },
         {
           "id": "BF4.5",
@@ -12523,7 +12550,14 @@
           "startedAt": null,
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-15"
+          "bugId": "BUG-15",
+          "notes": [
+            {
+              "at": "2026-12-12T20:05:47Z",
+              "text": "a generated snapshot of the committed map; it quotes script text captured at its last render, and this task's change to the script cannot alter it until the map is rebuilt",
+              "waives": "docs/architecture/archmap.html"
+            }
+          ]
         },
         {
           "id": "BF4.6",
@@ -12533,7 +12567,8 @@
           "files": [
             "assets/viewer/viewer.js",
             "assets/viewer/viewer.css",
-            "tests/viewer.test.mjs"
+            "tests/viewer.test.mjs",
+            "docs/architecture/archmap.html"
           ],
           "tests": {
             "mode": "tdd",
@@ -12584,7 +12619,8 @@
             "scripts/merge.mjs",
             "assets/viewer/viewer.js",
             "agents/archmap-explorer.md",
-            "tests/merge.test.mjs"
+            "tests/merge.test.mjs",
+            "docs/architecture/archmap.html"
           ],
           "tests": {
             "mode": "tdd",
@@ -12649,7 +12685,9 @@
           "bugId": "BUG-18"
         }
       ],
-      "area": "merge"
+      "area": "merge",
+      "reviewPerTask": "phase",
+      "startedAt": "2026-12-12T20:05:50Z"
     }
   ],
   "fileIndex": {
@@ -13729,7 +13767,9 @@
       "BF2.2-8q4",
       "P13.17-exy",
       "BF3.5",
-      "BF3.8-3wc"
+      "BF3.8-3wc",
+      "BF4.6",
+      "BF4.7"
     ],
     "scripts/lib/prescan/containers.mjs": [
       "P13.1",
@@ -14182,6 +14222,25 @@
       "expected": "an out-of-scope write by any interpreter is refused.",
       "actual": "a python write passed the guard.",
       "files": [],
+      "taskId": null,
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-20-p5e",
+      "title": "pipeline finish validate-refusal branch has no test",
+      "status": "open",
+      "severity": "low",
+      "reportedAt": "2026-12-12T20:10:14Z",
+      "reportedBy": null,
+      "description": "BF4.1 writes finish-error.json when merge or validate refuses at finish. The merge branch is tested (p44); the validate branch is not, because no fragment found so far makes validate.mjs refuse a model merge accepted (merge validates first). Either make that branch reachable in a test (e.g. a seam that runs finish against a validate that refuses, or a repo state that validate --repo rejects and merge does not), or, if it is provably unreachable, fold the two refusal paths into one so the tested path covers it.",
+      "repro": null,
+      "expected": "a test exercises the validate refusal record, or the branch is merged into the tested one.",
+      "actual": "an untested branch.",
+      "files": [
+        "scripts/pipeline.mjs",
+        "tests/pipeline.test.mjs"
+      ],
       "taskId": null,
       "fixedIn": null,
       "notes": null

@@ -117,7 +117,7 @@ const LEDGER_PARTS = ['plan', 'finish', 'render', 'ledger'];
 // what plan removes from <work> before a fresh build: only these names, never the directory itself
 const BUILD_FILES = [
   'pipeline.json', 'prescan.json', 'extracts', 'briefs', 'fragments', 'synth.json', 'model.json', 'premerge.json',
-  'digest.json', 'finish.json', 'reviewer.json', 'ledger', 'usage.jsonl', 'diffmap.json',
+  'digest.json', 'finish.json', 'finish-error.json', 'reviewer.json', 'ledger', 'usage.jsonl', 'diffmap.json',
 ];
 
 const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
@@ -1117,6 +1117,16 @@ function validateRun(ctx, state, model) {
   return { exit: v.exit, findings, evidence, command: `node "\${CLAUDE_PLUGIN_ROOT}/scripts/validate.mjs" ${model} --repo ${state.repo}` };
 }
 
+/**
+ * Keep the refusal of a finish on disk: the step that refused, its exit code, its findings and the command, so the
+ * diagnosis outlives the session that printed it. The command shows <work>/<repo>, never an absolute path.
+ */
+function writeFinishError(work, record) {
+  const file = join(work, 'finish-error.json');
+  writeJson(file, record);
+  return file;
+}
+
 function finish(o, ctx) {
   const work = resolve(o.work);
   const state = loadState(work);
@@ -1146,7 +1156,7 @@ function finish(o, ctx) {
   const introspection = introspect(ctx, state, fragmentsDir);
   const model = join(work, 'model.json');
   const digest = join(work, 'digest.json');
-  for (const f of [model, digest, join(work, 'finish.json')]) rmSync(f, { force: true });
+  for (const f of [model, digest, join(work, 'finish.json'), join(work, 'finish-error.json')]) rmSync(f, { force: true });
   const mergedAreas = state.areas.filter((a) => !missing.includes(a));
   const m = runScript(ctx, 'merge.mjs', mergeArgs(state, {
     out: model, digest, previous: state.previous, areas: state.mode === 'update' ? mergedAreas : null,
@@ -1160,7 +1170,14 @@ function finish(o, ctx) {
   ]);
   if (m.exit !== 0) {
     ledger();
-    return { exitCode: m.exit === 1 ? 1 : 2, ...done, findings: report.findings.map((f) => `${f.code} ${f.pointer || '/'} ${f.message}`), agents: [], next: 'merge refused the result: report its findings; do not patch the model by hand' };
+    const findings = report.findings.map((f) => `${f.code} ${f.pointer || '/'} ${f.message}`);
+    const recorded = writeFinishError(work, {
+      step: 'merge', exit: m.exit, findings,
+      command: ['node "${CLAUDE_PLUGIN_ROOT}/scripts/merge.mjs"', ...mergeArgs(state, {
+        out: model, digest, previous: state.previous, areas: state.mode === 'update' ? mergedAreas : null,
+      }).map((a) => short(ctx, a))].join(' '),
+    });
+    return { exitCode: m.exit === 1 ? 1 : 2, ...done, findings, agents: [], next: `merge refused the result: report its findings, recorded in ${recorded}; do not patch the model by hand` };
   }
   const v = validateRun(ctx, state, model);
   writeJson(join(work, 'finish.json'), done);
@@ -1173,7 +1190,8 @@ function finish(o, ctx) {
     nodesWithoutEdges: dj.counts?.nodesWithoutEdges,
   };
   if (v.exit !== 0) {
-    return { exitCode: v.exit === 1 ? 1 : 2, counts, ...done, validate: { command: v.command, exit: v.exit, evidenceChecked: v.evidence === 'checked' }, findings: v.findings, agents: [], next: 'validate found the merged model invalid: report the findings; do not patch the model by hand' };
+    const recorded = writeFinishError(work, { step: 'validate', exit: v.exit, findings: v.findings, command: short(ctx, v.command) });
+    return { exitCode: v.exit === 1 ? 1 : 2, counts, ...done, validate: { command: v.command, exit: v.exit, evidenceChecked: v.evidence === 'checked' }, findings: v.findings, agents: [], next: `validate found the merged model invalid: report the findings, recorded in ${recorded}; do not patch the model by hand` };
   }
   const synthPath = join(work, 'synth.json');
   const brief = join(work, 'briefs', 'synthesizer.md');

@@ -1542,3 +1542,45 @@ test('p43 the finish output carries counts.nodesWithoutEdges from the digest, so
   assert.equal(second.json.counts.nodesWithoutEdges, first.json.counts.nodesWithoutEdges + 1);
   assert.equal(second.json.counts.nodesWithoutEdges, digestCount());
 });
+
+// BUG-11: a refused merge or validate left its findings only in the printed step output, and finish.json was removed
+// first, so a lost or summarised session lost the diagnosis. finish writes <work>/finish-error.json and names it.
+test('p44 a refused finish writes <work>/finish-error.json (step, exit, findings, command), names it in next, keeps it through a usage error, and removes it when a later finish succeeds', () => {
+  const w = join(tmp, 'work-p44');
+  assert.equal(planInto(w).status, 0);
+  cannedInto(w);
+  const errFile = join(w, 'finish-error.json');
+  const fp = join(w, 'fragments', 'src.json');
+  const good = readFileSync(fp, 'utf8');
+  // a node with no evidence: merge refuses the result
+  const frag = JSON.parse(good);
+  frag.nodes[0].evidence = [];
+  writeFileSync(fp, JSON.stringify(frag));
+  const refused = step(['finish', '--work', w]);
+  assert.equal(refused.status, 1, refused.stdout);
+  assert.ok(refused.json.findings.length > 0, 'the printed output carries the findings');
+  assert.ok(existsSync(errFile), 'the refusal is on disk');
+  const rec = readJson(errFile);
+  assert.equal(rec.step, 'merge');
+  assert.equal(rec.exit, 1);
+  assert.deepEqual(rec.findings, refused.json.findings, 'the record holds the findings the step printed');
+  assert.match(rec.command, /merge\.mjs/);
+  assert.ok(rec.command.includes('<work>/fragments'), 'the merge args are there, with the work dir as <work>');
+  assert.ok(!rec.command.includes(w), 'no absolute path of this machine in the record');
+  assert.ok(refused.json.next.includes(errFile), `next names the file: ${refused.json.next}`);
+  assert.match(refused.json.next, /do not patch the model by hand/);
+  // the same refusal again writes the same bytes
+  const first = readFileSync(errFile, 'utf8');
+  assert.equal(step(['finish', '--work', w]).status, 1);
+  assert.equal(readFileSync(errFile, 'utf8'), first, 'the record is deterministic');
+  // a finish that stops on a usage error (a missing fragment) is not a successful one: the record stays
+  rmSync(join(w, 'fragments', 'root.json'));
+  assert.equal(step(['finish', '--work', w]).status, 2);
+  assert.ok(existsSync(errFile), 'kept until a finish succeeds');
+  // fixed fragments: the next successful finish removes the stale record
+  cpSync(CANNED, join(w, 'fragments'), { recursive: true });
+  writeFileSync(fp, good);
+  const ok = step(['finish', '--work', w]);
+  assert.equal(ok.status, 0, ok.stdout);
+  assert.ok(!existsSync(errFile), 'a successful finish removes the stale finish-error.json');
+});

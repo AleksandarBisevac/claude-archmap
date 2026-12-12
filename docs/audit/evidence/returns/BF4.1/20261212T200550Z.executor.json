@@ -1,0 +1,25 @@
+{
+  "gates": {
+    "node --test --test-name-pattern=p44 tests/pipeline.test.mjs": "pass",
+    "node --test (full suite, foreground)": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-12T20:09:56Z",
+    "basis": "`node --test --test-name-pattern=p44 tests/pipeline.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the refusal is on disk; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/pipeline.mjs: finish now writes <work>/finish-error.json ({step: merge|validate, exit, findings, command}) via writeFinishError when merge or validate refuses. The command shows <work>/<repo> aliases (no absolute path), so output is deterministic. The returned next names the absolute file path ('recorded in <path>; do not patch the model by hand'). A stale finish-error.json is removed at the same point finish.json/model.json/digest.json are removed (after the fragment/usage checks, just before merge), so a finish that stops on a usage error (exit 2, missing fragment) keeps it and the next finish that gets as far as merge replaces or removes it. finish-error.json was added to BUILD_FILES so a fresh plan clears it. tests/pipeline.test.mjs: new case p44 (merge refusal via a node with empty evidence: record on disk with step/exit/findings equal to the printed findings/command with <work>, next names the file, byte-identical on repeat, kept through an exit-2 finish, removed by a later successful finish). Full suite: node --test, 597 pass, 0 fail (exit 0). Limits: the validate-step branch is implemented but not exercised by a test, because merge runs the same validation first and no fixture fragment I tried (missing evidence file, out-of-range lines, bogus zone/kind/role) makes validate.mjs refuse a model merge accepted. Dependants (usage.mjs, commands/evals/merge/readme tests, architecture model and html) read finish output only on success paths or the file list; the success output is unchanged and the failure output only gains a sentence in next, so still correct; readme/commands tests passed in the full run. The architecture model/html of this repo were not regenerated.",
+    "descriptive": "A refused merge or validate at pipeline finish now leaves <work>/finish-error.json with the findings, named in next, kept until a later finish succeeds."
+  },
+  "testsAdded": [
+    "p44: refused finish writes finish-error.json with step, exit, findings and command; next names it; deterministic; kept through a usage error; removed by a later successful finish"
+  ],
+  "casesAdded": [
+    "p44"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:e568ef2d9f7a889506d5c7300343e7a3dbb5bfd1b09b16be67aaaabedabad1b8\",\"dirtyDigest\":\"sha256:db5238841c3a412654c5984b9574125f8c56c97ee8f1b7f0f36096d80633b4c0\",\"dirtyPaths\":{\"scripts/pipeline.mjs\":\"f209919b461cc0ee\",\"tests/pipeline.test.mjs\":\"b0f9d2088168df74\"},\"head\":\"8d0c7f4\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/pipeline.mjs\",\"tests/pipeline.test.mjs\"],\"scopeDigest\":\"sha256:75c97f9f6ceef53f5e1a4f5aa9aaf94d7b89b839ade99bf05d09f25a4251641c\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}
