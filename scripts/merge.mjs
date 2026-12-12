@@ -2252,6 +2252,28 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
     for (const c of list(synth.conflicts)) if (isObj(c)) conflicts.push(clone(c));
   }
 
+  // --- views and sequences carried from --previous name nodes by id; the node set is final here, so a node this run
+  // removed (left out after its files changed, or gone with its area) is pruned from a carried view's nodes and
+  // unlinked from a carried sequence participant (kept: steps name participants by id), one dropped-ref row each.
+  // A view or sequence the synthesizer returned this run is its own and left for validate to judge.
+  const synthViewIds = new Set(isObj(synth) ? list(synth.views).filter(isObj).map((v) => v.id) : []);
+  const synthSeqIds = new Set(isObj(synth) ? list(synth.sequences).filter(isObj).map((s) => s.id) : []);
+  for (const [id, v] of views) {
+    if (synthViewIds.has(id) || !Array.isArray(v.nodes)) continue;
+    const stale = v.nodes.filter((n) => typeof n === 'string' && !nodes.has(n));
+    if (!stale.length) continue;
+    v.nodes = v.nodes.filter((n) => !stale.includes(n));
+    for (const n of stale) dropRow('previous', id, n, `view ${id} node ${n}`);
+  }
+  for (const [id, s] of sequences) {
+    if (synthSeqIds.has(id)) continue;
+    for (const p of list(s.participants)) {
+      if (!isObj(p) || typeof p.node !== 'string' || nodes.has(p.node)) continue;
+      dropRow('previous', id, p.node, `sequence ${id} participant ${p.id} node link`);
+      delete p.node;
+    }
+  }
+
   // --- zones the nodes use but nobody declared
   const zonesCreated = [];
   const usedBy = new Map();

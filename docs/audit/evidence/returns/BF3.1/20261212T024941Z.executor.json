@@ -1,0 +1,29 @@
+{
+  "gates": {
+    "node --test --test-name-pattern=^m37 tests/merge.test.mjs": "pass",
+    "test (node --test, full)": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-12T02:54:34Z",
+    "basis": "`node --test --test-name-pattern=^m37 tests/merge.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: invalid: dangling-ref  /sequences/0/participants/2/node  node \"api-cache\" does not exist; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/merge.mjs: after the synthesizer block, once the node set is final and before zones/meta/model assembly, views and sequences carried from --previous (not returned by this run's synth) are pruned: a view's nodes[] entry naming a node that no longer exists is removed, and a sequence participant whose node is gone loses its `node` key (the participant stays, since steps name participants by id); each pruned ref pushes one dropped-ref meta.sources row via the existing dropRow (area 'previous', id = view or sequence id, target = the removed node id). Views/sequences the synth returned this run are left to validate as before. tests/merge.test.mjs: m37 (merge() API: --previous with a view and a sequence naming store api-cache, update with --areas api --changed api/cache/store.js and a fragment omitting the store -> validates, view nodes pruned, participant 'cache' kept without node, live link untouched, 2 steps kept, dropped-ref rows ids ['read-flow','system'] target api-cache, deterministic) and m37b (same through the CLI with a diffmap report: exit 0, model written and valid). Ran: node --test --test-name-pattern='^m37' tests/merge.test.mjs -> 2/2 pass (exit 0); full gate `node --test` -> 583 tests, 583 pass, 0 fail. Dependants: scripts/pipeline.mjs (import) - still correct; its finish step now gets a written model instead of a merge exit 1 in this case. tests/merge.test.mjs, tests/golden.test.mjs (import) - still correct, full suite green. tests/pipeline.test.mjs, docs/architecture/architecture.model.json, docs/architecture/archmap.html, docs/roadmap.md (path refs) - unchanged and still accurate; no path or interface changed. scripts/prescan.mjs, tests/agents.test.mjs (basename) - unaffected, green. Not done (out of scope): views[].zones and participant.zone refs are not pruned; zones are derived later and the bug report did not cover them.",
+    "descriptive": "/archmap:update no longer aborts when it removes a node that a carried view or sequence still names: the stale ref is pruned with a dropped-ref row and the merge writes a valid model."
+  },
+  "testsAdded": [
+    "m37: update with --changed removes a store named in a carried view and as a sequence participant's node; the model validates, the view drops the id, the participant keeps its id and loses its node link, one dropped-ref row each, deterministic",
+    "m37b: the same update through the merge CLI with a diffmap --changed report exits 0 and writes the pruned, valid model"
+  ],
+  "casesAdded": [
+    [
+      "m37",
+      "m37b"
+    ]
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:34fec3eb95abd940790713ac17585790b3cce84efca206d08222ef30b7c56847\",\"dirtyDigest\":\"sha256:70208cf363119b5566bf0158ec30f787d47538faac470404c13d325b8fffebdf\",\"dirtyPaths\":{\"scripts/merge.mjs\":\"3208865d837df016\",\"tests/merge.test.mjs\":\"8610780f69efdcb9\"},\"head\":\"27510b4\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/merge.mjs\",\"tests/merge.test.mjs\"],\"scopeDigest\":\"sha256:4ff28e1e659aa1ef91cd0bf25ffdd50a5753b168417cadde4adda1286753b08a\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

@@ -1722,6 +1722,79 @@ test('m30e update with --changed: an entity with no evidence is never carried, s
   assert.equal(json(run(['api/svc.js'])), json(model), 'deterministic');
 });
 
+// BUG-6: update mode carries views and sequences from --previous unchanged. A node the update removes (its evidence
+// changed and the re-explored fragment no longer reports it) must not stay named in a view's nodes[] or as a sequence
+// participant's node, or validate refuses the dangling ref and merge writes nothing.
+const prunePrev = () => merge({
+  fragments: [
+    frag('web', { nodes: [node('web-app', { zone: 'z', kind: 'app', paths: ['web/**'], evidence: ev('web/app.js') })] }),
+    frag('api', {
+      nodes: [
+        node('api-svc', { zone: 'z', paths: ['api/**'], evidence: ev('api/svc.js', '1-20') }),
+        node('api-cache', { zone: 'z', kind: 'store', level: 3, paths: ['api/cache/**'], evidence: ev('api/cache/store.js', '1-4') }),
+      ],
+      edges: [
+        { id: 'svc-uses-cache', from: 'api-svc', to: 'api-cache', type: 'call', desc: 'reads the cache', evidence: ev('api/cache/store.js', '2-3'), confidence: 'inferred' },
+      ],
+    }),
+  ],
+  synth: {
+    views: [{ id: 'system', title: 'System', nodes: ['web-app', 'api-svc', 'api-cache'] }],
+    sequences: [{
+      id: 'read-flow', title: 'Read flow', summary: 'a read',
+      participants: [{ id: 'web', label: 'Web', node: 'web-app' }, { id: 'svc', label: 'Service', node: 'api-svc' }, { id: 'cache', label: 'Cache', node: 'api-cache' }],
+      steps: [
+        { m: ['web', 'svc'], k: 'api', t: 'GET /items', d: 'a read', r: ['web/app.js:1'] },
+        { m: ['svc', 'cache'], k: 'api', t: 'lookup', d: 'a lookup', r: ['api/svc.js:2'] },
+      ],
+    }],
+    notes: [], conflicts: [],
+  },
+  meta: META,
+}).model;
+const pruneFrag = () => frag('api', { nodes: [node('api-svc', { zone: 'z', paths: ['api/**'], evidence: ev('api/svc.js', '1-20') })] });
+const PRUNE_CHANGED = ['api/cache/store.js'];
+
+test('m37 update with --changed: a node the update removes is pruned from a carried view\'s nodes and unlinked from a sequence participant, one dropped-ref row each, and the model validates', () => {
+  const first = prunePrev();
+  assert.equal(validate(first).ok, true, JSON.stringify(validate(first).findings));
+  assert.deepEqual(first.views.find((v) => v.id === 'system').nodes, ['web-app', 'api-svc', 'api-cache'], 'the previous view names the store');
+  const { model } = merge({ fragments: [pruneFrag()], previous: first, areas: ['api'], changed: PRUNE_CHANGED, meta: { commit: 'c2' } });
+  assert.equal(model.nodes.some((x) => x.id === 'api-cache'), false, 'the store is removed by the update');
+  assert.equal(validate(model).ok, true, JSON.stringify(validate(model).findings));
+  assert.deepEqual(model.views.find((v) => v.id === 'system').nodes, ['web-app', 'api-svc'], 'the stale id is pruned from the view');
+  const seq = model.sequences.find((s) => s.id === 'read-flow');
+  assert.ok(seq, 'the sequence is kept');
+  const cache = seq.participants.find((p) => p.id === 'cache');
+  assert.ok(cache, 'the participant is kept: steps reference it by id');
+  assert.equal('node' in cache, false, `the participant loses its node link: ${json(cache)}`);
+  assert.equal(cache.label, 'Cache');
+  assert.equal(seq.participants.find((p) => p.id === 'svc').node, 'api-svc', 'a live link is untouched');
+  assert.equal(seq.steps.length, 2, 'no step is dropped');
+  const rows = model.meta.sources.filter((s) => s.type === 'dropped-ref' && s.target === 'api-cache');
+  assert.deepEqual(rows.map((s) => s.id).sort(), ['read-flow', 'system'], `one dropped-ref row each: ${json(model.meta.sources)}`);
+  assert.equal(json(merge({ fragments: [pruneFrag()], previous: first, areas: ['api'], changed: PRUNE_CHANGED, meta: { commit: 'c2' } }).model), json(model), 'deterministic');
+});
+
+test('m37b through the CLI the same update exits 0 and writes the pruned model instead of a dangling-ref refusal', () => {
+  const dir = tmp();
+  const prevPath = join(dir, 'prev.json');
+  writeFileSync(prevPath, JSON.stringify(prunePrev()));
+  mkdirSync(join(dir, 'fragments'));
+  writeFileSync(join(dir, 'fragments', 'api.json'), JSON.stringify(pruneFrag()));
+  const report = join(dir, 'diffmap.json');
+  writeFileSync(report, JSON.stringify({ base: 'a', head: 'b', behind: 1, files: PRUNE_CHANGED, areas: ['api'], nodes: ['api-cache'], dependents: [], entities: [], sequences: ['read-flow'], uncovered: [] }));
+  const out = join(dir, 'model.json');
+  const r = cli([join(dir, 'fragments'), '--out', out, '--previous', prevPath, '--areas', 'api', '--changed', report, '--commit', 'c2']);
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(existsSync(out), 'the model was written');
+  const m = readJson(out);
+  assert.equal(validate(m).ok, true, JSON.stringify(validate(m).findings));
+  assert.deepEqual(m.views.find((v) => v.id === 'system').nodes, ['web-app', 'api-svc']);
+  assert.equal('node' in m.sequences.find((s) => s.id === 'read-flow').participants.find((p) => p.id === 'cache'), false);
+  rmSync(dir, { recursive: true, force: true });
+});
+
 // ---------------------------------------------------------------------------------------------
 // P13.6: when the database file is not in the checkout introspection is recorded as skipped, and the static sources
 // are all the entity has: its declared fields are kept (the explorer's and the extract's, unioned), and no field of
