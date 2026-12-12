@@ -103,7 +103,7 @@ const countsIn = (entry) => {
   return m && m.slice(1).map(Number);
 };
 
-test('mf9 the CHANGELOG 1.0.0 and 1.1.0 entries record the counts of the map they shipped with, and the newest version entry (1.1.1, under an empty Unreleased section) the counts of the committed map and the plugin.json version', () => {
+test('mf9 the CHANGELOG 1.0.0 and 1.1.0 entries record the counts of the map they shipped with, and the newest version entry (1.1.1, under an Unreleased section that records the BF4 fixes) the counts of the committed map and the plugin.json version', () => {
   const changelog = text('CHANGELOG.md');
   const entry = (heading) => {
     const start = changelog.indexOf(heading);
@@ -115,10 +115,11 @@ test('mf9 the CHANGELOG 1.0.0 and 1.1.0 entries record the counts of the map the
   assert.deepEqual(countsIn(entry('## [1.0.0]')), [34, 23, 1, 4, 5], 'the 1.0.0 entry states the counts of the map it shipped with');
   assert.deepEqual(countsIn(entry('## [1.1.0]')), [51, 41, 1, 4, 6], 'the 1.1.0 entry keeps the counts of the map it shipped with');
   assert.match(entry('## [1.1.0]'), /updated at the 1\.1\.0 head with `\/archmap:update`, which adds the pipeline of `\.github\/workflows\/ci\.yml`/, 'the 1.1.0 entry keeps its map sentence');
-  // 1.1.1 holds what was Unreleased: the Unreleased section above it is empty after the release (mf3 checks its lines, mf8 the check itself)
+  // 1.1.1 holds what was Unreleased at its release; the Unreleased section above it collects the next entries (mf3 checks its lines, mf8 the check itself)
   const unreleased = unreleasedLines(changelog);
   assert.ok(unreleased, 'the CHANGELOG has an Unreleased section above its newest version entry');
-  assert.deepEqual(unreleased, [], 'the Unreleased section holds nothing after the 1.1.1 release');
+  const pendingText = unreleased.join('\n');
+  for (const id of ['BUG-11', 'BUG-12', 'BUG-13', 'BUG-14', 'BUG-15', 'BUG-16', 'BUG-17', 'BUG-18', 'BUG-20-p5e']) assert.ok(pendingText.includes(id), `the Unreleased section records ${id}`);
   const newest = versionHeadings(changelog)[0];
   assert.equal(newest.version, '1.1.1', 'the newest CHANGELOG version entry is 1.1.1');
   assert.equal(newest.version, read('.claude-plugin/plugin.json').version, 'the newest CHANGELOG version entry is the version plugin.json carries');

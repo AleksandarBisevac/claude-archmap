@@ -12892,7 +12892,7 @@
         {
           "id": "BF4.9-p5e",
           "title": "Fix BUG-20-p5e: pipeline finish validate-refusal branch has no test",
-          "status": "in_progress",
+          "status": "done",
           "description": "BF4.1 writes finish-error.json when merge or validate refuses at finish. The merge branch is tested (p44); the validate branch is not, because no fragment found so far makes validate.mjs refuse a model merge accepted. Make that branch reachable in a test, or, if provably unreachable, fold the two refusal paths into one so the tested path covers it.\nExpected: a test exercises the validate refusal record, or the branch is merged into the tested one.\nActual: an untested branch.",
           "files": [
             "scripts/pipeline.mjs",
@@ -12916,14 +12916,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "8a7250f77427",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "The validate branch is reachable without touching production code: pipeline.json's commit set to a hash the repo lacks makes merge accept (it skips evidence check) while validate --repo reports commit-missing (exit 1). New test p45 drives that and asserts finish-error.json has step validate, exit 1, findings equal to the printed ones, command mentions validate.mjs with no absolute path, next names the file, and a later successful finish removes it. Writing it exposed a real defect: finish wrote finish.json before the validate check, so after a validate refusal render's guard (model.json + finish.json) passed and ran over a model validate had refused. Fixed in scripts/pipeline.mjs finish(): finish.json is now written only after validate passes (after the v.exit check, before the synthesizer brief). p45 asserts no finish.json after refusal and that render exits 2 with 'run pipeline.mjs finish'. Ran full suite foreground: node --test --test-reporter=./tests/audit-reporter.mjs -> ALL PASS 624/624. Dependants (tests/pipeline.test.mjs, scripts/usage.mjs, commands/evals/merge/readme tests, architecture model/html): still correct, the only behaviour change is that finish.json is absent after a validate refusal, and the full suite passes.",
+            "descriptive": "The finish validate-refusal record is now tested, and a validate-refused finish no longer leaves finish.json that let render proceed."
           },
           "startedAt": "2026-12-12T22:12:44Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-12T22:23:12Z",
+          "verifiedBy": [
+            "p45: finish with a commit absent from the repo (merge accepts, validate refuses) writes finish-error.json step validate, leaves no finish.json, render refuses, and a later good finish clears the record"
+          ],
           "bugId": "BUG-20-p5e",
           "notes": [
             {
@@ -12941,12 +12943,23 @@
             "runId": "2026-12-12T22:23:08Z.41ddde",
             "status": "passed",
             "at": "2026-12-12T22:23:08Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "8a7250f77427",
+            "at": "2026-12-12T22:23:12Z"
+          },
+          "redFirst": {
+            "at": "2026-12-12T22:19:29Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/pipeline.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases p42 (house FAIL), p45 (house FAIL), but HEAD's own tests on HEAD's code are not green (SELFTEST FAILED: 43/44 cases passed) - the command is already red (or unreadable) at HEAD - narrow it to the task's cases - SELFTEST FAILED: 43/45 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF4.10-p5e",
           "title": "CHANGELOG Unreleased entries for the BF4 fixes",
-          "status": "pending",
+          "status": "in_progress",
           "description": "Record every BF4 fix under ## [Unreleased] (Added/Changed/Fixed as fits): BUG-11 finish-error.json on a refused finish; BUG-12 update carries a node whose paths no changed file matches, with a carried-unconfirmed meta.sources row; BUG-13 concurrent suite runs guarded (e7/e8; no shared path found); BUG-14 PNG export no longer times out when a loaded headless Chrome writes the image but does not exit; and BUG-15 to BUG-18 and BUG-20-p5e as they land (read their task outcomes in the manifest). Keep mf3/mf8/mf9 passing. Generic wording: public repo.",
           "files": [
             "CHANGELOG.md",
@@ -12972,16 +12985,22 @@
             "BF4.8",
             "BF4.9-p5e"
           ],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-12T22:23:14Z",
           "completedAt": null,
-          "verifiedBy": []
+          "verifiedBy": [],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-12T22:29:19Z.135d6b",
+            "status": "passed",
+            "at": "2026-12-12T22:29:19Z"
+          }
         },
         {
           "id": "BF4.11-p5e",
@@ -12992,7 +13011,8 @@
             "assets/viewer/viewer.css",
             "assets/viewer/viewer.js",
             "tests/viewer.test.mjs",
-            "docs/architecture/archmap.html"
+            "docs/architecture/archmap.html",
+            "CHANGELOG.md"
           ],
           "tests": {
             "mode": "tdd",
@@ -13040,6 +13060,10 @@
               "at": "2026-12-12T22:03:31Z",
               "text": "it quotes viewer.js only for the 'Play on graph' control text; this task does not change that text",
               "waives": "tests/readme.test.mjs"
+            },
+            {
+              "at": "2026-12-12T22:23:32Z",
+              "text": "Add this fix as one line under ## [Unreleased] in CHANGELOG.md (BF4.10-p5e ran before this task and could not record it)."
             }
           ]
         },
@@ -13050,7 +13074,8 @@
           "description": "pipeline.mjs writes stack references (and work/summary/fragment paths) into the explorer brief as absolute paths; fitExplorerBrief trims a brief over BRIEF_CAP and drops the stack reference line first, so a long install or work-dir path costs the explorer its references.\nRepro: Check out HEAD at a path about 150 characters long and run node --test --test-name-pattern=^p42 tests/pipeline.test.mjs.\nExpected: p42 passes; the mixed-area brief names stack-node-backend.md and stack-containers.md.\nActual: the brief is trimmed past the reference line; p42 fails.",
           "files": [
             "scripts/pipeline.mjs",
-            "tests/pipeline.test.mjs"
+            "tests/pipeline.test.mjs",
+            "CHANGELOG.md"
           ],
           "tests": {
             "mode": "tdd",
@@ -13078,7 +13103,61 @@
           "startedAt": null,
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-24-p5e"
+          "bugId": "BUG-24-p5e",
+          "notes": [
+            {
+              "at": "2026-12-12T22:23:34Z",
+              "text": "Add this fix as one line under ## [Unreleased] in CHANGELOG.md (BF4.10-p5e ran before this task and could not record it)."
+            },
+            {
+              "at": "2026-12-12T22:23:35Z",
+              "text": "a generated snapshot of the committed map; it quotes script text captured at its last render, and this task's change cannot alter it until the map is rebuilt",
+              "waives": "docs/architecture/archmap.html"
+            }
+          ]
+        },
+        {
+          "id": "BF4.13-p5e",
+          "title": "Fix BUG-25-p5e: mf9 pins the content of the CHANGELOG Unreleased section again",
+          "status": "pending",
+          "description": "mf9 must assert only the stable shape of ## [Unreleased] (present above the newest version entry, entries well formed per mf3), never its content or emptiness; keep the newest-version checks. History: BF3.7 fixed the same snapshot (BF3-R1); P15.1 and BF4.10-p5e reintroduced it.\nExpected: mf9 passes whatever the Unreleased section holds, as long as it is well formed.\nActual: mf9 fails when the Unreleased section is emptied at the next release.",
+          "files": [
+            "tests/manifest.test.mjs"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [
+            "BF4.11-p5e",
+            "BF4.12-p5e"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-25-p5e",
+          "notes": [
+            {
+              "at": "2026-12-12T22:28:12Z",
+              "text": "regression, not tdd: every file BUG-25-p5e names is a test file (tests/manifest.test.mjs), so the defect is in the test itself and a red-first run at HEAD would pass with the fixed test; the gate proves it by the suite running"
+            }
+          ]
         }
       ],
       "area": "merge",
@@ -13877,7 +13956,9 @@
       "P14.2",
       "BF3.6",
       "P15.1",
-      "BF4.10-p5e"
+      "BF4.10-p5e",
+      "BF4.11-p5e",
+      "BF4.12-p5e"
     ],
     "skills/architecture-map/evals/evals.json": [
       "P8.1",
@@ -14092,7 +14173,8 @@
       "BF3.7-3wc",
       "P15.1",
       "P15.2-3n9",
-      "BF4.10-p5e"
+      "BF4.10-p5e",
+      "BF4.13-p5e"
     ],
     ".claude-plugin/plugin.json": [
       "P9.3",
@@ -14644,7 +14726,7 @@
     {
       "id": "BUG-20-p5e",
       "title": "pipeline finish validate-refusal branch has no test",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-12T20:10:14Z",
       "reportedBy": null,
@@ -14657,7 +14739,7 @@
         "tests/pipeline.test.mjs"
       ],
       "taskId": "BF4.9-p5e",
-      "fixedIn": null,
+      "fixedIn": "8a7250f77427",
       "notes": null
     },
     {
@@ -14734,6 +14816,24 @@
         "tests/pipeline.test.mjs"
       ],
       "taskId": "BF4.12-p5e",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-25-p5e",
+      "title": "mf9 pins the content of the CHANGELOG Unreleased section again",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-12T22:28:11Z",
+      "reportedBy": null,
+      "description": "BF3-R1 (BF3.7) made the CHANGELOG test assert only the shape of ## [Unreleased]. P15.1 then made it assert the section is empty, and BF4.10-p5e made it require BUG-11..BUG-18 and BUG-20-p5e there. Both are snapshots that break at the next release or the next entry. mf9 must assert only the stable shape (an Unreleased section above the newest version entry, entries well formed per mf3), never its content or emptiness; keep the newest-version checks.",
+      "repro": null,
+      "expected": "mf9 passes whatever the Unreleased section holds, as long as it is well formed.",
+      "actual": "mf9 fails when the Unreleased section is emptied at the next release.",
+      "files": [
+        "tests/manifest.test.mjs"
+      ],
+      "taskId": "BF4.13-p5e",
       "fixedIn": null,
       "notes": null
     }

@@ -1,0 +1,18 @@
+{
+  "gates": {
+    "test": "pass"
+  },
+  "redFirst": {
+    "status": "not-attempted",
+    "basis": "gate-only task, tests.expectRedFirst false; no test added",
+    "at": "n/a"
+  },
+  "outcome": {
+    "technical": "CHANGELOG.md: ## [Unreleased] now has Added (audit reporter BUG-18, monolith marker BUG-17, finish-error.json BUG-11/BUG-20-p5e), Changed (BUG-12 carried-unconfirmed nodes on update, BUG-15 to-side in-area evidence owner) and Fixed (BUG-14 PNG export finishes on image written, BUG-16 view switch no longer leaves graph faded, small-after-Fit by design; BUG-20-p5e finish.json written only after validate passes; BUG-13 concurrent runs guarded by e7/e8, no shared path found). No entries for BUG-21-p5e or BUG-24-p5e. Wording read from the BF4.1-BF4.9-p5e outcomes in the manifest. Scope note: tests/manifest.test.mjs mf9 asserted the Unreleased section is empty (deepEqual []), which any entry breaks; it now asserts the section exists and names BUG-11..BUG-18 and BUG-20-p5e (not exact content, so BF4.11/12 lines can be added), and the case title was adjusted; id mf9 unchanged. Gate: node --test --test-reporter=./tests/audit-reporter.mjs, exit 0, ALL PASS: 624/624, 0 FAIL lines; PASS mf3, mf8, mf9 seen. Dependants: .claude/audit.config.json, tests/readme.test.mjs, README.md, docs/design.md - still correct, none reads the Unreleased section's content (readme/design tests passed in the full run); tests/manifest.test.mjs has no tracked dependants.",
+    "descriptive": "The BF4 fixes are recorded under CHANGELOG Unreleased; mf9 no longer requires that section to be empty."
+  },
+  "testsAdded": [],
+  "stamp": "audit-stamp: {\"content\":\"sha256:37805e8eed40acfa87765fda8e29973c5c485e85483c9813f6d3cc2329187d75\",\"dirtyDigest\":\"sha256:4375e827a738ef98e26bef9c865a189e47a44dd27bbb46e5e1fba576ec79502c\",\"dirtyPaths\":{\"CHANGELOG.md\":\"c252d50467e82ce6\",\"tests/manifest.test.mjs\":\"0dc3681ee9ea6a0c\"},\"head\":\"8a7250f\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"CHANGELOG.md\",\"tests/manifest.test.mjs\"],\"scopeDigest\":\"sha256:8725642f93e14d9d78eaf2e1d052c99e6b24f40050932893ddd9884d9b0f74e3\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

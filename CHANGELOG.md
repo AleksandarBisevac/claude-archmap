@@ -6,6 +6,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A zero-dependency `node:test` reporter, `tests/audit-reporter.mjs`, that prints the house format (`PASS`/`FAIL`/`SKIP <name>` and a last `ALL PASS` or `SELFTEST FAILED` tally line), so the audit red-first proof can read the suite's output. It is now the gate and CI command: `node --test --test-reporter=./tests/audit-reporter.mjs` (BUG-18).
+- A monolith marker: a node whose only path is one large file (1500 lines or more, or one the explorer reports as not read in full) gets a `monolith` row in `meta.sources`. The viewer draws the node with a dashed outline and a `monolith` tag, and its detail panel says the inner structure is not mapped. The explorer brief asks for a `not read in full` line in `skipped.reasons` for such a file. Additive: no node field and no schema change (BUG-17).
+- A refused finish leaves a record: when `pipeline.mjs finish` stops at merge or validate it writes `finish-error.json` in the work directory (`step`, `exit`, `findings`, `command`), cleared by a fresh `plan` and by the next finish that reaches merge (BUG-11, BUG-20-p5e).
+
+### Changed
+
+- `/archmap:update` carries a node of an affected area that the explorer left out when none of its `paths` matches a changed file, and records a `carried-unconfirmed` row in `meta.sources` for it; a node the explorer re-emits still takes the explorer's version. Before, such a node was removed (BUG-12).
+- A cross-area edge addressed to an area on its `to` end goes to the node of that area that owns its evidence file, as the `from` end already did; a cited file of the source node itself, or one outside the target area, keeps the area hub (BUG-15).
+
+### Fixed
+
+- The PNG export no longer times out when a loaded headless Chrome writes the image but does not exit: it is finished when Chrome reports the image written, then the browser is stopped, and the 60 second limit applies to producing the image (BUG-14).
+- Switching the view with the pointer parked on a node no longer leaves the whole graph faded: the focus state is cleared when the view is redrawn. A small drawing after Fit is by design (BUG-16).
+- A finish that was refused by validate no longer leaves `finish.json`, so `render` stops with "run pipeline.mjs finish" instead of drawing a model that validate refused (BUG-20-p5e).
+- The test suite is safe to run concurrently: no test writes to a shared path, and a case runs two suites side by side to keep it so (BUG-13).
+
 ## [1.1.1] - 2026-12-12
 
 ### Added
