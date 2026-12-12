@@ -11688,7 +11688,7 @@
         {
           "id": "BF3.4",
           "title": "Fix BUG-9: Synthesizer steps dropped for a missing optional-looking field, e.g. an end fragment without t",
-          "status": "in_progress",
+          "status": "done",
           "description": "placeSteps drops any synth step that matches no step shape. The synthesizer brief writes the fragment shape as {\"frag\":\"alt|else|opt|loop|end\",\"t\":\"condition\"}, but an end has no condition, so {\"frag\":\"end\"} is natural and fails the required t. Dropping an end also leaves an alt/opt/loop unclosed. Reported run lost 4 steps in 2 sequences with \"matches 0 of 3 alternatives\"; the exact dropped steps were not kept, so the end-without-t cause is suspected, not confirmed. Fix: normalise trivially-fillable fields (fragment t, message d and r, note tone) before the shape check, record a normalisation row, and correct the brief example.\n\nRepro: synth sequence with steps [message, {\"frag\":\"opt\",\"t\":\"c\"}, message, {\"frag\":\"end\"}, message].\nExpected: all 5 steps kept, the end given t \"\", one normalisation row.\nActual: the end step dropped with a dropped-step row; the opt block left unclosed.",
           "files": [
             "scripts/merge.mjs",
@@ -11714,14 +11714,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "3c1e2456078b",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/merge.mjs: new fillStep() completes a step before the schema check when the rest of it names its shape (frag without t -> '', message with m,k,t gets d '' and r [], note with note,t gets tone 'info'); only missing (undefined) fields are filled, so a wrong-typed field or ambiguous step is still dropped. placeSteps records one {area:'synthesizer',type:'normalisation',sequence,fixed,note} row per sequence that was filled (not for a sequence dropped for <2 steps; a clean one-step sequence is still untouched); the stale-row cleanup also clears a previous synthesizer normalisation row for a re-synthesised sequence. Header comment updated. scripts/pipeline.mjs synthBrief: fragment step now shows {\"frag\":\"alt|else|opt|loop\",\"t\":\"condition\"} or {\"frag\":\"end\"}. tests/pipeline.test.mjs has no assertion on the brief fragment text (grep), so unchanged. Ran node --test on merge, pipeline, golden, commands test files: 149 pass, 0 fail (exit 0). Dependants: golden/pipeline/merge tests still pass; docs/architecture model files and docs/roadmap.md reference these paths only and are not affected; schema untouched.",
+            "descriptive": "A synth end fragment without t (and message/note steps missing d, r or tone) is now kept and filled instead of dropped, so opt/alt/loop blocks stay closed; the synthesizer brief shows end without a condition."
           },
           "startedAt": "2026-12-12T03:29:08Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-12T03:52:57Z",
+          "verifiedBy": [
+            "m40: opt..end sequence with {frag:'end'} keeps all 5 steps, end gets t '', one normalisation row; message d/r and note tone filled with a counted row; clean synth no row; ambiguous steps still dropped"
+          ],
           "bugId": "BUG-9",
           "notes": [
             {
@@ -11741,17 +11743,29 @@
             "runId": "2026-12-12T03:52:51Z.2569d1",
             "status": "passed",
             "at": "2026-12-12T03:52:51Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "3c1e2456078b",
+            "at": "2026-12-12T03:52:57Z"
+          },
+          "redFirst": {
+            "at": "2026-12-12T03:39:14Z",
+            "basis": "`node --test --test-name-pattern=m40 tests/merge.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: all five steps kept; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF3.5",
           "title": "Fix BUG-10: Inferred edges are barely distinguishable from verified ones in the graph view",
-          "status": "pending",
+          "status": "in_progress",
           "description": "viewer.css styles .edge.inferred only with opacity .78, so an inferred edge (e.g. a cross-area endpoint inferred from grep) reads as verified. Entities, fields and relations already use a dash pattern for inferred provenance; edges should too, and an edge named in a conflict could carry a marker.\n\nRepro: -\nExpected: inferred edges drawn dashed, consistent with .rel.prov-inferred.\nActual: only a slight opacity change.",
           "files": [
             "assets/viewer/viewer.css",
             "assets/viewer/viewer.js",
-            "tests/viewer.test.mjs"
+            "tests/viewer.test.mjs",
+            "docs/architecture/archmap.html"
           ],
           "tests": {
             "mode": "tdd",
@@ -11781,17 +11795,30 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-12T03:53:15Z",
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-10"
+          "bugId": "BUG-10",
+          "notes": [
+            {
+              "at": "2026-12-12T03:53:10Z",
+              "text": "it quotes viewer.js only for the 'Play on graph' control text; this task changes how inferred edges are styled and does not touch that text",
+              "waives": "tests/readme.test.mjs"
+            }
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-12T03:56:47Z.c5f0ee",
+            "status": "passed",
+            "at": "2026-12-12T03:56:47Z"
+          }
         },
         {
           "id": "BF3.6",
@@ -12883,7 +12910,8 @@
     ],
     "docs/architecture/archmap.html": [
       "BF2.2-8q4",
-      "P13.17-exy"
+      "P13.17-exy",
+      "BF3.5"
     ],
     "scripts/lib/prescan/containers.mjs": [
       "P13.1",
@@ -13129,7 +13157,7 @@
     {
       "id": "BUG-9",
       "title": "Synthesizer steps dropped for a missing optional-looking field, e.g. an end fragment without t",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "med",
       "reportedAt": "2026-12-12T02:34:08Z",
       "reportedBy": null,
@@ -13143,7 +13171,7 @@
         "tests/merge.test.mjs"
       ],
       "taskId": "BF3.4",
-      "fixedIn": null,
+      "fixedIn": "3c1e2456078b",
       "notes": null
     },
     {

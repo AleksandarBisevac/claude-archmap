@@ -625,3 +625,33 @@ test('v16 the flow player test can fail: a viewer whose glue is broken in any of
     assert.throws(() => driveFlow(src.replace(from, to)), assert.AssertionError, `broken (${what}) was not caught`);
   }
 });
+
+// BF3.5: an inferred edge must not read as a verified one
+const cssText = readFileSync(fileURLToPath(new URL('../assets/viewer/viewer.css', import.meta.url)), 'utf8');
+const jsText = readFileSync(fileURLToPath(new URL('../assets/viewer/viewer.js', import.meta.url)), 'utf8');
+
+test('v17 an inferred edge is drawn with a dash pattern of its own for every relation type (solid types turn dashed, dashed types change pattern) and stays dashed with its type colour', () => {
+  assert.equal(typeof V.edgeDash, 'function', 'the viewer exports edgeDash(type, inferred)');
+  for (const [k, ty] of Object.entries(V.REL)) {
+    assert.equal(V.edgeDash(ty, false), ty.dash, `${k}: a verified edge keeps the type dash`);
+    const inf = V.edgeDash(ty, true);
+    assert.ok(inf, `${k}: an inferred edge is dashed`);
+    assert.notEqual(inf, ty.dash, `${k}: an inferred edge differs from the verified one of its own type`);
+    assert.match(inf, /^\d+(\.\d+)?( \d+(\.\d+)?)+$/, `${k}: a valid dasharray`);
+  }
+  // solid types borrow the same "long dash" as .rel.prov-inferred
+  assert.equal(V.edgeDash(V.REL.api, true), '7 4');
+});
+
+test('v18 the edge drawing applies the inferred dash, the sheet fades inferred edges well past a trace and does not override the dash with a CSS dasharray, and the legend explains it', () => {
+  assert.match(jsText, /"stroke-dasharray":edgeDash\(ty, e\.confidence === "inferred"\)/, 'the line path takes edgeDash');
+  const rule = cssText.match(/\.edge\.inferred \.ln\{([^}]*)\}/);
+  assert.ok(rule, 'an .edge.inferred .ln rule exists');
+  const op = rule[1].match(/opacity:([\d.]+)/);
+  assert.ok(op && Number(op[1]) <= 0.7, 'inferred edges are visibly fainter than the .78 slight change');
+  assert.ok(!/stroke-dasharray/.test(rule[1]), 'a CSS dasharray would beat the per-type attribute and erase the type pattern');
+  assert.match(jsText, /class="iek"/, 'the legend has an inferred-edge key');
+  assert.match(cssText, /\.iek i\{[^}]*dashed/, 'the key swatch is dashed');
+  const key = viewerScriptOf(clean);
+  assert.ok(key.includes('iek'), 'the inline script carries the key');
+});

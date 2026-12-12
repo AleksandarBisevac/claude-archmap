@@ -48,6 +48,13 @@ const REL = {
   artifact:{label:"Artifact pass-on",       dash:"9 3 1.5 3", w:2.1}
 };
 const relOf = k => (REL[k] ? k : "call");
+// an inferred edge reads as inferred without losing its type: a solid type turns dashed ("7 4", like .rel.prov-inferred),
+// a dashed type keeps its rhythm with longer dashes. The sheet fades it as well; it must not set a dasharray of its own.
+function edgeDash(ty, inferred){
+  if (!inferred) return ty.dash;
+  if (!ty.dash) return "7 4";
+  return ty.dash.split(" ").map((n, i) => i % 2 ? n : String(Math.round(Number(n) * 16) / 10)).join(" ");
+}
 const ZK = {browser:"Browser", edge:"Edge", service:"Service", data:"Data", platform:"Platform", external:"External", delivery:"Delivery"};
 const SEVN = {high:"High", med:"Medium", low:"Low"};
 const SEVR = {high:3, med:2, low:1};
@@ -415,7 +422,7 @@ if (typeof document === "undefined"){
       erScene:erScene, erMarkup:erMarkup, crowFoot:crowFoot, manyEnds:manyEnds, relationKeys:relationKeys, evidenceUrl:evidenceUrl,
       evidenceChipHtml:evidenceChipHtml, viewRole:viewRole, figureScale:figureScale, FIG_MIN_SCALE:FIG_MIN_SCALE, MIN_FONT_PX:MIN_FONT_PX, SMALLEST_FIG_FONT:SMALLEST_FIG_FONT, trustBoundaries:trustBoundaries, crossesTrust:crossesTrust,
       flowFrames:flowFrames, flowMarks:flowMarks, flowMove:flowMove, flowKeyAction:flowKeyAction, flowTick:flowTick, flowStepHtml:flowStepHtml, FLOW_TICK_MS:FLOW_TICK_MS,
-      REL:REL, relOf:relOf};
+      REL:REL, relOf:relOf, edgeDash:edgeDash};
   }
   return;
 }
@@ -639,7 +646,7 @@ function renderGraph(svg, view, opt){
     g.style.setProperty("--w", ty.w + "px");
     S("path", {d:geo.d, class:"hit"}, g);
     if (cross) S("path", {d:geo.d, class:"xhalo"}, g);
-    S("path", {d:geo.d, class:"ln", "stroke-width":ty.w, "stroke-dasharray":ty.dash, "marker-end":"url(#" + svg.id + "-m-" + k + ")"}, g);
+    S("path", {d:geo.d, class:"ln", "stroke-width":ty.w, "stroke-dasharray":edgeDash(ty, e.confidence === "inferred"), "marker-end":"url(#" + svg.id + "-m-" + k + ")"}, g);
     const title = S("title", null, g);
     const fromN = NODE[e.from], toN = NODE[e.to];
     title.textContent = ty.label + ": " + fromN.title + " → " + toN.title + (e.desc || e.label ? " · " + (e.desc || e.label) : "") + (cross ? " · crosses a trust boundary" : "");
@@ -717,7 +724,8 @@ function makePane(p, views, opt){
     }));
     const kinds = new Set(); v.zones.forEach(z => kinds.add(zoneKind(z.id))); v.nodes.forEach(n => kinds.add(zoneKind(n.zone)));
     keyEl.innerHTML = '<span class="zk">Zones</span>' + Object.keys(ZK).filter(k => kinds.has(k)).map(k => '<span class="zc-' + k + '"><i></i>' + esc(ZK[k]) + '</span>').join("") +
-      (opt.trust ? '<span class="tbk"><i></i>Trust boundary (dashed); a haloed relation crosses it</span>' : '');
+      (v.edges.some(e => e.confidence === "inferred") ? '<span class="iek"><i></i>Inferred edge (fainter, dashed)</span>' : '') +
+      (opt.trust ?'<span class="tbk"><i></i>Trust boundary (dashed); a haloed relation crosses it</span>' : '');
   }
   function applyHidden(){
     svg.querySelectorAll(".edge,.elabel").forEach(el => { el.style.display = st.hidden.has(el.dataset.k) ? "none" : ""; });

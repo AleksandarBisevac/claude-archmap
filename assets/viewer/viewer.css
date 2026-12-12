@@ -161,7 +161,7 @@ svg text{font-family:var(--font-body)}
 .bdt{font-size:10px;font-weight:700;fill:var(--surface)}
 .edge{transition:opacity .15s}
 .edge .ln{fill:none;stroke:var(--ec);stroke-linecap:round}
-.edge.inferred .ln{opacity:.78}
+.edge.inferred .ln{opacity:.62;stroke-linecap:butt}
 .edge .hit{fill:none;stroke:transparent;stroke-width:12;cursor:help}
 .mk{fill:var(--ec)}
 .mko{fill:none;stroke:var(--ec);stroke-width:1.4}
@@ -280,6 +280,7 @@ svg.pinning .node.pin,svg.pinning .edge.pin,svg.pinning .elabel.pin{opacity:1}
 .tb text{font:600 9.5px var(--font-display);letter-spacing:.08em;text-transform:uppercase;fill:var(--muted)}
 .tb.untrusted text{fill:var(--sev-med)}
 .edge .xhalo{fill:none;stroke:var(--sev-med);stroke-width:7;opacity:.3;stroke-linecap:round}
+.iek i{width:18px;height:0;border-top:2px dashed var(--fg);opacity:.62}
 .tbk i{width:14px;height:12px;border-radius:4px;border:1.4px dashed var(--fg);background:none}
 
 /* ER */
