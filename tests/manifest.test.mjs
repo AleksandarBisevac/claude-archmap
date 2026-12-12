@@ -87,13 +87,23 @@ test('mf7 the release-entry comparisons fail on a differing description, a diffe
   assert.ok(!preRelease('The first release.'));
 });
 
+// The non-blank lines of the `## [Unreleased]` section (up to the newest version heading), or null when the section is absent or not above a version heading.
+const unreleasedLines = (changelog) => {
+  const start = changelog.indexOf('## [Unreleased]');
+  const first = versionHeadings(changelog)[0];
+  const end = first ? changelog.indexOf(`## [${first.version}]`) : -1;
+  if (start < 0 || end < start) return null;
+  return changelog.slice(start + '## [Unreleased]'.length, end).split('\n').filter((l) => l.trim() !== '');
+};
+const entryShape = (l) => /^(### \S|- \S|\s+\S)/.test(l);
+
 // The self-build counts the 1.0.0 entry states for the committed map, read from the entry and from the model.
 const countsIn = (entry) => {
   const m = entry.match(/(\d+) nodes, (\d+) edges, (\d+) entit(?:y|ies), (\d+) sequences and (\d+) views/);
   return m && m.slice(1).map(Number);
 };
 
-test('mf5 the CHANGELOG 1.0.0 entry records the counts of the map it shipped with, and the newest version entry (1.1.0, under an Unreleased section naming BUG-6 to BUG-10) the counts of the committed map', () => {
+test('mf5 the CHANGELOG 1.0.0 entry records the counts of the map it shipped with, and the newest version entry (1.1.0, under a well-formed Unreleased section) the counts of the committed map', () => {
   const changelog = text('CHANGELOG.md');
   const entry = (heading) => {
     const start = changelog.indexOf(heading);
@@ -103,10 +113,8 @@ test('mf5 the CHANGELOG 1.0.0 entry records the counts of the map it shipped wit
   };
   // 1.0.0 shipped with the map updated at 63d7495; the committed map has moved on since, so the released entry is a record
   assert.deepEqual(countsIn(entry('## [1.0.0]')), [34, 23, 1, 4, 5], 'the 1.0.0 entry states the counts of the map it shipped with');
-  // 1.1.0 holds what was Unreleased at its release; the Unreleased section above it now collects the BF3 entries (kinds and list items, which mf3 checks), and the newest version entry carries the committed map's counts
-  const unreleased = entry('## [Unreleased]');
-  for (const bug of ['BUG-6', 'BUG-7', 'BUG-8', 'BUG-9', 'BUG-10']) assert.ok(unreleased.includes(bug), `the Unreleased section names ${bug}`);
-  assert.ok(unreleased.includes('/plugin install'), 'the Unreleased section names the README section on running without /plugin install');
+  // 1.1.0 holds what was Unreleased at its release; the Unreleased section above it collects the next entries. Only its stable shape is pinned (mf3 checks its lines, mf8 the check itself): its content is emptied into a new version entry at each release
+  assert.ok(unreleasedLines(changelog), 'the CHANGELOG has an Unreleased section above its newest version entry');
   const newest = versionHeadings(changelog)[0];
   assert.equal(newest.version, '1.1.0', 'the newest CHANGELOG version entry is 1.1.0');
   const stated = countsIn(entry(`## [${newest.version}]`));
@@ -120,4 +128,15 @@ test('mf5 the CHANGELOG 1.0.0 entry records the counts of the map it shipped wit
   assert.ok(selfRow, 'the evals README has a committed-map self-build row');
   assert.deepEqual(selfRow.split('|').slice(-6, -1).map((c) => Number(c.trim())), stated, 'the counts in the newest version entry equal the committed-map row of the evals README');
   assert.deepEqual(countsIn('30 nodes, 18 edges, 1 entity, 4 sequences and 5 views'), [30, 18, 1, 4, 5], 'the reader parses a stale entry, which then differs from the model');
+});
+
+test('mf8 BF3-R1 the Unreleased check pins the section\'s shape, not its content: an emptied section and any entries pass, a missing section or a prose line does not', () => {
+  const doc = (body) => `# Changelog\n\n## [Unreleased]\n${body}\n## [1.1.0] - 2026-12-01\n\n### Added\n- x\n`;
+  assert.deepEqual(unreleasedLines(doc('')), [], 'a section emptied into a release is still well-formed');
+  const named = unreleasedLines(doc('\n### Fixed\n- something unrelated to BUG-6 to BUG-10\n'));
+  assert.ok(named.every(entryShape), 'entries that name no BUG-n or /plugin install pass the shape check');
+  assert.ok(!unreleasedLines(doc('\nfree prose\n')).every(entryShape), 'a prose line fails the shape check');
+  assert.equal(unreleasedLines('# Changelog\n\n## [1.1.0] - 2026-12-01\n'), null, 'a changelog with no Unreleased section is reported as such');
+  const real = unreleasedLines(text('CHANGELOG.md'));
+  assert.ok(real && real.every(entryShape), 'the committed CHANGELOG\'s Unreleased section is well-formed');
 });

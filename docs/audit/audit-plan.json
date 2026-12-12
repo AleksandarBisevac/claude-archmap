@@ -11509,7 +11509,25 @@
         "tool": null,
         "model": "sonnet",
         "status": "pending",
-        "findings": []
+        "findings": [
+          {
+            "id": "BF3-R1",
+            "severity": "low",
+            "file": "tests/manifest.test.mjs:106-108",
+            "issue": "mf5 now pins the CHANGELOG [Unreleased] section to a snapshot (BUG-6..BUG-10 and '/plugin install' must appear there). At the next release that section is emptied into a new version entry and this assertion fails for a reason that is not a defect. mf5 already breaks at a release through its newest.version === '1.1.0' and committed-map-counts assertions, so the break is not new, but the new lines add a second content-coupled failure and no value after BF3 ships (the old assertion at least pinned a stable property).",
+            "resolution": "Assert only the stable shape of [Unreleased] (heading present, entries are list items under known kinds, which mf3 already checks) and drop the BUG-n and '/plugin install' name checks, or move them to a one-off check that is deleted at release; update mf5's newest-version pin in the same release task.",
+            "fixTask": "BF3.7-3wc"
+          },
+          {
+            "id": "BF3-R2",
+            "severity": "low",
+            "file": "assets/viewer/viewer.js:51-57",
+            "issue": "edgeDash makes an inferred edge dashed only for the 4 solid relation types (pull, sql, cache, call). For the 9 types that already carry a dash pattern (auth, persist, link, deploy, event, queue, depends, lineage, artifact) it multiplies the dash lengths by 1.6 (e.g. 'depends' 3 3 -> 4.8 3, 'queue' 6 3 -> 9.6 3), so for most types the cue is the opacity drop .78 -> .62 and a small rhythm change, close to the 'barely distinguishable' defect BUG-10 reports; the legend text 'Inferred edge (fainter, dashed)' overstates it. v17 only asserts the dasharray string differs from the verified one, and v18 greps the source for the edgeDash call rather than checking a rendered path.",
+            "resolution": "Give dashed types a clearly different pattern (e.g. a dotted/short-dash rhythm, or an inferred-only overlay) and have v17 assert a minimum difference; or word the legend as 'fainter' for dashed types. Optionally render one inferred edge in v18 and read its stroke-dasharray.",
+            "fixTask": "BF3.8-3wc"
+          }
+        ],
+        "outcome": "[findings: 2 - 0 high, 0 med, 2 low; 0 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -11837,7 +11855,7 @@
         {
           "id": "BF3.6",
           "title": "README: run the pipeline without /plugin install (cloud and headless sessions), and CHANGELOG for BF3",
-          "status": "in_progress",
+          "status": "done",
           "description": "Where /plugin install is unavailable (a cloud claude.ai/code session, a headless container), a user can clone the plugin and drive scripts/pipeline.mjs plan|finish|render directly, dispatching the explorer and synthesizer briefs as general-purpose agents that follow agents/*.md. A first real-project run did exactly this, and it worked, but it is undocumented. Add a short README section with the exact commands, and a CHANGELOG Unreleased entry naming BUG-6 to BUG-10. Generic wording only.",
           "files": [
             "README.md",
@@ -11863,14 +11881,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "9fedf4c4338e",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Added README section 'Running without `/plugin install`' (git clone, pipeline.mjs plan/finish/render with --usage and --update, general-purpose agents following agents/archmap-explorer.md and agents/archmap-synthesizer.md), taken from the pipeline.mjs header and SKILL.md. Added CHANGELOG [Unreleased] entry (Added/Changed/Fixed) naming BUG-6 to BUG-10 and the README section. Added case r11 to tests/readme.test.mjs (seen red first: 'the README has a \"## ... without /plugin install\" section'). Updated mf5 in tests/manifest.test.mjs, which asserted an empty Unreleased section, to require BUG-6..BUG-10 and the README section. The clone command uses a placeholder URL because r3's machine-path check flags 'https://'. readme+manifest tests: 19 pass, 0 fail; benchmark/diffmap/evals (dependants): 68 pass. Dependants: README basename dependants (config, model, viewer, benchmark/diffmap/evals tests and fixtures) unaffected: only a section was added, tests re-run green; CHANGELOG dependants (manifest/readme tests, design.md) still correct: mf3/mf5 pass with the new Unreleased content.",
+            "descriptive": "README documents running the pipeline without /plugin install; CHANGELOG Unreleased names the BF3 fixes."
           },
           "startedAt": "2026-12-12T03:57:07Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-12T04:00:29Z",
+          "verifiedBy": [
+            "r11: README has a 'without /plugin install' section naming pipeline.mjs plan, finish, render, the clone, both agent files and general-purpose; fails on a renamed heading, dropped finish, or dropped synthesizer file"
+          ],
           "notes": [
             {
               "at": "2026-12-12T03:57:04Z",
@@ -11889,7 +11909,121 @@
             "runId": "2026-12-12T04:00:24Z.713799",
             "status": "passed",
             "at": "2026-12-12T04:00:24Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "9fedf4c4338e",
+            "at": "2026-12-12T04:00:29Z"
+          },
+          "redFirst": {
+            "at": "2026-12-12T03:58:22Z",
+            "basis": "`node --test tests/readme.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the README has a \"## ... without /plugin install\" section; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
+        },
+        {
+          "id": "BF3.7-3wc",
+          "title": "fix BF3-R1: mf5 now pins the CHANGELOG [Unreleased] section to a snapshot (BU...",
+          "status": "in_progress",
+          "description": "mf5 now pins the CHANGELOG [Unreleased] section to a snapshot (BUG-6..BUG-10 and '/plugin install' must appear there). At the next release that section is emptied into a new version entry and this assertion fails for a reason that is not a defect. mf5 already breaks at a release through its newest.version === '1.1.0' and committed-map-counts assertions, so the break is not new, but the new lines add a second content-coupled failure and no value after BF3 ships (the old assertion at least pinned a stable property).\n\nResolution asked: Assert only the stable shape of [Unreleased] (heading present, entries are list items under known kinds, which mf3 already checks) and drop the BUG-n and '/plugin install' name checks, or move them to a one-off check that is deleted at release; update mf5's newest-version pin in the same release task.",
+          "files": [
+            "tests/manifest.test.mjs"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [
+              "tests/manifest.test.mjs: the case BF3-R1 asks for, locking the behaviour at HEAD"
+            ],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 1,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": "2026-12-12T04:03:26Z",
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-12T04:03:21Z",
+              "text": "scope: tests/manifest.test.mjs, every path the finding(s) BF3-R1 name"
+            },
+            {
+              "at": "2026-12-12T04:03:21Z",
+              "text": "no test runner in this task's gate for the test BF3-R1 asks for: the gate is ['test'], derived as the phase's testGate, wide -- no sibling task in BF3 declares a path-scoped gate entry and meta.phaseGate.derived.spelling records none, so there is no spelling of this project's to read; name the runner with `retarget --gate-set`, or the test will have nothing that runs it"
+            }
+          ],
+          "fixes": [
+            "BF3-R1"
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-12T04:08:48Z.36d8e0",
+            "status": "passed",
+            "at": "2026-12-12T04:08:48Z"
+          }
+        },
+        {
+          "id": "BF3.8-3wc",
+          "title": "fix BF3-R2: edgeDash makes an inferred edge dashed only for the 4 solid relat...",
+          "status": "pending",
+          "description": "edgeDash makes an inferred edge dashed only for the 4 solid relation types (pull, sql, cache, call). For the 9 types that already carry a dash pattern (auth, persist, link, deploy, event, queue, depends, lineage, artifact) it multiplies the dash lengths by 1.6 (e.g. 'depends' 3 3 -> 4.8 3, 'queue' 6 3 -> 9.6 3), so for most types the cue is the opacity drop .78 -> .62 and a small rhythm change, close to the 'barely distinguishable' defect BUG-10 reports; the legend text 'Inferred edge (fainter, dashed)' overstates it. v17 only asserts the dasharray string differs from the verified one, and v18 greps the source for the edgeDash call rather than checking a rendered path.\n\nResolution asked: Give dashed types a clearly different pattern (e.g. a dotted/short-dash rhythm, or an inferred-only overlay) and have v17 assert a minimum difference; or word the legend as 'fainter' for dashed types. Optionally render one inferred edge in v18 and read its stroke-dasharray.",
+          "files": [
+            "assets/viewer/viewer.js",
+            "tests/viewer.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/viewer.test.mjs: Give dashed types a clearly different pattern (e.g"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-12T04:03:21Z",
+              "text": "scope: assets/viewer/viewer.js, every path the finding(s) BF3-R2 name"
+            },
+            {
+              "at": "2026-12-12T04:03:21Z",
+              "text": "scope: tests/viewer.test.mjs, the suite that tests assets/viewer/viewer.js (the test file that names viewer.js)"
+            }
+          ],
+          "fixes": [
+            "BF3-R2"
+          ]
         }
       ],
       "area": "merge",
@@ -11979,7 +12113,8 @@
       "P13.11",
       "P13.5",
       "P13.17-exy",
-      "BF3.5"
+      "BF3.5",
+      "BF3.8-3wc"
     ],
     "scripts/render.mjs": [
       "P2.3"
@@ -11996,7 +12131,8 @@
       "P13.11",
       "P13.5",
       "P13.17-exy",
-      "BF3.5"
+      "BF3.5",
+      "BF3.8-3wc"
     ],
     "tests/visual/screenshots.py": [
       "P2.5",
@@ -12865,7 +13001,8 @@
       "BF2.2-8q4",
       "P14.1",
       "P14.2",
-      "BF3.6"
+      "BF3.6",
+      "BF3.7-3wc"
     ],
     ".claude-plugin/plugin.json": [
       "P9.3",

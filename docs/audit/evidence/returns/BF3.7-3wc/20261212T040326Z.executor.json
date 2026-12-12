@@ -1,0 +1,23 @@
+{
+  "gates": {
+    "node --test tests/manifest.test.mjs": "pass"
+  },
+  "redFirst": {
+    "status": "not-attempted",
+    "basis": "regression task with tests.expectRedFirst false; the new case locks the corrected behaviour at HEAD",
+    "at": "n/a"
+  },
+  "outcome": {
+    "technical": "In tests/manifest.test.mjs: removed mf5's BUG-6..BUG-10 and '/plugin install' name checks on the CHANGELOG [Unreleased] section and replaced them with a shape-only assertion (section exists above the newest version heading) via a new unreleasedLines helper plus entryShape; retitled mf5 accordingly. Added case mf8 (BF3-R1) proving the shape check passes an emptied Unreleased section and name-free entries, fails a prose line, reports a missing section as null, and holds on the committed CHANGELOG. Ran `node --test tests/manifest.test.mjs`: 9 pass, 0 fail. mf5's 1.1.0 newest-version pin and map-count assertions are left as they are, since the task says to update the version pin in the release task.",
+    "descriptive": "mf5 no longer breaks at release for a reason that is not a defect: Unreleased is pinned by shape, not by BUG-n content."
+  },
+  "testsAdded": [
+    "mf8: the Unreleased shape check accepts an emptied section and entries that name no BUG-n, rejects prose and a missing section, and holds on the committed CHANGELOG"
+  ],
+  "casesAdded": [
+    "mf8"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:32d169b8769c3d6e96bdc311e4c6637a97e8adbae67c025205ad2fabec910f52\",\"dirtyDigest\":\"sha256:83864db1d522752ac038594d8751d07d3a1379e52f9f31eaa1a1df831c2e318d\",\"dirtyPaths\":{\"tests/manifest.test.mjs\":\"336d6fcc7f27e279\"},\"head\":\"9fedf4c\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"tests/manifest.test.mjs\"],\"scopeDigest\":\"sha256:5e8907fa63834970b6bafa61009d765968f85f9d329607d9fdbeb0da57825cde\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}
