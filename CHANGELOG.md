@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A finish that was refused by validate no longer leaves `finish.json`, so `render` stops with "run pipeline.mjs finish" instead of drawing a model that validate refused (BUG-20-p5e).
 - The test suite is safe to run concurrently: no test writes to a shared path, and a case runs two suites side by side to keep it so (BUG-13).
 - The monolith marker is styled by `viewer.css` (`.node.monolith`, `.mono-tag`, `.d-mono`) like the other node states, not by SVG attributes set in the script; the look is unchanged (BUG-21-p5e).
+- An explorer brief keeps its stack reference line under a long install or work-dir path: the line names the references directory once and the files by name, and it is the last thing a brief over the cap gives up, not the first (BUG-24-p5e).
 
 ## [1.1.1] - 2026-12-12
 

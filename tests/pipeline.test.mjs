@@ -1504,17 +1504,16 @@ test('p42 the explorer brief of a platform-only area names the platform stack re
   const briefOf = (a) => readFileSync(join(w, 'briefs', `${a.id}.md`), 'utf8');
   const infra = owner('infra/terraform/main.tf');
   assert.deepEqual(infra.stacks, ['iac']);
-  assert.match(briefOf(infra), /references\/stack-iac\.md/);
+  assert.match(briefOf(infra), /stack-iac\.md, all in \S+\/references\n/);
   assert.doesNotMatch(briefOf(infra), /discovery-generic\.md/);
   const deploy = owner('deploy/docker-compose.yml');
   assert.deepEqual(deploy.stacks, ['containers']);
-  assert.match(briefOf(deploy), /references\/stack-containers\.md/);
+  assert.match(briefOf(deploy), /stack-containers\.md, all in \S+\/references\n/);
   assert.doesNotMatch(briefOf(deploy), /discovery-generic\.md/);
   const src = owner('Dockerfile'); // the repository root: a code area (node-backend) with a Dockerfile added
   assert.deepEqual(src.stacks, ['node-backend', 'containers']);
   const mixed = briefOf(src);
-  assert.match(mixed, /references\/stack-node-backend\.md/);
-  assert.match(mixed, /references\/stack-containers\.md/);
+  assert.match(mixed, /stack-node-backend\.md, stack-containers\.md, all in \S+\/references\n/);
   assert.ok(mixed.length <= BRIEF_CAP, `${mixed.length} characters`);
   assert.equal(stackRefFor(['node-backend', 'containers']), 'stack-node-backend.md, stack-containers.md', 'every reference of the area, in the area\'s order');
 });
@@ -1621,4 +1620,27 @@ test('p45 a finish whose merge accepts but validate --repo refuses (the recorded
   const ok = step(['finish', '--work', w]);
   assert.equal(ok.status, 0, ok.stdout);
   assert.ok(!existsSync(errFile), 'a successful finish removes the stale finish-error.json');
+});
+
+test('p46 a plugin root and a work dir about 150 characters long still leave the mixed-area explorer brief naming every stack reference, within the cap', () => {
+  // the install path of the plugin and the work dir are absolute paths in the brief; a long one must not cost the explorer its references
+  const deepRoot = join(tmp, 'p46-' + 'x'.repeat(60), 'plugin-' + 'y'.repeat(30));
+  mkdirSync(deepRoot, { recursive: true });
+  for (const d of ['scripts', 'skills', 'schema']) cpSync(join(ROOT, d), join(deepRoot, d), { recursive: true });
+  const repo46 = join(tmp, 'repo-p46');
+  cpSync(REPO_SRC, repo46, { recursive: true });
+  writeFileSync(join(repo46, 'Dockerfile'), 'FROM node:20-alpine\nWORKDIR /app\nCOPY . .\nCMD ["node", "server.js"]\n');
+  git(repo46, 'init', '-q');
+  git(repo46, 'add', '-A');
+  git(repo46, 'commit', '-q', '-m', 'initial');
+  const w = join(tmp, 'work-p46-' + 'z'.repeat(60), 'w');
+  assert.ok(deepRoot.length >= 140 && w.length >= 140, `paths long enough: ${deepRoot.length}, ${w.length}`);
+  const r = spawnSync(process.execPath, [join(deepRoot, 'scripts/pipeline.mjs'), 'plan', repo46, '--work', w, '--out', join(tmp, 'out-p46'), '--project', 'node-api', '--generated-at', GENERATED_AT], { encoding: 'utf8' });
+  assert.equal(r.status, 0, `${r.stdout}\n${r.stderr}`);
+  const areas = readJson(join(w, 'prescan.json')).areas;
+  const mixed = areas.find((a) => a.stacks.length > 1);
+  assert.deepEqual(mixed.stacks, ['node-backend', 'containers']);
+  const brief = readFileSync(join(w, 'briefs', `${mixed.id}.md`), 'utf8');
+  assert.ok(brief.includes(`stack-node-backend.md, stack-containers.md, all in ${join(realpathSync(deepRoot), 'skills/architecture-map/references')}\n`), 'every stack reference, and the long references directory once');
+  assert.ok(brief.length <= BRIEF_CAP, `${brief.length} characters`);
 });

@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-12T22:38:11Z",
+    "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/pipeline.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases p42 (house FAIL), p46 (house FAIL), but HEAD's own tests on HEAD's code are not green (SELFTEST FAILED: 44/45 cases passed) - the command is already red (or unreadable) at HEAD - narrow it to the task's cases - SELFTEST FAILED: 44/46 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/pipeline.mjs: the explorer brief's stack reference line now names the references directory once and the files by name (plan passes `<names>, all in <REFS>`), and BRIEF_TRIMS no longer drops it first; it is kept through every rung and dropped only by a new last rung (terse + stackRef null), so the p29 ladder still always fits (200-char path). Comment above BRIEF_TRIMS rewritten. tests/pipeline.test.mjs: new p46 copies scripts/skills/schema into a ~150-char deep plugin root, plans with a ~150-char --work and asserts the mixed-area brief contains 'stack-node-backend.md, stack-containers.md, all in <deepRoot>/skills/architecture-map/references' and is within BRIEF_CAP; saw it fail first on the old code (stack-node-backend.md absent from the brief). p42 regexes updated from references/stack-x.md to the new line form. CHANGELOG.md: one Fixed line (BUG-24-p5e). Full gate `node --test --test-reporter=./tests/audit-reporter.mjs` exit 0, ALL PASS 627/627. Choice justified: measuring the cap at a fixed path width would let writeBrief throw on the real paths; naming the directory once costs one path regardless of stack count, and the line only goes when even the terse brief cannot hold it. Trade-off: briefs that previously lost the reference line first now lose area title/glob detail first. Dependants: tests/pipeline.test.mjs (p42, p29 updated/still green), docs/architecture model and archmap.html, scripts/usage.mjs, tests/commands, evals, merge, readme tests: still correct, full suite passes and the change is only the brief text of the stack reference line; CHANGELOG dependants (audit.config, manifest/readme tests, README, design.md) still correct, suite green.",
+    "descriptive": "Explorer briefs keep their stack reference line under long install/work paths; the reference directory is named once."
+  },
+  "testsAdded": [
+    "p46: plan with ~150-char plugin root and work dir; the mixed-area brief still names every stack reference and fits the cap"
+  ],
+  "casesAdded": [
+    "p46"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:d18c838d39e427059e3ff47c4aa10c5d75eab62d1b39bd28d5d7e74d72630dab\",\"dirtyDigest\":\"sha256:c8659d1e9cd469b0da4aa43992a0dc007079fc3de2b2147e7bfcc82c28b301c9\",\"dirtyPaths\":{\"CHANGELOG.md\":\"4b4df8843fbd31b3\",\"scripts/pipeline.mjs\":\"c01f2ecb3804bd4b\",\"tests/pipeline.test.mjs\":\"f05024671e97d0cd\"},\"head\":\"3d8ba20\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"CHANGELOG.md\",\"scripts/pipeline.mjs\",\"tests/pipeline.test.mjs\"],\"scopeDigest\":\"sha256:a0260550bfc764f95621c2a231630caa3f79b6ddcbb822c599748bef7816160d\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

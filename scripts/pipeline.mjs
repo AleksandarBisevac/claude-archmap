@@ -679,25 +679,27 @@ function writeBrief(path, text, cap = BRIEF_CAP) {
   writeFileSync(path, text);
 }
 
-// What an explorer brief gives up, in order, when it would pass the cap: the optional lines (the stack reference),
-// then the area line (the area's title and stacks, the long glob list), then the floor's list of names, then the
-// whole names line (the floor keeps its count and parts), the globs down to 40 characters, the app line down to a
-// count, and, last, the wording: the intro goes, the labels, the floor line (its kinds of none, its cap note), the
-// work steps and the --update previous-model line (to its path and the ask to keep the ids) down to their gist. The
-// last four rungs are terminal: what is left is the contract, the paths, the floor's count and fixed text, so a
-// brief ends under BRIEF_CAP even with a 200-character work path and, on --update, a previous-model path as long
-// (tests/pipeline.test.mjs p29); writeBrief's throw is only a guard against a change that breaks that. The
-// contract and the paths are never cut.
+// What an explorer brief gives up, in order, when it would pass the cap: the area line (the area's title and stacks),
+// then the long glob list, then the floor's list of names, then the whole names line (the floor keeps its count and
+// parts), the globs down to 40 characters, the app line down to a count, then the wording: the intro goes, the labels,
+// the floor line (its kinds of none, its cap note), the work steps and the --update previous-model line (to its path
+// and the ask to keep the ids) down to their gist. The stack reference line goes last of all (BUG-24-p5e): it names the
+// references directory once and the files by name, so it costs one path however many stacks the area has, and it is
+// kept through every rung above, so a long install or work-dir path no longer costs the explorer its references the
+// moment the brief passes the cap. The last two rungs are terminal: what is left is the contract, the paths, the
+// floor's count and fixed text, so a brief ends under BRIEF_CAP even with a 200-character work path and, on --update,
+// a previous-model path as long (tests/pipeline.test.mjs p29); writeBrief's throw is only a guard against a change
+// that breaks that. The contract and the paths are never cut.
 export const BRIEF_TRIMS = [
-  { drop: 'stack reference line', opts: { stackRef: null } },
-  { drop: 'area title and stacks', opts: { stackRef: null, short: true } },
-  { drop: 'globs beyond 200 characters', opts: { stackRef: null, short: true, globRoom: 200 } },
-  { drop: 'globs beyond 80 characters', opts: { stackRef: null, short: true, globRoom: 80 } },
-  { drop: 'floor names beyond 160 characters', opts: { stackRef: null, short: true, globRoom: 80, floorRoom: 160 } },
-  { drop: 'floor names (the count stays)', opts: { stackRef: null, short: true, globRoom: 80, floorRoom: 0 } },
-  { drop: 'globs beyond 40 characters', opts: { stackRef: null, short: true, globRoom: 40, floorRoom: 0 } },
-  { drop: 'app names (their count stays)', opts: { stackRef: null, short: true, globRoom: 40, floorRoom: 0, appShort: true } },
-  { drop: 'intro, and the labels, floor line, work steps and previous-model line to their gist', opts: { stackRef: null, short: true, globRoom: 40, floorRoom: 0, appShort: true, terse: true } },
+  { drop: 'area title and stacks', opts: { short: true } },
+  { drop: 'globs beyond 200 characters', opts: { short: true, globRoom: 200 } },
+  { drop: 'globs beyond 80 characters', opts: { short: true, globRoom: 80 } },
+  { drop: 'floor names beyond 160 characters', opts: { short: true, globRoom: 80, floorRoom: 160 } },
+  { drop: 'floor names (the count stays)', opts: { short: true, globRoom: 80, floorRoom: 0 } },
+  { drop: 'globs beyond 40 characters', opts: { short: true, globRoom: 40, floorRoom: 0 } },
+  { drop: 'app names (their count stays)', opts: { short: true, globRoom: 40, floorRoom: 0, appShort: true } },
+  { drop: 'intro, and the labels, floor line, work steps and previous-model line to their gist', opts: { short: true, globRoom: 40, floorRoom: 0, appShort: true, terse: true } },
+  { drop: 'stack reference line', opts: { stackRef: null, short: true, globRoom: 40, floorRoom: 0, appShort: true, terse: true } },
 ];
 
 /** The explorer brief under BRIEF_CAP, with the note of what was trimmed (null when nothing was). */
@@ -817,7 +819,7 @@ function plan(o, ctx) {
     const fragment = join(work, 'fragments', `${a.id}.json`);
     const refs = stackRefsFor(list(a.stacks));
     const coverage = coverageFloor(a.extractPath && existsSync(a.extractPath) ? readJson(a.extractPath, 'extract') : null);
-    const input = { area: a, summary: a.summaryPath, fragment, profile, previous: update ? previous : null, stackRef: refs.map((f) => join(REFS, f)).join(', '), coverage };
+    const input = { area: a, summary: a.summaryPath, fragment, profile, previous: update ? previous : null, stackRef: refs.length ? `${refs.join(', ')}, all in ${REFS}` : '', coverage };
     const fitted = fitExplorerBrief(input, a.id);
     if (fitted.note) trimmed.push(fitted.note);
     writeBrief(brief, fitted.text);
