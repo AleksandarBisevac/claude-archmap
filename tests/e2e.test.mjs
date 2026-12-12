@@ -1,7 +1,7 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, cpSync, rmSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, cpSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -315,4 +315,52 @@ test('e6 the mixed fixture goes through prescan, merge, validate --repo, layout 
   assert.equal(second.model, first.model, 'the model is byte-identical');
   assert.equal(second.layout, first.layout, 'the layout is byte-identical');
   assert.equal(second.html, first.html, 'the page is byte-identical');
+});
+
+// BUG-13: two `node --test` runs of the suite in one checkout must not disturb each other. Every test works in its
+// own mkdtemp directory; these two cases hold that. e7 runs real suite files twice at once, e8 reads the test files
+// for the shapes that would share a path between two runs.
+const runSuiteFiles = (files) => new Promise((resolve) => {
+  // NODE_TEST_CONTEXT marks a process as a child of a running test; left in, `node --test` would run nothing
+  const { NODE_TEST_CONTEXT, ...env } = process.env;
+  const child = spawn(process.execPath, ['--test', ...files.map((f) => join(ROOT, 'tests', f))], { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] });
+  let text = '';
+  child.stdout.on('data', (d) => { text += d; });
+  child.stderr.on('data', (d) => { text += d; });
+  child.on('close', (code) => resolve({ code, text }));
+});
+const fixtureFiles = (dir = join(ROOT, 'tests/fixtures')) => readdirSync(dir, { withFileTypes: true })
+  .flatMap((e) => (e.isDirectory() ? fixtureFiles(join(dir, e.name)) : [join(dir, e.name)])).sort();
+
+test('e7 two concurrent runs of the same suite files both pass and leave tests/fixtures untouched', async () => {
+  const files = ['issues.test.mjs', 'usage.test.mjs', 'merge.test.mjs'];
+  const before = fixtureFiles().map((f) => [f, readFileSync(f, 'utf8')]);
+  const [a, b] = await Promise.all([runSuiteFiles(files), runSuiteFiles(files)]);
+  for (const r of [a, b]) assert.match(r.text, /ℹ tests [1-9]\d*\n/, 'the child ran at least one test');
+  assert.equal(a.code, 0, `run A went red:\n${a.text.split('\n').filter((l) => /^(not ok|✖)/.test(l)).join('\n')}`);
+  assert.equal(b.code, 0, `run B went red:\n${b.text.split('\n').filter((l) => /^(not ok|✖)/.test(l)).join('\n')}`);
+  assert.deepEqual(fixtureFiles().map((f) => [f, readFileSync(f, 'utf8')]), before, 'a run changed a fixture');
+});
+
+test('e8 no test file writes to a path two runs would share: a write target under the checkout, /tmp, or a fixed name under os.tmpdir()', () => {
+  const TESTS = join(ROOT, 'tests');
+  const writes = /\b(writeFileSync|appendFileSync|mkdirSync|rmSync)\(/;
+  // (a copy's first argument is its source, which is only read, so cp and rename are not looked at)
+  // the first argument of a write call: a path rooted in the checkout, a literal /tmp path, or join(tmpdir(), '<fixed name>')
+  const shared = /\b(writeFileSync|appendFileSync|mkdirSync|rmSync)\(\s*(?:join\(\s*(?:ROOT|SCRIPTS|REPO_SRC|E2E|FIXTURES?)\b|join\(\s*tmpdir\(\)\s*,\s*['"`]|['"`]\/tmp\b|['"`]tests\/)/;
+  const bad = [];
+  for (const name of readdirSync(TESTS).filter((f) => f.endsWith('.test.mjs')).sort()) {
+    readFileSync(join(TESTS, name), 'utf8').split('\n').forEach((line, i) => {
+      if (line.includes('// guard-sample') || line.includes('const shared =')) return;
+      if (writes.test(line) && shared.test(line)) bad.push(`${name}:${i + 1}: ${line.trim()}`);
+    });
+  }
+  assert.deepEqual(bad, []);
+  // the guard can fail: each shape it names is caught
+  for (const line of ["writeFileSync(join(ROOT, 'docs/x'), '')", "rmSync(join(tmpdir(), 'archmap-fixed'), {})", "mkdirSync('/tmp/archmap')", "appendFileSync(join(FIXTURES, 'a'), b)"]) { // guard-sample
+    assert.ok(shared.test(line), line);
+  }
+  for (const line of ["writeFileSync(join(work, 'a'), '')", "mkdirSync(join(tmp, 'x'), { recursive: true })", "rmSync(tmp, { recursive: true })"]) { // guard-sample
+    assert.ok(!shared.test(line), line);
+  }
 });

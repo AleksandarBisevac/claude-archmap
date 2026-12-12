@@ -12399,7 +12399,7 @@
         {
           "id": "BF4.2",
           "title": "Fix BUG-12: Update removes a node whose files are unchanged when it cites no evidence or its explorer did not re-read them",
-          "status": "in_progress",
+          "status": "done",
           "description": "In update mode a node of an affected area is carried only when it cites evidence and none of its evidence files changed. A node with no evidence, or one the explorer did not re-report because it never reads those files individually (e.g. an images folder), is removed (dropped-changed) even when nothing under its paths changed. Proposed: carry a node when no changed file matches its paths globs, marked as not re-confirmed. This changes released update behaviour.\n\nRepro: Previous model with a store node whose paths is data/images/** and whose only evidence is in another area; an update with a changed file outside data/images; the fragment omits the node.\nExpected: the node is carried, marked not re-confirmed.\nActual: the node is removed with a dropped-changed row.\n\nOwner decision (2026-12-12): carry by paths, marked - when no changed file matches the node paths globs, keep the previous node unchanged and add a meta.sources row saying it was carried without re-confirmation.",
           "files": [
             "scripts/merge.mjs",
@@ -12424,14 +12424,20 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "a67c377d259d",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/merge.mjs, update with --changed carry block: a previous node of an affected area that is not carriable on evidence, that the fragment left out, and whose paths globs no changed file matches (matchAny from lib/glob.mjs, the same matcher diffmap uses) is carried, added to carried.nodes (so placement, the store/-2 sibling logic and the BF3.1 view/sequence prune all see it as present) and gets one meta.sources row {area, type: 'carried-unconfirmed', id, note}. Decision for a node whose evidence file changed but whose paths have no changed file: when the fragment RE-EMITS it, the fragment's version wins (the explorer re-read the evidence, so it decides); when the fragment leaves it out, it is carried by paths, marked, because paths are the node's territory and nothing in it changed (this is exactly the repro: its only evidence changed outside data/images). With --repo, a paths-carried node's evidence is held to the commit through normaliseEvidence like a fragment's (clamped with a clamped-evidence row; if no entry is left, e.g. the cited file was deleted, it is not carried and gets the old dropped-changed row) so a carry can never turn a merge into a validate --repo refusal. A node with no paths keeps the old evidence-only rule; edges and entities are untouched (evidence-only). derived.carried counts paths-carried nodes too; the derivation note splits them ('and N node(s) by their paths ... not re-confirmed by the explorer'); carriedCount.nodes stays the evidence-carried count. Rows of replaced areas from --previous are already filtered, so a stale carried-unconfirmed row never accumulates; a node still unconfirmed next update gets a fresh row. Schema: meta.sources items are {type:'object'} only, so the new row type is additive with no schema or validate.mjs change. Adjacent file edited: skills/architecture-map/references/model-schema.md (sources row list + update-mode paragraph) - required because m36 asserts the contract reference names every row type merge.mjs writes; the plan gate allowed the Edit and the orchestrator widened the scope to it. merge.mjs header comment updated. Tests: 5 new cases m41-m41e in tests/merge.test.mjs; node --test tests/merge.test.mjs -> 93 tests, 93 pass, 0 fail (exit 0). Dependants: scripts/pipeline.mjs (still correct - passes --changed unchanged; behaviour only differs for left-out nodes with untouched paths); tests/pipeline.test.mjs p37 (still correct by reading: its canned fragment re-emits every node, so no paths-carry; note its invariant same.length >= derived.carried could be broken only by a paths-carried node whose evidence was clamped - not run, own-tests only); tests/golden.test.mjs (imports merge without --changed; unaffected); tests/merge.test.mjs (the new cases); docs/architecture/architecture.model.json and archmap.html (generated artifacts, not regenerated; unaffected until the next map update); scripts/prescan.mjs and tests/agents.test.mjs (basename mentions only; unaffected); docs/roadmap.md (path mention; not changed). Only own-tests were run per executor.runsGate; the full node --test gate was not run by me.",
+            "descriptive": "Update mode now keeps a node whose paths no changed file touches when its explorer leaves it out, marked with a carried-unconfirmed row, instead of removing it."
           },
           "startedAt": "2026-12-12T20:12:28Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-12T21:12:30Z",
+          "verifiedBy": [
+            "m41 repro: node whose only evidence file changed but whose paths (site/images/**) no changed file matches, left out by the fragment, is carried byte-identical with one carried-unconfirmed row and no dropped row; a node whose paths a changed file matches is still dropped; deterministic",
+            "m41b the paths-carried node is not pruned from a carried view or sequence participant (BF3.1 prune)",
+            "m41c a re-emitted node with changed evidence takes the fragment's version and gets no row; evidence-carried node unmarked; edge keeps the evidence rule",
+            "m41d CLI update exits 0, writes the carried node and row, validate accepts it",
+            "m41e with --repo the paths-carried node's evidence is clamped at the commit (node kept, clamped-evidence row, validate --repo clean, derivation counts and notes it); a deleted cited file leaves no evidence so the node is removed with dropped-changed"
+          ],
           "bugId": "BUG-12",
           "notes": [
             {
@@ -12449,12 +12455,23 @@
             "runId": "2026-12-12T20:18:49Z.69b598",
             "status": "passed",
             "at": "2026-12-12T20:18:49Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "a67c377d259d",
+            "at": "2026-12-12T21:12:30Z"
+          },
+          "redFirst": {
+            "at": "2026-12-12T20:17:46Z",
+            "basis": "`node --test tests/merge.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: [\"site-app\",\"site-cfg\",\"web-app\"]; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF4.3",
           "title": "Fix BUG-13: Two concurrent node --test runs of the suite collide",
-          "status": "pending",
+          "status": "in_progress",
           "description": "During BF3 a gate run overlapped an executor background run of the full suite and went red with no readable failing case, while the same tree passed when run alone. Suites likely share fixed fixture or temp output paths. Find the shared paths and make each test use its own mkdtemp directory so concurrent runs are independent.\n\nRepro: Start two `node --test` runs of the whole suite at the same time in one checkout.\nExpected: both pass.\nActual: one goes red (observed once during BF3; to be reproduced).",
           "files": [
             "tests/e2e.test.mjs",
@@ -12477,14 +12494,14 @@
           "risk": "med",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-12T21:12:45Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-13",
@@ -12492,8 +12509,19 @@
             {
               "at": "2026-12-12T20:05:22Z",
               "text": "regression, not tdd: every file BUG-13 names is a test file (tests/e2e.test.mjs, tests/pipeline.test.mjs, tests/export.test.mjs), so the defect is in the test itself and a red-first run at HEAD would pass with the fixed test; the gate proves it by the suite running"
+            },
+            {
+              "at": "2026-12-12T21:12:41Z",
+              "text": "a generated snapshot of the committed map; it quotes test and config text captured at its last render, and this task's change cannot alter it until the map is rebuilt",
+              "waives": "docs/architecture/archmap.html"
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-12T21:25:45Z.78a77d",
+            "status": "passed",
+            "at": "2026-12-12T21:25:45Z"
+          }
         },
         {
           "id": "BF4.4",
@@ -12706,7 +12734,14 @@
           "startedAt": null,
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-18"
+          "bugId": "BUG-18",
+          "notes": [
+            {
+              "at": "2026-12-12T21:12:43Z",
+              "text": "a generated snapshot of the committed map; it quotes test and config text captured at its last render, and this task's change cannot alter it until the map is rebuilt",
+              "waives": "docs/architecture/archmap.html"
+            }
+          ]
         },
         {
           "id": "BF4.9-p5e",
@@ -14148,7 +14183,7 @@
     {
       "id": "BUG-12",
       "title": "Update removes a node whose files are unchanged when it cites no evidence or its explorer did not re-read them",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "high",
       "reportedAt": "2026-12-12T09:41:29Z",
       "reportedBy": null,
@@ -14161,7 +14196,7 @@
         "tests/merge.test.mjs"
       ],
       "taskId": "BF4.2",
-      "fixedIn": null,
+      "fixedIn": "a67c377d259d",
       "notes": null
     },
     {

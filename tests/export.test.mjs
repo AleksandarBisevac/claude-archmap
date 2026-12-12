@@ -938,7 +938,7 @@ test('x33 png with no browser exits 3, prints one line naming CHROME_PATH and wr
 });
 
 test('x34 the chromium arguments are an array: --headless, a temp --user-data-dir, --screenshot, --window-size, a file:// url, no shell', () => {
-  const udd = join(tmpdir(), 'archmap-chrome-abc');
+  const udd = join(fresh('chrome-udd'), 'profile');
   const args = chromiumArgs({ userDataDir: udd, width: 640, height: 480, screenshot: '/t/out.png', url: 'file:///t/in.svg' });
   assert.ok(Array.isArray(args) && args.every((a) => typeof a === 'string'));
   assert.ok(args.includes('--headless') || args.some((a) => a.startsWith('--headless=')));

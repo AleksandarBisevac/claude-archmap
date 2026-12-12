@@ -1,0 +1,29 @@
+{
+  "gates": {
+    "node --test tests/e2e.test.mjs": "pass",
+    "node --test tests/export.test.mjs": "pass",
+    "two concurrent full node --test after the change": "pass"
+  },
+  "redFirst": {
+    "status": "not-attempted",
+    "basis": "mode regression with expectRedFirst false: the collision did not reproduce on the unchanged tree (two concurrent full node --test runs: 602/602 pass in both; five concurrent runs: 602/602 pass in all five; git status unchanged), so there is no red to prove. e7 and e8 pass on current code and lock the corrected behaviour.",
+    "at": "2026-12-12T22:13Z (2 runs), 22:17Z (5 runs)"
+  },
+  "outcome": {
+    "technical": "Searched every test file for shared paths. Result: no test writes to a fixed in-repo path or a fixed name under os.tmpdir(). The 12 files with no mkdtemp (agents, commands, denylist, golden, glob, manifest, readme, skill-references, skill-discovery-refs, schema, skill-issues-catalog, viewer) have no write calls at all. Every writer uses mkdtempSync(join(tmpdir(), 'archmap-...')) with cleanup. The pipeline default work dir (tmpdir/archmap-<uid>/<hash of repo path>) is only reached in p16, p32 and p35, which set TMPDIR to a per-run directory, and the repo path there is itself a mkdtemp path. Reproduction: BEFORE the change, `(node --test > a.log & node --test > b.log; wait)` gave tests 602 pass 602 fail 0 in both, and five concurrent runs gave 602/602 in all five, with git status unchanged. AFTER the change, two concurrent full runs gave tests 604 pass 604 fail 0 in both (604 = the 602 plus e7 and e8; e7 itself runs two nested child runs). Logs are in the scratchpad (a.log, b.log, p1-p5.log, f1.log, f2.log). The BF3 red is therefore not a shared test path. It was more likely the overlapping run seeing a tree a sibling was editing, or load, and I could not show which. Changes: (1) tests/e2e.test.mjs gets e7, which spawns two concurrent `node --test` of issues, usage and merge test files (NODE_TEST_CONTEXT stripped from the child env, otherwise the child runs zero tests; asserts the child ran tests, both exit 0, and tests/fixtures is byte-identical afterwards), and e8, a static guard that fails on any write call (writeFileSync, appendFileSync, mkdirSync, rmSync) whose first argument is rooted in ROOT, SCRIPTS, REPO_SRC, E2E, FIXTURES, a literal /tmp or tests/ path, or join(tmpdir(), '<literal>'), with sample lines proving it can fail. (2) tests/export.test.mjs x34: the fixed string join(tmpdir(), 'archmap-chrome-abc') is now join(fresh('chrome-udd'), 'profile'), a per-run mkdtemp directory. That string was never written, only passed to chromiumArgs. Both files pass alone. Dependants: docs/architecture/architecture.model.json, archmap.html, docs/roadmap.md and skills/architecture-map/evals/README.md cite e2e.test.mjs by path and are unchanged (no line numbers of e2e cases e1-e6 moved; e7 and e8 are appended at the end). scripts/pipeline.mjs is untouched and pipeline.test.mjs is untouched. Nothing cites export.test.mjs. HAND-BACK: tests/prescan-core.test.mjs:213 uses the fixed name join(tmpdir(), 'archmap-no-such-dir-xyz'). It is outside my files and is only an assertion that a nonexistent dir exits 2, not a write, so it cannot collide unless something creates that dir. It could be moved to a mkdtemp parent.",
+    "descriptive": "The suite was checked and found already free of shared write paths (two and five concurrent full runs both pass); two cases now keep it so, and one fixed tmp name was removed."
+  },
+  "testsAdded": [
+    "e7: two concurrent child `node --test` runs of the issues, usage and merge suites both exit 0, ran tests, and leave tests/fixtures byte-identical",
+    "e8: static guard over tests/*.test.mjs that no write call targets a checkout-rooted, /tmp or fixed-name tmpdir path, with sample lines proving it fails on each shape"
+  ],
+  "casesAdded": [
+    [
+      "e7",
+      "e8"
+    ]
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:c35327885efec7fffca4e66d0614f4bcb2189136fea4d546552444cc066c8eaf\",\"dirtyDigest\":\"sha256:0f43c5bb081a5d9cc7f8bcbeb75e266b81bfd234f2abe8b6f4cd605342a108ce\",\"dirtyPaths\":{\"tests/e2e.test.mjs\":\"fcf0c3bf9b31ec14\",\"tests/export.test.mjs\":\"24403e3c22d618cf\"},\"head\":\"a67c377\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"tests/e2e.test.mjs\",\"tests/export.test.mjs\",\"tests/pipeline.test.mjs\"],\"scopeDigest\":\"sha256:6051fa0ead7b1527c114ad71986c63e52f7251b52c27f05d266e19b086bd94d3\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}
