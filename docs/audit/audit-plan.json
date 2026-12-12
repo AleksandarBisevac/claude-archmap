@@ -12134,14 +12134,24 @@
         "tool": null,
         "model": "sonnet",
         "status": "pending",
-        "findings": []
+        "findings": [
+          {
+            "id": "P15-R1",
+            "severity": "low",
+            "file": "tests/manifest.test.mjs:106",
+            "issue": "The duplicate test id is real: two tests carry the id mf5 in tests/manifest.test.mjs, the marketplace-entry test at line 56 and the CHANGELOG-counts test at line 106 (confirmed by grep; the same pair exists at base 71a87eb, where line 106 is the older CHANGELOG mf5). The task rewrote the title of the line-106 test but kept the id, so a failure line 'mf5 ...' is ambiguous and any plan or evidence that cites mf5 (docs/audit/audit-plan.json cites 'mf5' for both tests) cannot say which. mf8 already takes the next free id after mf7, so mf5 was reused rather than allocated.",
+            "resolution": "Rename the CHANGELOG test to an unused id (for example mf9) and update the testsAdded wording that cites it, or rename the marketplace one; keep the titles otherwise. Not a runtime defect: node --test does not key on the id.",
+            "fixTask": "P15.2-3n9"
+          }
+        ],
+        "outcome": "[findings: 1 - 0 high, 0 med, 1 low; 0 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
         {
           "id": "P15.1",
           "title": "Version 1.1.1: plugin.json, the CHANGELOG entry and the README status",
-          "status": "in_progress",
+          "status": "done",
           "description": "Set .claude-plugin/plugin.json version to 1.1.1. Move the CHANGELOG [Unreleased] content into a new `## [1.1.1] - 2026-12-12` entry and leave an empty, well-formed [Unreleased] above it. Correct the BUG-10 line: since BF3.8 inferred edges are fainter, dashed and end in an open (hollow) arrowhead for every relation type, with a legend key - not only dashed. The 1.1.1 entry states that the committed map is the one updated at the 1.1.0 head, its viewer re-rendered with the BF3 changes. Update the README status line (line ~10, 'Released: version 1.1.0') to 1.1.1. Update tests/manifest.test.mjs mf5 (newest version entry is now 1.1.1; the 1.1.0 entry keeps its own map sentence and counts) and any README test that pins the version. Generic wording only: public repo.",
           "files": [
             ".claude-plugin/plugin.json",
@@ -12168,14 +12178,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "b3b1320e0486",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "plugin.json version 1.1.0 -> 1.1.1. CHANGELOG: Unreleased content moved under '## [1.1.1] - 2026-12-12', empty well-formed '## [Unreleased]' above; BUG-10 line corrected (inferred edges fainter, dashed, open hollow arrowhead for every relation type, with legend key); added a 1.1.1 line saying the committed map is the one updated at the 1.1.0 head, unchanged at 51 nodes, 41 edges, 1 entity, 4 sequences and 6 views, with its viewer archmap.html re-rendered with the BF3 changes. README status 'version 1.1.1'. tests/manifest.test.mjs mf5 (the CHANGELOG one; the older marketplace mf5 is untouched) now pins 1.0.0 counts [34,23,1,4,5], 1.1.0 counts [51,41,1,4,6] and its map sentence, an empty Unreleased, newest entry 1.1.1 equal to plugin.json, newest counts equal to the committed model and the evals README row, and 'updated at the 1.1.0 head' / 're-rendered' wording. mf3/mf8 pass with the empty Unreleased. tests/readme.test.mjs needed no edit: r3 reads the version from plugin.json dynamically. Ran: node --test tests/manifest.test.mjs tests/readme.test.mjs -> 20/20 pass (exit 0). Full node --test: 594/595 pass; only failure is x37 (real-browser rasterise, known flaky, in tests/export.test.mjs, not in my files). The full run was auto-moved to background by the harness after 180s and I waited for it to finish. Dependants: docs/architecture/architecture.model.json, archmap.html, docs/design.md, evals CANDIDATES.md, .claude/audit.config.json: still correct, none carries or pins the version string beyond what the tests read from plugin.json; the model/html are unchanged by this task. tests/readme.test.mjs: still correct, reads plugin.json's version. Other README dependants unchanged apart from the status version.",
+            "descriptive": "Release 1.1.1 prepared: version bumped, dated CHANGELOG entry with the BF3 fixes and corrected BUG-10 wording, empty Unreleased above, README status naming 1.1.1, mf5 pinned to the new release."
           },
           "startedAt": "2026-12-12T09:22:36Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-12T09:29:08Z",
+          "verifiedBy": [
+            "mf5 (CHANGELOG): newest version entry is 1.1.1 and matches plugin.json, Unreleased is empty, 1.0.0 and 1.1.0 entries keep their counts and map sentence, 1.1.1 entry counts equal the committed model and evals README row"
+          ],
           "notes": [
             {
               "at": "2026-12-12T09:22:28Z",
@@ -12188,6 +12200,71 @@
             "runId": "2026-12-12T09:29:06Z.bc13b3",
             "status": "passed",
             "at": "2026-12-12T09:29:06Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "b3b1320e0486",
+            "at": "2026-12-12T09:29:08Z"
+          },
+          "redFirst": {
+            "at": "2026-12-12T09:27:37Z",
+            "basis": "`node --test tests/manifest.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the Unreleased section holds nothing after the 1.1.1 release; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
+          }
+        },
+        {
+          "id": "P15.2-3n9",
+          "title": "fix P15-R1: The duplicate test id is real: two tests carry the id mf5 in test...",
+          "status": "in_progress",
+          "description": "The duplicate test id is real: two tests carry the id mf5 in tests/manifest.test.mjs, the marketplace-entry test at line 56 and the CHANGELOG-counts test at line 106 (confirmed by grep; the same pair exists at base 71a87eb, where line 106 is the older CHANGELOG mf5). The task rewrote the title of the line-106 test but kept the id, so a failure line 'mf5 ...' is ambiguous and any plan or evidence that cites mf5 (docs/audit/audit-plan.json cites 'mf5' for both tests) cannot say which. mf8 already takes the next free id after mf7, so mf5 was reused rather than allocated.\n\nResolution asked: Rename the CHANGELOG test to an unused id (for example mf9) and update the testsAdded wording that cites it, or rename the marketplace one; keep the titles otherwise. Not a runtime defect: node --test does not key on the id.",
+          "files": [
+            "tests/manifest.test.mjs"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [
+              "tests/manifest.test.mjs: the case P15-R1 asks for, locking the behaviour at HEAD"
+            ],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 1,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": "2026-12-12T09:30:23Z",
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-12T09:30:21Z",
+              "text": "scope: tests/manifest.test.mjs, every path the finding(s) P15-R1 name"
+            },
+            {
+              "at": "2026-12-12T09:30:21Z",
+              "text": "no test runner in this task's gate for the test P15-R1 asks for: the gate is ['test'], derived as the phase's testGate, wide -- no sibling task in P15 declares a path-scoped gate entry and meta.phaseGate.derived.spelling records none, so there is no spelling of this project's to read; name the runner with `retarget --gate-set`, or the test will have nothing that runs it"
+            }
+          ],
+          "fixes": [
+            "P15-R1"
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-12T09:36:37Z.969e7a",
+            "status": "passed",
+            "at": "2026-12-12T09:36:37Z"
           }
         }
       ],
@@ -13175,7 +13252,8 @@
       "P14.2",
       "BF3.6",
       "BF3.7-3wc",
-      "P15.1"
+      "P15.1",
+      "P15.2-3n9"
     ],
     ".claude-plugin/plugin.json": [
       "P9.3",

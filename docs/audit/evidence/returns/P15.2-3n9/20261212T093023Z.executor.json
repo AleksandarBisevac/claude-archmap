@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "node --test tests/manifest.test.mjs": "pass",
+    "node --test": "pass"
+  },
+  "redFirst": {
+    "status": "not-attempted",
+    "basis": "regression task with tests.expectRedFirst false, so no red was owed. I still saw the new case fail before the rename: node --test tests/manifest.test.mjs failed only mf10 with actual ['mf5'] against expected [] (595 of 596 passed in the full run).",
+    "at": "2026-12-12, before the rename of line 106"
+  },
+  "outcome": {
+    "technical": "In tests/manifest.test.mjs I renamed the CHANGELOG-counts test (was the second mf5, line 106) to mf9, keeping its title otherwise. mf9 was unused. mf8 already existed and mf10 is the new case, so ids are now mf3-mf10 minus nothing duplicated. I added mf10 P15-R1, which extracts the ids from the file's `test('<id> ` lines and asserts no id repeats. It also checks that the finder reports a repeated id on a synthetic source. Before the rename, mf10 failed with the duplicate ['mf5']. After it, node --test tests/manifest.test.mjs gives 10 pass, 0 fail, and the full node --test gives 596 pass, 0 fail (x37 did not flake). I grepped the repo for mf5/mf9 before choosing the id. The only live references are the two test titles. README, CHANGELOG and the evals README carry none. The remaining hits are historical records in docs/audit/audit-plan.json and docs/audit/evidence/returns/**, which cite mf5 for both tests (P9.5 for the marketplace test, P9.8, P14.1 and P15.1 for the CHANGELOG test). I did not edit them, because they are outside this task's files and are the record of what was filed then. The P15.1 testsAdded wording citing 'mf5 (CHANGELOG)' is now stale and should read mf9, if the orchestrator wants it updated.",
+    "descriptive": "The CHANGELOG-counts test no longer shares the id mf5 with the marketplace-entry test (it is mf9), and a new case mf10 locks that ids in the file stay unique."
+  },
+  "testsAdded": [
+    "mf10: every test id in tests/manifest.test.mjs is carried by exactly one test, and the duplicate finder reports a repeated id on a synthetic source"
+  ],
+  "casesAdded": [
+    "mf10"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:20b9c11dd6cb7faa035092b0cd49f82094a6adc4dcd0b2746025168bd1eb5884\",\"dirtyDigest\":\"sha256:83864db1d522752ac038594d8751d07d3a1379e52f9f31eaa1a1df831c2e318d\",\"dirtyPaths\":{\"tests/manifest.test.mjs\":\"283551c127e74451\"},\"head\":\"b3b1320\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"tests/manifest.test.mjs\"],\"scopeDigest\":\"sha256:82b7b19ba1b6348dc896b4a04ac7c3755e8bbbb7f7416e3b84f5b02be77dfff7\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

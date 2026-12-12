@@ -103,7 +103,7 @@ const countsIn = (entry) => {
   return m && m.slice(1).map(Number);
 };
 
-test('mf5 the CHANGELOG 1.0.0 and 1.1.0 entries record the counts of the map they shipped with, and the newest version entry (1.1.1, under an empty Unreleased section) the counts of the committed map and the plugin.json version', () => {
+test('mf9 the CHANGELOG 1.0.0 and 1.1.0 entries record the counts of the map they shipped with, and the newest version entry (1.1.1, under an empty Unreleased section) the counts of the committed map and the plugin.json version', () => {
   const changelog = text('CHANGELOG.md');
   const entry = (heading) => {
     const start = changelog.indexOf(heading);
@@ -145,4 +145,15 @@ test('mf8 BF3-R1 the Unreleased check pins the section\'s shape, not its content
   assert.equal(unreleasedLines('# Changelog\n\n## [1.1.0] - 2026-12-01\n'), null, 'a changelog with no Unreleased section is reported as such');
   const real = unreleasedLines(text('CHANGELOG.md'));
   assert.ok(real && real.every(entryShape), 'the committed CHANGELOG\'s Unreleased section is well-formed');
+});
+
+// The id is the word a failure line starts with; a second test carrying it makes that line ambiguous.
+const testIds = (source) => [...source.matchAll(/^test\('([a-z]+\d+)\s/gm)].map((m) => m[1]);
+const duplicated = (ids) => [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
+
+test('mf10 P15-R1 every id in tests/manifest.test.mjs is carried by one test, and the duplicate finder reports a repeated id', () => {
+  const ids = testIds(text('tests/manifest.test.mjs'));
+  assert.ok(ids.length >= 8, 'the finder reads the ids of the suite');
+  assert.deepEqual(duplicated(ids), [], 'no id is carried by two tests');
+  assert.deepEqual(duplicated(testIds("test('a1 x', () => {});\ntest('b2 y', () => {});\ntest('a1 z', () => {});\n")), ['a1'], 'a repeated id is found');
 });

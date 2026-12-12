@@ -1,0 +1,52 @@
+{
+  "skillsInvoked": [
+    "archmap-review"
+  ],
+  "findings": [
+    {
+      "id": 1,
+      "severity": "low",
+      "file": "tests/manifest.test.mjs:106",
+      "issue": "The duplicate test id is real: two tests carry the id mf5 in tests/manifest.test.mjs, the marketplace-entry test at line 56 and the CHANGELOG-counts test at line 106 (confirmed by grep; the same pair exists at base 71a87eb, where line 106 is the older CHANGELOG mf5). The task rewrote the title of the line-106 test but kept the id, so a failure line 'mf5 ...' is ambiguous and any plan or evidence that cites mf5 (docs/audit/audit-plan.json cites 'mf5' for both tests) cannot say which. mf8 already takes the next free id after mf7, so mf5 was reused rather than allocated.",
+      "resolution": "Rename the CHANGELOG test to an unused id (for example mf9) and update the testsAdded wording that cites it, or rename the marketplace one; keep the titles otherwise. Not a runtime defect: node --test does not key on the id."
+    }
+  ],
+  "preExisting": [],
+  "intent": {
+    "answer": "matches",
+    "note": "Each clause of the description is in the diff. plugin.json 1.1.0 to 1.1.1. CHANGELOG: '## [1.1.1] - 2026-12-12' now holds the former Unreleased content, with an empty '## [Unreleased]' above it. The BUG-10 line now says 'fainter, dashed and ending in an open (hollow) arrowhead for every relation type ... with a legend key'. The 1.1.1 entry says the committed map is the one updated at the 1.1.0 head, unchanged at 51/41/1/4/6, with archmap.html re-rendered with the BF3 changes. README status now reads 'version 1.1.1'. mf5 now requires newest = 1.1.1 = plugin.json, an empty Unreleased, the 1.0.0 counts and the 1.1.0 counts and map sentence, and newest entry counts equal to the committed model and the evals README row. tests/readme.test.mjs is untouched, which is right: r3 reads the version from plugin.json. The executor's outcome describes the diff accurately. One small point: the map-unchanged sentence sits under '### Fixed' although it is not a fix. That is a placement choice, not a divergence. Generic wording only: the archmap-review scan ran over 71a87eb..b3b1320 with the denylist checked (14 terms) and returned no leads, and no private-project name was found in the added lines.",
+    "missing": [],
+    "redFirst": "could-not-prove",
+    "redFirstBasis": "Computed by the red-first helper: node --test tests/manifest.test.mjs in a throwaway tree at HEAD exited 1, but its output carries no test tally, so an assertion failure cannot be told from a crash. The AssertionError text quoted in it, 'the Unreleased section holds nothing after the 1.1.1 release', is the task's own new assertion, so it is likely a true red, but the helper's refusal stands and I do not upgrade it.",
+    "inheritedTests": "not-asked",
+    "inheritedTestsBasis": "Computed: tests.gate is 'node --test', which runs the whole project, so the question is not asked."
+  },
+  "verdict": "findings",
+  "tasks": [
+    {
+      "id": "P15.1",
+      "commit": "b3b1320e0486",
+      "answer": "matches",
+      "note": "Every clause of the description is in the diff, and the filed outcome describes it. The only finding is the duplicate mf5 id, which is real (tests/manifest.test.mjs:56 and :106) and low severity. Scan clean, denylist checked, no private names.",
+      "missing": [],
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test tests/manifest.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the Unreleased section holds nothing after the 1.1.1 release; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/P15.1/20261212T092236Z.executor.json, at 2026-12-12T09:27:37Z)",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "computed: each gate command is its runner with no operand and no flag outside the no-selection set (`node --test`), so the gate is read as running the whole project"
+    }
+  ],
+  "computedAnswers": {
+    "P15.1": [
+      "redFirst",
+      "redFirstBasis",
+      "inheritedTests",
+      "inheritedTestsBasis"
+    ]
+  },
+  "shown": [
+    {
+      "id": "P15.1",
+      "commit": "b3b1320e0486"
+    }
+  ]
+}
