@@ -1,0 +1,20 @@
+{
+  "gates": {
+    "test": "pass"
+  },
+  "redFirst": {
+    "status": "not-attempted",
+    "basis": "regression task with tests.expectRedFirst false and no tests.add entry; the strictness of v27 was shown by mutation instead: a copy of the test run against a page whose .opb:hover rule was neutralised failed with '.opb (button.opb) shows no computed-style change in the hover state'",
+    "at": "n/a"
+  },
+  "outcome": {
+    "technical": "Added case v27 to tests/viewer.test.mjs (after v26; v13/v21/v22/v26 and probeInBrowser untouched). It reuses probeInBrowser (headless Chromium --dump-dom, skips via t.skip without Chromium) with an in-page probe (parityProbe) that runs wholly synchronously inside the page load: it inserts, right after every style rule naming :hover / :focus / :focus-visible, a twin rule with the pseudo-class swapped for a plain class (same specificity and source order), opens every pane, opens components until an issue link exists, runs a search so #qres li exist, then for each control puts the mirror class on that element alone and diffs getComputedStyle of the control and its own descendants against rest (transitions disabled; properties that paint nothing - outline/border/decoration colour/width/offset with style none in both states - are not counted). Controls: '#qres li' (non-cur), .btn, .ent (non-sel), .evchip, .fld, .ilink, .lnk, .node (non-sel), .opb, .tab (non-selected), nav.sections .navtab (non-selected), plus bare a (own box over all 14 anchors). Asserts hover change > 0 for each, focus change > 0 for every focusable one (.ent and .node explicitly), that the probe restores state, and a negative control (h1 reports 0 changes). Evidence: node --test --test-name-pattern=v27 tests/viewer.test.mjs run 30 times in the foreground: 30/30 pass. Mutation check above caught a removed hover effect. Gate node --test --test-reporter=./tests/audit-reporter.mjs: 628/628 ALL PASS on two full runs; one earlier full run had v27 plus two other cases fail with Chromium 'browser exit 2 ... CVDisplayLinkCreateWithCGDisplay failed' (a browser launch failure under load, same class as BUG-28; the immediate re-runs passed). FINDING FOR THE ORCHESTRATOR: the bare a:hover{text-decoration-color:currentColor} rule has no visible effect in its own box - every anchor the viewer draws (.evchip, .ilink) sets text-decoration:none, so it recolours a line that is not drawn (0 changes across all 14 anchors, while their focus ring does show). The check is not weakened: v27 pins res.a.hover.n === 0 with a comment, so it fails the day the sheet gives anchors a visible hover, telling the next editor to turn the pin into > 0. Selected tab/navtab/node/ent are excluded by design: .sel and aria-selected states override the hover stroke/border, so the controls are measured in their unselected state. Also: I briefly changed v26's list by an over-broad replace and restored it; git diff shows no removed lines in the file.",
+    "descriptive": "Hover and focus parity is now asserted by computed-style change in a real browser for every listed control; the bare a:hover rule is reported as visually inert."
+  },
+  "testsAdded": [
+    "v27: real-browser computed-style check that each listed control changes its own style on hover (and focus when focusable), with an h1 negative control and a pinned finding for bare anchors"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:a2fbdfa67d62f36eafcbe057a5d848ee9c5e9df76645d18dff88d6d45bd12b36\",\"dirtyDigest\":\"sha256:f80cf7d63f1503b9671cca4b716012d55137a7d3fcafd3ee97dac18779e7fe53\",\"dirtyPaths\":{\"tests/viewer.test.mjs\":\"19a23a6a767364b9\"},\"head\":\"517857b\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:3d09a9d243d29e8e29b12667516763be57987810fd8d2e98c7fa7d6e61e0a69f\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

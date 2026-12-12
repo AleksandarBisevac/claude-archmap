@@ -13178,7 +13178,7 @@
         {
           "id": "BF4.13-p5e",
           "title": "Fix BUG-25-p5e: mf9 pins the content of the CHANGELOG Unreleased section again",
-          "status": "in_progress",
+          "status": "done",
           "description": "mf9 must assert only the stable shape of ## [Unreleased] (present above the newest version entry, entries well formed per mf3), never its content or emptiness; keep the newest-version checks. History: BF3.7 fixed the same snapshot (BF3-R1); P15.1 and BF4.10-p5e reintroduced it.\nExpected: mf9 passes whatever the Unreleased section holds, as long as it is well formed.\nActual: mf9 fails when the Unreleased section is emptied at the next release.",
           "files": [
             "tests/manifest.test.mjs"
@@ -13202,14 +13202,16 @@
           ],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "517857b09ca6",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "tests/manifest.test.mjs: added helper unreleasedShapeOk(changelog) (unreleasedLines non-null and every line passes entryShape). mf9 no longer asserts BUG-11..BUG-18/BUG-20-p5e ids in the Unreleased section; it now asserts only unreleasedShapeOk(changelog); its newest-version (1.1.1 == plugin.json), counts, 'updated at the 1.1.0 head', 're-rendered' and evals README row checks are kept, and the title no longer names the BF4 fixes. mf8 gained 5 assertions: the shape assertion accepts an empty Unreleased section, accepts one with entries, rejects a changelog with no Unreleased section, rejects a prose line, accepts the committed CHANGELOG. Ran `node --test --test-reporter=./tests/audit-reporter.mjs tests/manifest.test.mjs`: 10/10 PASS. I also started the full gate command, it exceeded the 120s foreground limit and I killed it with pkill, so it produced no result; the brief says nothing of its own to run, so no gate is reported.",
+            "descriptive": "mf9 now pins only the shape of the CHANGELOG Unreleased section, so emptying it at a release no longer fails the suite; mf8 proves the shape assertion accepts empty and populated sections and rejects a missing one."
           },
           "startedAt": "2026-12-12T22:39:22Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-12T22:56:32Z",
+          "verifiedBy": [
+            "mf8 extended: the Unreleased shape assertion accepts an empty section and one with entries, rejects a missing section and a malformed line"
+          ],
           "bugId": "BUG-25-p5e",
           "notes": [
             {
@@ -13222,12 +13224,22 @@
             "runId": "2026-12-12T22:56:30Z.911727",
             "status": "passed",
             "at": "2026-12-12T22:56:30Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "517857b09ca6",
+            "at": "2026-12-12T22:56:32Z"
+          },
+          "redFirst": {
+            "status": "not-attempted",
+            "basis": "regression task with tests.expectRedFirst false; the change is test-only (mf9's assertion is loosened, mf8 gains the self-check) and CHANGELOG.md is untouched, so no red exists on HEAD. A submit with a helper command was tried: the helper ran (p42 path dependence is fixed) and refused, 'the test PASSED in the throwaway ... so it proves nothing yet', exit 1, nothing filed; resubmitted without a command",
+            "at": "n/a"
           }
         },
         {
           "id": "BF4.14-p5e",
           "title": "Fix BUG-26-p5e: Viewer hover-state parity is checked by rule presence only",
-          "status": "pending",
+          "status": "in_progress",
           "description": "v13/v26 only assert that :hover/:focus rules exist for the parity controls. Add a headless-Chromium computed-style check (reuse the --dump-dom probe of v21/v22, skip cleanly without Chromium) that, for each listed control, compares its own computed style at rest and in hover/focus and asserts a visible difference. If a control turns out to have no visible state change, report it (that is a viewer finding for the orchestrator) rather than weakening the check.\nExpected: each listed control shows a computed-style change in its own box on hover/focus, asserted in a real browser.\nActual: only the presence of a CSS rule is asserted.",
           "files": [
             "tests/viewer.test.mjs"
@@ -13246,14 +13258,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-12T22:56:34Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-26-p5e",
@@ -13263,7 +13275,13 @@
               "text": "a generated snapshot of the committed map; this task changes only a test file, which cannot alter it",
               "waives": "docs/architecture/archmap.html"
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-12T23:11:56Z.676e6c",
+            "status": "passed",
+            "at": "2026-12-12T23:11:56Z"
+          }
         },
         {
           "id": "BF4.15-p5e",
@@ -13303,6 +13321,74 @@
               "at": "2026-12-12T22:55:04Z",
               "text": "a generated snapshot of the committed map; this task changes only a test file, which cannot alter it",
               "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-12T23:08:48Z",
+              "text": "Also in scope: BF4.14-p5e saw v27 and two other real-browser cases fail once in a loaded full run with a Chromium launch failure (browser exit 2, CVDisplayLinkCreateWithCGDisplay failed); the re-runs passed. Cover the launch failure too (it is the same class: the browser harness under load), for every real-browser case in tests/viewer.test.mjs."
+            }
+          ]
+        },
+        {
+          "id": "BF4.16-p5e",
+          "title": "Fix BUG-29-p5e: Links in the viewer have no visible hover state",
+          "status": "pending",
+          "description": "a:hover{text-decoration-color:currentColor} has no effect because .evchip and .ilink set text-decoration:none; v27 measures 0 hover changes on all 14 anchors. Give anchors a visible hover in their own box, theme variables only (light and dark), change v27 pin res.a.hover.n === 0 to > 0, re-render docs/architecture/archmap.html in place (node scripts/render.mjs docs/architecture/architecture.model.json --layout docs/architecture/architecture.layout.json --out docs/architecture/archmap.html) and add one CHANGELOG Unreleased line.\nExpected: hovering a link changes its own box visibly; v27 asserts a.hover > 0.\nActual: no visible hover; v27 pins 0.",
+          "files": [
+            "assets/viewer/viewer.css",
+            "tests/viewer.test.mjs",
+            "docs/architecture/archmap.html",
+            "CHANGELOG.md"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "assets/viewer/viewer.css: #qres li interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .btn interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .ent interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .evchip interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .fld interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .ilink interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .lnk interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .node interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .opb interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .tab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: a interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: nav.sections .navtab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [
+            "BF4.14-p5e"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-29-p5e",
+          "notes": [
+            {
+              "at": "2026-12-12T23:08:48Z",
+              "text": "it quotes viewer.js only for the 'Play on graph' control text; this task changes viewer.css only",
+              "waives": "tests/readme.test.mjs"
+            },
+            {
+              "at": "2026-12-12T23:08:48Z",
+              "text": "it checks the shape of ## [Unreleased]; this task appends one well-formed entry line",
+              "waives": "tests/manifest.test.mjs"
             }
           ]
         }
@@ -13383,7 +13469,8 @@
       "P13.5",
       "BF3.5",
       "BF4.6",
-      "BF4.11-p5e"
+      "BF4.11-p5e",
+      "BF4.16-p5e"
     ],
     "assets/viewer/viewer.js": [
       "P2.3",
@@ -13423,7 +13510,8 @@
       "BF4.7",
       "BF4.11-p5e",
       "BF4.14-p5e",
-      "BF4.15-p5e"
+      "BF4.15-p5e",
+      "BF4.16-p5e"
     ],
     "tests/visual/screenshots.py": [
       "P2.5",
@@ -14107,7 +14195,8 @@
       "P15.1",
       "BF4.10-p5e",
       "BF4.11-p5e",
-      "BF4.12-p5e"
+      "BF4.12-p5e",
+      "BF4.16-p5e"
     ],
     "skills/architecture-map/evals/evals.json": [
       "P8.1",
@@ -14409,7 +14498,8 @@
       "BF3.8-3wc",
       "BF4.6",
       "BF4.7",
-      "BF4.11-p5e"
+      "BF4.11-p5e",
+      "BF4.16-p5e"
     ],
     "scripts/lib/prescan/containers.mjs": [
       "P13.1",
@@ -14971,7 +15061,7 @@
     {
       "id": "BUG-25-p5e",
       "title": "mf9 pins the content of the CHANGELOG Unreleased section again",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-12T22:28:11Z",
       "reportedBy": null,
@@ -14983,7 +15073,7 @@
         "tests/manifest.test.mjs"
       ],
       "taskId": "BF4.13-p5e",
-      "fixedIn": null,
+      "fixedIn": "517857b09ca6",
       "notes": null
     },
     {
@@ -15037,6 +15127,26 @@
         "tests/viewer.test.mjs"
       ],
       "taskId": "BF4.15-p5e",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-29-p5e",
+      "title": "Links in the viewer have no visible hover state",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-12T23:08:41Z",
+      "reportedBy": null,
+      "description": "viewer.css has a:hover{text-decoration-color:currentColor}, but every anchor the viewer draws (.evchip, .ilink) sets text-decoration:none, so the rule recolours a line that is not drawn: v27 measures 0 computed-style changes on hover across all 14 anchors (their focus ring does show). Give anchors a visible hover in their own box (e.g. an underline or colour change consistent with the theme, light and dark) and turn v27 pin res.a.hover.n === 0 into > 0.",
+      "repro": null,
+      "expected": "hovering a link changes its own box visibly; v27 asserts a.hover > 0.",
+      "actual": "no visible hover; v27 pins 0.",
+      "files": [
+        "assets/viewer/viewer.css",
+        "tests/viewer.test.mjs",
+        "docs/architecture/archmap.html"
+      ],
+      "taskId": "BF4.16-p5e",
       "fixedIn": null,
       "notes": null
     }

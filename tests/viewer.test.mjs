@@ -847,3 +847,101 @@ test('v26 every interactive control in viewer.css has its own hover rule, and th
   for (const sel of hover) assert.ok(cssText.split('\n').some((l) => l.startsWith(sel + ':hover') || l.includes(',' + sel + ':hover') || l.includes(sel + ':hover ')), `${sel} has a :hover rule`);
   for (const sel of ['.ent', '.node']) assert.ok(cssText.includes(sel + ':focus-visible') && cssText.includes(sel + ':focus{'), `${sel} has focus rules`);
 });
+
+// BF4.14 (BUG-26-p5e): v13/v26 only read the sheet for a hover/focus rule. This case measures the effect in a real browser.
+// A headless --dump-dom page has no pointer, so the state is mirrored: every style rule whose selector names :hover (or
+// :focus / :focus-visible) gets a twin inserted right after it with the pseudo-class swapped for a plain class (same
+// specificity, same source order, so the cascade between the state rules is unchanged), and the class is put on the control
+// ALONE (no ancestor, no sibling). What changes in the computed style of the control and its own descendants (the .nb inside
+// a .node, the code inside a .evchip) is therefore caused only by the state rules whose subject is that control. Everything
+// runs synchronously inside the page's load, before --dump-dom serialises, so there is no timer to race.
+function parityProbe(out) {
+  var injected = document.createElement('style'); injected.textContent = '*{transition:none!important;animation:none!important}'; document.head.appendChild(injected);
+  var STATE = { hover: { re: /:hover/g, cls: '__st_hover' }, focus: { re: /:focus-visible|:focus(?![-\w])/g, cls: '__st_focus' } };
+  function splitTop(sel) { var parts = [], depth = 0, cur = ''; for (var i = 0; i < sel.length; i++) { var c = sel[i]; if (c === '(' || c === '[') depth++; if (c === ')' || c === ']') depth--; if (c === ',' && depth === 0) { parts.push(cur); cur = ''; } else cur += c; } parts.push(cur); return parts; }
+  function twins(owner, st) {
+    var list = owner.cssRules;
+    for (var i = list.length - 1; i >= 0; i--) {
+      var r = list[i];
+      if (r.type === 1) {
+        var kept = splitTop(r.selectorText).filter(function (s) { st.re.lastIndex = 0; return st.re.test(s); }).map(function (s) { return s.replace(st.re, '.' + st.cls); });
+        if (kept.length) owner.insertRule(kept.join(',') + '{' + r.style.cssText + '}', i + 1);
+      } else if (r.cssRules && r.type !== 7 && !(r.type === 4 && !matchMedia(r.conditionText).matches)) twins(r, st);
+    }
+  }
+  // the page's own sheet; the injected one above has no state rule
+  Array.prototype.forEach.call(document.styleSheets, function (sh) { twins(sh, STATE.hover); twins(sh, STATE.focus); });
+  // the panes are drawn when first opened: open each once so every control exists
+  Array.prototype.forEach.call(document.querySelectorAll('#navlist [data-tab]'), function (b) { if (!b.hidden) b.click(); });
+  document.querySelector('#navlist [data-tab="graph"]').click();
+  // issue links sit in a component's detail panel: open components until one lists an issue
+  Array.prototype.some.call(document.querySelectorAll('#arch .node'), function (n) { n.dispatchEvent(new MouseEvent('click', { bubbles: true })); return !!document.querySelector('.ilink'); });
+  // the search results exist only after a query: run one the way a user does
+  var q = document.getElementById('q'); q.value = 'a'; q.dispatchEvent(new Event('input'));
+  function snap(el) {
+    var all = [el].concat(Array.prototype.slice.call(el.querySelectorAll('*'))), res = [];
+    all.forEach(function (e) { var cs = getComputedStyle(e), m = {}; for (var i = 0; i < cs.length; i++) m[cs[i]] = cs.getPropertyValue(cs[i]); res.push(m); });
+    return res;
+  }
+  function label(e) { return e.tagName.toLowerCase() + (e.getAttribute('class') ? '.' + e.getAttribute('class').split(' ').join('.') : ''); }
+  // a changed property that paints nothing is not a visible change: a line colour or width whose line is not drawn in either state
+  function unpainted(p, a, b) {
+    var side = /^border-(top|right|bottom|left)-(color|width)$/.exec(p);
+    if (side) return a['border-' + side[1] + '-style'] === 'none' && b['border-' + side[1] + '-style'] === 'none';
+    if (/^outline-(color|width|offset)$/.test(p)) return a['outline-style'] === 'none' && b['outline-style'] === 'none';
+    if (p === 'text-decoration-color') return a['text-decoration-line'] === 'none' && b['text-decoration-line'] === 'none';
+    return false;
+  }
+  function measure(el, st, ownOnly) {
+    var rest = snap(el), all = [el].concat(Array.prototype.slice.call(el.querySelectorAll('*')));
+    if (ownOnly) { all = [el]; rest = rest.slice(0, 1); }
+    el.classList.add(STATE[st].cls); var on = snap(el).slice(0, all.length); el.classList.remove(STATE[st].cls);
+    var changes = [];
+    all.forEach(function (e, i) { Object.keys(rest[i]).forEach(function (p) { if (rest[i][p] !== on[i][p] && !unpainted(p, rest[i], on[i])) changes.push(label(e) + ' ' + p + ': ' + rest[i][p] + ' -> ' + on[i][p]); }); });
+    return { n: changes.length, sample: changes.slice(0, 4), restored: JSON.stringify(rest) === JSON.stringify(snap(el).slice(0, all.length)) };
+  }
+  out.parity = {};
+  JSON.parse(document.getElementById('parity-controls').textContent).forEach(function (c) {
+    // c.own: the rule's subject is the element itself (a bare `a`), so only its own box is read, over every such element
+    var els = c.own ? Array.prototype.slice.call(document.querySelectorAll(c.sel)) : [document.querySelector(c.sel)].filter(Boolean), r = { found: els.length > 0 };
+    if (els.length) {
+      r.picked = label(els[0]);
+      var hov = els.map(function (e) { return measure(e, 'hover', c.own); });
+      r.hover = { n: hov.reduce(function (a, m) { return a + m.n; }, 0), sample: hov[0].sample, restored: hov.every(function (m) { return m.restored; }), elements: els.length };
+      r.focusable = els.every(function (e) { return e.matches('a[href],button,input,[tabindex]'); });
+      if (r.focusable) { var foc = els.map(function (e) { return measure(e, 'focus', c.own); }); r.focus = { n: foc.reduce(function (a, m) { return a + m.n; }, 0), sample: foc[0].sample }; }
+    }
+    out.parity[c.sel] = r;
+  });
+}
+const PARITY_CONTROLS = ['#qres li:not(.cur):not(.none)', '.btn', '.ent:not(.sel)', '.evchip', '.fld', '.ilink', '.lnk', '.node:not(.sel)', '.opb', '.tab:not([aria-selected="true"])', 'nav.sections .navtab:not([aria-selected="true"])'].map((sel) => ({ sel }));
+// the bare `a:hover` rule (text-decoration-color) acts on the anchor's own box, over every anchor the page draws
+const PARITY_ANCHORS = { sel: 'a', own: true };
+
+test('v27 a real browser: every control the sheet gives a hover rule changes its own computed style (the control or what it contains) in the hover state, and each focusable one in the focus state', (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const controls = [...PARITY_CONTROLS, PARITY_ANCHORS, { sel: 'h1' }];
+  const page = internal.replace('</body>', `<script type="application/json" id="parity-controls">${JSON.stringify(controls)}</script></body>`);
+  const probed = probeInBrowser(page, chrome, `try { (${parityProbe.toString()})(out); } catch (e) { out.probeError = String(e && e.stack); }`);
+  assert.ok(!probed.probeError, `the probe threw: ${probed.probeError}`);
+  const res = probed.parity;
+  for (const { sel } of PARITY_CONTROLS) {
+    const r = res[sel];
+    assert.ok(r.found, `${sel}: the page has no such control to measure`);
+    assert.ok(r.hover.restored, `${sel}: the probe left the control in a different state than it found it`);
+    assert.ok(r.hover.n > 0, `${sel} (${r.picked}) shows no computed-style change in the hover state: a rule exists but nothing visible changes`);
+    // a control a keyboard can reach is owed a visible focus state as well
+    if (r.focusable) assert.ok(r.focus.n > 0, `${sel} (${r.picked}) is focusable but shows no computed-style change in the focus state`);
+  }
+  for (const sel of ['.ent:not(.sel)', '.node:not(.sel)']) assert.ok(res[sel].focusable && res[sel].focus.n > 0, `${sel} is focusable and its focus state is visible`);
+  // the probe can see nothing where nothing is styled: a heading has no hover or focus rule, so it reports no change
+  assert.ok(res.h1.found && res.h1.hover.n === 0, `the probe reports a change on a heading that has no state rule: ${JSON.stringify(res.h1.hover.sample)}`);
+  // a keyboard reaches every anchor, and the global focus ring shows on its own box
+  assert.ok(res.a.found && res.a.focusable && res.a.focus.n > 0, 'an anchor shows a focus ring');
+  // FINDING (BF4.14): `a:hover{text-decoration-color:currentColor}` is the sheet's only hover cue for a bare anchor, but every anchor
+  // the viewer draws (.evchip, .ilink) sets text-decoration:none, so the rule changes a colour of a line that is not drawn: no visible
+  // change in its own box. Pinned here so the gap stays reported; when the sheet gives anchors a visible hover, this assertion fails
+  // and is replaced by `res.a.hover.n > 0`.
+  assert.equal(res.a.hover.n, 0, `a:hover now changes an anchor's own box (${JSON.stringify(res.a.hover.sample)}): assert that it is visible and drop this pin`);
+});
