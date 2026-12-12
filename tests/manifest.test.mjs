@@ -93,7 +93,7 @@ const countsIn = (entry) => {
   return m && m.slice(1).map(Number);
 };
 
-test('mf5 the CHANGELOG 1.0.0 entry records the counts of the map it shipped with, and the newest version entry (1.1.0, under an empty Unreleased section) the counts of the committed map', () => {
+test('mf5 the CHANGELOG 1.0.0 entry records the counts of the map it shipped with, and the newest version entry (1.1.0, under an Unreleased section naming BUG-6 to BUG-10) the counts of the committed map', () => {
   const changelog = text('CHANGELOG.md');
   const entry = (heading) => {
     const start = changelog.indexOf(heading);
@@ -103,8 +103,10 @@ test('mf5 the CHANGELOG 1.0.0 entry records the counts of the map it shipped wit
   };
   // 1.0.0 shipped with the map updated at 63d7495; the committed map has moved on since, so the released entry is a record
   assert.deepEqual(countsIn(entry('## [1.0.0]')), [34, 23, 1, 4, 5], 'the 1.0.0 entry states the counts of the map it shipped with');
-  // 1.1.0 holds what was Unreleased: the Unreleased heading above it is empty, and the newest version entry carries the committed map's counts
-  assert.equal(entry('## [Unreleased]').replace('## [Unreleased]', '').trim(), '', 'the Unreleased section holds nothing after the 1.1.0 release');
+  // 1.1.0 holds what was Unreleased at its release; the Unreleased section above it now collects the BF3 entries (kinds and list items, which mf3 checks), and the newest version entry carries the committed map's counts
+  const unreleased = entry('## [Unreleased]');
+  for (const bug of ['BUG-6', 'BUG-7', 'BUG-8', 'BUG-9', 'BUG-10']) assert.ok(unreleased.includes(bug), `the Unreleased section names ${bug}`);
+  assert.ok(unreleased.includes('/plugin install'), 'the Unreleased section names the README section on running without /plugin install');
   const newest = versionHeadings(changelog)[0];
   assert.equal(newest.version, '1.1.0', 'the newest CHANGELOG version entry is 1.1.0');
   const stated = countsIn(entry(`## [${newest.version}]`));

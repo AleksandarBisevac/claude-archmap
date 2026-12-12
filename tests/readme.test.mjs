@@ -547,3 +547,31 @@ test('r10 the committed example viewer embeds the current viewer script, with th
   const shipped = readFileSync(join(ROOT, 'assets', 'viewer', 'viewer.js'), 'utf8');
   assert.throws(() => checkCommittedViewerIsCurrent(html, `${shipped}\n// a later change\n`), /older viewer\.js/);
 });
+
+// --- r11: the README says how to run the pipeline where /plugin install is unavailable --------------------------------
+// A cloud session or a headless container clones the plugin and drives scripts/pipeline.mjs itself: plan, then the
+// explorer briefs, finish, the synthesizer brief, render. The section names each step and the agent files it follows.
+const checkNoInstallSection = (text) => {
+  const heading = text.match(/^## .*without `?\/plugin install`?.*$/im)?.[0];
+  assert.ok(heading, 'the README has a "## ... without /plugin install" section');
+  const body = section(text, heading.slice(3)).replace(/\s+/g, ' ');
+  for (const step of ['plan', 'finish', 'render']) {
+    assert.match(body, new RegExp(`pipeline\\.mjs ${step}\\b`), `the section names pipeline.mjs ${step}`);
+  }
+  assert.ok(body.includes('git clone'), 'the section says to clone the plugin');
+  for (const agent of ['agents/archmap-explorer.md', 'agents/archmap-synthesizer.md']) {
+    assert.ok(body.includes(agent), `the section names ${agent}`);
+    assert.ok(existsSync(join(ROOT, agent)), `${agent} exists`);
+  }
+  assert.match(body, /general-purpose/, 'the section says the briefs go to general-purpose agents');
+  return body;
+};
+
+test('r11 the README has a section on running the pipeline without /plugin install that names pipeline.mjs plan, finish and render, the clone and the agent files', () => {
+  const text = readReadme();
+  checkNoInstallSection(text);
+  const heading = text.match(/^## .*without `?\/plugin install`?.*$/im)[0];
+  assert.throws(() => checkNoInstallSection(text.replace(heading, '## Elsewhere')), /without \/plugin install/);
+  assert.throws(() => checkNoInstallSection(text.replace(/pipeline\.mjs finish/g, 'pipeline.mjs end')), /pipeline\.mjs finish/);
+  assert.throws(() => checkNoInstallSection(text.replace(/agents\/archmap-synthesizer\.md/g, 'agents/x.md')), /archmap-synthesizer/);
+});

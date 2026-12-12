@@ -29,6 +29,36 @@ For local development, from a clone of this repository:
 /plugin install archmap@archmap-dev
 ```
 
+## Running without `/plugin install`
+
+Where `/plugin install` is unavailable (a cloud claude.ai/code session, a headless container), clone the plugin and
+drive the pipeline yourself from the repository you want mapped. The orchestrating session does what `/archmap:build`
+does, with the same scripts:
+
+```
+git clone <url of this repository> <clone>
+node <clone>/scripts/pipeline.mjs plan . [--scope <path>] [--profile max|balanced|economy] [--issues]
+```
+
+`plan` prints one explorer brief per area (`<work>/briefs/<area>.md`) and the work directory. Dispatch each brief as a
+general-purpose agent, all in one message, telling it to follow `<clone>/agents/archmap-explorer.md` and to read its
+brief. Then, copying each agent's tokens and duration off its completion line:
+
+```
+node <clone>/scripts/pipeline.mjs finish --work <work> --usage <area>=<tokens>@<duration> ...
+```
+
+`finish` merges and validates the fragments and prints the synthesizer brief. Dispatch it alone as one general-purpose
+agent told to follow `<clone>/agents/archmap-synthesizer.md`, then:
+
+```
+node <clone>/scripts/pipeline.mjs render --work <work> --usage synthesizer=<tokens>@<duration>
+```
+
+`render` writes the model, the layout and the HTML to `docs/architecture/`. To refresh an existing map, run `plan` with
+`--update [--since <sha>]` and continue the same way; when it lists no brief, go straight to `render`. The steps and
+their exit codes are described at the top of `scripts/pipeline.mjs` and in the skill's build and update flows.
+
 ## Commands
 
 Each row is the `description` and `argument-hint` of the command's file in `commands/`.

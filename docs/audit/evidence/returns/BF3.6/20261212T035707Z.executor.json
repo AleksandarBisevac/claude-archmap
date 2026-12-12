@@ -1,0 +1,25 @@
+{
+  "gates": {
+    "node --test tests/readme.test.mjs tests/manifest.test.mjs": "pass",
+    "node --test tests/benchmark.test.mjs tests/diffmap.test.mjs tests/evals.test.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-12T03:58:22Z",
+    "basis": "`node --test tests/readme.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the README has a \"## ... without /plugin install\" section; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "Added README section 'Running without `/plugin install`' (git clone, pipeline.mjs plan/finish/render with --usage and --update, general-purpose agents following agents/archmap-explorer.md and agents/archmap-synthesizer.md), taken from the pipeline.mjs header and SKILL.md. Added CHANGELOG [Unreleased] entry (Added/Changed/Fixed) naming BUG-6 to BUG-10 and the README section. Added case r11 to tests/readme.test.mjs (seen red first: 'the README has a \"## ... without /plugin install\" section'). Updated mf5 in tests/manifest.test.mjs, which asserted an empty Unreleased section, to require BUG-6..BUG-10 and the README section. The clone command uses a placeholder URL because r3's machine-path check flags 'https://'. readme+manifest tests: 19 pass, 0 fail; benchmark/diffmap/evals (dependants): 68 pass. Dependants: README basename dependants (config, model, viewer, benchmark/diffmap/evals tests and fixtures) unaffected: only a section was added, tests re-run green; CHANGELOG dependants (manifest/readme tests, design.md) still correct: mf3/mf5 pass with the new Unreleased content.",
+    "descriptive": "README documents running the pipeline without /plugin install; CHANGELOG Unreleased names the BF3 fixes."
+  },
+  "testsAdded": [
+    "r11: README has a 'without /plugin install' section naming pipeline.mjs plan, finish, render, the clone, both agent files and general-purpose; fails on a renamed heading, dropped finish, or dropped synthesizer file"
+  ],
+  "casesAdded": [
+    "r11"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:57c62e332263f155f568f5b0ccc75011acc405bfef45492ff360451f2c82ee1b\",\"dirtyDigest\":\"sha256:6a431857d090ae96668088638400bf72f6e4a2bb89100977fa0659d51b856ba1\",\"dirtyPaths\":{\"CHANGELOG.md\":\"e7496e63ea1b2930\",\"README.md\":\"48319dedb26085fd\",\"tests/manifest.test.mjs\":\"778c24565c420f71\",\"tests/readme.test.mjs\":\"568451c1ea8c68a4\"},\"head\":\"13fc81e\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"CHANGELOG.md\",\"README.md\",\"tests/manifest.test.mjs\",\"tests/readme.test.mjs\"],\"scopeDigest\":\"sha256:6cefcd02e3843fa76d809ee4e5d1211d717ca0b993c663e475677e7515b0c3f9\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}
