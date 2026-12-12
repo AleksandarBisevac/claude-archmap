@@ -1,0 +1,21 @@
+{
+  "gates": {},
+  "redFirst": {
+    "status": "not-attempted",
+    "basis": "regression task with tests.expectRedFirst false; the change is test-only (mf9's assertion is loosened, mf8 gains the self-check) and CHANGELOG.md is untouched, so no red exists on HEAD. A submit with a helper command was tried: the helper ran (p42 path dependence is fixed) and refused, 'the test PASSED in the throwaway ... so it proves nothing yet', exit 1, nothing filed; resubmitted without a command",
+    "at": "n/a"
+  },
+  "outcome": {
+    "technical": "tests/manifest.test.mjs: added helper unreleasedShapeOk(changelog) (unreleasedLines non-null and every line passes entryShape). mf9 no longer asserts BUG-11..BUG-18/BUG-20-p5e ids in the Unreleased section; it now asserts only unreleasedShapeOk(changelog); its newest-version (1.1.1 == plugin.json), counts, 'updated at the 1.1.0 head', 're-rendered' and evals README row checks are kept, and the title no longer names the BF4 fixes. mf8 gained 5 assertions: the shape assertion accepts an empty Unreleased section, accepts one with entries, rejects a changelog with no Unreleased section, rejects a prose line, accepts the committed CHANGELOG. Ran `node --test --test-reporter=./tests/audit-reporter.mjs tests/manifest.test.mjs`: 10/10 PASS. I also started the full gate command, it exceeded the 120s foreground limit and I killed it with pkill, so it produced no result; the brief says nothing of its own to run, so no gate is reported.",
+    "descriptive": "mf9 now pins only the shape of the CHANGELOG Unreleased section, so emptying it at a release no longer fails the suite; mf8 proves the shape assertion accepts empty and populated sections and rejects a missing one."
+  },
+  "testsAdded": [
+    "mf8 extended: the Unreleased shape assertion accepts an empty section and one with entries, rejects a missing section and a malformed line"
+  ],
+  "casesAdded": [
+    "mf8"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:9cb1aad0cbcba6b8667af45444dc504a021255ce3f370ca402f3628f83f39dee\",\"dirtyDigest\":\"sha256:83864db1d522752ac038594d8751d07d3a1379e52f9f31eaa1a1df831c2e318d\",\"dirtyPaths\":{\"tests/manifest.test.mjs\":\"d6bced35fe2e0a1a\"},\"head\":\"d7472e9\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"tests/manifest.test.mjs\"],\"scopeDigest\":\"sha256:fb81fc9bef9e44879b563fe594cfcc2bd51a1576d2a091bde29167bf60faf626\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

@@ -13105,7 +13105,7 @@
         {
           "id": "BF4.12-p5e",
           "title": "Fix BUG-24-p5e: Explorer briefs lose their stack reference line when the plugin or work dir path is long",
-          "status": "in_progress",
+          "status": "done",
           "description": "pipeline.mjs writes stack references (and work/summary/fragment paths) into the explorer brief as absolute paths; fitExplorerBrief trims a brief over BRIEF_CAP and drops the stack reference line first, so a long install or work-dir path costs the explorer its references.\nRepro: Check out HEAD at a path about 150 characters long and run node --test --test-name-pattern=^p42 tests/pipeline.test.mjs.\nExpected: p42 passes; the mixed-area brief names stack-node-backend.md and stack-containers.md.\nActual: the brief is trimmed past the reference line; p42 fails.",
           "files": [
             "scripts/pipeline.mjs",
@@ -13130,14 +13130,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "d7472e99a46e",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/pipeline.mjs: the explorer brief's stack reference line now names the references directory once and the files by name (plan passes `<names>, all in <REFS>`), and BRIEF_TRIMS no longer drops it first; it is kept through every rung and dropped only by a new last rung (terse + stackRef null), so the p29 ladder still always fits (200-char path). Comment above BRIEF_TRIMS rewritten. tests/pipeline.test.mjs: new p46 copies scripts/skills/schema into a ~150-char deep plugin root, plans with a ~150-char --work and asserts the mixed-area brief contains 'stack-node-backend.md, stack-containers.md, all in <deepRoot>/skills/architecture-map/references' and is within BRIEF_CAP; saw it fail first on the old code (stack-node-backend.md absent from the brief). p42 regexes updated from references/stack-x.md to the new line form. CHANGELOG.md: one Fixed line (BUG-24-p5e). Full gate `node --test --test-reporter=./tests/audit-reporter.mjs` exit 0, ALL PASS 627/627. Choice justified: measuring the cap at a fixed path width would let writeBrief throw on the real paths; naming the directory once costs one path regardless of stack count, and the line only goes when even the terse brief cannot hold it. Trade-off: briefs that previously lost the reference line first now lose area title/glob detail first. Dependants: tests/pipeline.test.mjs (p42, p29 updated/still green), docs/architecture model and archmap.html, scripts/usage.mjs, tests/commands, evals, merge, readme tests: still correct, full suite passes and the change is only the brief text of the stack reference line; CHANGELOG dependants (audit.config, manifest/readme tests, README, design.md) still correct, suite green.",
+            "descriptive": "Explorer briefs keep their stack reference line under long install/work paths; the reference directory is named once."
           },
           "startedAt": "2026-12-12T22:32:56Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-12T22:39:22Z",
+          "verifiedBy": [
+            "p46: plan with ~150-char plugin root and work dir; the mixed-area brief still names every stack reference and fits the cap"
+          ],
           "bugId": "BUG-24-p5e",
           "notes": [
             {
@@ -13160,12 +13162,23 @@
             "runId": "2026-12-12T22:39:20Z.1b63dc",
             "status": "passed",
             "at": "2026-12-12T22:39:20Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "d7472e99a46e",
+            "at": "2026-12-12T22:39:22Z"
+          },
+          "redFirst": {
+            "at": "2026-12-12T22:38:11Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/pipeline.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases p42 (house FAIL), p46 (house FAIL), but HEAD's own tests on HEAD's code are not green (SELFTEST FAILED: 44/45 cases passed) - the command is already red (or unreadable) at HEAD - narrow it to the task's cases - SELFTEST FAILED: 44/46 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF4.13-p5e",
           "title": "Fix BUG-25-p5e: mf9 pins the content of the CHANGELOG Unreleased section again",
-          "status": "pending",
+          "status": "in_progress",
           "description": "mf9 must assert only the stable shape of ## [Unreleased] (present above the newest version entry, entries well formed per mf3), never its content or emptiness; keep the newest-version checks. History: BF3.7 fixed the same snapshot (BF3-R1); P15.1 and BF4.10-p5e reintroduced it.\nExpected: mf9 passes whatever the Unreleased section holds, as long as it is well formed.\nActual: mf9 fails when the Unreleased section is emptied at the next release.",
           "files": [
             "tests/manifest.test.mjs"
@@ -13187,14 +13200,14 @@
             "BF4.11-p5e",
             "BF4.12-p5e"
           ],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-12T22:39:22Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-25-p5e",
@@ -13203,7 +13216,13 @@
               "at": "2026-12-12T22:28:12Z",
               "text": "regression, not tdd: every file BUG-25-p5e names is a test file (tests/manifest.test.mjs), so the defect is in the test itself and a red-first run at HEAD would pass with the fixed test; the gate proves it by the suite running"
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-12T22:56:30Z.911727",
+            "status": "passed",
+            "at": "2026-12-12T22:56:30Z"
+          }
         },
         {
           "id": "BF4.14-p5e",
@@ -13241,6 +13260,47 @@
           "notes": [
             {
               "at": "2026-12-12T22:31:55Z",
+              "text": "a generated snapshot of the committed map; this task changes only a test file, which cannot alter it",
+              "waives": "docs/architecture/archmap.html"
+            }
+          ]
+        },
+        {
+          "id": "BF4.15-p5e",
+          "title": "Fix BUG-28-p5e: Real-browser viewer tests v21 and v22 are flaky",
+          "status": "pending",
+          "description": "v21/v22 drive headless Chromium with --dump-dom and an injected probe; v22 failed alone 1 in 5 runs and both failed in a loaded gate run. Find the race (probe steps pending when --dump-dom serialises; Chrome slow to exit under load as in BUG-14) and make the probe deterministic. No retries, no skips. Prove with 30 consecutive passes, also under CPU load.\nRepro: Run node --test --test-name-pattern=^v2[12] tests/viewer.test.mjs 20 times, and again under CPU load.\nExpected: 20 of 20 pass, also under load.\nActual: intermittent FAIL of v22 (and v21 in a loaded gate run).",
+          "files": [
+            "tests/viewer.test.mjs"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-28-p5e",
+          "notes": [
+            {
+              "at": "2026-12-12T22:55:04Z",
               "text": "a generated snapshot of the committed map; this task changes only a test file, which cannot alter it",
               "waives": "docs/architecture/archmap.html"
             }
@@ -13362,7 +13422,8 @@
       "BF4.6",
       "BF4.7",
       "BF4.11-p5e",
-      "BF4.14-p5e"
+      "BF4.14-p5e",
+      "BF4.15-p5e"
     ],
     "tests/visual/screenshots.py": [
       "P2.5",
@@ -14891,7 +14952,7 @@
     {
       "id": "BUG-24-p5e",
       "title": "Explorer briefs lose their stack reference line when the plugin or work dir path is long",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "med",
       "reportedAt": "2026-12-12T22:21:04Z",
       "reportedBy": null,
@@ -14904,7 +14965,7 @@
         "tests/pipeline.test.mjs"
       ],
       "taskId": "BF4.12-p5e",
-      "fixedIn": null,
+      "fixedIn": "d7472e99a46e",
       "notes": null
     },
     {
@@ -14940,6 +15001,42 @@
         "tests/viewer.test.mjs"
       ],
       "taskId": "BF4.14-p5e",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-27-p5e",
+      "title": "mf9 hardcodes the newest released version",
+      "status": "not_a_bug",
+      "severity": "low",
+      "reportedAt": "2026-12-12T22:42:40Z",
+      "reportedBy": null,
+      "description": "Raised by the BF4.13-p5e executor: mf9 asserts the newest CHANGELOG version entry is 1.1.1, so it fails at the next release until that line changes.",
+      "repro": null,
+      "expected": "no release-time test edits.",
+      "actual": "mf9 names 1.1.1.",
+      "files": [
+        "tests/manifest.test.mjs"
+      ],
+      "taskId": null,
+      "fixedIn": null,
+      "notes": "Investigated: pinning the released version, its counts and its map sentence is the release check by design (P14 desiredOutcome: every version and count pinned by the existing tests); each release phase updates it in the same task that bumps plugin.json (P14.1, P15.1), and mf9 also asserts the newest entry equals plugin.json, so a release that forgets the CHANGELOG entry fails. Only the Unreleased content had to stop being pinned, which BF4.13-p5e did."
+    },
+    {
+      "id": "BUG-28-p5e",
+      "title": "Real-browser viewer tests v21 and v22 are flaky",
+      "status": "in_progress",
+      "severity": "med",
+      "reportedAt": "2026-12-12T22:55:02Z",
+      "reportedBy": null,
+      "description": "v21 and v22 (BF4.6) drive headless Chromium with --dump-dom and an injected probe. Both failed in the BF4.13-p5e gate run (the house reporter named them), and v22 failed alone 1 time in 5 runs on a quiet machine, then passed 10 times in a row. Suspected: --dump-dom serialises the DOM at load while the probe hover/view-switch/Fit steps may still be pending (or Chrome is slow to exit under load, as BUG-14 found for the PNG export). Make the probe deterministic: the probe must finish synchronously before load completes, or signal completion that the dump waits for; do not add retries or skips.",
+      "repro": "Run node --test --test-name-pattern=^v2[12] tests/viewer.test.mjs 20 times, and again under CPU load.",
+      "expected": "20 of 20 pass, also under load.",
+      "actual": "intermittent FAIL of v22 (and v21 in a loaded gate run).",
+      "files": [
+        "tests/viewer.test.mjs"
+      ],
+      "taskId": "BF4.15-p5e",
       "fixedIn": null,
       "notes": null
     }

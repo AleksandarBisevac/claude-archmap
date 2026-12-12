@@ -96,6 +96,11 @@ const unreleasedLines = (changelog) => {
   return changelog.slice(start + '## [Unreleased]'.length, end).split('\n').filter((l) => l.trim() !== '');
 };
 const entryShape = (l) => /^(### \S|- \S|\s+\S)/.test(l);
+// The stable shape of the Unreleased section: present above the newest version entry, every line well formed; never which entries it holds, or whether it holds any.
+const unreleasedShapeOk = (changelog) => {
+  const lines = unreleasedLines(changelog);
+  return lines !== null && lines.every(entryShape);
+};
 
 // The self-build counts the 1.0.0 entry states for the committed map, read from the entry and from the model.
 const countsIn = (entry) => {
@@ -103,7 +108,7 @@ const countsIn = (entry) => {
   return m && m.slice(1).map(Number);
 };
 
-test('mf9 the CHANGELOG 1.0.0 and 1.1.0 entries record the counts of the map they shipped with, and the newest version entry (1.1.1, under an Unreleased section that records the BF4 fixes) the counts of the committed map and the plugin.json version', () => {
+test('mf9 the CHANGELOG 1.0.0 and 1.1.0 entries record the counts of the map they shipped with, and the newest version entry the counts of the committed map and the plugin.json version', () => {
   const changelog = text('CHANGELOG.md');
   const entry = (heading) => {
     const start = changelog.indexOf(heading);
@@ -115,11 +120,8 @@ test('mf9 the CHANGELOG 1.0.0 and 1.1.0 entries record the counts of the map the
   assert.deepEqual(countsIn(entry('## [1.0.0]')), [34, 23, 1, 4, 5], 'the 1.0.0 entry states the counts of the map it shipped with');
   assert.deepEqual(countsIn(entry('## [1.1.0]')), [51, 41, 1, 4, 6], 'the 1.1.0 entry keeps the counts of the map it shipped with');
   assert.match(entry('## [1.1.0]'), /updated at the 1\.1\.0 head with `\/archmap:update`, which adds the pipeline of `\.github\/workflows\/ci\.yml`/, 'the 1.1.0 entry keeps its map sentence');
-  // 1.1.1 holds what was Unreleased at its release; the Unreleased section above it collects the next entries (mf3 checks its lines, mf8 the check itself)
-  const unreleased = unreleasedLines(changelog);
-  assert.ok(unreleased, 'the CHANGELOG has an Unreleased section above its newest version entry');
-  const pendingText = unreleased.join('\n');
-  for (const id of ['BUG-11', 'BUG-12', 'BUG-13', 'BUG-14', 'BUG-15', 'BUG-16', 'BUG-17', 'BUG-18', 'BUG-20-p5e']) assert.ok(pendingText.includes(id), `the Unreleased section records ${id}`);
+  // The Unreleased section collects the next entries; only its shape is pinned here (mf8 checks the check itself), never its content or emptiness
+  assert.ok(unreleasedShapeOk(changelog), 'the CHANGELOG has a well-formed Unreleased section above its newest version entry');
   const newest = versionHeadings(changelog)[0];
   assert.equal(newest.version, '1.1.1', 'the newest CHANGELOG version entry is 1.1.1');
   assert.equal(newest.version, read('.claude-plugin/plugin.json').version, 'the newest CHANGELOG version entry is the version plugin.json carries');
@@ -146,6 +148,12 @@ test('mf8 BF3-R1 the Unreleased check pins the section\'s shape, not its content
   assert.equal(unreleasedLines('# Changelog\n\n## [1.1.0] - 2026-12-01\n'), null, 'a changelog with no Unreleased section is reported as such');
   const real = unreleasedLines(text('CHANGELOG.md'));
   assert.ok(real && real.every(entryShape), 'the committed CHANGELOG\'s Unreleased section is well-formed');
+  // the assertion mf9 makes: accepts an empty section and one with entries, rejects a missing section and a prose line
+  assert.ok(unreleasedShapeOk(doc('')), 'the shape assertion accepts an empty Unreleased section');
+  assert.ok(unreleasedShapeOk(doc('\n### Fixed\n- an entry\n')), 'the shape assertion accepts an Unreleased section with entries');
+  assert.ok(!unreleasedShapeOk('# Changelog\n\n## [1.1.0] - 2026-12-01\n'), 'the shape assertion rejects a changelog with no Unreleased section');
+  assert.ok(!unreleasedShapeOk(doc('\nfree prose\n')), 'the shape assertion rejects a malformed line');
+  assert.ok(unreleasedShapeOk(text('CHANGELOG.md')), 'the shape assertion accepts the committed CHANGELOG');
 });
 
 // The id is the word a failure line starts with; a second test carrying it makes that line ambiguous.
