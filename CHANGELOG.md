@@ -6,13 +6,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-12
+
 ### Added
 
 - README: a section on running the pipeline without `/plugin install` (a cloud session or a headless container): clone the plugin, run `scripts/pipeline.mjs` `plan`, `finish` and `render`, and dispatch each explorer and synthesizer brief as a general-purpose agent told to follow `agents/archmap-explorer.md` or `agents/archmap-synthesizer.md`.
 
 ### Changed
 
-- Inferred edges are drawn dashed in the graph view, with a legend key, so they read as inferred beside verified ones (BUG-10).
+- Inferred edges are drawn fainter, dashed and ending in an open (hollow) arrowhead for every relation type in the graph view, with a legend key, so they read as inferred beside verified ones (BUG-10).
 
 ### Fixed
 
@@ -20,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An access row that names its entity by table name, or an entity declared by extracts, now resolves once the entities are final, so it is kept instead of dropped (BUG-7).
 - A cross-area edge whose `from` endpoint is addressed to an area now goes to the node that owns its evidence file, not the area hub (BUG-8).
 - A synthesizer step missing a field the code can fill in, such as an `end` fragment without `t`, is completed with a normalisation row instead of being dropped; the synthesizer brief shows `{"frag":"end"}` (BUG-9).
+- The committed map is the one updated at the 1.1.0 head with `/archmap:update`, unchanged: 51 nodes, 41 edges, 1 entity, 4 sequences and 6 views; its viewer, `docs/architecture/archmap.html`, is re-rendered with the BF3 changes.
 
 ## [1.1.0] - 2026-11-03
 

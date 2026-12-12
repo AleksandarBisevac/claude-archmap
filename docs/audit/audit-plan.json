@@ -12116,6 +12116,88 @@
         "at": "2026-12-12T04:16:32Z"
       },
       "mergedHead": "b6ed34a20e544a6b6a48a5b3041297329123c05d"
+    },
+    {
+      "id": "P15",
+      "title": "Release 1.1.1",
+      "status": "in_progress",
+      "description": "Patch release of the BF3 fixes found by the first real-project use of 1.1.0. The marketplace entry follows the default branch, so the push of this phase is the release; the tag v1.1.1 is a record, as v1.1.0 was.",
+      "desiredOutcome": "Version 1.1.1 in plugin.json with a dated CHANGELOG entry holding the BF3 fixes (BUG-6 to BUG-10 and the README section), an empty Unreleased section above it, and the README status naming 1.1.1, every version pinned by the existing tests.",
+      "testGate": [
+        "test"
+      ],
+      "blockedBy": [],
+      "baseRef": "71a87eb382d52def818848985d6f305bf46cffd6",
+      "branch": "audit/p15-release-1-1-1",
+      "mergedAt": null,
+      "review": {
+        "tool": null,
+        "model": "sonnet",
+        "status": "pending",
+        "findings": []
+      },
+      "summary": null,
+      "tasks": [
+        {
+          "id": "P15.1",
+          "title": "Version 1.1.1: plugin.json, the CHANGELOG entry and the README status",
+          "status": "in_progress",
+          "description": "Set .claude-plugin/plugin.json version to 1.1.1. Move the CHANGELOG [Unreleased] content into a new `## [1.1.1] - 2026-12-12` entry and leave an empty, well-formed [Unreleased] above it. Correct the BUG-10 line: since BF3.8 inferred edges are fainter, dashed and end in an open (hollow) arrowhead for every relation type, with a legend key - not only dashed. The 1.1.1 entry states that the committed map is the one updated at the 1.1.0 head, its viewer re-rendered with the BF3 changes. Update the README status line (line ~10, 'Released: version 1.1.0') to 1.1.1. Update tests/manifest.test.mjs mf5 (newest version entry is now 1.1.1; the 1.1.0 entry keeps its own map sentence and counts) and any README test that pins the version. Generic wording only: public repo.",
+          "files": [
+            ".claude-plugin/plugin.json",
+            "CHANGELOG.md",
+            "README.md",
+            "tests/manifest.test.mjs",
+            "tests/readme.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/manifest.test.mjs: mf5 requires the newest CHANGELOG version entry to be 1.1.1 and to match plugin.json, with the 1.1.0 entry's map counts unchanged"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 1,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": "2026-12-12T09:22:36Z",
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-12T09:22:28Z",
+              "text": "a generated snapshot that quotes README.md text captured at its last render ('model is behind HEAD'); changing the README status line does not alter it until the map is re-rendered",
+              "waives": "docs/architecture/archmap.html"
+            }
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-12T09:29:06Z.bc13b3",
+            "status": "passed",
+            "at": "2026-12-12T09:29:06Z"
+          }
+        }
+      ],
+      "area": "release",
+      "request": "slobodno napravi releaase",
+      "openChoices": [
+        "the committed map is not re-updated for this patch release (P14.2 did that for 1.1.0); the viewer in it was re-rendered in BF3.5 and BF3.8"
+      ],
+      "reviewPerTask": "phase",
+      "startedAt": "2026-12-12T09:22:36Z"
     }
   ],
   "fileIndex": {
@@ -12874,7 +12956,8 @@
       "P14.1",
       "P14.2",
       "P14.3-la3",
-      "BF3.6"
+      "BF3.6",
+      "P15.1"
     ],
     "CHANGELOG.md": [
       "P7.6",
@@ -12885,7 +12968,8 @@
       "P13.9",
       "P14.1",
       "P14.2",
-      "BF3.6"
+      "BF3.6",
+      "P15.1"
     ],
     "skills/architecture-map/evals/evals.json": [
       "P8.1",
@@ -13073,7 +13157,8 @@
       "P14.1",
       "P14.2",
       "P14.3-la3",
-      "BF3.6"
+      "BF3.6",
+      "P15.1"
     ],
     "docs/architecture": [
       "P11.6",
@@ -13089,12 +13174,14 @@
       "P14.1",
       "P14.2",
       "BF3.6",
-      "BF3.7-3wc"
+      "BF3.7-3wc",
+      "P15.1"
     ],
     ".claude-plugin/plugin.json": [
       "P9.3",
       "P9.2",
-      "P14.1"
+      "P14.1",
+      "P15.1"
     ],
     "docs/roadmap.md": [
       "P9.4",

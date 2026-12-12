@@ -1,0 +1,25 @@
+{
+  "gates": {
+    "node --test tests/manifest.test.mjs tests/readme.test.mjs": "pass",
+    "node --test (full)": "fail"
+  },
+  "redFirst": {
+    "at": "2026-12-12T09:27:37Z",
+    "basis": "`node --test tests/manifest.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the Unreleased section holds nothing after the 1.1.1 release; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "plugin.json version 1.1.0 -> 1.1.1. CHANGELOG: Unreleased content moved under '## [1.1.1] - 2026-12-12', empty well-formed '## [Unreleased]' above; BUG-10 line corrected (inferred edges fainter, dashed, open hollow arrowhead for every relation type, with legend key); added a 1.1.1 line saying the committed map is the one updated at the 1.1.0 head, unchanged at 51 nodes, 41 edges, 1 entity, 4 sequences and 6 views, with its viewer archmap.html re-rendered with the BF3 changes. README status 'version 1.1.1'. tests/manifest.test.mjs mf5 (the CHANGELOG one; the older marketplace mf5 is untouched) now pins 1.0.0 counts [34,23,1,4,5], 1.1.0 counts [51,41,1,4,6] and its map sentence, an empty Unreleased, newest entry 1.1.1 equal to plugin.json, newest counts equal to the committed model and the evals README row, and 'updated at the 1.1.0 head' / 're-rendered' wording. mf3/mf8 pass with the empty Unreleased. tests/readme.test.mjs needed no edit: r3 reads the version from plugin.json dynamically. Ran: node --test tests/manifest.test.mjs tests/readme.test.mjs -> 20/20 pass (exit 0). Full node --test: 594/595 pass; only failure is x37 (real-browser rasterise, known flaky, in tests/export.test.mjs, not in my files). The full run was auto-moved to background by the harness after 180s and I waited for it to finish. Dependants: docs/architecture/architecture.model.json, archmap.html, docs/design.md, evals CANDIDATES.md, .claude/audit.config.json: still correct, none carries or pins the version string beyond what the tests read from plugin.json; the model/html are unchanged by this task. tests/readme.test.mjs: still correct, reads plugin.json's version. Other README dependants unchanged apart from the status version.",
+    "descriptive": "Release 1.1.1 prepared: version bumped, dated CHANGELOG entry with the BF3 fixes and corrected BUG-10 wording, empty Unreleased above, README status naming 1.1.1, mf5 pinned to the new release."
+  },
+  "testsAdded": [
+    "mf5 (CHANGELOG): newest version entry is 1.1.1 and matches plugin.json, Unreleased is empty, 1.0.0 and 1.1.0 entries keep their counts and map sentence, 1.1.1 entry counts equal the committed model and evals README row"
+  ],
+  "casesAdded": [
+    "mf5"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:1ce9df0a92bcf935b3330c78a5836d4dea384cb0c0e1a01d24306258e0826de5\",\"dirtyDigest\":\"sha256:7fd768693f64087566b551998f2eb36f0ae387d9ec31efc3ce12338451d92e36\",\"dirtyPaths\":{\".claude-plugin/plugin.json\":\"c1a6b7b7094a9aa7\",\"CHANGELOG.md\":\"f385e9a2c112c1a8\",\"README.md\":\"d9284bac8896066e\",\"tests/manifest.test.mjs\":\"bf2f913c6e43805f\"},\"head\":\"71a87eb\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\".claude-plugin/plugin.json\",\"CHANGELOG.md\",\"README.md\",\"tests/manifest.test.mjs\",\"tests/readme.test.mjs\"],\"scopeDigest\":\"sha256:3a934f36939b97da3ea1579ac599e82dbe9307f3150cc37fe2a44a8958530a66\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

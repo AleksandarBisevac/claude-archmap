@@ -103,7 +103,7 @@ const countsIn = (entry) => {
   return m && m.slice(1).map(Number);
 };
 
-test('mf5 the CHANGELOG 1.0.0 entry records the counts of the map it shipped with, and the newest version entry (1.1.0, under a well-formed Unreleased section) the counts of the committed map', () => {
+test('mf5 the CHANGELOG 1.0.0 and 1.1.0 entries record the counts of the map they shipped with, and the newest version entry (1.1.1, under an empty Unreleased section) the counts of the committed map and the plugin.json version', () => {
   const changelog = text('CHANGELOG.md');
   const entry = (heading) => {
     const start = changelog.indexOf(heading);
@@ -111,19 +111,25 @@ test('mf5 the CHANGELOG 1.0.0 entry records the counts of the map it shipped wit
     const next = changelog.indexOf('\n## [', start + 1);
     return changelog.slice(start, next < 0 ? undefined : next);
   };
-  // 1.0.0 shipped with the map updated at 63d7495; the committed map has moved on since, so the released entry is a record
+  // 1.0.0 shipped with the map updated at 63d7495, 1.1.0 with the map updated at the 1.1.0 head; released entries are records
   assert.deepEqual(countsIn(entry('## [1.0.0]')), [34, 23, 1, 4, 5], 'the 1.0.0 entry states the counts of the map it shipped with');
-  // 1.1.0 holds what was Unreleased at its release; the Unreleased section above it collects the next entries. Only its stable shape is pinned (mf3 checks its lines, mf8 the check itself): its content is emptied into a new version entry at each release
-  assert.ok(unreleasedLines(changelog), 'the CHANGELOG has an Unreleased section above its newest version entry');
+  assert.deepEqual(countsIn(entry('## [1.1.0]')), [51, 41, 1, 4, 6], 'the 1.1.0 entry keeps the counts of the map it shipped with');
+  assert.match(entry('## [1.1.0]'), /updated at the 1\.1\.0 head with `\/archmap:update`, which adds the pipeline of `\.github\/workflows\/ci\.yml`/, 'the 1.1.0 entry keeps its map sentence');
+  // 1.1.1 holds what was Unreleased: the Unreleased section above it is empty after the release (mf3 checks its lines, mf8 the check itself)
+  const unreleased = unreleasedLines(changelog);
+  assert.ok(unreleased, 'the CHANGELOG has an Unreleased section above its newest version entry');
+  assert.deepEqual(unreleased, [], 'the Unreleased section holds nothing after the 1.1.1 release');
   const newest = versionHeadings(changelog)[0];
-  assert.equal(newest.version, '1.1.0', 'the newest CHANGELOG version entry is 1.1.0');
+  assert.equal(newest.version, '1.1.1', 'the newest CHANGELOG version entry is 1.1.1');
+  assert.equal(newest.version, read('.claude-plugin/plugin.json').version, 'the newest CHANGELOG version entry is the version plugin.json carries');
   const stated = countsIn(entry(`## [${newest.version}]`));
   assert.ok(stated, 'the newest version entry states "N nodes, N edges, N entity, N sequences and N views"');
   const model = read('docs/architecture/architecture.model.json');
   const actual = [model.nodes, model.edges, model.entities, model.sequences, model.views].map((a) => a.length);
   assert.deepEqual(stated, actual, 'the counts in the newest version entry equal the committed model');
-  // P14.2: the committed map is the update at the 1.1.0 head, and the entry says so, with the same counts as the last (committed map) self-build row of the evals README
-  assert.match(entry(`## [${newest.version}]`), /updated at the 1\.1\.0 head with `\/archmap:update`, which adds the pipeline of `\.github\/workflows\/ci\.yml`/, 'the newest version entry says the committed map is the update at the 1.1.0 head');
+  // the committed map is still the one updated at the 1.1.0 head; its viewer is re-rendered with the BF3 changes
+  assert.match(entry(`## [${newest.version}]`), /updated at the 1\.1\.0 head/, 'the newest version entry says the committed map is the update at the 1.1.0 head');
+  assert.match(entry(`## [${newest.version}]`), /re-rendered/, 'the newest version entry says the viewer was re-rendered with the BF3 changes');
   const selfRow = text('skills/architecture-map/evals/README.md').split('\n').find((l) => /^\| self-build run \d \([^|]*\), the committed map \|/.test(l));
   assert.ok(selfRow, 'the evals README has a committed-map self-build row');
   assert.deepEqual(selfRow.split('|').slice(-6, -1).map((c) => Number(c.trim())), stated, 'the counts in the newest version entry equal the committed-map row of the evals README');
