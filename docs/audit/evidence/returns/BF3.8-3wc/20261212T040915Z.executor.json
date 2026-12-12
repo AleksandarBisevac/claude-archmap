@@ -1,0 +1,28 @@
+{
+  "gates": {
+    "node --test tests/viewer.test.mjs": "pass",
+    "node --test (full)": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-12T04:13:28Z",
+    "basis": "`node --test tests/viewer.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: e-web-ingress: inferred edge uses the open head; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "viewer.js: new edgeMarkerId(pre,k,inferred) exported; addMarkers defines a hollow '-mi-<type>' marker (class mki, inline style fill:var(--surface);stroke:var(--ec)) for all 13 REL types; renderGraph points inferred edges at it (verified edges keep '-m-'); legend text now 'Inferred edge (fainter, dashed, open arrowhead)'. The dash scaling stays but is documented as the weaker cue. No CSS needed (inline style), viewer.css untouched (I briefly edited it by mistake, outside my files, and reverted it with an Edit; git diff --stat shows no change). tests/viewer.test.mjs: v18 asserts legend wording; v19 asserts for every REL key a distinct hollow marker exists in the rendered defs; v20 renders the golden graph on the stub DOM and asserts inferred edges carry marker-end -mi- and verified ones -m-. archmap.html re-rendered with render.mjs; its diff is the viewer.js changes only (9+/4-). Full node --test: 595 pass, 0 fail (x37 passed). Dependants: renders in README/CHANGELOG/commands/evals reference archmap.html by path only, still correct; readme.test.mjs r10 passes with the re-rendered file; architecture.model.json, render.mjs, export.mjs unaffected (full suite green).",
+    "descriptive": "Inferred edges of all 13 relation types now end in a hollow arrowhead, independent of their dash, and the legend names it."
+  },
+  "testsAdded": [
+    "v19: every relation type has a hollow inferred arrowhead marker defined, distinct from the verified one",
+    "v20: drawn inferred edges use the open head, verified edges the solid one",
+    "v18 extended: legend wording names the open arrowhead"
+  ],
+  "casesAdded": [
+    "v19",
+    "v20"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:141675ea6d11cfc5791ecfe47c019638b639979d3cbcb20e6c0fa487afe27b99\",\"dirtyDigest\":\"sha256:855a735e6af99fdbaab436a7d9bda317ce276fb7b2c5bb5c36d65478e7eda9c1\",\"dirtyPaths\":{\"assets/viewer/viewer.js\":\"c4cbea65c9957f74\",\"docs/architecture/archmap.html\":\"e2d6b25ac8e5d08d\",\"tests/viewer.test.mjs\":\"e66c73ccc6d2ad10\"},\"head\":\"9028f37\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"assets/viewer/viewer.js\",\"docs/architecture/archmap.html\",\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:fec48e53c90cb6d0827ffbf7ebe9bf892fd7982d3dc643cea63f85d8a713a56c\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

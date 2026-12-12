@@ -11515,8 +11515,10 @@
             "severity": "low",
             "file": "tests/manifest.test.mjs:106-108",
             "issue": "mf5 now pins the CHANGELOG [Unreleased] section to a snapshot (BUG-6..BUG-10 and '/plugin install' must appear there). At the next release that section is emptied into a new version entry and this assertion fails for a reason that is not a defect. mf5 already breaks at a release through its newest.version === '1.1.0' and committed-map-counts assertions, so the break is not new, but the new lines add a second content-coupled failure and no value after BF3 ships (the old assertion at least pinned a stable property).",
-            "resolution": "Assert only the stable shape of [Unreleased] (heading present, entries are list items under known kinds, which mf3 already checks) and drop the BUG-n and '/plugin install' name checks, or move them to a one-off check that is deleted at release; update mf5's newest-version pin in the same release task.",
-            "fixTask": "BF3.7-3wc"
+            "resolution": "fixed in BF3.7-3wc (9028f372fd03): Assert only the stable shape of [Unreleased] (heading present, entries are list items under known kinds, which mf3 already checks) and drop the BUG-n and '/plugin install' name checks, or move them to a one-off check that is deleted at release; update mf5's newest-version pin in the same release task.",
+            "fixTask": "BF3.7-3wc",
+            "commit": "9028f372fd03",
+            "status": "fixed"
           },
           {
             "id": "BF3-R2",
@@ -11527,7 +11529,7 @@
             "fixTask": "BF3.8-3wc"
           }
         ],
-        "outcome": "[findings: 2 - 0 high, 0 med, 2 low; 0 with a recorded fix commit]"
+        "outcome": "[findings: 2 - 0 high, 0 med, 2 low; 1 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -11925,7 +11927,7 @@
         {
           "id": "BF3.7-3wc",
           "title": "fix BF3-R1: mf5 now pins the CHANGELOG [Unreleased] section to a snapshot (BU...",
-          "status": "in_progress",
+          "status": "done",
           "description": "mf5 now pins the CHANGELOG [Unreleased] section to a snapshot (BUG-6..BUG-10 and '/plugin install' must appear there). At the next release that section is emptied into a new version entry and this assertion fails for a reason that is not a defect. mf5 already breaks at a release through its newest.version === '1.1.0' and committed-map-counts assertions, so the break is not new, but the new lines add a second content-coupled failure and no value after BF3 ships (the old assertion at least pinned a stable property).\n\nResolution asked: Assert only the stable shape of [Unreleased] (heading present, entries are list items under known kinds, which mf3 already checks) and drop the BUG-n and '/plugin install' name checks, or move them to a one-off check that is deleted at release; update mf5's newest-version pin in the same release task.",
           "files": [
             "tests/manifest.test.mjs"
@@ -11948,14 +11950,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "9028f372fd03",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "In tests/manifest.test.mjs: removed mf5's BUG-6..BUG-10 and '/plugin install' name checks on the CHANGELOG [Unreleased] section and replaced them with a shape-only assertion (section exists above the newest version heading) via a new unreleasedLines helper plus entryShape; retitled mf5 accordingly. Added case mf8 (BF3-R1) proving the shape check passes an emptied Unreleased section and name-free entries, fails a prose line, reports a missing section as null, and holds on the committed CHANGELOG. Ran `node --test tests/manifest.test.mjs`: 9 pass, 0 fail. mf5's 1.1.0 newest-version pin and map-count assertions are left as they are, since the task says to update the version pin in the release task.",
+            "descriptive": "mf5 no longer breaks at release for a reason that is not a defect: Unreleased is pinned by shape, not by BUG-n content."
           },
           "startedAt": "2026-12-12T04:03:26Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-12T04:08:55Z",
+          "verifiedBy": [
+            "mf8: the Unreleased shape check accepts an emptied section and entries that name no BUG-n, rejects prose and a missing section, and holds on the committed CHANGELOG"
+          ],
           "notes": [
             {
               "at": "2026-12-12T04:03:21Z",
@@ -11974,16 +11978,28 @@
             "runId": "2026-12-12T04:08:48Z.36d8e0",
             "status": "passed",
             "at": "2026-12-12T04:08:48Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "9028f372fd03",
+            "at": "2026-12-12T04:08:55Z",
+            "basis": "a fix task for BF3-R1, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "status": "not-attempted",
+            "basis": "regression task with tests.expectRedFirst false; the new case locks the corrected behaviour at HEAD",
+            "at": "n/a"
           }
         },
         {
           "id": "BF3.8-3wc",
           "title": "fix BF3-R2: edgeDash makes an inferred edge dashed only for the 4 solid relat...",
-          "status": "pending",
+          "status": "in_progress",
           "description": "edgeDash makes an inferred edge dashed only for the 4 solid relation types (pull, sql, cache, call). For the 9 types that already carry a dash pattern (auth, persist, link, deploy, event, queue, depends, lineage, artifact) it multiplies the dash lengths by 1.6 (e.g. 'depends' 3 3 -> 4.8 3, 'queue' 6 3 -> 9.6 3), so for most types the cue is the opacity drop .78 -> .62 and a small rhythm change, close to the 'barely distinguishable' defect BUG-10 reports; the legend text 'Inferred edge (fainter, dashed)' overstates it. v17 only asserts the dasharray string differs from the verified one, and v18 greps the source for the edgeDash call rather than checking a rendered path.\n\nResolution asked: Give dashed types a clearly different pattern (e.g. a dotted/short-dash rhythm, or an inferred-only overlay) and have v17 assert a minimum difference; or word the legend as 'fainter' for dashed types. Optionally render one inferred edge in v18 and read its stroke-dasharray.",
           "files": [
             "assets/viewer/viewer.js",
-            "tests/viewer.test.mjs"
+            "tests/viewer.test.mjs",
+            "docs/architecture/archmap.html"
           ],
           "tests": {
             "mode": "tdd",
@@ -12001,14 +12017,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-12T04:09:15Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -12019,11 +12035,22 @@
             {
               "at": "2026-12-12T04:03:21Z",
               "text": "scope: tests/viewer.test.mjs, the suite that tests assets/viewer/viewer.js (the test file that names viewer.js)"
+            },
+            {
+              "at": "2026-12-12T04:09:10Z",
+              "text": "it quotes viewer.js only for the 'Play on graph' control text; this task changes how inferred edges are styled and does not touch that text",
+              "waives": "tests/readme.test.mjs"
             }
           ],
           "fixes": [
             "BF3-R2"
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-12T04:14:47Z.a8c14b",
+            "status": "passed",
+            "at": "2026-12-12T04:14:47Z"
+          }
         }
       ],
       "area": "merge",
@@ -13083,7 +13110,8 @@
     "docs/architecture/archmap.html": [
       "BF2.2-8q4",
       "P13.17-exy",
-      "BF3.5"
+      "BF3.5",
+      "BF3.8-3wc"
     ],
     "scripts/lib/prescan/containers.mjs": [
       "P13.1",

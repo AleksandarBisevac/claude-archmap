@@ -651,7 +651,47 @@ test('v18 the edge drawing applies the inferred dash, the sheet fades inferred e
   assert.ok(op && Number(op[1]) <= 0.7, 'inferred edges are visibly fainter than the .78 slight change');
   assert.ok(!/stroke-dasharray/.test(rule[1]), 'a CSS dasharray would beat the per-type attribute and erase the type pattern');
   assert.match(jsText, /class="iek"/, 'the legend has an inferred-edge key');
+  assert.match(jsText, /Inferred edge \(fainter, dashed, open arrowhead\)/, 'the legend names every cue that is drawn, the open arrowhead included');
   assert.match(cssText, /\.iek i\{[^}]*dashed/, 'the key swatch is dashed');
   const key = viewerScriptOf(clean);
   assert.ok(key.includes('iek'), 'the inline script carries the key');
+});
+
+// BF3.8: the dash alone cannot carry "inferred" (nine types already have a dash and only lengthen it); an open arrowhead
+// is drawn for every relation type, independent of its dasharray.
+const drawnGraph = () => {
+  const r = flowRig(viewerScriptOf(clean));
+  const all = (el) => [el, ...el.children.flatMap(all)];
+  return all(r.svg);
+};
+
+test('v19 every relation type has a hollow arrowhead of its own for inferred edges, distinct from the solid verified one, whatever its dash', () => {
+  assert.equal(typeof V.edgeMarkerId, 'function', 'the viewer exports edgeMarkerId(prefix, type, inferred)');
+  const els = drawnGraph();
+  const markers = new Map(els.filter((e) => e.tagName === 'MARKER').map((m) => [m.attrs.id, m]));
+  for (const k of Object.keys(V.REL)) {
+    const plain = V.edgeMarkerId('arch', k, false), open = V.edgeMarkerId('arch', k, true);
+    assert.equal(plain, `arch-m-${k}`, `${k}: a verified edge keeps its solid arrowhead`);
+    assert.notEqual(open, plain, `${k}: an inferred edge points with another marker`);
+    const m = markers.get(open);
+    assert.ok(m, `${k}: the open arrowhead ${open} is defined in the svg defs`);
+    const head = m.children[0];
+    assert.ok(head && /\bmki\b/.test(head.attrs.class) && head.attrs.class.split(' ').includes(`t-${k}`), `${k}: the open arrowhead is a hollow .mki path in the type colour class`);
+    assert.match(head.attrs.style, /fill:var\(--surface\);stroke:var\(--ec\)/, `${k}: hollow - surface fill, type-colour outline (inline, so the sheet needs no rule)`);
+    assert.ok(/\bmk\b/.test(markers.get(plain).children[0].attrs.class), `${k}: the verified head is still the filled .mk`);
+  }
+});
+
+test('v20 a drawn inferred edge points with the open arrowhead and a verified edge with the solid one', () => {
+  const edges = drawnGraph().filter((e) => e.tagName === 'G' && /(^| )edge( |$)/.test(e.attrs.class ?? ''));
+  const inferredIds = new Set(model.edges.filter((e) => e.confidence === 'inferred').map((e) => e.id));
+  assert.ok(inferredIds.size > 0, 'the golden model has inferred edges');
+  let inf = 0, ver = 0;
+  for (const g of edges) {
+    const ln = g.children.find((c) => /(^| )ln( |$)/.test(c.attrs.class ?? ''));
+    const k = g.attrs['data-k'], mk = ln.attrs['marker-end'];
+    if (inferredIds.has(g.attrs['data-id'])) { inf++; assert.equal(mk, `url(#arch-mi-${k})`, `${g.attrs['data-id']}: inferred edge uses the open head`); }
+    else { ver++; assert.equal(mk, `url(#arch-m-${k})`, `${g.attrs['data-id']}: verified edge keeps the solid head`); }
+  }
+  assert.ok(inf > 0 && ver > 0, `drawn edges of both kinds were seen (${inf} inferred, ${ver} verified)`);
 });
