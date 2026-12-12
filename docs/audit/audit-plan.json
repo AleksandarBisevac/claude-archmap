@@ -12743,7 +12743,7 @@
         {
           "id": "BF4.7",
           "title": "Fix BUG-17: A large single-file module is mapped as one node with no inner structure and no marker",
-          "status": "in_progress",
+          "status": "done",
           "description": "A client whose code is one large file (or one inlined HTML page) becomes a single node; the explorer notes it did not read the file in full. The map gives least value exactly there. At least mark such a node in the model and viewer as a monolith whose inside is not mapped; under the balanced or deep profile consider sub-nodes per logical section with line ranges as evidence.\n\nRepro: -\nExpected: the node is marked as an unmapped monolith (and, for deeper profiles, split into sections).\nActual: one plain node, indistinguishable from a small component.",
           "files": [
             "scripts/merge.mjs",
@@ -12772,14 +12772,20 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "16d06247b5c2",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/merge.mjs: new exported MONOLITH_LINES=1500 and monolithRows(): a node whose only path is one concrete file (no glob, not a directory) gets one meta.sources row {area, type:'monolith', id, path, lines?, note} when the explorer's skipped.reasons for its area name that path with a not-read-in-full phrase (works without --repo), or when the repository at meta.commit counts >=1500 lines in it (evidenceReader.lineCount, deterministic). Rows sorted by id; recomputed every merge; an area not re-explored in update mode keeps its previous row while the path is unchanged; with no repo the previous row is kept. Additive, backward compatible: no node field, no schema change (meta.sources items are open objects). viewer.js: monolithRows(model)/monolithNoteHtml(row) exported; node drawn with class monolith, dashed outline (stroke-dasharray attribute, no CSS file change), a 'monolith' tag, aria-label; detail panel line 'monolith: inner structure not mapped - use the deep profile or refactor' plus path and line count (escaped). agents/archmap-explorer.md: one line telling the explorer to add '<path>: not read in full' to skipped.reasons (plus trims so agent file + summary stay under pc9/pc11's 12 K cap: 7788 bytes now). skills/architecture-map/references/model-schema.md (scope now widened by the orchestrator): the sources row-type list names monolith, required by existing case m36. docs/architecture/archmap.html re-rendered with node scripts/render.mjs docs/architecture/architecture.model.json --layout docs/architecture/architecture.layout.json; its git diff is the viewer.js change only (23 insertions, 4 deletions). tests/viewer.test.mjs: flowRig and drawnGraph take an optional html argument (default unchanged). Full suite: node --test -> 613 tests, 613 pass, 0 fail (foreground). Dependants (pipeline.mjs, golden, pipeline, e2e tests, architecture.model.json, prescan.mjs, agents/readme/prescan-core tests, viewer.css, export/render): still correct, full suite passes; model.json gains no row until the next merge. Not in scope and not done: splitting a monolith into per-section sub-nodes with line-range evidence for balanced/deep profiles (worth filing), and a viewer.css rule for .node.monolith/.d-mono.",
+            "descriptive": "A node standing for one large unread file is now marked as an unmapped monolith in meta.sources and in the viewer (dashed outline, tag, detail-panel line)."
           },
           "startedAt": "2026-12-12T21:56:39Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-12T22:05:15Z",
+          "verifiedBy": [
+            "m43: with --repo a single-file node of >=1500 lines gets a monolith row; small file, glob, multi-path node and 1499 lines do not; validate accepts; deterministic",
+            "m43b: explorer naming the file as not read in full marks it without --repo; unrelated or read-in-full reasons do not",
+            "m43c: update keeps an unreplaced area's row and recomputes a replaced area's away when the file shrinks",
+            "v23: monolithRows/monolithNoteHtml pure functions, escaped path",
+            "v24: drawn graph marks only the monolith node (class, dashed outline, tag, aria-label) and the detail panel writes the line"
+          ],
           "bugId": "BUG-17",
           "notes": [
             {
@@ -12803,15 +12809,28 @@
             "runId": "2026-12-12T22:05:13Z.90b953",
             "status": "passed",
             "at": "2026-12-12T22:05:13Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "16d06247b5c2",
+            "at": "2026-12-12T22:05:15Z"
+          },
+          "redFirst": {
+            "at": "2026-12-12T22:04:09Z",
+            "basis": "`node --test tests/merge.test.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF4.8",
           "title": "Fix BUG-18: The audit red-first proof cannot read node --test output, so every task records could-not-prove",
-          "status": "pending",
+          "status": "in_progress",
           "description": "Every BF3 and P15 task recorded redFirst could-not-prove and unchecked case ids, because the drive reads no per-case labels from the default node --test reporter. meta.buildCommands.test is `node --test`. Try `node --test --test-reporter=tap` (or spec) as the gate command and confirm the drive then reads failing cases and case ids; keep CI and the documented commands in step.\n\nRepro: -\nExpected: red-first proved and case ids checked for a tdd task.\nActual: could-not-prove on every task.\n\nThe gate command lives in the manifest meta.buildCommands (change it with audit-task.py build-command, never by hand); the CI workflow should run the same command.",
           "files": [
-            ".github/workflows/ci.yml"
+            ".github/workflows/ci.yml",
+            "tests/audit-reporter.mjs",
+            "tests/audit-reporter.test.mjs"
           ],
           "tests": {
             "mode": "gate-only",
@@ -12827,14 +12846,14 @@
           "risk": "med",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 2,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-12T22:07:45Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-18",
@@ -12843,8 +12862,18 @@
               "at": "2026-12-12T21:12:43Z",
               "text": "a generated snapshot of the committed map; it quotes test and config text captured at its last render, and this task's change cannot alter it until the map is rebuilt",
               "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-12T22:06:42Z",
+              "text": "No built-in node --test reporter is read by the audit drive (_runner_output.py TALLY_READERS/CASE_READERS cover house, pytest, unittest, jest, vitest only). Scope widened to a zero-dependency node:test reporter, tests/audit-reporter.mjs, that prints the house format (PASS/FAIL <id label>, ALL PASS / SELFTEST FAILED tally), with its own test; ci.yml runs the same command; the orchestrator sets meta.buildCommands.test with build-command after the gate."
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-12T22:12:42Z.dfc009",
+            "status": "passed",
+            "at": "2026-12-12T22:12:42Z"
+          }
         },
         {
           "id": "BF4.9-p5e",
@@ -14186,6 +14215,12 @@
     ],
     ".github/workflows/ci.yml": [
       "BF4.8"
+    ],
+    "tests/audit-reporter.mjs": [
+      "BF4.8"
+    ],
+    "tests/audit-reporter.test.mjs": [
+      "BF4.8"
     ]
   },
   "bugs": [
@@ -14491,7 +14526,7 @@
     {
       "id": "BUG-17",
       "title": "A large single-file module is mapped as one node with no inner structure and no marker",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-12T09:41:43Z",
       "reportedBy": null,
@@ -14506,7 +14541,7 @@
         "tests/merge.test.mjs"
       ],
       "taskId": "BF4.7",
-      "fixedIn": null,
+      "fixedIn": "16d06247b5c2",
       "notes": null
     },
     {
@@ -14600,6 +14635,22 @@
         "assets/viewer/viewer.js",
         "tests/merge.test.mjs"
       ],
+      "taskId": null,
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-23-p5e",
+      "title": "The audit plugin has no reader for node --test output",
+      "status": "open",
+      "severity": "med",
+      "reportedAt": "2026-12-12T22:06:42Z",
+      "reportedBy": null,
+      "description": "The audit drive reads per-case results only for house, pytest, unittest, jest and vitest (scripts/governance/_runner_output.py TALLY_READERS and CASE_READERS); node:test output in any built-in reporter (default, tap, spec, dot, junit) yields no tally, no failing cases and no labels, so red-first proofs and case-id checks are could-not-prove in every node --test repo. archmap works around it with a house-format reporter (BF4.8); the real fix is a node:test (TAP) reader in the audit plugin, in the quality-gates marketplace repository.",
+      "repro": null,
+      "expected": "the drive reads node --test TAP output per case.",
+      "actual": "no node:test reader.",
+      "files": [],
       "taskId": null,
       "fixedIn": null,
       "notes": null
