@@ -12602,7 +12602,7 @@
         {
           "id": "BF4.5",
           "title": "Fix BUG-15: An area-addressed to endpoint whose evidence file lies inside the target area stays on the area hub",
-          "status": "in_progress",
+          "status": "done",
           "description": "BF3.3 (BUG-8) resolves an area-addressed from endpoint to the owner of its evidence file. A to endpoint deliberately does not use the evidence file, because its evidence is normally the caller code; but when a to edge cites a file inside the target area, the owner of that file is the right node and the edge still lands on the hub unless the cited lines name a path.\n\nRepro: Edge to \"area:tools\" whose evidence is tools/b.py lines (owned by node B) that name no path.\nExpected: edge.to is B.\nActual: edge.to is the tools hub.",
           "files": [
             "scripts/merge.mjs",
@@ -12626,14 +12626,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "86a10dcea3fe",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/merge.mjs namedOwner: the cited-file step now runs for both ends (was from only). owner() resolves only against the target area's nodes, so a cite counts only when it lies inside the target area. A new 'caller' argument (the already-resolved from id, passed for the to end) excludes a cite whose owner is the edge's own source node: m24's hub-svc -> area:misc edge cites hub-svc's own file, which is inside misc, so without that exclusion m24 broke. Line-path fallback untouched. tests/merge.test.mjs: added m42 (edge to area:tools citing tools/b.py lands on tools-b; a cite in web/ keeps the hub tools-a; order-independent; validate ok). m39c necessarily changed: its old assertion (to area:tools citing tools/b.py -> hub) is exactly the behaviour BUG-15 reverses, so it now pins the caller-area cite keeps the hub and points to m42. m24, m31, m39, m39b still pass. node --test tests/merge.test.mjs: 94 pass, 0 fail. Dependants (golden, pipeline, prescan, agents, e2e tests; architecture.model.json/archmap.html; roadmap.md) were NOT run or inspected; I judge them unaffected because the change only alters the to endpoint of area-addressed edges with in-area cited files, and the checked-in model/html are generated artifacts that only change on regeneration. Unverified by run.",
+            "descriptive": "An edge to area:X whose evidence file is owned by a node of X now lands on that node instead of the hub; a caller-area or caller-own-file cite still keeps the hub."
           },
           "startedAt": "2026-12-12T21:46:33Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-12T21:49:26Z",
+          "verifiedBy": [
+            "m42: edge to area:tools citing tools/b.py lands on tools-b, a web/ cite keeps the hub, fragment order does not matter"
+          ],
           "bugId": "BUG-15",
           "notes": [
             {
@@ -12647,12 +12649,23 @@
             "runId": "2026-12-12T21:49:24Z.842a08",
             "status": "passed",
             "at": "2026-12-12T21:49:24Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "86a10dcea3fe",
+            "at": "2026-12-12T21:49:26Z"
+          },
+          "redFirst": {
+            "at": "2026-12-12T21:48:15Z",
+            "basis": "`node --test --test-name-pattern=^m42 tests/merge.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the cited file is inside the target area: its owner, not the hub; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF4.6",
           "title": "Fix BUG-16: System overview looks empty after Fit: nodes small and faded until hovered",
-          "status": "pending",
+          "status": "in_progress",
           "description": "Reported from a first real-project use: after Fit on the System overview view, nodes are tiny and faded until the pointer is over them. Not reproduced from the code: the faded state is the .focusing/.flowing/.pinning opacity rule, which should only apply while a node is focused or a flow plays. Reproduce in a browser on a 29-node map; if confirmed, set a minimum node scale after Fit and keep full contrast unless another node is focused.\n\nRepro: Open a rendered map with about 30 nodes, choose System overview, press Fit.\nExpected: nodes legible at full contrast.\nActual: reported small and faded until hover (unconfirmed).\n\nIf a browser reproduction shows the behaviour is correct, say so with the evidence instead of changing code.",
           "files": [
             "assets/viewer/viewer.js",
@@ -12688,17 +12701,30 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-12T21:49:35Z",
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-16"
+          "bugId": "BUG-16",
+          "notes": [
+            {
+              "at": "2026-12-12T21:49:33Z",
+              "text": "it quotes viewer.js only for the 'Play on graph' control text; this task does not change that text",
+              "waives": "tests/readme.test.mjs"
+            }
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-12T21:56:26Z.6af2b5",
+            "status": "passed",
+            "at": "2026-12-12T21:56:26Z"
+          }
         },
         {
           "id": "BF4.7",
@@ -12738,7 +12764,14 @@
           "startedAt": null,
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-17"
+          "bugId": "BUG-17",
+          "notes": [
+            {
+              "at": "2026-12-12T21:49:33Z",
+              "text": "it quotes viewer.js only for the 'Play on graph' control text; this task does not change that text",
+              "waives": "tests/readme.test.mjs"
+            }
+          ]
         },
         {
           "id": "BF4.8",
@@ -14321,7 +14354,7 @@
     {
       "id": "BUG-15",
       "title": "An area-addressed to endpoint whose evidence file lies inside the target area stays on the area hub",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-12T09:41:37Z",
       "reportedBy": null,
@@ -14334,7 +14367,7 @@
         "tests/merge.test.mjs"
       ],
       "taskId": "BF4.5",
-      "fixedIn": null,
+      "fixedIn": "86a10dcea3fe",
       "notes": null
     },
     {

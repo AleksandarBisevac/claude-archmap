@@ -1,0 +1,41 @@
+{
+  "gates": {
+    "node --test tests/viewer.test.mjs": "pass",
+    "node --test (full, foreground)": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-12T21:55:10Z",
+    "basis": "`node --test tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "Reproduced in headless Chromium (Playwright from the repo .venv, golden map: 34 nodes, 9 zones, rendered to a scratch dir). Measured at viewport 1440/1000/700/400: at load the System context figure is at the floor (node box 178.9px of 200 = 0.895 = FIG_MIN_SCALE, svg class empty, all .node computed opacity 1). After Fit (1440): scale 0.405, node box 80.9x27.5px - this is Fit's documented contract (whole drawing, however small; the page opens at the floor, Fit/100% are explicit buttons), svg class empty, opacity 1 on every node, in all 4 views and at all 4 widths; after 100% likewise. So the 'small' half is Fit working as designed and I left it unchanged. The 'faded' half was reproduced through a different path: hover a node (svg gets .focusing, .hl on it and neighbours), then switch the view with the pointer still parked on the diagram (keyboard Enter on a view tab). draw() replaces every node; no mouseleave/blur fires for removed nodes, so svg keeps .focusing with zero .hl: every node computed opacity 0.16 (measured: class 'focusing', hl 0, ops ['0.16']), stays through Fit, and clears only after a node is hovered and left. Fix: assets/viewer/viewer.js draw() calls clearFocus() right after renderGraph (pane graph/deployment/trust), and drawEr() calls erFocus(null) after replacing the cards (same latent fault). No CSS change (viewer.css untouched, so the interaction-state parity entries are covered by the existing v13 which still passes). Tests in tests/viewer.test.mjs: v21 (real-browser lock: opens at/above floor, full contrast after load/Fit/100%/each view switch+Fit, Fit smaller by design, and the probe is shown able to see a fade by forcing .focusing) and v22 (hover then view switch leaves full contrast; failed before the fix). Both use headless Chrome --dump-dom through findChromium with an injected probe script, no new deps; skipped when no Chromium. Re-rendered docs/architecture/archmap.html in place with the given command: diff is exactly the 4 added viewer.js lines (3 comment/clearFocus in draw, 1 erFocus), nothing else. Full node --test run in the foreground: 608 tests, 608 pass, 0 fail (r10 failed until archmap.html was re-rendered, then passed). Dependants: tests/readme.test.mjs still correct (passes with re-rendered html); scripts/export.mjs, scripts/render.mjs, tests/export.test.mjs, docs/design.md, docs/architecture/architecture.model.json unaffected (no CSS/markup/interface change, only a clearFocus call on redraw); viewer.css unchanged.",
+    "descriptive": "A view switch made while a component was hovered no longer leaves the whole map faded at 0.16 until the next hover; the small-after-Fit half is shown to be Fit's design and the page still opens at the legible floor."
+  },
+  "testsAdded": [
+    "v21: real-browser lock that the 34-node graph opens at the legible floor and stays at full contrast after load, Fit, 100% and each view switch, with a forced .focusing proving the probe sees a fade",
+    "v22: real-browser regression that hover then view switch leaves the new view unfaded (red before fix)"
+  ],
+  "casesAdded": [
+    [
+      "v21",
+      "v22"
+    ],
+    "v13",
+    "v13",
+    "v13",
+    "v13",
+    "v13",
+    "v13",
+    "v13",
+    "v13",
+    "v13",
+    "v13",
+    "v13",
+    "v13"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:ef2d1c967288402977245a020385ad17e1ec5fcc18e202d4edd9f72c26418a19\",\"dirtyDigest\":\"sha256:855a735e6af99fdbaab436a7d9bda317ce276fb7b2c5bb5c36d65478e7eda9c1\",\"dirtyPaths\":{\"assets/viewer/viewer.js\":\"95eae10ec1deadc0\",\"docs/architecture/archmap.html\":\"c5acddd774d66f18\",\"tests/viewer.test.mjs\":\"fa375238de18df8c\"},\"head\":\"86a10dc\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"assets/viewer/viewer.css\",\"assets/viewer/viewer.js\",\"docs/architecture/archmap.html\",\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:4ed0c7ae670ed0213cf467bab7da1610db9b550482cda8e704bfbc884bbf8a91\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

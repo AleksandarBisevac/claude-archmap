@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { join } from 'node:path';
 
 // Case ids (v1, v2, ...) lead every title so the suite prints them first.
@@ -14,6 +16,7 @@ const issues = JSON.parse(readFileSync(join(GOLDEN, 'issues.json'), 'utf8'));
 
 const { layoutModel } = await import('../scripts/layout.mjs');
 const { renderHtml } = await import('../scripts/render.mjs');
+const { findChromium } = await import('../scripts/export.mjs');
 const layout = await layoutModel(model);
 
 const clean = renderHtml({ model, layout, mode: 'clean' });
@@ -694,4 +697,80 @@ test('v20 a drawn inferred edge points with the open arrowhead and a verified ed
     else { ver++; assert.equal(mk, `url(#arch-m-${k})`, `${g.attrs['data-id']}: verified edge keeps the solid head`); }
   }
   assert.ok(inf > 0 && ver > 0, `drawn edges of both kinds were seen (${inf} inferred, ${ver} verified)`);
+});
+
+// BUG-16: a first real-project use reported the graph view "small and faded until hovered" after Fit. Reproduced in a real
+// browser on the golden map (34 components, 9 zones): the faded half does not happen - nodes are at full opacity and the svg carries
+// no focusing/flowing/pinning class after load, after Fit, after 100% and after a view switch. The small half is Fit doing what it
+// says (the whole drawing), while the page OPENS at the legible floor. This case keeps both facts true in a real browser.
+const SCENARIO_FIT = `
+      clickBtn('#architecture .fig-scale [data-scale="fit"]'); snap('fit');
+      clickBtn('#architecture .fig-scale [data-scale="full"]'); snap('full');
+      document.querySelectorAll('#arch-tabs .tab').forEach(function(t, i){
+        t.click(); snap('tab' + i);
+        clickBtn('#architecture .fig-scale [data-scale="fit"]'); snap('tab' + i + 'fit');
+      });`;
+// the pointer rests on a component (the view is in its hover focus) while the view is switched without the pointer
+// (keyboard, a search result, a redraw): the nodes the focus marked are gone, so nothing may stay faded because of them
+const SCENARIO_STALE = `
+      var tabs = document.querySelectorAll('#arch-tabs .tab');
+      svg.querySelector('.node').dispatchEvent(new MouseEvent('mouseenter'));
+      snap('hovered');
+      tabs[1].click(); snap('switched');
+      clickBtn('#architecture .fig-scale [data-scale="fit"]'); snap('switchedfit');
+      tabs[0].click(); snap('back');`;
+function probeInBrowser(html, chrome, scenario) {
+  const dir = mkdtempSync(join(tmpdir(), 'archmap-v21-'));
+  try {
+    const probe = `<script>(function(){
+      var svg = document.getElementById('arch'), out = {};
+      function snap(label){
+        var nodes = Array.prototype.slice.call(svg.querySelectorAll('.node'));
+        var nb = nodes[0].querySelector('.nb').getBoundingClientRect();
+        out[label] = { cls: svg.getAttribute('class') || '', mode: svg.dataset.scaleMode, nodes: nodes.length,
+          ops: Array.from(new Set(nodes.map(function(n){ return getComputedStyle(n).opacity; }))), nbw: nb.width };
+      }
+      function clickBtn(sel){ document.querySelector(sel).click(); }
+      snap('load');
+      ${scenario}
+      var pre = document.createElement('pre'); pre.id = 'v21-result'; pre.textContent = JSON.stringify(out);
+      document.body.appendChild(pre);
+    })();</script>`;
+    const file = join(dir, 'probe.html');
+    writeFileSync(file, html.replace('</body>', probe + '</body>'));
+    const r = spawnSync(chrome, ['--headless', '--disable-gpu', '--no-sandbox', `--user-data-dir=${join(dir, 'profile')}`, '--window-size=1440,900', '--dump-dom', pathToFileURL(file).href],
+      { encoding: 'utf8', timeout: 60000, killSignal: 'SIGKILL', maxBuffer: 64 * 1024 * 1024 });
+    assert.equal(r.status, 0, `browser exit ${r.status} ${r.error ?? ''}: ${r.stderr.slice(0, 300)}`);
+    const m = r.stdout.match(/<pre id="v21-result">([\s\S]*?)<\/pre>/);
+    assert.ok(m, 'the probe reported nothing: the page script did not run to the end');
+    return JSON.parse(m[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+// every state in which a figure is meant to show at full contrast: nothing focused, no flow playing, nothing pinned
+const atFullContrast = (s) => !/\b(focusing|flowing|pinning)\b/.test(s.cls) && s.ops.length === 1 && s.ops[0] === '1';
+
+test('v21 a real browser: the 30-node graph opens legible (at or above the floor) and stays at full contrast after load, Fit, 100% and a view switch; a focused figure is what fades', (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const res = probeInBrowser(clean, chrome, SCENARIO_FIT);
+  assert.ok(res.load.nodes >= 30, `a map of about 30 components (${res.load.nodes})`);
+  // opens at the legible floor: the node box is drawn at no less than FIG_MIN_SCALE of its 200px natural width
+  assert.ok(res.load.nbw >= 200 * V.FIG_MIN_SCALE - 2, `opens at ${res.load.nbw}px per 200px node, below the floor ${V.FIG_MIN_SCALE}`);
+  assert.notEqual(res.load.mode, 'fit', 'a wide map opens at the floor, not shrunk to the panel');
+  for (const [label, s] of Object.entries(res)) assert.ok(atFullContrast(s), `${label}: faded or marked (class "${s.cls}", opacities ${s.ops})`);
+  assert.equal(res.fit.mode, 'fit');
+  assert.ok(res.fit.nbw < res.load.nbw, 'Fit is the whole drawing: smaller than the floor on a wide map, by design');
+  assert.equal(res.full.mode, 'full');
+  // the probe can see a fade: the same page with the figure marked as focused is reported as not at full contrast
+  const forced = probeInBrowser(clean, chrome, `svg.classList.add('focusing'); snap('forced');`);
+  assert.ok(!atFullContrast(forced.forced), 'a figure put in the focusing state is seen as faded by the probe');
+});
+
+test('v22 a real browser: switching the view while a component is hovered (pointer parked on the diagram, view switched from the keyboard) leaves the new view at full contrast, not faded until a component is hovered', (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const res = probeInBrowser(clean, chrome, SCENARIO_STALE);
+  assert.match(res.hovered.cls, /focusing/, 'the probe did hover a component');
+  assert.ok(res.hovered.ops.includes('1'), 'the hovered component is at full contrast');
+  for (const label of ['switched', 'switchedfit', 'back']) assert.ok(atFullContrast(res[label]), `${label}: still faded after the view switch (class "${res[label].cls}", opacities ${res[label].ops})`);
 });

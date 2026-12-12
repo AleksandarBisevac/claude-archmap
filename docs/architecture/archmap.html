@@ -1342,6 +1342,9 @@ function makePane(p, views, opt){
   function draw(){
     const v = VW[st.view];
     renderGraph(svg, v, {trust:!!opt.trust});
+    // The hover/keyboard focus belongs to the nodes just replaced (no mouseleave or blur fires when they are removed), so a
+    // redraw while a component was focused would leave the svg dimming every new node until one is hovered. Start unfocused.
+    clearFocus();
     capEl.textContent = v.nodes.length + " components, " + v.edges.length + " relations" + (v.nodes.length ? "" : ". Run layout.mjs: this view has no positioned component.");
     drawLegend(); applyHidden();
     svg.querySelectorAll(".node").forEach(g => {
@@ -1451,6 +1454,7 @@ function drawEr(){
   erSvg.setAttribute("viewBox", mk.viewBox);
   setFigureScale(erSvg, mk.width);
   erSvg.innerHTML = mk.inner;
+  erFocus(null); // the replaced cards take their hover/focus with them; see draw() in makePane
   ER.scene = mk.scene;
   $("er-cap").textContent = mk.scene.cards.length + " entities, " + mk.scene.relations.length + " relations" + (mk.scene.cards.length < ENTITIES.length ? ". Run layout.mjs: " + (ENTITIES.length - mk.scene.cards.length) + " entities have no position." : "");
   erSvg.querySelectorAll(".ent").forEach(g => {
