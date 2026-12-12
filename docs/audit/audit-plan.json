@@ -12133,20 +12133,28 @@
       "review": {
         "tool": null,
         "model": "sonnet",
-        "status": "pending",
+        "status": "passed",
         "findings": [
           {
             "id": "P15-R1",
             "severity": "low",
             "file": "tests/manifest.test.mjs:106",
             "issue": "The duplicate test id is real: two tests carry the id mf5 in tests/manifest.test.mjs, the marketplace-entry test at line 56 and the CHANGELOG-counts test at line 106 (confirmed by grep; the same pair exists at base 71a87eb, where line 106 is the older CHANGELOG mf5). The task rewrote the title of the line-106 test but kept the id, so a failure line 'mf5 ...' is ambiguous and any plan or evidence that cites mf5 (docs/audit/audit-plan.json cites 'mf5' for both tests) cannot say which. mf8 already takes the next free id after mf7, so mf5 was reused rather than allocated.",
-            "resolution": "Rename the CHANGELOG test to an unused id (for example mf9) and update the testsAdded wording that cites it, or rename the marketplace one; keep the titles otherwise. Not a runtime defect: node --test does not key on the id.",
-            "fixTask": "P15.2-3n9"
+            "resolution": "fixed in P15.2-3n9 (9bd4302cbf65): Rename the CHANGELOG test to an unused id (for example mf9) and update the testsAdded wording that cites it, or rename the marketplace one; keep the titles otherwise. Not a runtime defect: node --test does not key on the id.",
+            "fixTask": "P15.2-3n9",
+            "commit": "9bd4302cbf65",
+            "status": "fixed"
           }
         ],
-        "outcome": "[findings: 1 - 0 high, 0 med, 1 low; 0 with a recorded fix commit]"
+        "outcome": "phase review filed at head b3b1320e0486 [findings: 1 - 0 high, 0 med, 1 low; 1 with a recorded fix commit]",
+        "readReturns": [
+          {
+            "return": "returns/P15/b3b1320e048671ee9d83a094014221941acff4ec.reviewer.json",
+            "sha256": "3f8f91a27a376bb7812bd9cfaf664eaf7c59cfa2fca786bbbf92aec2f7da7aa3"
+          }
+        ]
       },
-      "summary": null,
+      "summary": "Release 1.1.1: plugin.json 1.1.1, a dated CHANGELOG entry holding the BF3 fixes (BUG-6 to BUG-10, the README section on running without /plugin install) with the BUG-10 line corrected to the open-arrowhead cue, an empty Unreleased section, and the README status naming 1.1.1. The committed map is not re-updated for this patch (owner decision); its viewer was re-rendered in BF3. Review finding P15-R1 (duplicate test id mf5) fixed in P15.2: renamed to mf9, and mf10 rejects duplicate ids. Full suite green.",
       "tasks": [
         {
           "id": "P15.1",
@@ -12202,9 +12210,14 @@
             "at": "2026-12-12T09:29:06Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "b3b1320e0486",
-            "at": "2026-12-12T09:29:08Z"
+            "at": "2026-12-12T09:39:59Z",
+            "return": "returns/P15/b3b1320e048671ee9d83a094014221941acff4ec.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test tests/manifest.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the Unreleased section holds nothing after the 1.1.1 release; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/P15.1/20261212T092236Z.executor.json, at 2026-12-12T09:27:37Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "computed: each gate command is its runner with no operand and no flag outside the no-selection set (`node --test`), so the gate is read as running the whole project"
           },
           "redFirst": {
             "at": "2026-12-12T09:27:37Z",
@@ -12216,7 +12229,7 @@
         {
           "id": "P15.2-3n9",
           "title": "fix P15-R1: The duplicate test id is real: two tests carry the id mf5 in test...",
-          "status": "in_progress",
+          "status": "done",
           "description": "The duplicate test id is real: two tests carry the id mf5 in tests/manifest.test.mjs, the marketplace-entry test at line 56 and the CHANGELOG-counts test at line 106 (confirmed by grep; the same pair exists at base 71a87eb, where line 106 is the older CHANGELOG mf5). The task rewrote the title of the line-106 test but kept the id, so a failure line 'mf5 ...' is ambiguous and any plan or evidence that cites mf5 (docs/audit/audit-plan.json cites 'mf5' for both tests) cannot say which. mf8 already takes the next free id after mf7, so mf5 was reused rather than allocated.\n\nResolution asked: Rename the CHANGELOG test to an unused id (for example mf9) and update the testsAdded wording that cites it, or rename the marketplace one; keep the titles otherwise. Not a runtime defect: node --test does not key on the id.",
           "files": [
             "tests/manifest.test.mjs"
@@ -12239,14 +12252,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "9bd4302cbf65",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "In tests/manifest.test.mjs I renamed the CHANGELOG-counts test (was the second mf5, line 106) to mf9, keeping its title otherwise. mf9 was unused. mf8 already existed and mf10 is the new case, so ids are now mf3-mf10 minus nothing duplicated. I added mf10 P15-R1, which extracts the ids from the file's `test('<id> ` lines and asserts no id repeats. It also checks that the finder reports a repeated id on a synthetic source. Before the rename, mf10 failed with the duplicate ['mf5']. After it, node --test tests/manifest.test.mjs gives 10 pass, 0 fail, and the full node --test gives 596 pass, 0 fail (x37 did not flake). I grepped the repo for mf5/mf9 before choosing the id. The only live references are the two test titles. README, CHANGELOG and the evals README carry none. The remaining hits are historical records in docs/audit/audit-plan.json and docs/audit/evidence/returns/**, which cite mf5 for both tests (P9.5 for the marketplace test, P9.8, P14.1 and P15.1 for the CHANGELOG test). I did not edit them, because they are outside this task's files and are the record of what was filed then. The P15.1 testsAdded wording citing 'mf5 (CHANGELOG)' is now stale and should read mf9, if the orchestrator wants it updated.",
+            "descriptive": "The CHANGELOG-counts test no longer shares the id mf5 with the marketplace-entry test (it is mf9), and a new case mf10 locks that ids in the file stay unique."
           },
           "startedAt": "2026-12-12T09:30:23Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-12T09:36:43Z",
+          "verifiedBy": [
+            "mf10: every test id in tests/manifest.test.mjs is carried by exactly one test, and the duplicate finder reports a repeated id on a synthetic source"
+          ],
           "notes": [
             {
               "at": "2026-12-12T09:30:21Z",
@@ -12265,6 +12280,17 @@
             "runId": "2026-12-12T09:36:37Z.969e7a",
             "status": "passed",
             "at": "2026-12-12T09:36:37Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "9bd4302cbf65",
+            "at": "2026-12-12T09:36:43Z",
+            "basis": "a fix task for P15-R1, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "status": "not-attempted",
+            "basis": "regression task with tests.expectRedFirst false, so no red was owed. I still saw the new case fail before the rename: node --test tests/manifest.test.mjs failed only mf10 with actual ['mf5'] against expected [] (595 of 596 passed in the full run).",
+            "at": "2026-12-12, before the rename of line 106"
           }
         }
       ],
@@ -12274,7 +12300,12 @@
         "the committed map is not re-updated for this patch release (P14.2 did that for 1.1.0); the viewer in it was re-rendered in BF3.5 and BF3.8"
       ],
       "reviewPerTask": "phase",
-      "startedAt": "2026-12-12T09:22:36Z"
+      "startedAt": "2026-12-12T09:22:36Z",
+      "testEvidence": {
+        "runId": "2026-12-12T09:39:54Z.8c4014",
+        "status": "passed",
+        "at": "2026-12-12T09:39:54Z"
+      }
     }
   ],
   "fileIndex": {
