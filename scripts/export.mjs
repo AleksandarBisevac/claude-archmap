@@ -33,7 +33,7 @@
 //
 //   png      each svg above rasterised to <name>.png by a headless Chrome/Chromium: CHROME_PATH, else the
 //            platform's known install paths (macOS app bundles, google-chrome/chromium/chromium-browser on
-//            PATH, Windows Program Files). The browser is spawned with execFile and an argument array (never
+//            PATH, Windows Program Files). The browser is spawned with an argument array (never
 //            a shell), a timeout and a throwaway --user-data-dir under os.tmpdir() removed afterwards; the
 //            svg is loaded from a temp file:// path. No browser: one line naming CHROME_PATH, exit 3, nothing
 //            written. Browser failure or timeout: exit 2 with the message, no png written.
@@ -61,7 +61,7 @@ import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, realpathSy
 import { dirname, join, delimiter, posix, win32 } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
-import { execFile } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { validate } from './validate.mjs';
 
 export const FORMATS = ['mermaid', 'plantuml', 'md', 'svg', 'png'];
@@ -1123,7 +1123,54 @@ export function chromiumArgs({ userDataDir, width, height, screenshot, url }) {
   ];
 }
 
-const CHROME_TIMEOUT_MS = 30000;
+// How long a browser may take to produce its image (not to exit): a loaded machine can need far longer than an idle one.
+const CHROME_TIMEOUT_MS = 60000;
+// After the image is announced the browser is stopped; this is how long the stop is waited for before the profile is removed.
+const CHROME_STOP_MS = 5000;
+// Chrome prints this line to stderr once the --screenshot file is fully written.
+const SCREENSHOT_WRITTEN = /\d+ bytes written to file /;
+
+/**
+ * Run one browser to a finished screenshot. The readiness signal is Chrome's own "N bytes written to file" line, not the
+ * process exit: a headless Chrome can stay alive long after the image is on disk, and waiting for its exit under load
+ * turned a finished render into a timeout kill. Once the line is seen the browser is killed and its exit awaited (bounded);
+ * an exit before it resolves on code 0 and rejects otherwise; no image within CHROME_TIMEOUT_MS is a timeout.
+ */
+function runBrowser(chrome, args, name) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(chrome, args, { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
+    let tail = '';
+    let ready = false;
+    let settled = false;
+    const done = (fn, v) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(deadline);
+      clearTimeout(stopper);
+      fn(v);
+    };
+    let stopper;
+    const lastLine = (fallback) => tail.trim().split('\n').pop() || fallback;
+    const deadline = setTimeout(() => {
+      child.kill('SIGKILL');
+      done(reject, new BrowserError(`${chrome} failed on ${name}: timed out after ${CHROME_TIMEOUT_MS / 1000}s`));
+    }, CHROME_TIMEOUT_MS);
+    child.stderr.setEncoding('utf8');
+    child.stderr.on('data', (d) => {
+      tail = (tail + d).slice(-4096);
+      if (ready || !SCREENSHOT_WRITTEN.test(tail)) return;
+      ready = true;
+      clearTimeout(deadline);
+      child.kill('SIGKILL');
+      stopper = setTimeout(() => done(resolve), CHROME_STOP_MS);
+    });
+    child.on('error', (e) => done(reject, new BrowserError(`${chrome} failed on ${name}: ${e.message}`)));
+    child.on('close', (code, signal) => {
+      if (ready || code === 0) return done(resolve);
+      done(reject, new BrowserError(`${chrome} failed on ${name}: ${lastLine(signal ? `killed by ${signal}` : `exit ${code}`)}`));
+    });
+  });
+}
 
 /** Window size from the svg root's width/height (svgDocument writes both), rounded up; a sane default otherwise. */
 function svgSize(text) {
@@ -1151,15 +1198,9 @@ async function rasterise(chrome, svgs) {
       const userDataDir = mkdtempSync(join(tmpdir(), 'archmap-chrome-'));
       const args = chromiumArgs({ userDataDir, ...svgSize(f.text), screenshot: pngPath, url: pathToFileURL(svgPath).href });
       try {
-        await new Promise((resolve, reject) => {
-          execFile(chrome, args, { timeout: CHROME_TIMEOUT_MS, killSignal: 'SIGKILL', windowsHide: true, maxBuffer: 1 << 20 }, (err, _out, errOut) => {
-            if (!err) return resolve();
-            const why = err.killed ? `timed out after ${CHROME_TIMEOUT_MS / 1000}s` : String(errOut || err.message).trim().split('\n').pop();
-            reject(new BrowserError(`${chrome} failed on ${f.name}: ${why}`));
-          });
-        });
+        await runBrowser(chrome, args, f.name);
       } finally {
-        rmSync(userDataDir, { recursive: true, force: true });
+        rmSync(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
       }
       if (!isFile(pngPath)) throw new BrowserError(`${chrome} produced no image for ${f.name}`);
       pngs.push({ name: `${base}.png`, path: pngPath });

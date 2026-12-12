@@ -969,6 +969,8 @@ appendFileSync(${JSON.stringify(log)}, JSON.stringify({ args, uddExists: !!udd &
 if (${JSON.stringify(behaviour)} === 'fail') { console.error('fake chrome exploded'); process.exit(7); }
 const shot = args.find((a) => a.startsWith('--screenshot='))?.slice(13);
 writeFileSync(shot, Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0]));
+// 'linger': what a loaded real Chrome does - the image is written and announced on stderr, the process stays alive.
+if (${JSON.stringify(behaviour)} === 'linger') { console.error('10 bytes written to file ' + shot); setTimeout(() => process.exit(0), 45000); }
 `);
   chmodSync(exe, 0o755);
   return { exe, calls: () => (existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : []) };
@@ -1018,6 +1020,22 @@ test('x37 the real browser rasterises the svg to a PNG (skipped when no Chromium
   const buf = readFileSync(join(p.exports, pngs[0]));
   assert.deepEqual(buf.subarray(0, 8), PNG_SIG);
   assert.ok(buf.length > 200, 'a real image, not a stub');
+});
+
+// BUG-14: a loaded Chrome writes the screenshot and announces it ("N bytes written to file <path>") but can stay
+// alive for much longer than the render took; waiting on its exit turned that into a 30s kill and a false "timed out".
+test('x39 a browser that has written and announced the image but does not exit is not waited on: png exits 0 promptly with the image', { skip: process.platform === 'win32' }, () => {
+  const fake = fakeChrome('linger');
+  const p = place(model);
+  const t0 = Date.now();
+  const r = spawnSync(process.execPath, [CLI, p.file, 'png', '--view', model.views[0].id], { encoding: 'utf8', env: childEnv({ CHROME_PATH: fake.exe }), timeout: 20000 });
+  assert.equal(r.status, 0, `exit ${r.status} after ${Date.now() - t0}ms: ${r.stderr}`);
+  assert.ok(Date.now() - t0 < 15000, `returned in ${Date.now() - t0}ms, not after the browser's own lifetime or a timeout`);
+  const pngs = files(p.exports).filter((f) => f.endsWith('.png'));
+  assert.deepEqual(pngs, [`${model.views[0].id}.png`]);
+  assert.deepEqual(readFileSync(join(p.exports, pngs[0])).subarray(0, 8), PNG_SIG);
+  const udd = fake.calls()[0].args.find((a) => a.startsWith('--user-data-dir=')).slice(16);
+  assert.ok(!existsSync(udd), 'the profile dir was removed afterwards');
 });
 
 test('x38 svg draws the depends, lineage and artifact edge types in a style of their own (not the call fallback), matching the viewer relation table', async () => {

@@ -1,0 +1,25 @@
+{
+  "gates": {
+    "node --test --test-name-pattern=^x39 tests/export.test.mjs": "pass",
+    "node --test (full suite, run concurrently with 30 x37 loops under 4 CPU burners)": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-12T21:45:13Z",
+    "basis": "`node --test --test-name-pattern=^x39 tests/export.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: exit null after 20011ms:; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "ROOT CAUSE: scripts/export.mjs rasterise() used execFile and waited for the headless Chrome PROCESS to exit under a 30s timeout. A loaded Chrome writes the screenshot and prints 'N bytes written to file <png>' to stderr but stays alive; execFile then SIGKILLs it at 30s and the exporter reports 'timed out after 30s' (exit 2) although the image is complete. Reproduced directly: 40 parallel Chrome launches with the exporter's exact args under 8 CPU burners -> 9 were KILLED at 30s, all 9 with a finished 1389-byte PNG and the 'bytes written' stderr line. With the real CLI (40 parallel png runs, 8 burners): OLD (HEAD export.mjs from a scratch copy) 40/40 failed with 'failed on system-context.svg: timed out after 30s'; NEW 0/40 failed. At moderate load (12 parallel, 4 burners) both 0/12; sequential quiet old code 0/20 and 6 full suites 0 flakes, so the flake needs contention (siblings running suites/gates). FIX: replaced execFile with spawn in a new runBrowser(): readiness signal is Chrome's own 'N bytes written to file' stderr line; on it the browser is SIGKILLed and its exit awaited (bounded 5s); exit before the line resolves on code 0 and rejects otherwise (last stderr line kept as message); no image within CHROME_TIMEOUT_MS (now 60s, applies to producing the image, not exiting) is the timeout error; spawn error is reported. Profile dir rmSync now has maxRetries/retryDelay since the browser may still be tearing down. Header comment no longer says execFile. x37 single run now ~1.8s vs 2.5-14s before. No orphan Chrome processes accumulate (53 before/after 5 runs). TEST: added behaviour 'linger' to fakeChrome and case x39 in tests/export.test.mjs; BF4.3's one-line change in x34 kept. PROOF: x37 30 consecutive passes quiet (0/30 fail); 30 consecutive passes while a full node --test ran concurrently plus 4 CPU burners (0/30 fail); that concurrent full suite: 605 pass, 0 fail. Failure rate before: 0/20 quiet, 0/12 moderate, 9/40 Chrome launches and 40/40 CLI runs under heavy load; after: 0 in all. Dependants: tests/export.test.mjs still correct (x34 forbids shell:true and exec(/execSync( - spawn is neither; x35/x36/x37 pass); docs/architecture/architecture.model.json and archmap.html cite scripts/export.mjs by path only - the png export contract (exit 2 on failure/timeout, exit 3 no browser, argv array, throwaway profile) is unchanged, so still correct; tests/commands.test.mjs, tests/skill.test.mjs, commands/export.md, skills/architecture-map/SKILL.md, CHANGELOG.md reference the export command/path not the spawn mechanism, still correct (full suite green). CHANGELOG not edited (not in files).",
+    "descriptive": "x37 no longer flakes: png export waits for Chrome's 'image written' signal instead of its process exit, so a lingering loaded Chrome is no longer killed into a false 'timed out' failure."
+  },
+  "testsAdded": [
+    "x39: a fake browser that writes and announces the image but never exits; png must exit 0 promptly (<15s) with the PNG and remove the profile dir"
+  ],
+  "casesAdded": [
+    "x39"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:8b36fc06d9bbdc9317a0c0e18f701b5953b27c3ca1b2807c7aad075b8bd87f4d\",\"dirtyDigest\":\"sha256:9cf643e35723e6d06c5ae2086e075700c355b83514dbb1068594d7f48d649bda\",\"dirtyPaths\":{\"scripts/export.mjs\":\"d23ee14e0fb37b6f\",\"tests/export.test.mjs\":\"90eda3fd516eb0fa\"},\"head\":\"fc3d057\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/export.mjs\",\"tests/export.test.mjs\"],\"scopeDigest\":\"sha256:af68eb42bedf7facb64d47f4b4f9bced7a26fea6fccbb8db61b7f2f9a3ed6895\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}
