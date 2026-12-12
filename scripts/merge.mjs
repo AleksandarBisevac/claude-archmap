@@ -2090,10 +2090,10 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
     }
     for (const [k, a] of [...access]) {
       const node = resolveNode(a.node);
-      const missing = node === null ? a.node : !entities.has(a.entity) ? a.entity : null;
-      if (missing !== null) {
+      // the entity is checked once the entities are final (below): extracts add some, and a row may name one by table
+      if (node === null) {
         access.delete(k);
-        dropRow(areaOf(origin.access, k), `access:${a.node}/${a.entity}`, missing, `access row ${a.node}/${a.entity}`);
+        dropRow(areaOf(origin.access, k), `access:${a.node}/${a.entity}`, a.node, `access row ${a.node}/${a.entity}`);
       } else if (node !== a.node) {
         access.delete(k);
         addAccess(access, { ...a, node });
@@ -2160,6 +2160,25 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
     total: carried.nodes.size + carried.edges.size + carried.entities.size, changed: changedFiles.size,
   };
   const derived = deriveLayer({ nodes, edges, entities, access, relations, slices, repo, queues: gen.queues, platform: gen.platform, made: gen.made, carried: carriedCount });
+  // an access row names its entity by id, else by table name (as a relation or a foreign key does), checked now that the
+  // entities are final: the row is rewritten to the entity id, and dropped, with a row, only when nothing resolves.
+  // Two spellings of one row merge into one.
+  {
+    const resolve = entityResolver(entities);
+    for (const [k, a] of [...access]) {
+      const id = resolve(a.entity);
+      if (id === a.entity) continue;
+      const area = areaOf(origin.access, k);
+      access.delete(k);
+      if (id === null) {
+        dropRow(area, `access:${a.node}/${a.entity}`, a.entity, `access row ${a.node}/${a.entity}`);
+        continue;
+      }
+      const row = { ...a, entity: id };
+      addAccess(access, row);
+      if (!origin.access.has(accessKey(row))) origin.access.set(accessKey(row), area);
+    }
+  }
   // what pointed at an entity that does not exist, or at a field it does not have, goes with it (one dropped-ref row
   // each). The entities are final only now, so a relation kept from --previous or written by an explorer is resolved
   // here: its entity by id, else by table name; two spellings of one relation are emitted once.

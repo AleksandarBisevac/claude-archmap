@@ -11516,7 +11516,7 @@
         {
           "id": "BF3.1",
           "title": "Fix BUG-6: Update aborts at finish when a carried view or sequence names a node the update removed",
-          "status": "in_progress",
+          "status": "done",
           "description": "In update mode merge carries views and sequences from --previous unchanged (merge.mjs views map). When the update removes a node (dropped-changed: its evidence changed or it cites none, and the explorer no longer reports it), edges, entities and access rows that point at it are resolved or dropped with a dropped-ref row, but view nodes[] and sequence participants[].node are not. validate then refuses the dangling ref, merge writes nothing and pipeline.mjs finish stops before the synthesizer, which would have reworked the view. The map stays at the previous commit. Reported from a first real-project use of /archmap:update.\n\nRepro: Previous model with a store node X listed in a view nodes[] and cited only by an inferred edge; X evidence file in the diffmap changed files; the fragment for its area omits X; run merge with --previous --areas --changed.\nExpected: merge succeeds: the stale id is removed from the view (and a sequence participant loses its node link), one dropped-ref meta.sources row each; finish continues.\nActual: merge exits 1 with a dangling-ref finding at /views/<i>/nodes/<j>; nothing written; finish fails.",
           "files": [
             "scripts/merge.mjs",
@@ -11540,26 +11540,40 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "37ca5dbd4079",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/merge.mjs: after the synthesizer block, once the node set is final and before zones/meta/model assembly, views and sequences carried from --previous (not returned by this run's synth) are pruned: a view's nodes[] entry naming a node that no longer exists is removed, and a sequence participant whose node is gone loses its `node` key (the participant stays, since steps name participants by id); each pruned ref pushes one dropped-ref meta.sources row via the existing dropRow (area 'previous', id = view or sequence id, target = the removed node id). Views/sequences the synth returned this run are left to validate as before. tests/merge.test.mjs: m37 (merge() API: --previous with a view and a sequence naming store api-cache, update with --areas api --changed api/cache/store.js and a fragment omitting the store -> validates, view nodes pruned, participant 'cache' kept without node, live link untouched, 2 steps kept, dropped-ref rows ids ['read-flow','system'] target api-cache, deterministic) and m37b (same through the CLI with a diffmap report: exit 0, model written and valid). Ran: node --test --test-name-pattern='^m37' tests/merge.test.mjs -> 2/2 pass (exit 0); full gate `node --test` -> 583 tests, 583 pass, 0 fail. Dependants: scripts/pipeline.mjs (import) - still correct; its finish step now gets a written model instead of a merge exit 1 in this case. tests/merge.test.mjs, tests/golden.test.mjs (import) - still correct, full suite green. tests/pipeline.test.mjs, docs/architecture/architecture.model.json, docs/architecture/archmap.html, docs/roadmap.md (path refs) - unchanged and still accurate; no path or interface changed. scripts/prescan.mjs, tests/agents.test.mjs (basename) - unaffected, green. Not done (out of scope): views[].zones and participant.zone refs are not pruned; zones are derived later and the bug report did not cover them.",
+            "descriptive": "/archmap:update no longer aborts when it removes a node that a carried view or sequence still names: the stale ref is pruned with a dropped-ref row and the merge writes a valid model."
           },
           "startedAt": "2026-12-12T02:49:41Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-12T03:02:40Z",
+          "verifiedBy": [
+            "m37: update with --changed removes a store named in a carried view and as a sequence participant's node; the model validates, the view drops the id, the participant keeps its id and loses its node link, one dropped-ref row each, deterministic",
+            "m37b: the same update through the merge CLI with a diffmap --changed report exits 0 and writes the pruned, valid model"
+          ],
           "bugId": "BUG-6",
           "reviewPerTask": "phase",
           "testEvidence": {
             "runId": "2026-12-12T02:57:27Z.36091e",
             "status": "passed",
             "at": "2026-12-12T02:57:27Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "37ca5dbd4079",
+            "at": "2026-12-12T03:02:40Z"
+          },
+          "redFirst": {
+            "at": "2026-12-12T02:54:34Z",
+            "basis": "`node --test --test-name-pattern=^m37 tests/merge.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: invalid: dangling-ref  /sequences/0/participants/2/node  node \"api-cache\" does not exist; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF3.2",
           "title": "Fix BUG-7: Access row dropped when it names its entity by table name, or an entity declared by extracts",
-          "status": "pending",
+          "status": "in_progress",
           "description": "The reference pass checks an access row entity with entities.has(a.entity), an id-only lookup, and runs before generateFromExtracts adds the entities declared in schema files. Relations and foreign keys already resolve through entityResolver (id, else table name) after the entities are final; access rows do not, so a row naming an existing table is dropped with \"<table> does not exist\".\n\nRepro: Fragment with an access row {node: H, entity: \"some_table\"} where the entity id differs from its table name, or where the entity comes only from an extract.\nExpected: the row resolves to the entity of that table name and is kept, rewritten to the entity id.\nActual: dropped-ref row: access:H/some_table dropped: \"some_table\" does not exist.",
           "files": [
             "scripts/merge.mjs",
@@ -11581,17 +11595,23 @@
           "risk": "med",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-12T03:02:46Z",
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-7"
+          "bugId": "BUG-7",
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-12T03:14:59Z.b873fa",
+            "status": "passed",
+            "at": "2026-12-12T03:14:59Z"
+          }
         },
         {
           "id": "BF3.3",
@@ -12996,7 +13016,7 @@
     {
       "id": "BUG-6",
       "title": "Update aborts at finish when a carried view or sequence names a node the update removed",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "high",
       "reportedAt": "2026-12-12T02:34:01Z",
       "reportedBy": null,
@@ -13009,7 +13029,7 @@
         "tests/merge.test.mjs"
       ],
       "taskId": "BF3.1",
-      "fixedIn": null,
+      "fixedIn": "37ca5dbd4079",
       "notes": null
     },
     {

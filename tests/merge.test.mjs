@@ -2242,3 +2242,43 @@ test('m36 the contract reference names every meta.sources row type merge.mjs wri
   assert.ok(drafts, 'the paragraph describing drafts');
   for (const word of ['HTTP', 'draft-queue-', 'draft-pull-']) assert.ok(drafts.includes(word), `drafts paragraph names ${word}`);
 });
+
+// BF3.2: an access row names its entity by id or by table name (schema prefix and case dropped), the way relations and
+// foreign keys do, and is checked once the entities are final, those declared by extracts included.
+
+const tableFrag = (access) => ({
+  web: frag('web', {
+    nodes: [node('web-app', { zone: 'z', kind: 'app' }), node('web-db', { zone: 'z', kind: 'store', paths: ['web/db/**'] })],
+    entities: [{ id: 'e-ord', store: 'web-db', name: 'orders', kind: 'table', fields: [{ name: 'id', type: 'int', pk: true, provenance: 'declared' }] }],
+    access,
+  }),
+});
+
+test('m38 an access row naming its entity by table name resolves to that entity, is rewritten to its id and kept; one that resolves to nothing is still dropped', () => {
+  const row = (entity, ops, lines) => ({ node: 'web-app', entity, ops, evidence: ev('x/web.js', lines) });
+  const { model } = merge({
+    fragments: Object.values(tableFrag([row('orders', 'R', '3-4'), row('public.Orders', 'U', '5-6'), row('e-ord', 'C', '7-8'), row('nowhere', 'R', '9-10')])),
+    meta: META,
+  });
+  assert.equal(validate(model).ok, true, JSON.stringify(validate(model).findings));
+  assert.deepEqual(model.access.map((a) => `${a.node}>${a.entity}:${a.ops}`), ['web-app>e-ord:CRU'], 'one row on the entity id, ops and evidence merged');
+  assert.deepEqual(model.access[0].evidence.map((x) => x.lines).sort(), ['3-4', '5-6', '7-8']);
+  const rows = model.meta.sources.filter((s) => s.type === 'dropped-ref').map((s) => `${s.area}:${s.id}:${s.target}`);
+  assert.deepEqual(rows, ['web:access:web-app/nowhere:nowhere'], 'only the row that resolves to nothing is dropped');
+});
+
+test('m38b an access row naming an entity that only an extract declares is kept once the entities are final', () => {
+  const frags = crossFrags().map((f) => (f.area === 'api'
+    ? { ...f, access: [{ node: 'orders-api', entity: 'widgets', ops: 'R', evidence: ev('api/main.py', '40') }] }
+    : f));
+  const extracts = crossExtracts().map((s) => (s.area === 'api'
+    ? { ...s, tables: [...s.tables, { name: 'Widget', table: 'widgets', orm: 'sqlalchemy', fields: ['id int pk'], file: 'api/models.py', line: 30 }] }
+    : s));
+  const { model } = merge({ fragments: frags, extracts, repo: join(CROSS, 'repo'), meta: META });
+  const widget = model.entities.find((e) => e.name === 'widgets' || e.name === 'Widget');
+  assert.ok(widget, `the extract's entity: ${ids(model.entities)}`);
+  const kept = model.access.filter((a) => a.node === 'orders-api' && a.entity === widget.id);
+  assert.equal(kept.length, 1, JSON.stringify(model.access));
+  assert.equal(model.meta.sources.some((s) => s.type === 'dropped-ref' && /widgets/.test(String(s.id))), false);
+  assert.equal(validate(model).ok, true, JSON.stringify(validate(model).findings));
+});

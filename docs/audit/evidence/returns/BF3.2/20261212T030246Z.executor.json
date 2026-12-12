@@ -1,0 +1,28 @@
+{
+  "gates": {
+    "node --test tests/merge.test.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-12T03:06:48Z",
+    "basis": "`node --test --test-name-pattern=m38 tests/merge.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/merge.mjs: the reference pass now drops an access row only when its node resolves to nothing; the entity is checked in a new block after deriveLayer (entities final, extract and inferred entities included) with entityResolver (id, else table name, schema prefix and case dropped). The row is rewritten to the entity id and merged through addAccess (so spellings of one row collapse and ops/evidence union); a row resolving to nothing gets the same dropped-ref row as before (target = the entity). tests/merge.test.mjs: m38 (fragment entity id differs from table name; bare name, schema-qualified mixed-case, and id spellings merge into one row web-app>e-ord:CRU; unresolvable row still dropped with one dropped-ref row) and m38b (entity only from an extract table). node --test tests/merge.test.mjs: 84 pass, 0 fail. Full node --test was started but timed out in my foreground call (120s); not completed, left to the orchestrator. Dependants (pipeline.mjs, golden.test.mjs, pipeline.test.mjs, prescan.mjs, agents.test.mjs, architecture.model.json/archmap.html, roadmap.md): not changed by me; behaviour only differs for access rows whose entity was previously dropped, so golden/pipeline outputs are expected unchanged but not verified by me beyond merge.test.mjs.",
+    "descriptive": "Access rows that name an entity by table name or an extract-declared entity are now kept and rewritten to the entity id instead of dropped."
+  },
+  "testsAdded": [
+    "m38: table-name, schema-qualified and id spellings of an access row merge into one row on the entity id; an unresolvable one is still dropped-ref",
+    "m38b: access row naming an extract-only entity is kept"
+  ],
+  "casesAdded": [
+    [
+      "m38",
+      "m38b"
+    ]
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:54261ae3e71983154b0b2a1eb37afd94e62934bc225b74b0ac8b459531153a0e\",\"dirtyDigest\":\"sha256:70208cf363119b5566bf0158ec30f787d47538faac470404c13d325b8fffebdf\",\"dirtyPaths\":{\"scripts/merge.mjs\":\"99ecdfc1d2527063\",\"tests/merge.test.mjs\":\"15b73cf1ee40cc32\"},\"head\":\"37ca5db\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/merge.mjs\",\"tests/merge.test.mjs\"],\"scopeDigest\":\"sha256:e3761d4a2bfb84fbe06cdd3c1e0dbaa6ce19a7a421e544c9c14b6d4052c43853\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}
