@@ -11495,7 +11495,7 @@
     {
       "id": "BF3",
       "title": "Bugfix batch 3",
-      "status": "in_progress",
+      "status": "done",
       "description": "Fixes from the first real-project use of 1.1.0 (BUG-6 to BUG-10) plus a README section for cloud/headless runs. Fixtures and text stay generic: no client or private-project names.",
       "desiredOutcome": "/archmap:update survives a node the update removes; access rows, cross-area edges and synth steps keep what the code backs instead of dropping or misdirecting it; inferred edges read as inferred; the README says how to run the pipeline without /plugin install.",
       "testGate": [
@@ -11504,7 +11504,7 @@
       "blockedBy": [],
       "baseRef": "27510b44bdbc2f9c2c689fff94f1da48d144b35b",
       "branch": "audit/bf3-bugfix-batch-3",
-      "mergedAt": null,
+      "mergedAt": "2026-12-12T04:16:39Z",
       "review": {
         "tool": null,
         "model": "sonnet",
@@ -12114,7 +12114,8 @@
         "runId": "2026-12-12T04:16:32Z.ae6e9c",
         "status": "passed",
         "at": "2026-12-12T04:16:32Z"
-      }
+      },
+      "mergedHead": "b6ed34a20e544a6b6a48a5b3041297329123c05d"
     }
   ],
   "fileIndex": {
