@@ -1180,7 +1180,6 @@ function finish(o, ctx) {
     return { exitCode: m.exit === 1 ? 1 : 2, ...done, findings, agents: [], next: `merge refused the result: report its findings, recorded in ${recorded}; do not patch the model by hand` };
   }
   const v = validateRun(ctx, state, model);
-  writeJson(join(work, 'finish.json'), done);
   ledger();
   const mj = readJson(model, 'merged model');
   const dj = readJson(digest, 'digest');
@@ -1193,6 +1192,8 @@ function finish(o, ctx) {
     const recorded = writeFinishError(work, { step: 'validate', exit: v.exit, findings: v.findings, command: short(ctx, v.command) });
     return { exitCode: v.exit === 1 ? 1 : 2, counts, ...done, validate: { command: v.command, exit: v.exit, evidenceChecked: v.evidence === 'checked' }, findings: v.findings, agents: [], next: `validate found the merged model invalid: report the findings, recorded in ${recorded}; do not patch the model by hand` };
   }
+  // finish.json is what lets render run: only a model validate accepted gets one, as a merge refusal leaves none
+  writeJson(join(work, 'finish.json'), done);
   const synthPath = join(work, 'synth.json');
   const brief = join(work, 'briefs', 'synthesizer.md');
   writeBrief(brief, synthBrief({ digest, synth: synthPath, profile: state.profile, touched: state.update?.touched ?? null }));

@@ -6,7 +6,7 @@
     "branchPrefix": "audit",
     "gitRoot": ".",
     "buildCommands": {
-      "test": "node --test"
+      "test": "node --test --test-reporter=./tests/audit-reporter.mjs"
     },
     "createdISO": "2026-10-28T10:12:24Z",
     "title": "archmap v1 build plan",
@@ -12825,7 +12825,7 @@
         {
           "id": "BF4.8",
           "title": "Fix BUG-18: The audit red-first proof cannot read node --test output, so every task records could-not-prove",
-          "status": "in_progress",
+          "status": "done",
           "description": "Every BF3 and P15 task recorded redFirst could-not-prove and unchecked case ids, because the drive reads no per-case labels from the default node --test reporter. meta.buildCommands.test is `node --test`. Try `node --test --test-reporter=tap` (or spec) as the gate command and confirm the drive then reads failing cases and case ids; keep CI and the documented commands in step.\n\nRepro: -\nExpected: red-first proved and case ids checked for a tdd task.\nActual: could-not-prove on every task.\n\nThe gate command lives in the manifest meta.buildCommands (change it with audit-task.py build-command, never by hand); the CI workflow should run the same command.",
           "files": [
             ".github/workflows/ci.yml",
@@ -12848,14 +12848,18 @@
           "dependsOn": [],
           "attempts": 2,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "0a8352ab388a",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Built tests/audit-reporter.mjs: a zero-dependency node:test reporter (async generator over test:pass/test:fail events, Node 18.15+) printing house format lines `PASS <name>`, `FAIL <name>` (plus an indented first line of the error message), `SKIP <name>`, and a last line `ALL PASS: P/N cases passed` or `SELFTEST FAILED: P/N cases passed`. Counting rules (documented in the file header): leaf tests count one case; containers (tests with subtests, describe suites) do not count by themselves, except a container that fails with no failing subtest counts one FAIL; skipped and todo tests (either event type) print SKIP and count as neither pass nor fail; file load failures count as FAIL; test stdout/stderr is not echoed; nesting tracked per data.file; multi-line names/messages collapsed to one line. Exit code is node's own (verified exit 1 on failure). Added tests/audit-reporter.test.mjs with 10 cases (ar1-ar10): ar1-ar8 feed synthetic events and assert exact output; ar9 runs a real `node --test --test-reporter=<reporter>` on a scratch dir (pass, fail, skip, nested case) asserting exit 1 and lines; ar10 pipes that output into _runner_output.py via python3 -I (read_run_tally, run_failing_cases, printed_labels) asserting runner house, collected 2, failed 1, failing id x38, assertion true, labels; ar10 is skipped cleanly (skip option with a reason) when python3 or the plugin copy is absent (AUDIT_RUNNER_OUTPUT env overrides the location). NODE_TEST_CONTEXT is deleted from the child env so the nested node --test runs as its own run. Updated .github/workflows/ci.yml Unit tests step to `node --test --test-reporter=./tests/audit-reporter.mjs`. Evidence: `node --test --test-reporter=./tests/audit-reporter.mjs tests/audit-reporter.test.mjs` exit 0, ALL PASS 10/10; full suite run once in the foreground with the same command: exit 0, final line `ALL PASS: 623/623 cases passed`, 623 PASS lines, 0 FAIL/SKIP; `node --test --test-reporter=tap` on the same tree: `# tests 623 / # pass 623 / # fail 0 / # skipped 0`, so the tally matches node's own count. EXACT COMMAND for meta.buildCommands.test (NOT edited by me; orchestrator to set with audit-task.py build-command): `node --test --test-reporter=./tests/audit-reporter.mjs`. Dependants of ci.yml (docs/architecture model, archmap.html, tests/evals.test.mjs, golden model, prescan tests, CHANGELOG.md, docs/design.md): still correct - they name ci.yml as a path/fact about the workflow, only the one-line run command of the Unit tests step changed and the matrix, triggers and other steps are untouched; I did not open CHANGELOG.md or docs/design.md to check whether either quotes the old `node --test` command, so that is unverified. The two new test files have no tracked dependants. Note: the new test file is inside the suite that runs under the new reporter, and ar9/ar10 spawn a nested node --test; no background processes were left.",
+            "descriptive": "The audit drive can now read per-case labels, the tally and failing case ids from the node test suite via a custom house-format reporter; CI runs the same command."
           },
           "startedAt": "2026-12-12T22:07:45Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-12T22:12:43Z",
+          "verifiedBy": [
+            "ar1-ar8: synthetic-event cases asserting exact reporter lines and tally for flat, all-green, nested, failing-subtest, failing-container, skip/todo, interleaved-files and multi-line cases",
+            "ar9: real node --test run on a scratch dir asserting exit code 1 and the house lines",
+            "ar10: the audit's _runner_output.py reads tally, failing id x38 and labels from that run (skips cleanly without python3 or the plugin)"
+          ],
           "bugId": "BUG-18",
           "notes": [
             {
@@ -12873,12 +12877,22 @@
             "runId": "2026-12-12T22:12:42Z.dfc009",
             "status": "passed",
             "at": "2026-12-12T22:12:42Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "0a8352ab388a",
+            "at": "2026-12-12T22:12:43Z"
+          },
+          "redFirst": {
+            "status": "not-attempted",
+            "basis": "gate-only task, tests.expectRedFirst false; the reporter's own cases ar1-ar10 were added at the orchestrator's instruction and pass on first run against the new file (no prior code to fail on)",
+            "at": "n/a"
           }
         },
         {
           "id": "BF4.9-p5e",
           "title": "Fix BUG-20-p5e: pipeline finish validate-refusal branch has no test",
-          "status": "pending",
+          "status": "in_progress",
           "description": "BF4.1 writes finish-error.json when merge or validate refuses at finish. The merge branch is tested (p44); the validate branch is not, because no fragment found so far makes validate.mjs refuse a model merge accepted. Make that branch reachable in a test, or, if provably unreachable, fold the two refusal paths into one so the tested path covers it.\nExpected: a test exercises the validate refusal record, or the branch is merged into the tested one.\nActual: an untested branch.",
           "files": [
             "scripts/pipeline.mjs",
@@ -12900,14 +12914,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-12T22:12:44Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-20-p5e",
@@ -12916,8 +12930,18 @@
               "at": "2026-12-12T20:12:40Z",
               "text": "a generated snapshot of the committed map; it quotes script text captured at its last render, and this task's change to the script cannot alter it until the map is rebuilt",
               "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-12T22:19:45Z",
+              "text": "Also fixed here: finish() wrote finish.json before validate ran, so after a validate refusal render passed its guard and could run on a refused model; finish.json is now written only after validate passes (p45 pins it)."
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-12T22:23:08Z.41ddde",
+            "status": "passed",
+            "at": "2026-12-12T22:23:08Z"
+          }
         },
         {
           "id": "BF4.10-p5e",
@@ -13018,6 +13042,43 @@
               "waives": "tests/readme.test.mjs"
             }
           ]
+        },
+        {
+          "id": "BF4.12-p5e",
+          "title": "Fix BUG-24-p5e: Explorer briefs lose their stack reference line when the plugin or work dir path is long",
+          "status": "pending",
+          "description": "pipeline.mjs writes stack references (and work/summary/fragment paths) into the explorer brief as absolute paths; fitExplorerBrief trims a brief over BRIEF_CAP and drops the stack reference line first, so a long install or work-dir path costs the explorer its references.\nRepro: Check out HEAD at a path about 150 characters long and run node --test --test-name-pattern=^p42 tests/pipeline.test.mjs.\nExpected: p42 passes; the mixed-area brief names stack-node-backend.md and stack-containers.md.\nActual: the brief is trimmed past the reference line; p42 fails.",
+          "files": [
+            "scripts/pipeline.mjs",
+            "tests/pipeline.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/pipeline.test.mjs: p42 (or a new case) plans with a plugin root and work dir about 150 characters long and still finds every stack reference in the mixed-area brief"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "med",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-24-p5e"
         }
       ],
       "area": "merge",
@@ -13931,7 +13992,8 @@
       "P13.15-exy",
       "BF3.4",
       "BF4.1",
-      "BF4.9-p5e"
+      "BF4.9-p5e",
+      "BF4.12-p5e"
     ],
     "tests/pipeline.test.mjs": [
       "P10.4-2xj",
@@ -13956,7 +14018,8 @@
       "BF3.4",
       "BF4.1",
       "BF4.3",
-      "BF4.9-p5e"
+      "BF4.9-p5e",
+      "BF4.12-p5e"
     ],
     "tests/fixtures/e2e": [
       "P10.4-2xj"
@@ -14547,7 +14610,7 @@
     {
       "id": "BUG-18",
       "title": "The audit red-first proof cannot read node --test output, so every task records could-not-prove",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "med",
       "reportedAt": "2026-12-12T09:41:46Z",
       "reportedBy": null,
@@ -14559,7 +14622,7 @@
         ".github/workflows/ci.yml"
       ],
       "taskId": "BF4.8",
-      "fixedIn": null,
+      "fixedIn": "0a8352ab388a",
       "notes": null
     },
     {
@@ -14652,6 +14715,25 @@
       "actual": "no node:test reader.",
       "files": [],
       "taskId": null,
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-24-p5e",
+      "title": "Explorer briefs lose their stack reference line when the plugin or work dir path is long",
+      "status": "in_progress",
+      "severity": "med",
+      "reportedAt": "2026-12-12T22:21:04Z",
+      "reportedBy": null,
+      "description": "pipeline.mjs writes each stack reference into the explorer brief as an absolute path (join(REFS, f)), and the work, summary and fragment paths are absolute too; fitExplorerBrief trims a brief over BRIEF_CAP, and its first trim drops the stack reference line (BRIEF_TRIMS[0]). So whether an explorer is pointed at its stack references depends on the length of the install path and the work dir: a checkout at a long path (e.g. a deep temp dir, a marketplace cache under a long home dir) gets briefs without them. Found because p42 passes in the main checkout and fails in a clean worktree of HEAD at a longer path, which also blocks the audit red-first proof. Fix: make the brief length independent of the install path (e.g. name the references directory once and the files by name, or count paths at a fixed width), and make p42 run with a long plugin root.",
+      "repro": "Check out HEAD at a path about 150 characters long and run node --test --test-name-pattern=^p42 tests/pipeline.test.mjs.",
+      "expected": "p42 passes; the mixed-area brief names stack-node-backend.md and stack-containers.md.",
+      "actual": "the brief is trimmed past the reference line; p42 fails.",
+      "files": [
+        "scripts/pipeline.mjs",
+        "tests/pipeline.test.mjs"
+      ],
+      "taskId": "BF4.12-p5e",
       "fixedIn": null,
       "notes": null
     }

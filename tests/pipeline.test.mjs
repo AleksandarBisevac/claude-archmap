@@ -1584,3 +1584,41 @@ test('p44 a refused finish writes <work>/finish-error.json (step, exit, findings
   assert.equal(ok.status, 0, ok.stdout);
   assert.ok(!existsSync(errFile), 'a successful finish removes the stale finish-error.json');
 });
+
+// BUG-20-p5e: the validate branch of finish's refusal record had no test. validate --repo refuses what merge accepts when
+// the commit the model records is not in the repository: merge then skips its evidence check (it says so on stderr),
+// validate reports commit-missing. A pipeline.json whose commit the repo does not have reaches that branch.
+test('p45 a finish whose merge accepts but validate --repo refuses (the recorded commit is not in the repository) writes finish-error.json with step validate, names it in next and removes it when a later finish succeeds', () => {
+  const w = join(tmp, 'work-p45');
+  assert.equal(planInto(w).status, 0);
+  cannedInto(w);
+  const errFile = join(w, 'finish-error.json');
+  const statePath = join(w, 'pipeline.json');
+  const state = readJson(statePath);
+  const realCommit = state.commit;
+  assert.ok(realCommit, 'plan recorded the commit');
+  writeFileSync(statePath, JSON.stringify({ ...state, commit: 'f'.repeat(40) }));
+  const refused = step(['finish', '--work', w]);
+  assert.equal(refused.status, 1, refused.stdout);
+  assert.ok(refused.json.findings.some((f) => f.startsWith('commit-missing')), `validate's finding is printed: ${refused.json.findings}`);
+  assert.ok(existsSync(errFile), 'the validate refusal is on disk');
+  const rec = readJson(errFile);
+  assert.equal(rec.step, 'validate');
+  assert.equal(rec.exit, 1);
+  assert.deepEqual(rec.findings, refused.json.findings, 'the record holds the findings the step printed');
+  assert.match(rec.command, /validate\.mjs/);
+  assert.ok(!rec.command.includes(w), 'no absolute path of this machine in the record');
+  assert.ok(refused.json.next.includes(errFile), `next names the file: ${refused.json.next}`);
+  assert.match(refused.json.next, /do not patch the model by hand/);
+  // a refused finish is not a finished one: no finish.json, so render stops on "run finish first" and never runs on the model
+  assert.ok(!existsSync(join(w, 'finish.json')), 'a validate refusal leaves no finish.json');
+  cpSync(SYNTH, join(w, 'synth.json'));
+  const rendered = step(['render', '--work', w]);
+  assert.equal(rendered.status, 2, rendered.stdout);
+  assert.match(JSON.stringify(rendered.json), /run pipeline\.mjs finish/);
+  // the commit is back: the next finish succeeds and removes the record
+  writeFileSync(statePath, JSON.stringify({ ...state, commit: realCommit }));
+  const ok = step(['finish', '--work', w]);
+  assert.equal(ok.status, 0, ok.stdout);
+  assert.ok(!existsSync(errFile), 'a successful finish removes the stale finish-error.json');
+});

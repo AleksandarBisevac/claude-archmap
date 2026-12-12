@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs (full suite)": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-12T22:19:29Z",
+    "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/pipeline.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases p42 (house FAIL), p45 (house FAIL), but HEAD's own tests on HEAD's code are not green (SELFTEST FAILED: 43/44 cases passed) - the command is already red (or unreadable) at HEAD - narrow it to the task's cases - SELFTEST FAILED: 43/45 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "The validate branch is reachable without touching production code: pipeline.json's commit set to a hash the repo lacks makes merge accept (it skips evidence check) while validate --repo reports commit-missing (exit 1). New test p45 drives that and asserts finish-error.json has step validate, exit 1, findings equal to the printed ones, command mentions validate.mjs with no absolute path, next names the file, and a later successful finish removes it. Writing it exposed a real defect: finish wrote finish.json before the validate check, so after a validate refusal render's guard (model.json + finish.json) passed and ran over a model validate had refused. Fixed in scripts/pipeline.mjs finish(): finish.json is now written only after validate passes (after the v.exit check, before the synthesizer brief). p45 asserts no finish.json after refusal and that render exits 2 with 'run pipeline.mjs finish'. Ran full suite foreground: node --test --test-reporter=./tests/audit-reporter.mjs -> ALL PASS 624/624. Dependants (tests/pipeline.test.mjs, scripts/usage.mjs, commands/evals/merge/readme tests, architecture model/html): still correct, the only behaviour change is that finish.json is absent after a validate refusal, and the full suite passes.",
+    "descriptive": "The finish validate-refusal record is now tested, and a validate-refused finish no longer leaves finish.json that let render proceed."
+  },
+  "testsAdded": [
+    "p45: finish with a commit absent from the repo (merge accepts, validate refuses) writes finish-error.json step validate, leaves no finish.json, render refuses, and a later good finish clears the record"
+  ],
+  "casesAdded": [
+    "p45"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:17c3cb09b2123339cd6ee95efcf52f9effc71eb88f093e9a638511db55ffe986\",\"dirtyDigest\":\"sha256:db5238841c3a412654c5984b9574125f8c56c97ee8f1b7f0f36096d80633b4c0\",\"dirtyPaths\":{\"scripts/pipeline.mjs\":\"a3e760f9387340eb\",\"tests/pipeline.test.mjs\":\"305488efa60c5904\"},\"head\":\"0a8352a\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/pipeline.mjs\",\"tests/pipeline.test.mjs\"],\"scopeDigest\":\"sha256:98893028676574ced78d1ae4aec1856c4e4f41694368af9272e436b95501f256\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}
