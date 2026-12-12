@@ -1,0 +1,31 @@
+{
+  "gates": {
+    "node --test tests/merge.test.mjs --test-name-pattern=m39|m31": "pass",
+    "node --test (full suite, foreground)": "fail"
+  },
+  "redFirst": {
+    "at": "2026-12-12T03:24:21Z",
+    "basis": "`node --test --test-name-pattern=m39 tests/merge.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: line 5 names tools/a.py but the edge is cited from tools/b.py; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/merge.mjs namedOwner: for the FROM end of an edge written as an area, the owner (within that area, via nodeResolver) of each cite.path is now a candidate; if exactly one distinct owner, it wins, no repo needed. Otherwise the existing line-token rule applies (needs reader; exactly one candidate else hub). The TO end does not use cite.path, because the evidence is the caller's code; my first version applied it to both ends and broke m24 (hub-svc -> area:misc with evidence in hub-svc's own file), so I restricted it to from. Label/description tokens not added. Added tests m39 (cite owner beats hub; cited file with no owner in the area keeps hub; fragment order stable; validate ok), m39b (cite file wins over a line-named path; line token still decides when cited file is outside the area), m39c (to end keeps hub). m31 and m39* pass. Full node --test: 587 pass, 1 fail, x37 in tests/export.test.mjs (real-browser rasterise, not mine; fails when run alone, merge.mjs is not involved). Dependants: scripts/pipeline.mjs, tests/golden.test.mjs, tests/merge.test.mjs, tests/pipeline.test.mjs, prescan, agents tests all still pass in the full run, so still correct. docs/architecture/architecture.model.json and archmap.html are generated artifacts, not regenerated here; a rebuild could re-point from-area edges whose evidence is in that area's own file. docs/roadmap.md unaffected.",
+    "descriptive": "An edge from an area now starts at the node that owns the file its evidence cites, instead of the area hub."
+  },
+  "testsAdded": [
+    "m39 repro: edge from area:tools with evidence tools/b.py naming only data/x.json gives from tools-b not hub",
+    "m39b cite file vs line-named path precedence",
+    "m39c to-end keeps hub"
+  ],
+  "casesAdded": [
+    [
+      "m39",
+      "m39b",
+      "m39c"
+    ]
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:fbaeb4f1672be6f1b47baf011081d7b3f41a41f359b7c9e188c96cb59bcabd7b\",\"dirtyDigest\":\"sha256:70208cf363119b5566bf0158ec30f787d47538faac470404c13d325b8fffebdf\",\"dirtyPaths\":{\"scripts/merge.mjs\":\"39587a43fe936848\",\"tests/merge.test.mjs\":\"c5ed4a481541b7d9\"},\"head\":\"ed31af9\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/merge.mjs\",\"tests/merge.test.mjs\"],\"scopeDigest\":\"sha256:603a7da2aef78208168839438055145e2ffdfcb216fc0f437442c53d5a15f13b\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

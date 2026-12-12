@@ -11573,7 +11573,7 @@
         {
           "id": "BF3.2",
           "title": "Fix BUG-7: Access row dropped when it names its entity by table name, or an entity declared by extracts",
-          "status": "in_progress",
+          "status": "done",
           "description": "The reference pass checks an access row entity with entities.has(a.entity), an id-only lookup, and runs before generateFromExtracts adds the entities declared in schema files. Relations and foreign keys already resolve through entityResolver (id, else table name) after the entities are final; access rows do not, so a row naming an existing table is dropped with \"<table> does not exist\".\n\nRepro: Fragment with an access row {node: H, entity: \"some_table\"} where the entity id differs from its table name, or where the entity comes only from an extract.\nExpected: the row resolves to the entity of that table name and is kept, rewritten to the entity id.\nActual: dropped-ref row: access:H/some_table dropped: \"some_table\" does not exist.",
           "files": [
             "scripts/merge.mjs",
@@ -11597,26 +11597,40 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "ed31af904572",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/merge.mjs: the reference pass now drops an access row only when its node resolves to nothing; the entity is checked in a new block after deriveLayer (entities final, extract and inferred entities included) with entityResolver (id, else table name, schema prefix and case dropped). The row is rewritten to the entity id and merged through addAccess (so spellings of one row collapse and ops/evidence union); a row resolving to nothing gets the same dropped-ref row as before (target = the entity). tests/merge.test.mjs: m38 (fragment entity id differs from table name; bare name, schema-qualified mixed-case, and id spellings merge into one row web-app>e-ord:CRU; unresolvable row still dropped with one dropped-ref row) and m38b (entity only from an extract table). node --test tests/merge.test.mjs: 84 pass, 0 fail. Full node --test was started but timed out in my foreground call (120s); not completed, left to the orchestrator. Dependants (pipeline.mjs, golden.test.mjs, pipeline.test.mjs, prescan.mjs, agents.test.mjs, architecture.model.json/archmap.html, roadmap.md): not changed by me; behaviour only differs for access rows whose entity was previously dropped, so golden/pipeline outputs are expected unchanged but not verified by me beyond merge.test.mjs.",
+            "descriptive": "Access rows that name an entity by table name or an extract-declared entity are now kept and rewritten to the entity id instead of dropped."
           },
           "startedAt": "2026-12-12T03:02:46Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-12T03:15:02Z",
+          "verifiedBy": [
+            "m38: table-name, schema-qualified and id spellings of an access row merge into one row on the entity id; an unresolvable one is still dropped-ref",
+            "m38b: access row naming an extract-only entity is kept"
+          ],
           "bugId": "BUG-7",
           "reviewPerTask": "phase",
           "testEvidence": {
             "runId": "2026-12-12T03:14:59Z.b873fa",
             "status": "passed",
             "at": "2026-12-12T03:14:59Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "ed31af904572",
+            "at": "2026-12-12T03:15:02Z"
+          },
+          "redFirst": {
+            "at": "2026-12-12T03:06:48Z",
+            "basis": "`node --test --test-name-pattern=m38 tests/merge.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF3.3",
           "title": "Fix BUG-8: Cross-area edge falls back to the area hub when its evidence file is the owning node",
-          "status": "pending",
+          "status": "in_progress",
           "description": "An edge written to an area (from: \"area:tools\") resolves via namedOwner, which reads path tokens inside the cited evidence lines only. It never considers cite.path itself, so an edge whose evidence is a line in tools/b.py that writes data/x.json resolves to the area hub instead of the node that owns tools/b.py. The edge description naming the file is also ignored. The wrong arrow is drawn even when a conflict is reported. Follow-up to BUG-5-6o1.\n\nRepro: Area tools with hub node A (owns tools/a.py) and node B (owns tools/b.py); a fragment of another area has an edge from \"area:tools\" whose evidence is tools/b.py lines that name only a file outside the tools area.\nExpected: edge.from is B.\nActual: edge.from is A (the hub).",
           "files": [
             "scripts/merge.mjs",
@@ -11638,17 +11652,23 @@
           "risk": "med",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-12T03:15:04Z",
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-8"
+          "bugId": "BUG-8",
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-12T03:28:47Z.defbe9",
+            "status": "passed",
+            "at": "2026-12-12T03:28:47Z"
+          }
         },
         {
           "id": "BF3.4",
@@ -13035,7 +13055,7 @@
     {
       "id": "BUG-7",
       "title": "Access row dropped when it names its entity by table name, or an entity declared by extracts",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "med",
       "reportedAt": "2026-12-12T02:34:04Z",
       "reportedBy": null,
@@ -13048,7 +13068,7 @@
         "tests/merge.test.mjs"
       ],
       "taskId": "BF3.2",
-      "fixedIn": null,
+      "fixedIn": "ed31af904572",
       "notes": null
     },
     {
