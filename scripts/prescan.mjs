@@ -8,7 +8,7 @@
 //     workspaceApps[{name,dir,manifest}], sources[{kind,path,status,reason?}],
 //     skipped{count, files[{path,reason}], dirs[{dir,reason,files}]}, extracts{<stackId>: fragment} }
 // skipped is what the inventory left out as test data (a fixtures, __fixtures__ or testdata directory, or an examples
-// or samples one below a tests directory): every such file counted, the first SKIPPED_CAP in path order listed with
+// or samples one below a tests directory) or as the audit plugin's records (docs/audit/**): every such file counted, the first SKIPPED_CAP in path order listed with
 // their reason, and one row per test data directory with its file count, so nothing is dropped from the map silently.
 // workspaceApps are the members of a declared workspace (pnpm-workspace.yaml, package.json workspaces or a turbo.json)
 // that sit under an apps/ directory: the partition keeps each as its own area or the head of its area, merge.mjs makes
@@ -158,7 +158,7 @@ export async function prescan(repoDir, { scope = '', extractors } = {}) {
   };
 }
 
-/** The test data the inventory left out: the total, the first SKIPPED_CAP files and a row per test data directory. */
+/** The test data and audit records the inventory left out: the total, the first SKIPPED_CAP files and a row per skipped directory. */
 export function skippedBlock(skipped, cap = SKIPPED_CAP) {
   const rows = [...skipped].sort((a, b) => byCodeUnit(a.path, b.path));
   const dirs = new Map();

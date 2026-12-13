@@ -25,13 +25,14 @@ import { execFileSync } from 'node:child_process';
 import { dirname, isAbsolute, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { matchAny } from './lib/glob.mjs';
+import { AUDIT_DIR } from './lib/prescan/inventory.mjs';
 
 const USAGE = 'usage: node scripts/diffmap.mjs <model.json> [--repo <dir>] [--since <sha>] [--json]';
 
 class UsageError extends Error {}
 
-// The audit plugin's records live here; they are never architecture, whatever area globs say.
-const AUDIT_DIR = 'docs/audit';
+// AUDIT_DIR: the audit plugin's records live there; they are never architecture, whatever area globs say. The
+// prescan's inventory leaves the same directory out, so the constant is shared.
 
 const byCodeUnit = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const sorted = (set) => [...set].sort(byCodeUnit);

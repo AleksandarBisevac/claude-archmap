@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "test": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-13T20:58:51Z",
+    "basis": "`node --test --test-name-pattern=pc21 tests/prescan-core.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: other docs files, and a docs/auditing.md sibling, stay inventoried; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "Added AUDIT_DIR/isAuditPath exports to scripts/lib/prescan/inventory.mjs; buildInventory now lists docs/audit/** under skipped (reason 'inside docs/audit: the audit records are not architecture', dir docs/audit), never in files/areas/extracts; DB files under it are not mislabelled as test data. scripts/diffmap.mjs now imports AUDIT_DIR from inventory.mjs instead of its own copy (one shared constant). prescan.mjs comments updated only; skippedBlock already counts them. Added pc21 to tests/prescan-core.test.mjs (docs/auditing.md and other docs files stay mapped; skipped.count/files/dirs and reasons asserted). Full gate node --test --test-reporter=./tests/audit-reporter.mjs: ALL PASS 654/654, exit 0. Dependants: inventory.mjs importers unaffected (additive exports); diffmap importers (staleness, tests) unaffected, diffmap.test d14 still passes; prescan.mjs comment-only.",
+    "descriptive": "Prescan no longer maps docs/audit/**; it is counted under skipped with a reason, sharing one constant with diffmap."
+  },
+  "testsAdded": [
+    "pc21: docs/audit files are skipped with an audit-records reason, absent from area counts and extracts, counted in skipped block; other docs files stay mapped"
+  ],
+  "casesAdded": [
+    "pc21"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:3948b9b5fec59f8c1eeb55de2af15588a9855dfcbd0689e362f26d0a53e0f625\",\"dirtyDigest\":\"sha256:5ab83fe8b4406a2f9eb3e4268d9afd59add193aece5d198030851ae19b47ec84\",\"dirtyPaths\":{\"scripts/diffmap.mjs\":\"6eb25284e8aebd2c\",\"scripts/lib/prescan/inventory.mjs\":\"ec5a61af38d56668\",\"scripts/prescan.mjs\":\"00db3e58bd95061a\",\"tests/prescan-core.test.mjs\":\"84fda721e54794e4\"},\"head\":\"801560d\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/diffmap.mjs\",\"scripts/lib/prescan/inventory.mjs\",\"scripts/prescan.mjs\",\"tests/diffmap.test.mjs\",\"tests/prescan-core.test.mjs\"],\"scopeDigest\":\"sha256:f65e2343db7d190abd4d2886767d214b8b280621db437ec6de66f1869bb11959\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

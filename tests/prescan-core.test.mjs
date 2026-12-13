@@ -772,3 +772,37 @@ test('pc20 partition opens a dominant src/ (and src/features/) into feature area
   assert.equal(JSON.stringify(partition(deep, {})), JSON.stringify(a2));
   assert.equal(JSON.stringify(partition([...deep].reverse(), {})), JSON.stringify(a2));
 });
+
+// BF6.2: the audit plugin's records (docs/audit/**) are not architecture: diffmap ignores them and so does the prescan.
+test('pc21 files under docs/audit are inventoried as skipped with a reason naming the audit records and fall in no area, while other docs files stay mapped; the output counts them under skipped', async () => {
+  const { buildInventory } = await import(pathToFileURL(join(ROOT, 'scripts', 'lib', 'prescan', 'inventory.mjs')).href);
+  const auditFiles = {
+    'docs/audit/audit-plan.json': '{"v":1}\n',
+    'docs/audit/journal/2026-12.shard.jsonl': '{}\n',
+    'docs/audit/evidence/P1.1.json': '{}\n',
+  };
+  const product = {
+    'package.json': JSON.stringify({ name: 'relay', main: 'src/server.js', dependencies: { express: '4.19.0' } }),
+    'src/server.js': 'const express = require("express");\n',
+    'docs/guide.md': '# guide\n',
+    'docs/architecture/overview.md': '# overview\n',
+    'docs/auditing.md': '# not the audit directory\n',
+  };
+  const repo = makeRepo({ ...product, ...auditFiles });
+  const inv = buildInventory(repo);
+  assert.deepEqual(inv.files, Object.keys(product).sort(), 'other docs files, and a docs/auditing.md sibling, stay inventoried');
+  assert.deepEqual(inv.skipped.map((s) => s.path), Object.keys(auditFiles).sort(), 'every audit record is listed as skipped');
+  for (const s of inv.skipped) assert.match(s.reason, /audit records/, s.path);
+
+  const out = scan(repo);
+  assert.equal(out.areas.reduce((n, a) => n + a.files, 0), Object.keys(product).length, 'the areas count only the non-audit files');
+  const globs = out.areas.flatMap((a) => a.globs).map(globRe);
+  // a broad docs/** glob may still cover an audit path; what counts is that the area file counts and the extracts leave them out
+  for (const f of Object.keys(product)) assert.ok(globs.some((g) => g.test(f)), `${f} is in an area`);
+  assert.ok(!JSON.stringify({ areas: out.areas, extracts: out.extracts }).includes('docs/audit/'), 'no audit path reaches an area or an extract');
+  assert.equal(out.skipped.count, Object.keys(auditFiles).length);
+  assert.deepEqual(out.skipped.files.map((s) => s.path), Object.keys(auditFiles).sort());
+  assert.deepEqual(out.skipped.dirs.map((d) => [d.dir, d.files]), [['docs/audit', Object.keys(auditFiles).length]], 'one row for the audit directory');
+  for (const d of out.skipped.dirs) assert.match(d.reason, /audit records/, d.dir);
+  for (const s of out.skipped.files) assert.match(s.reason, /audit records/, s.path);
+});

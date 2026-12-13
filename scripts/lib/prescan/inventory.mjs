@@ -3,8 +3,8 @@
 // Files come from `git ls-files -co --exclude-standard` (tracked + untracked-not-ignored), so
 // .gitignore is honoured. Vendored/generated directories, binaries, lockfiles, minified bundles
 // and files over a size cap are dropped; files under a fixtures, __fixtures__ or testdata directory, or an examples or
-// samples directory below a tests one, are listed as skipped with a reason, so test data drives neither stack
-// detection nor the areas. Database files are only LISTED (as `sources`); they are
+// samples directory below a tests one, and files under docs/audit, are listed as skipped with a reason, so test data
+// and the audit records drive neither stack detection nor the areas. Database files are only LISTED (as `sources`); they are
 // never opened here, so no rows can ever be read (build's finish step reads a schema, never rows). Node >= 18, zero dependencies.
 
 import { execFileSync } from 'node:child_process';
@@ -84,6 +84,12 @@ export const testDataDirOf = (p, scope = '') => testDataOf(p, scope)?.name ?? nu
 export const testDataReason = ({ name, under }) =>
   `inside test data directory ${name}${under ? ` below ${under}` : ''}: fixtures, __fixtures__ and testdata, and examples or samples below a tests directory, are not the product`;
 
+// The audit plugin's records (the plan, the journal, the evidence returns) are not architecture: diffmap ignores
+// them and the prescan leaves them out, from this one constant.
+export const AUDIT_DIR = 'docs/audit';
+export const isAuditPath = (p) => p === AUDIT_DIR || p.startsWith(`${AUDIT_DIR}/`);
+const AUDIT_REASON = `inside ${AUDIT_DIR}: the audit records are not architecture`;
+
 function listGit(root, scope) {
   const args = ['ls-files', '-co', '--exclude-standard', '-z'];
   if (scope) args.push('--', scope);
@@ -112,7 +118,7 @@ export function buildInventory(root, { scope = '', maxBytes = MAX_FILE_BYTES } =
     if (!st.isFile()) continue; // symlinks, submodule gitlinks
     const kind = DB_KIND.get(ext(rel));
     const skipDir = skippedDirOf(rel);
-    const dataDir = skipDir ? null : testDataOf(rel, scope);
+    const dataDir = skipDir || isAuditPath(rel) ? null : testDataOf(rel, scope);
     if (kind) {
       sources.push(
         skipDir
@@ -124,6 +130,10 @@ export function buildInventory(root, { scope = '', maxBytes = MAX_FILE_BYTES } =
       continue;
     }
     if (skipDir) continue;
+    if (isAuditPath(rel)) {
+      skipped.push({ path: rel, reason: AUDIT_REASON, dir: AUDIT_DIR });
+      continue;
+    }
     if (dataDir) {
       skipped.push({ path: rel, reason: testDataReason(dataDir), dir: dataDir.dir });
       continue;
