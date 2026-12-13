@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-13T03:40:19Z",
+    "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: the run timed out after 165 s and its process group was torn down; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "In tests/viewer.test.mjs assertBrowserRan now words a failure by cause. 'browser could not be spawned: <code>' is kept when r.pid is unset or the code is ENOENT/EACCES. Any other r.error after a start reads 'browser did not finish: <code> (...)'. For ETIMEDOUT the text names the timeout (new CHROME_TIMEOUT_MS = 60000, also used by launchChrome's spawnSync) and r.signal (SIGKILL). It carries the head of r.stderr when set. launchChrome's relaunch rule is untouched. v31 extended with a synthetic timed-out result (pid 4242, signal SIGKILL, error.code ETIMEDOUT, no real wait) asserting the 'did not finish: ETIMEDOUT' wording, the timeout and signal, the stderr head, and no 'could not be spawned'. It also covers synthetic ENOENT and EACCES results keeping the spawn wording. Ran node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs: ALL PASS 31/31.",
+    "descriptive": "A browser that hangs to the 60 s timeout is now reported as a timeout naming the limit and SIGKILL, not as a missing binary."
+  },
+  "testsAdded": [
+    "v31 extended: synthetic ETIMEDOUT/SIGKILL result is reported as 'did not finish' with timeout, signal and stderr head; synthetic ENOENT/EACCES keep 'could not be spawned'"
+  ],
+  "casesAdded": [
+    "v31"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:3aec67f49fea71a9525ea943de65b9a5ed4e6e437853da3d918d3e0cc5bf32ef\",\"dirtyDigest\":\"sha256:f80cf7d63f1503b9671cca4b716012d55137a7d3fcafd3ee97dac18779e7fe53\",\"dirtyPaths\":{\"tests/viewer.test.mjs\":\"45cb7e0f6c16f873\"},\"head\":\"1ee0dcc\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:2d10bc68574b61ec92c94dc8d9b3e2a25191bf5e7f5383634bd51871510221c3\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

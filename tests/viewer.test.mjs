@@ -725,20 +725,28 @@ const SCENARIO_STALE = `
 // environment launch failure, not a probe result: only exit 2 with that exact error is launched again (a bounded
 // number of times; the failures come in bursts). Any other exit, and every assertion about the probe's result, is never retried.
 const CHROME_LAUNCH_ERROR = /CVDisplayLinkCreateWithCGDisplay failed/;
-const CHROME_LAUNCHES = 5, CHROME_LAUNCH_PAUSE_MS = 1000;
+const CHROME_LAUNCHES = 5, CHROME_LAUNCH_PAUSE_MS = 1000, CHROME_TIMEOUT_MS = 60000;
 function launchChrome(chrome, args) {
   let r;
   for (let launches = 1; ; launches++) {
-    r = spawnSync(chrome, args, { encoding: 'utf8', timeout: 60000, killSignal: 'SIGKILL', maxBuffer: 64 * 1024 * 1024 });
+    r = spawnSync(chrome, args, { encoding: 'utf8', timeout: CHROME_TIMEOUT_MS, killSignal: 'SIGKILL', maxBuffer: 64 * 1024 * 1024 });
     const launchFailure = r.status === 2 && CHROME_LAUNCH_ERROR.test(r.stderr ?? '');
     if (!launchFailure || launches >= CHROME_LAUNCHES) return Object.assign(r, { launches });
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, CHROME_LAUNCH_PAUSE_MS); // a pause for the burst to pass
   }
 }
-// the exit assertion for a launched browser. A failed spawn (r.error set, stderr and stdout null) is named by its error code and the
-// browser path; a browser that ran is reported by its exit status and the head of its stderr
+// the exit assertion for a launched browser, worded by cause (BF4.31). A failed spawn (no pid, or ENOENT/EACCES; stderr and stdout null)
+// is named by its error code and the browser path. A browser that started and then hit spawnSync's timeout (r.error.code ETIMEDOUT,
+// r.signal the killSignal) is reported as a timeout, naming the limit and the signal; any other error after a start is "did not finish".
+// A browser that ran is reported by its exit status and the head of its stderr
 function assertBrowserRan(r, chrome) {
-  if (r.error) assert.fail(`browser could not be spawned: ${r.error.code ?? r.error.name} (${r.error.message}) for ${chrome} after ${r.launches} launch(es)`);
+  if (r.error) {
+    const code = r.error.code ?? r.error.name;
+    const tail = `for ${chrome} after ${r.launches} launch(es)`;
+    if (!r.pid || code === 'ENOENT' || code === 'EACCES') assert.fail(`browser could not be spawned: ${code} (${r.error.message}) ${tail}`);
+    const why = code === 'ETIMEDOUT' ? `timed out after ${CHROME_TIMEOUT_MS} ms, killed by ${r.signal ?? 'a signal'}` : r.error.message;
+    assert.fail(`browser did not finish: ${code} (${why}) ${tail}${r.stderr ? `: ${String(r.stderr).slice(0, 300)}` : ''}`);
+  }
   assert.equal(r.status, 0, `browser exit ${r.status} after ${r.launches} launch(es): ${(r.stderr ?? '').slice(0, 300)}`);
 }
 function probeInBrowser(html, chrome, scenario) {
@@ -1133,4 +1141,20 @@ test('v31 a browser that cannot be spawned fails the helper with an assertion na
   // a browser that ran and exited non-zero still reports its exit status and the head of its stderr
   assert.throws(() => assertBrowserRan({ status: 3, stderr: 'boom', launches: 2 }, missing), /exit 3.*2 launch\(es\).*boom/s);
   assert.doesNotThrow(() => assertBrowserRan({ status: 0, stderr: '', launches: 1 }, missing));
+  // BF4.31: a browser that started and hit the spawnSync timeout is a timeout, not a spawn failure (synthetic result, no real wait)
+  const timedOut = { pid: 4242, status: null, signal: 'SIGKILL', stdout: '', stderr: 'partial output', launches: 1,
+    error: Object.assign(new Error('spawnSync chrome ETIMEDOUT'), { code: 'ETIMEDOUT' }) };
+  assert.throws(() => assertBrowserRan(timedOut, missing), (e) => {
+    assert.equal(e.name, 'AssertionError');
+    assert.match(e.message, /did not finish: ETIMEDOUT/, 'worded as a hang');
+    assert.ok(e.message.includes(String(CHROME_TIMEOUT_MS)) && e.message.includes('SIGKILL'), 'names the timeout and the signal');
+    assert.ok(e.message.includes('partial output'), 'carries the head of stderr');
+    assert.doesNotMatch(e.message, /could not be spawned/, 'not a spawn failure');
+    return true;
+  });
+  // a real spawn failure keeps its wording even when it is EACCES with a pid-less result
+  for (const code of ['ENOENT', 'EACCES']) {
+    assert.throws(() => assertBrowserRan({ pid: 0, status: null, stderr: null, launches: 1, error: Object.assign(new Error('x'), { code }) }, missing),
+      new RegExp(`could not be spawned: ${code}`));
+  }
 });
