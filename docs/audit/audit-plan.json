@@ -15582,7 +15582,7 @@
         {
           "id": "BF6.8-446",
           "title": "Fix BUG-42-446: Mongoose collections reach the model as tables and refs make no relation",
-          "status": "in_progress",
+          "status": "done",
           "description": "Carry the extractor entity kind through the prescan tables row (only when not table, so existing extracts stay byte-identical) and have merge use it (default table). Resolve an fk that names a model/entity name (not only a table name) through the existing nameIt map into a relation, provenance declared, evidence the schema statement. Model schema already allows entity kind collection; no schema change.",
           "files": [
             "scripts/prescan.mjs",
@@ -15608,14 +15608,17 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "01a82f5ee5d1",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "prescan.mjs: the tables row carries kind only when the extractor entity kind is not table (null otherwise, dropped by compact), so existing rows are byte-identical. merge.mjs: new ROW_KINDS (view, collection, dataset); a generated entity takes the row kind (default table). A new collection entity with no pk field gets an implicit inferred pk field _id (ObjectId), because validate.mjs requires a relation target field to exist and the Mongoose extractor emits no key. The existing fk= resolver (lookup through the nameIt map of entity id, name, row name and table) then resolves fk=Org by model name into a declared relation User.org -> Org._id; evidence is the entity's schema statement (declaredAt). No schema change. Tests: m46 in tests/merge.test.mjs, pc25 in tests/prescan-core.test.mjs. Full suite: node --test --test-reporter=./tests/audit-reporter.mjs exit 0, ALL PASS 662/662. Dependants (pipeline.mjs, golden/pipeline tests, viewer, docs model): still correct, since rows without a kind and every non-collection entity are unchanged and the full suite incl. golden/pipeline/e2e is green. Side notes (finding candidates, not fixed): (1) prescan fieldStr prints a null type as the word 'null' (nb22 shows 'address null', 'tags null'), so merge makes fields of type 'null' for nested/array Mongoose fields; (2) a collection entity merged into an explorer entity of the same name keeps the explorer's kind and gets no _id.",
+            "descriptive": "Mongoose models now reach the model as collection entities, and a ref to another model makes a declared relation to its _id."
           },
           "startedAt": "2026-12-13T21:29:18Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-13T21:34:44Z",
+          "verifiedBy": [
+            "m46 in tests/merge.test.mjs: a mongoose tables row (kind collection, field org fk=Org) gives collection entities and a declared relation User.org -> Org._id, a row without kind stays a table",
+            "pc25 in tests/prescan-core.test.mjs: area extract tables rows of Mongoose models carry kind collection and fk=Org; an sql table row has no kind key"
+          ],
           "bugId": "BUG-42-446",
           "notes": [
             {
@@ -15629,12 +15632,23 @@
             "runId": "2026-12-13T21:34:42Z.28d9e6",
             "status": "passed",
             "at": "2026-12-13T21:34:42Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "01a82f5ee5d1",
+            "at": "2026-12-13T21:34:44Z"
+          },
+          "redFirst": {
+            "at": "2026-12-13T21:33:20Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/merge.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: m46 (house FAIL) (m46 a prescan tables row of kind collection yields an entity of kind collection, and an fk naming a model makes a declared relation with the schema statement as evidence: the runner locates it in no declared test file) - SELFTEST FAILED: 101/102 cases passed; --case m46 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF6.9-446",
           "title": "Fix BUG-43-446: Mongoose models bound to an imported schema are skipped",
-          "status": "pending",
+          "status": "in_progress",
           "description": "Resolve a model() schema argument through a relative named import to an exported new Schema binding in the imported file (one hop, relative paths only, same resolution rules the extractor already uses for imports). Evidence is the schema statement in its own file. Anything not resolvable stays counted as skipped; never guess.",
           "files": [
             "scripts/lib/prescan/node-backend.mjs",
@@ -15644,6 +15658,50 @@
             "mode": "tdd",
             "add": [
               "tests/prescan-node-backend.test.mjs: repro that FAILS on current code - model(\"User\", UserSchema) whose UserSchema is imported from a sibling file that exports new Schema({email: String}) yields a User collection with field email, vs today skipped"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 1,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": "2026-12-13T21:34:45Z",
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-43-446",
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-13T21:37:36Z.eca69a",
+            "status": "passed",
+            "at": "2026-12-13T21:37:36Z"
+          }
+        },
+        {
+          "id": "BF6.10-446",
+          "title": "Fix BUG-44-446: A field with no type is written with the type string null",
+          "status": "pending",
+          "description": "fieldStr leaves the type out when it is null or undefined; merge parses such a field to a field with no type. Rows with a type stay byte-identical.",
+          "files": [
+            "scripts/prescan.mjs",
+            "tests/prescan-core.test.mjs",
+            "scripts/merge.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/prescan-core.test.mjs: repro that FAILS on current code - a mongoose field with type null is printed without the word null and merge gives it no type, vs today type \"null\""
             ],
             "expectRedFirst": true,
             "gate": [
@@ -15666,7 +15724,58 @@
           "startedAt": null,
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-43-446"
+          "bugId": "BUG-44-446",
+          "notes": [
+            {
+              "at": "2026-12-13T21:34:57Z",
+              "text": "generated snapshot of this repo map; it quotes viewer text, not prescan or merge behaviour",
+              "waives": "docs/architecture/archmap.html"
+            }
+          ]
+        },
+        {
+          "id": "BF6.11-446",
+          "title": "Fix BUG-45-446: A collection row merged into an explorer entity keeps the explorer kind",
+          "status": "pending",
+          "description": "In the declared-row merge into an existing entity, a row kind from ROW_KINDS replaces the explorer kind (declared beats explorer), and the implicit _id pk is added when the merged collection has no pk, the same rule as a new collection entity.",
+          "files": [
+            "scripts/merge.mjs",
+            "tests/merge.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/merge.test.mjs: repro that FAILS on current code - an explorer entity Org (kind table, no pk) merged with a mongoose row Org (kind collection) and User.org fk=Org gives Org kind collection with an _id key and keeps the relation, vs today table and no relation"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-45-446",
+          "notes": [
+            {
+              "at": "2026-12-13T21:34:58Z",
+              "text": "generated snapshot of this repo map; it quotes viewer text, not prescan or merge behaviour",
+              "waives": "docs/architecture/archmap.html"
+            }
+          ]
         }
       ],
       "reviewPerTask": "phase",
@@ -15836,7 +15945,8 @@
       "BF6.2",
       "BF6.6",
       "BF6.7",
-      "BF6.8-446"
+      "BF6.8-446",
+      "BF6.10-446"
     ],
     "scripts/lib/prescan/inventory.mjs": [
       "P3.1",
@@ -15890,7 +16000,8 @@
       "BF6.5",
       "BF6.6",
       "BF6.7",
-      "BF6.8-446"
+      "BF6.8-446",
+      "BF6.10-446"
     ],
     "scripts/lib/prescan/python.mjs": [
       "P3.2",
@@ -16331,7 +16442,9 @@
       "BF4.20-p5e",
       "BF4.22-p5e",
       "BF4.27-p5e",
-      "BF6.8-446"
+      "BF6.8-446",
+      "BF6.10-446",
+      "BF6.11-446"
     ],
     "tests/merge.test.mjs": [
       "P5.1",
@@ -16367,7 +16480,8 @@
       "BF4.20-p5e",
       "BF4.22-p5e",
       "BF4.27-p5e",
-      "BF6.8-446"
+      "BF6.8-446",
+      "BF6.11-446"
     ],
     "tests/fixtures/merge/": [
       "P5.1"
@@ -17748,7 +17862,7 @@
     {
       "id": "BUG-42-446",
       "title": "Mongoose collections reach the model as tables and their refs make no relation",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-13T21:07:23Z",
       "reportedBy": null,
@@ -17762,7 +17876,7 @@
         "tests/merge.test.mjs"
       ],
       "taskId": "BF6.8-446",
-      "fixedIn": null,
+      "fixedIn": "01a82f5ee5d1",
       "notes": null
     },
     {
@@ -17787,7 +17901,7 @@
     {
       "id": "BUG-44-446",
       "title": "A field with no type is written with the type string null",
-      "status": "open",
+      "status": "in_progress",
       "severity": "low",
       "reportedAt": "2026-12-13T21:33:38Z",
       "reportedBy": null,
@@ -17799,14 +17913,14 @@
         "scripts/prescan.mjs",
         "tests/prescan-core.test.mjs"
       ],
-      "taskId": null,
+      "taskId": "BF6.10-446",
       "fixedIn": null,
       "notes": null
     },
     {
       "id": "BUG-45-446",
       "title": "A collection row merged into an explorer entity of the same name keeps the explorer kind and loses its relation",
-      "status": "open",
+      "status": "in_progress",
       "severity": "low",
       "reportedAt": "2026-12-13T21:33:39Z",
       "reportedBy": null,
@@ -17818,7 +17932,7 @@
         "scripts/merge.mjs",
         "tests/merge.test.mjs"
       ],
-      "taskId": null,
+      "taskId": "BF6.11-446",
       "fixedIn": null,
       "notes": null
     }

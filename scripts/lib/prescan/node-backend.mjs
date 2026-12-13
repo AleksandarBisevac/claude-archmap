@@ -689,14 +689,16 @@ function extractDrizzle(ctx, f, acc, drizzle) {
 // read. Fields are the top-level keys of the schema object: the type is the declared identifier (`String`,
 // `Schema.Types.ObjectId`) written bare or as `{ type: X }`, a `ref: 'Model'` beside it is the foreign key. A nested
 // object, an array or any other type expression is named and its type left null: nested schemas are not expanded.
-// A model bound to a schema this file does not declare is skipped and counted, never guessed.
+// A model bound to a schema this file does not declare is read through one hop only: a relative named import of an
+// exported `new Schema` binding in the imported file (the evidence is the schema statement in its own file); anything
+// else is skipped and counted, never guessed.
 const MONGOOSE_RE = /\bfrom\s*['"]mongoose['"]|\brequire\s*\(\s*['"]mongoose['"]\s*\)/;
 const DOTTED_ID_RE = /^[A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*)*$/;
 
-function extractMongoose(ctx, f, acc) {
-  if (!MONGOOSE_RE.test(f.clean)) return;
+/** The `new Schema({...})` bindings declared in a file: name -> {fields, evidence, exported}. */
+function mongooseSchemas(ctx, f) {
   const schemas = new Map();
-  const decl = new RegExp(`\\b(?:const|let|var)\\s+(${ID})\\s*(?::[^=\\n]+)?=\\s*new\\s+(?:mongoose\\s*\\.\\s*)?Schema\\s*(?:<[^>(]*>)?\\s*(?=\\()`, 'g');
+  const decl = new RegExp(`(\\bexport\\s+)?\\b(?:const|let|var)\\s+(${ID})\\s*(?::[^=\\n]+)?=\\s*new\\s+(?:mongoose\\s*\\.\\s*)?Schema\\s*(?:<[^>(]*>)?\\s*(?=\\()`, 'g');
   for (const d of f.masked.matchAll(decl)) {
     const call = callAt(f, d.index + d[0].length);
     if (!call || !call.args[0] || f.masked[call.args[0].a] !== '{') continue;
@@ -718,8 +720,19 @@ function extractMongoose(ctx, f, acc) {
       const type = typeText !== null && DOTTED_ID_RE.test(typeText) ? clip(typeText.replace(/\s+/g, '')) : null;
       fields.push({ name: k[1] ?? k[2], type, pk: false, fk: type !== null && ref ? clip(ref) : null });
     }
-    schemas.set(d[1], { fields: fields.slice(0, MAX_FIELDS), evidence: evidence(f, d.index, call.close + 1) });
+    const name = d[2];
+    const exported =
+      !!d[1] ||
+      new RegExp(`\\bexport\\s*\\{[^}]*\\b${name.replace(/\$/g, '\\$')}\\b[^}]*\\}`).test(f.masked) ||
+      new RegExp(`\\bexports\\s*\\.\\s*${name.replace(/\$/g, '\\$')}\\s*=`).test(f.masked);
+    schemas.set(name, { fields: fields.slice(0, MAX_FIELDS), evidence: evidence(f, d.index + (d[1] ? d[1].length : 0), call.close + 1), exported });
   }
+  return schemas;
+}
+
+function extractMongoose(ctx, f, acc) {
+  if (!MONGOOSE_RE.test(f.clean)) return;
+  const schemas = mongooseSchemas(ctx, f);
   const seen = new Set();
   for (const m of f.masked.matchAll(/\bmodel\s*(?:<[^>(]*>)?\s*(?=\()/g)) {
     // a bare model(...) or mongoose.model(...); a method of any other receiver is not read
@@ -730,7 +743,13 @@ function extractMongoose(ctx, f, acc) {
     const name = strValue(ctx, f, call.args[0].a, call.args[0].b);
     const schemaName = textOf(f, call.args[1]);
     if (name === null || !new RegExp(`^${ID}$`).test(schemaName)) continue;
-    const schema = schemas.get(schemaName);
+    let schema = schemas.get(schemaName);
+    if (!schema) {
+      const imp = f.imports.get(schemaName);
+      const target = imp && imp.name !== 'default' ? resolveModule(ctx, f.path, imp.spec) : null;
+      const found = target ? mongooseSchemas(ctx, ctx.byPath.get(target)).get(imp.name) : null;
+      if (found && found.exported) schema = found;
+    }
     if (!schema) {
       acc.skipped.entities++;
       continue;

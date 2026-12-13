@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-13T21:36:34Z",
+    "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/prescan-node-backend.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: nb23 (house FAIL) (nb23 mongoose imported schema: model(\"Name\", S) whose S is a relative named import of an exported new Schema binding gives the collection row with evidence in the schema file; an unexported binding, a bare-package import, a missing file and a default import stay skipped and counted: the runner locates it in no declared test file) - SELFTEST FAILED: 22/23 cases passed; --case nb23 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "In scripts/lib/prescan/node-backend.mjs extracted mongooseSchemas(ctx, f) (name -> fields, evidence, exported) from extractMongoose; when model('X', S) has no local S, a relative named (non-default) import of S is resolved with resolveModule (one hop) and used only if the imported file exports a new Schema binding of that name (export const, export { }, exports.X =); evidence is the schema statement in the schema file. Package, missing, unexported and default imports stay skipped and counted. Added nb23 to tests/prescan-node-backend.test.mjs. Full suite: ALL PASS 663/663 (exit 0). Dependants: stacks/node-backend.mjs import, stack-node-backend.md, node-api README, prescan-wiring test all still correct: exported function signatures unchanged, only the previously-skipped imported-schema case now yields a row.",
+    "descriptive": "Mongoose models bound to a schema imported from a sibling file are now extracted instead of skipped."
+  },
+  "testsAdded": [
+    "nb23: model() bound to a relative named import of an exported new Schema gives a collection row with evidence in the schema file; unexported, package, missing and default-import schemas stay skipped and counted"
+  ],
+  "casesAdded": [
+    "nb23"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:3d5ece5e4b8b892aff20ed5bd5e8309c27eaab7e95699c4dbdb84d03923cca9a\",\"dirtyDigest\":\"sha256:330dfea47214692128edc609bf8c33d8f4e8328ff61f9a1b0f08fbae16b65d56\",\"dirtyPaths\":{\"scripts/lib/prescan/node-backend.mjs\":\"d7a136d1c04bcc3d\",\"tests/prescan-node-backend.test.mjs\":\"0319a4514d33a3f1\"},\"head\":\"01a82f5\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/lib/prescan/node-backend.mjs\",\"tests/prescan-node-backend.test.mjs\"],\"scopeDigest\":\"sha256:e047625814d3b467b5b79f48bb10ff6ae50039d5165a2c081fd62e441c247430\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

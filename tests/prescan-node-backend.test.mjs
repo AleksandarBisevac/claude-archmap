@@ -698,3 +698,20 @@ test('nb22 mongoose: new Schema({...}) / new mongoose.Schema({...}) bound to a n
   assert.equal(f.entities.length, 2);
   assert.equal(f.skipped.entities, 1, 'model("Ghost", MissingSchema) is counted, not guessed');
 });
+
+test('nb23 mongoose imported schema: model("Name", S) whose S is a relative named import of an exported new Schema binding gives the collection row with evidence in the schema file; an unexported binding, a bare-package import, a missing file and a default import stay skipped and counted', () => {
+  const f = memFrag({
+    'k/user.schema.ts': "import { Schema } from 'mongoose';\nexport const UserSchema = new Schema({\n  email: String,\n  org: { type: Schema.Types.ObjectId, ref: 'Org' },\n});\n",
+    'k/user.model.ts': "import { model } from 'mongoose';\nimport { UserSchema } from './user.schema';\nexport const User = model('User', UserSchema);\n",
+    'k/hidden.schema.ts': "import { Schema } from 'mongoose';\nconst HiddenSchema = new Schema({ a: String });\nexport const other = 1;\n",
+    'k/hidden.model.ts': "import { model } from 'mongoose';\nimport { HiddenSchema } from './hidden.schema';\nmodel('Hidden', HiddenSchema);\n",
+    'k/pkg.model.ts': "import { model } from 'mongoose';\nimport { PkgSchema } from 'shared-schemas';\nmodel('Pkg', PkgSchema);\n",
+    'k/gone.model.ts': "import { model } from 'mongoose';\nimport { GoneSchema } from './nowhere';\nmodel('Gone', GoneSchema);\n",
+    'k/dflt.model.ts': "import { model } from 'mongoose';\nimport UserSchema from './user.schema';\nmodel('Dflt', UserSchema);\n",
+  });
+  const rows = f.entities
+    .filter((e) => e.orm === 'mongoose')
+    .map((e) => `${e.name} | ${e.table} | ${e.kind} | ${e.provenance} | ${e.fields.map((x) => `${x.name} ${x.type}${x.fk ? ` fk=${x.fk}` : ''}`).join(' | ')} @${ev(e)}`);
+  assert.deepEqual(rows, ['User | User | collection | declared | email String | org Schema.Types.ObjectId fk=Org @k/user.schema.ts:2-5']);
+  assert.equal(f.skipped.entities, 4, 'the unexported, the package, the missing-file and the default-import schemas are counted, not guessed');
+});
