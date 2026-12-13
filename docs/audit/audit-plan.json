@@ -15002,7 +15002,7 @@
     {
       "id": "BF5",
       "title": "Bugfix batch 5",
-      "status": "in_progress",
+      "status": "done",
       "description": "",
       "desiredOutcome": "CI green on every Node version for the 1.2.0 release: p46 builds its long paths to a target length on any OS.",
       "testGate": [
@@ -15011,7 +15011,7 @@
       "blockedBy": [],
       "baseRef": "f591301b326fcc4cd58ebf26944fa00d05b6407f",
       "branch": "audit/bf5-bugfix-batch-5",
-      "mergedAt": null,
+      "mergedAt": "2026-12-13T04:09:50Z",
       "review": {
         "tool": null,
         "model": "sonnet",
@@ -15095,7 +15095,8 @@
         "runId": "2026-12-13T04:09:15Z.0a8967",
         "status": "passed",
         "at": "2026-12-13T04:09:15Z"
-      }
+      },
+      "mergedHead": "0aa7a0e9e4d9ee93124c4cd69d821f28fc65f748"
     }
   ],
   "fileIndex": {
