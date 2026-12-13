@@ -14819,20 +14819,28 @@
       "review": {
         "tool": null,
         "model": "sonnet",
-        "status": "pending",
+        "status": "passed",
         "findings": [
           {
             "id": "P16-R1",
             "severity": "low",
             "file": "CHANGELOG.md:13-14",
             "issue": "The 1.2.0 section-node entry says sections are 'drawn in no view' but does not record the BF4.22 (BUG-32-p5e) behaviour that ships with it: a view that names a section id has it replaced by its parent id, with a `normalisation` row in `meta.sources` (scripts/merge.mjs, commit 7e428e7). A user reading the entry cannot learn why a view they wrote changed. Nothing in the entry is false; this is an omission in a user-visible merge behaviour.",
-            "resolution": "Add one clause to the section-nodes bullet, e.g. 'a view that names a section is given its parent instead, with a `normalisation` row (BUG-32-p5e)'. mf11 needs no change.",
-            "fixTask": "P16.2-jsy"
+            "resolution": "fixed in P16.2-jsy (e7f3fa0257dd): Add one clause to the section-nodes bullet, e.g. 'a view that names a section is given its parent instead, with a `normalisation` row (BUG-32-p5e)'. mf11 needs no change.",
+            "fixTask": "P16.2-jsy",
+            "commit": "e7f3fa0257dd",
+            "status": "fixed"
           }
         ],
-        "outcome": "[findings: 1 - 0 high, 0 med, 1 low; 0 with a recorded fix commit]"
+        "outcome": "phase review filed at head 45cf6c10238e [findings: 1 - 0 high, 0 med, 1 low; 1 with a recorded fix commit]",
+        "readReturns": [
+          {
+            "return": "returns/P16/45cf6c10238ed2bd2191225d9873e96e36aae1dd.reviewer.json",
+            "sha256": "cd6ca3863d480e004efd6f6409ccc21ccd92c6a2fc4aef7211f72b37403b81d5"
+          }
+        ]
       },
-      "summary": null,
+      "summary": "Release 1.2.0: plugin.json 1.2.0, dated CHANGELOG entry with the BF4 changes (P16-R1 fixed by P16.2-jsy), README status 1.2.0; full suite green.",
       "tasks": [
         {
           "id": "P16.1",
@@ -14888,9 +14896,14 @@
             "at": "2026-12-13T03:48:07Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "45cf6c10238e",
-            "at": "2026-12-13T03:48:11Z"
+            "at": "2026-12-13T03:55:55Z",
+            "return": "returns/P16/45cf6c10238ed2bd2191225d9873e96e36aae1dd.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Executor's basis, verbatim in part: the run exited 1 with 'SELFTEST FAILED: 21/22 cases passed' but 'no case --case names failed an assertion as the task's own: mf11 ... the runner locates it in no declared test file'. This is a stated could-not-prove, not a proved red.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "Gate command `node --test --test-reporter=./tests/audit-reporter.mjs` names no file, so it runs the whole project; the question is not asked."
           },
           "redFirst": {
             "at": "2026-12-13T03:46:46Z",
@@ -14902,7 +14915,7 @@
         {
           "id": "P16.2-jsy",
           "title": "fix P16-R1: The 1.2.0 section-node entry says sections are 'drawn in no view'...",
-          "status": "in_progress",
+          "status": "done",
           "description": "The 1.2.0 section-node entry says sections are 'drawn in no view' but does not record the BF4.22 (BUG-32-p5e) behaviour that ships with it: a view that names a section id has it replaced by its parent id, with a `normalisation` row in `meta.sources` (scripts/merge.mjs, commit 7e428e7). A user reading the entry cannot learn why a view they wrote changed. Nothing in the entry is false; this is an omission in a user-visible merge behaviour.\n\nResolution asked: Add one clause to the section-nodes bullet, e.g. 'a view that names a section is given its parent instead, with a `normalisation` row (BUG-32-p5e)'. mf11 needs no change.",
           "files": [
             "CHANGELOG.md",
@@ -14924,14 +14937,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "e7f3fa0257dd",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "CHANGELOG.md section-nodes bullet: added '(a view that names a section id gets its parent's id instead, recorded as a `normalisation` row in `meta.sources`)' after 'drawn in no view', and BUG-32-p5e to the closing citation. tests/manifest.test.mjs mf11: finds the '- Section nodes' bullet in the 1.2.0 body and asserts it matches /normalisation/ and /parent/i. The brief said mf11 needs no change, the caller asked to extend it, so it was extended (the task adds no new case; no new id). Ran `node --test --test-reporter=./tests/audit-reporter.mjs tests/manifest.test.mjs`: ALL PASS 11/11, exit 0; tests/readme.test.mjs also ALL PASS 11/11. Dependants: tests/manifest.test.mjs, tests/readme.test.mjs, README.md, docs/design.md, .claude/audit.config.json name CHANGELOG.md by basename; still correct because only one bullet line gained a clause and no heading, version or date changed (manifest and readme tests green).",
+            "descriptive": "The 1.2.0 CHANGELOG now tells users that a view naming a section id is given its parent's id with a normalisation row (BUG-32-p5e), and mf11 locks it."
           },
           "startedAt": "2026-12-13T03:49:43Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-13T03:53:12Z",
+          "verifiedBy": [
+            "mf11 extended: the section-nodes bullet of the 1.2.0 entry must mention normalisation and the parent"
+          ],
           "notes": [
             {
               "at": "2026-12-13T03:49:30Z",
@@ -14960,11 +14975,28 @@
             "runId": "2026-12-13T03:53:06Z.75c6e2",
             "status": "passed",
             "at": "2026-12-13T03:53:06Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "e7f3fa0257dd",
+            "at": "2026-12-13T03:53:12Z",
+            "basis": "a fix task for P16-R1, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "at": "2026-12-13T03:50:22Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/manifest.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: mf11 (house FAIL) (mf11 P16.1 plugin.json is at 1.2.0 and the CHANGELOG has a dated ## [1.2.0] entry below an empty ## [Unreleased], with the BUG-17 marker line no longer denying a node key: the runner locates it in no declared test file) - SELFTEST FAILED: 10/11 cases passed; --case mf11 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         }
       ],
       "reviewPerTask": "phase",
-      "startedAt": "2026-12-13T03:44:54Z"
+      "startedAt": "2026-12-13T03:44:54Z",
+      "testEvidence": {
+        "runId": "2026-12-13T03:55:53Z.9151f6",
+        "status": "passed",
+        "at": "2026-12-13T03:55:53Z"
+      }
     }
   ],
   "fileIndex": {
