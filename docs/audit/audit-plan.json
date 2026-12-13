@@ -15389,7 +15389,7 @@
         {
           "id": "BF6.5",
           "title": "Fix BUG-38: URL string constants are reported as external clients, duplicated",
-          "status": "in_progress",
+          "status": "done",
           "description": "In generic.mjs baseUrl detection, skip targets that are static assets (path ends in an image, font, css or media extension) and loopback hosts (localhost, 127.0.0.1, 0.0.0.0). In the explorer brief, name each client once (dedupe by name and target) and count the deduped list for the coverage floor.",
           "files": [
             "scripts/lib/prescan/generic.mjs",
@@ -15415,14 +15415,17 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "3d61782b7f8d",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "generic.mjs scanClients: baseUrl rows now skip targets whose path ends in an image/font/css/media extension and loopback hosts (localhost, 127.0.0.1, 0.0.0.0). pipeline.mjs coverageFloor: external clients are deduped by client name and target before counting and naming. Added pc22 in tests/prescan-core.test.mjs and p50 in tests/pipeline.test.mjs; updated expectedFloor in tests/pipeline.test.mjs to dedupe clients the same way. Full suite: node --test --test-reporter=./tests/audit-reporter.mjs -> ALL PASS 658/658. Dependants: node-backend, python, ts-frontend, prescan.mjs import scanClients, signature unchanged, still correct; model/html artifacts are generated, not edited; the pipeline.mjs dependants only call coverageFloor with unchanged signature and return shape.",
+            "descriptive": "URL constants for images, fonts, css, media and loopback hosts are no longer reported as external clients, and the explorer brief counts each client once."
           },
           "startedAt": "2026-12-13T21:07:49Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-13T21:13:07Z",
+          "verifiedBy": [
+            "pc22: scanClients over image_url png in three files, font/css/media constants and localhost/127.0.0.1/0.0.0.0 urls yields only the real API_URL baseUrl client",
+            "p50: coverageFloor and the explorer brief count the same client name and target once"
+          ],
           "bugId": "BUG-38",
           "notes": [
             {
@@ -15436,12 +15439,23 @@
             "runId": "2026-12-13T21:13:05Z.b6143a",
             "status": "passed",
             "at": "2026-12-13T21:13:05Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "3d61782b7f8d",
+            "at": "2026-12-13T21:13:07Z"
+          },
+          "redFirst": {
+            "at": "2026-12-13T21:11:42Z",
+            "basis": "`node --test tests/prescan-core.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: [{\"client\":\"image_url\",\"kind\":\"baseUrl\",\"target\":\"https://x/logo.png\",\"evidence\":[{\"path\":\"src/a.ts\",\"lines\":\"1\"}]},{\"client\":\"API_URL\",\"kind\":\"baseUrl\",\"target\":\"https://api.example.invalid/v1\",\"evidence\":[{\"path\":\"src/a.ts\",\"lines\":\"2\"}]},{\"client\":\"image_url\",\"kind\":\"baseUrl\",\"target\":\"https://x/logo.png\",\"evidence\":[{\"path\":\"src/b.ts\",\"lines\":\"1\"}]},{\"client\":\"image_url\",\"kind\":\"baseUrl\",\"target\":\"https://x/logo.png\",\"evidence\":[{\"path\":\"src/c.ts\",\"lines\":\"1\"}]},{\"client\":\"font_url\",\"kind\":\"baseUrl\",\"target\":\"https://x/f.woff2\",\"evidence\":[{\"path\":\"src/c.ts\",\"lines\":\"2\"}]},{\"client\":\"css_uri\",\"kind\":\"baseUrl\",\"target\":\"https://x/site.css\",\"evidence\":[{\"path\":\"src/c.ts\",\"lines\":\"3\"}]},{\"client\":\"video_url\",\"kind\":\"baseUrl\",\"target\":\"https://x/clip.mp4\",\"evidence\":[{\"path\":\"src/c.ts\",\"lines\":\"4\"}]},{\"client\":\"url\",\"kind\":\"baseUrl\",\"target\":\"http://localhost:3000\",\"evidence\":[{\"path\":\"src/d.ts\",\"lines\":\"1\"}]},{\"client\":\"host\",\"kind\":\"baseUrl\",\"target\":\"http://127.0.0.1:8080/api\",\"evidence\":[{\"path\":\"src/d.ts\",\"lines\":\"2\"}]},{\"client\":\"base\",\"kind\":\"baseUrl\",\"target\":\"http://0.0.0.0:9000\",\"evidence\":[{\"path\":\"src/d.ts\",\"lines\":\"3\"}]}]; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF6.6",
           "title": "Fix BUG-39: Area stacks miss the stack detected from the root manifest",
-          "status": "pending",
+          "status": "in_progress",
           "description": "An area with no manifest of its own inherits the code stacks of the nearest manifest above it (the root one for a top-level dir) when the area holds files of that stack language. The explorer brief then names the stack reference. Areas with their own manifest keep their own detection.",
           "files": [
             "scripts/prescan.mjs",
@@ -15463,14 +15477,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-13T21:13:08Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-39",
@@ -15480,7 +15494,13 @@
               "text": "generated snapshot of this repo map; it quotes viewer text, not prescan or merge behaviour",
               "waives": "docs/architecture/archmap.html"
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-13T21:21:32Z.6c580d",
+            "status": "passed",
+            "at": "2026-12-13T21:21:32Z"
+          }
         },
         {
           "id": "BF6.7",
@@ -17613,7 +17633,7 @@
     {
       "id": "BUG-38",
       "title": "URL string constants are reported as external clients, duplicated",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-13T20:25:02Z",
       "reportedBy": null,
@@ -17627,7 +17647,7 @@
         "tests/prescan-node-backend.test.mjs"
       ],
       "taskId": "BF6.5",
-      "fixedIn": null,
+      "fixedIn": "3d61782b7f8d",
       "notes": null
     },
     {

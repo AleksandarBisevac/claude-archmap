@@ -69,6 +69,39 @@ function platformStacksIn(plugins, paths, read) {
   return PLATFORM_ORDER.filter((id) => plugins.some((p) => p.id === id && p.detect(view)));
 }
 
+const MANIFEST_BASE = /^(package\.json|pyproject\.toml|setup\.py|setup\.cfg|Pipfile|requirements[^/]*\.txt)$/;
+const JS_EXT = /\.(?:[cm]?[jt]s|[jt]sx|vue|svelte)$/i;
+// The language a code stack is written in: an area inherits a stack from a manifest above it only when it holds a file of that language.
+const STACK_FILE = { 'node-backend': JS_EXT, 'ts-frontend': JS_EXT, python: /\.py$/i };
+
+/**
+ * The code stacks of one area: what its own files detect, plus (when the area holds no manifest of its own) the stacks of
+ * the nearest manifest above each of its files, for the stacks whose language the area holds. A root `package.json`
+ * naming express thereby reaches every src-* area of a single-app repo, and not a tooling area of shell or python scripts.
+ */
+function areaCodeStacks(paths, allFiles, read) {
+  const own = detectStacks(paths, read);
+  if (paths.some((p) => MANIFEST_BASE.test(p.slice(p.lastIndexOf('/') + 1)))) return own;
+  const manifests = allFiles.filter((f) => MANIFEST_BASE.test(f.slice(f.lastIndexOf('/') + 1)));
+  const above = new Set();
+  const dirs = new Set(paths.map((p) => p.slice(0, Math.max(p.lastIndexOf('/'), 0))));
+  for (const dir of dirs) {
+    let d = dir;
+    for (;;) {
+      const here = manifests.filter((m) => m.slice(0, Math.max(m.lastIndexOf('/'), 0)) === d);
+      if (here.length) {
+        for (const m of here) above.add(m);
+        break;
+      }
+      if (!d) break;
+      d = d.slice(0, Math.max(d.lastIndexOf('/'), 0));
+    }
+  }
+  if (!above.size) return own;
+  const inherited = detectStacks([...above], read).filter((s) => paths.some((p) => STACK_FILE[s]?.test(p)));
+  return [...new Set([...own, ...inherited])].sort(byCodeUnit);
+}
+
 /** Load the plug-in extractors from scripts/lib/prescan/stacks (none yet is fine). */
 export async function loadExtractors(dir = STACKS_DIR) {
   if (!existsSync(dir)) return [];
@@ -125,7 +158,7 @@ export async function prescan(repoDir, { scope = '', extractors } = {}) {
     title: a.title,
     globs: a.globs.map((g) => pre + g),
     files: a.paths.length,
-    stacks: [...detectStacks(a.paths, relRead), ...platformStacksIn(plugins, a.paths, relRead)],
+    stacks: [...areaCodeStacks(a.paths, relFiles, relRead), ...platformStacksIn(plugins, a.paths, relRead)],
     extract: `extracts/${a.id}.json`,
     summary: `extracts/${a.id}.summary.json`,
   }));

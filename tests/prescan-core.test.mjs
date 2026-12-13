@@ -819,3 +819,42 @@ test('pc22 URL string constants naming a static asset (image, font, css, media e
   const rows = scanClients(list, (p) => files[p], 'js').filter((c) => c.kind === 'baseUrl');
   assert.deepEqual(rows.map((c) => `${c.client} ${c.target}`), ['API_URL https://api.example.invalid/v1'], JSON.stringify(rows));
 });
+
+test('pc23 an area with no manifest of its own inherits the code stacks of the nearest manifest above it when it holds files of that language; an area with its own manifest keeps its own detection', () => {
+  const byId = (out, f) => {
+    const hit = out.areas.filter((a) => a.globs.map(globRe).some((r) => r.test(f)));
+    assert.equal(hit.length, 1, `${f} matched by ${JSON.stringify(hit.map((a) => a.id))}`);
+    return hit[0];
+  };
+  // single-app repo: express in the root package.json, code only under src/ and a tooling dir of shell/py scripts
+  const files = {
+    'package.json': JSON.stringify({ dependencies: { express: '4.0.0' } }),
+    'src/index.ts': 'export const a = 1;\n',
+    'src/routes/users.ts': 'export const u = 1;\n',
+    'src/routes/orders.ts': 'export const o = 1;\n',
+    'src/lib/util.ts': 'export const l = 1;\n',
+    'ops/run.py': 'x = 1\n',
+    'ops/jobs/j1.py': 'x = 1\n',
+    'ops/jobs/j2.py': 'x = 1\n',
+  };
+  const repo = makeRepo(files);
+  const out = scan(repo);
+  assert.ok(out.stacks.includes('node-backend'), `root detection: ${out.stacks}`);
+  for (const f of ['src/index.ts', 'src/routes/users.ts', 'src/lib/util.ts']) {
+    assert.ok(byId(out, f).stacks.includes('node-backend'), `${f} area inherits the root stack: ${JSON.stringify(byId(out, f))}`);
+  }
+  // the ops area holds no TS/JS file, so the node stack is not added to it
+  assert.deepEqual(byId(out, 'ops/run.py').stacks, ['python'], 'an area without files of the language does not inherit it');
+
+  // an area with its own manifest keeps its own detection
+  const own = makeRepo({
+    'package.json': JSON.stringify({ dependencies: { express: '4.0.0' } }),
+    'api/package.json': JSON.stringify({ dependencies: { react: '18.0.0' } }),
+    'api/src/App.tsx': 'export const A = 1;\n',
+    'api/src/b.tsx': 'export const B = 1;\n',
+    'api/src/c.tsx': 'export const C = 1;\n',
+    'tools/x.ts': 'export const x = 1;\n',
+  });
+  const o2 = scan(own);
+  assert.deepEqual(byId(o2, 'api/src/App.tsx').stacks, ['ts-frontend'], 'the area with its own manifest keeps its own detection');
+});

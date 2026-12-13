@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "test": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-13T21:19:53Z",
+    "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/prescan-core.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: pc23 (house FAIL) (pc23 an area with no manifest of its own inherits the code stacks of the nearest manifest above it when it holds files of that language; an area with its own manifest keeps its own detection: the runner locates it in no declared test file) - SELFTEST FAILED: 22/23 cases passed; --case pc23 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "Added areaCodeStacks() to scripts/prescan.mjs. An area holding no manifest (package.json, pyproject, requirements, ...) of its own inherits the code stacks detected from the nearest manifest above each of its files (walks up dirs, root included), filtered to stacks whose language the area holds (node-backend/ts-frontend need a js/ts/vue/svelte file, python a .py file). Areas with their own manifest keep own detection. Works for every partition area (src-*, misc buckets, tooling) since it is computed per area from its paths; an ops/ area of only .py files next to a root express manifest stays ['python']. Platform stacks still appended after code stacks. Added pc23 in tests/prescan-core.test.mjs (root express + src/*.ts -> src area includes node-backend; ops/ python area does not; area with own package.json (react) keeps ['ts-frontend']). Full gate `node --test --test-reporter=./tests/audit-reporter.mjs` exit 0, ALL PASS 659/659. Dependants of scripts/prescan.mjs (pipeline.mjs, merge/pipeline tests, docs model, skill reference, containers/data-platform libs): still correct, only the area `stacks` array of prescan output can now include inherited code stacks; the repo-level stacks and the output shape are unchanged, and the full suite is green. No tracked file names tests/prescan-core.test.mjs.",
+    "descriptive": "Areas without their own manifest now inherit node/python stacks from the root manifest, so the explorer brief names the stack reference for src-* areas."
+  },
+  "testsAdded": [
+    "pc23: root package.json depending on express with code under src/*.ts gives the src area node-backend; a python-only ops area does not inherit it; an area with its own manifest keeps its own detection"
+  ],
+  "casesAdded": [
+    "pc23"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:50783438ae32f5448cf8597ec1f4ac6554476fe2e76df5df4c3c0b25d6389b63\",\"dirtyDigest\":\"sha256:7be37f27e05491c7ccbdd98a4c514c94b214651f965c0ccfca77ae094ff782ee\",\"dirtyPaths\":{\"scripts/prescan.mjs\":\"3044c33b6f768864\",\"tests/prescan-core.test.mjs\":\"1f7a26775854f5bc\"},\"head\":\"3d61782\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/prescan.mjs\",\"tests/prescan-core.test.mjs\"],\"scopeDigest\":\"sha256:9f668ff19655cd85257c238f68dba40847efeb15b622db9d6f0705d33ce0c8e2\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}
