@@ -719,6 +719,22 @@ const SCENARIO_STALE = `
       tabs[1].click(); snap('switched');
       clickBtn('#architecture .fig-scale [data-scale="fit"]'); snap('switchedfit');
       tabs[0].click(); snap('back');`;
+// BF4.15 (BUG-28): the page probe runs to its end inside page load, so --dump-dom never serialises a half-run probe; the flake
+// was Chromium not starting. Under CPU load macOS Chrome exits 2 with the display-link error below
+// (no flag tried - --use-gl=swiftshader, --disable-gpu-compositing, --headless=new, --use-angle - made it go away). That is an
+// environment launch failure, not a probe result: only exit 2 with that exact error is launched again (a bounded
+// number of times; the failures come in bursts). Any other exit, and every assertion about the probe's result, is never retried.
+const CHROME_LAUNCH_ERROR = /CVDisplayLinkCreateWithCGDisplay failed/;
+const CHROME_LAUNCHES = 5, CHROME_LAUNCH_PAUSE_MS = 1000;
+function launchChrome(chrome, args) {
+  let r;
+  for (let launches = 1; ; launches++) {
+    r = spawnSync(chrome, args, { encoding: 'utf8', timeout: 60000, killSignal: 'SIGKILL', maxBuffer: 64 * 1024 * 1024 });
+    const launchFailure = r.status === 2 && CHROME_LAUNCH_ERROR.test(r.stderr ?? '');
+    if (!launchFailure || launches >= CHROME_LAUNCHES) return Object.assign(r, { launches });
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, CHROME_LAUNCH_PAUSE_MS); // a pause for the burst to pass
+  }
+}
 function probeInBrowser(html, chrome, scenario) {
   const dir = mkdtempSync(join(tmpdir(), 'archmap-v21-'));
   try {
@@ -738,9 +754,8 @@ function probeInBrowser(html, chrome, scenario) {
     })();</script>`;
     const file = join(dir, 'probe.html');
     writeFileSync(file, html.replace('</body>', probe + '</body>'));
-    const r = spawnSync(chrome, ['--headless', '--disable-gpu', '--no-sandbox', `--user-data-dir=${join(dir, 'profile')}`, '--window-size=1440,900', '--dump-dom', pathToFileURL(file).href],
-      { encoding: 'utf8', timeout: 60000, killSignal: 'SIGKILL', maxBuffer: 64 * 1024 * 1024 });
-    assert.equal(r.status, 0, `browser exit ${r.status} ${r.error ?? ''}: ${r.stderr.slice(0, 300)}`);
+    const r = launchChrome(chrome, ['--headless', '--disable-gpu', '--no-sandbox', `--user-data-dir=${join(dir, 'profile')}`, '--window-size=1440,900', '--dump-dom', pathToFileURL(file).href]);
+    assert.equal(r.status, 0, `browser exit ${r.status} ${r.error ?? ''} after ${r.launches} launch(es): ${r.stderr.slice(0, 300)}`);
     const m = r.stdout.match(/<pre id="v21-result">([\s\S]*?)<\/pre>/);
     assert.ok(m, 'the probe reported nothing: the page script did not run to the end');
     return JSON.parse(m[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'));
