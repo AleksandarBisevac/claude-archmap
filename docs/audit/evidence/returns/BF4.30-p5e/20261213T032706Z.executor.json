@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs tests/agents.test.mjs tests/prescan-core.test.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-13T03:28:46Z",
+    "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/agents.test.mjs tests/prescan-core.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: a5 (house FAIL) (a5 the explorer states its tool-call budget, writes the fragment to the path in its brief and replies with three lines only: the runner locates it in no declared test file) - SELFTEST FAILED: 29/30 cases passed; --case a5 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "agents/archmap-explorer.md:97 now reads 'the third line says why in a few words.' (14 characters restored). tests/agents.test.mjs a5 gained one assert.match that the failed-write reply rule carries 'third line says why in a few words' after 'fragment: none'. Ran node --test --test-reporter=./tests/audit-reporter.mjs tests/agents.test.mjs tests/prescan-core.test.mjs: ALL PASS 30/30, including pc9 and pc11 (400 characters of room under 12000 holds; no other wording trimmed). Dependants: grep of agents, tests, README.md, CHANGELOG.md, scripts and docs/architecture for 'third line says why' finds only the agent line and the new assertion, so none of the listed dependants (architecture model, archmap.html, pipeline/readme tests, CHANGELOG, README, prescan-core test) quote the rule and all stay correct.",
+    "descriptive": "The explorer's failed-write reply rule again limits the reason to a few words, and a5 locks it."
+  },
+  "testsAdded": [
+    "a5 now asserts the explorer's failed-write reply rule says the third line gives the reason 'in a few words'"
+  ],
+  "casesAdded": [
+    "a5"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:3b1ea5a4589522362446138e8037f7e75b4464ede784db66ebfbf1719a4ec38e\",\"dirtyDigest\":\"sha256:25c730e73a28aae48068a51a41c386794d18ad00501b64d42c74dd19d1f26621\",\"dirtyPaths\":{\"agents/archmap-explorer.md\":\"c9a383eda9f48c4d\",\"tests/agents.test.mjs\":\"9b476fd1ad1891d1\"},\"head\":\"6165496\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"agents/archmap-explorer.md\",\"tests/agents.test.mjs\"],\"scopeDigest\":\"sha256:ee340b098cc2560791ccfc92425a5a64a32c7c98fe05f115c80833b4b4af1163\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

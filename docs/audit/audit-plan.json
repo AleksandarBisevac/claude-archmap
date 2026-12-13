@@ -12429,8 +12429,10 @@
             "severity": "low",
             "file": "schema/archmap-model.schema.json:67",
             "issue": "BF4.20 adds the optional node key `parent` to the schema, validate.mjs and model-schema.md, but not to docs/design.md section 5 (lines 104-105: nodes[] ends 'level: 1|2|3, locked?, notes?'). The archmap-review rule 5 asks the schema, validate.mjs and design.md section 5 to agree. relation-taxonomy.md's node-kind list also lacks 'section' (the executor raised this as a side note). Severity is lowered from the rule's med because the gap is documentation only and the code paths agree.",
-            "resolution": "Add `parent?` (section nodes: the id of the node whose one file it is part of) to the design.md section 5 nodes[] line, and 'section' to relation-taxonomy.md's node kinds.",
-            "fixTask": "BF4.29-p5e"
+            "resolution": "fixed in BF4.29-p5e (61654965185a): Add `parent?` (section nodes: the id of the node whose one file it is part of) to the design.md section 5 nodes[] line, and 'section' to relation-taxonomy.md's node kinds.",
+            "fixTask": "BF4.29-p5e",
+            "commit": "61654965185a",
+            "status": "fixed"
           },
           {
             "id": "BF4-R12",
@@ -12449,7 +12451,7 @@
             "fixTask": "BF4.31-p5e"
           }
         ],
-        "outcome": "[findings: 13 - 1 high, 5 med, 7 low; 8 with a recorded fix commit]"
+        "outcome": "[findings: 13 - 1 high, 5 med, 7 low; 9 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -14453,7 +14455,7 @@
         {
           "id": "BF4.29-p5e",
           "title": "fix BF4-R11: BF4.20 adds the optional node key `parent` to the schema, valida...",
-          "status": "in_progress",
+          "status": "done",
           "description": "BF4.20 adds the optional node key `parent` to the schema, validate.mjs and model-schema.md, but not to docs/design.md section 5 (lines 104-105: nodes[] ends 'level: 1|2|3, locked?, notes?'). The archmap-review rule 5 asks the schema, validate.mjs and design.md section 5 to agree. relation-taxonomy.md's node-kind list also lacks 'section' (the executor raised this as a side note). Severity is lowered from the rule's med because the gap is documentation only and the code paths agree.\n\nResolution asked: Add `parent?` (section nodes: the id of the node whose one file it is part of) to the design.md section 5 nodes[] line, and 'section' to relation-taxonomy.md's node kinds.",
           "files": [
             "schema/archmap-model.schema.json",
@@ -14477,13 +14479,13 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "61654965185a",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "docs/design.md section 5: nodes[] kind list gains `section`, key list gains `parent?` placed before locked?, plus a sentence saying parent? marks a section node (id of the node whose one file it is part of; listed in parent's detail panel, never drawn or named in views[]). relation-taxonomy.md: new `section` row in the Node kinds table. Schema and model-schema.md untouched (schema already has the node `parent` description at line 67). Ran `node --test --test-reporter=./tests/audit-reporter.mjs tests/schema.test.mjs tests/skill-references.test.mjs tests/agents.test.mjs tests/commands.test.mjs tests/pipeline.test.mjs tests/skill-issues-catalog.test.mjs tests/evals.test.mjs tests/denylist.test.mjs` -> exit 0, 120 PASS lines, no FAIL (output in scratchpad out.txt). schema.test.mjs s3 reads design's node kind list and checks each is in the taxonomy table, so the two edits are checked to agree. Dependants: design.md and relation-taxonomy.md dependants are readers/tests that only consume the lists - still correct, tests above green; schema.json and model-schema.md unchanged so their dependants are unaffected.",
+            "descriptive": "design.md section 5 and relation-taxonomy.md now list the section node kind and the optional node key parent, matching the schema and model-schema.md."
           },
           "startedAt": "2026-12-13T03:24:36Z",
-          "completedAt": null,
+          "completedAt": "2026-12-13T03:27:05Z",
           "verifiedBy": [],
           "notes": [
             {
@@ -14512,15 +14514,27 @@
             "runId": "2026-12-13T03:27:03Z.8b6195",
             "status": "passed",
             "at": "2026-12-13T03:27:03Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "61654965185a",
+            "at": "2026-12-13T03:27:05Z",
+            "basis": "a fix task for BF4-R11, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "status": "not-attempted",
+            "basis": "tests.expectRedFirst is false on this tdd task: it names no case to prove a red by, so no red-first proof is owed",
+            "at": "2026-12-13T03:25:56Z"
           }
         },
         {
           "id": "BF4.30-p5e",
           "title": "fix BF4-R12: contradicts task clause 'Every rule stays' (BF4.23). The failed-...",
-          "status": "pending",
+          "status": "in_progress",
           "description": "contradicts task clause 'Every rule stays' (BF4.23). The failed-write reply rule was 'the third line says why in a few words'. It now reads 'the third line says why', so the length limit is gone. That limit served the token rule that the orchestrating session holds only a short reply, and BF4.23 also dropped that rationale. The executor's claim says only duplicated wording was removed, but this phrase is in neither the brief (pipeline.mjs:548 says 'why third') nor anywhere else in the agent file.\n\nResolution asked: Restore 'in a few words' (14 characters; the agent-plus-summary budget has 459 characters of room) in agents/archmap-explorer.md:97, or add it to the brief's Reply line, which the explorer always gets.",
           "files": [
-            "agents/archmap-explorer.md"
+            "agents/archmap-explorer.md",
+            "tests/agents.test.mjs"
           ],
           "tests": {
             "mode": "gate-only",
@@ -14536,14 +14550,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-13T03:27:06Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -14558,11 +14572,21 @@
             {
               "at": "2026-12-13T02:34:46Z",
               "text": "gate-only, not tdd: every file BF4-R12 names is a document (agents/archmap-explorer.md) with no test of its own, so there is no case to write first and no red to show; the gate the task carries is its check"
+            },
+            {
+              "at": "2026-12-13T03:28:02Z",
+              "text": "tests/agents.test.mjs added: a5 pins the restored \"in a few words\" wording so the next trim cannot drop it silently."
             }
           ],
           "fixes": [
             "BF4-R12"
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-13T03:31:11Z.8a346a",
+            "status": "passed",
+            "at": "2026-12-13T03:31:11Z"
+          }
         },
         {
           "id": "BF4.31-p5e",
@@ -15217,7 +15241,8 @@
       "P10.12-6rm",
       "P10.13-6rm",
       "P10.19-6rm",
-      "P8.5"
+      "P8.5",
+      "BF4.30-p5e"
     ],
     "scripts/merge.mjs": [
       "P5.1",

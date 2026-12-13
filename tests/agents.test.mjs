@@ -99,6 +99,7 @@ test('a5 the explorer states its tool-call budget, writes the fragment to the pa
   for (const key of ['fragment:', 'counts:', 'tool calls:']) assert.ok(body.includes(key), `reply line ${key} is specified`);
   assert.match(body, /never (contains?|includes?|returns?)[^\n]*(fragment|JSON)|no JSON|not (the )?(fragment|JSON)/i, 'the reply never carries the fragment');
   assert.doesNotMatch(body, /re-requested|re-ask/i, 'no re-ask path');
+  assert.match(body, /fragment: none[^\n]*\n?[^\n]*third line says why in a few words/i, 'the failed-write reply keeps its length limit: the third line says why in a few words');
   assert.match(body, /extract/i, 'the explorer starts from the extract file');
 });
 

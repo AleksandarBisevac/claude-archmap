@@ -94,7 +94,7 @@ tool calls: <n>
 ```
 
 The reply never contains the fragment, JSON or prose. If you could not
-write the file, the first line is `fragment: none` and the third line says why.
+write the file, the first line is `fragment: none` and the third line says why in a few words.
 
 ```json
 {
