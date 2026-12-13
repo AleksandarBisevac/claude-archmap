@@ -938,6 +938,12 @@ function generateFromExtracts({ nodes, entities, slices, placed, zoneId, carried
           return had ? { ...had, ...f, ...(had.pk || f.pk ? { pk: true } : {}) } : f;
         });
         e.fields = [...merged, ...theirs.filter((x) => !fields.some((f) => f.name === x.name))];
+        // declared beats explorer: the row's own kind (a Mongoose collection) replaces the explorer's guess, and a
+        // collection with no key of its own gets the implicit `_id`, as a new collection entity does
+        if (ROW_KINDS.has(t.kind)) {
+          e.kind = t.kind;
+          if (t.kind === 'collection' && !e.fields.some((x) => x.pk)) e.fields.unshift({ name: '_id', type: 'ObjectId', pk: true, provenance: 'inferred' });
+        }
         const ev = unionEvidence(evidence, e.evidence);
         if (ev.length) e.evidence = ev;
         nameIt(t.name, id);

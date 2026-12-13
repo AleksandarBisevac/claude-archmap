@@ -15704,7 +15704,7 @@
         {
           "id": "BF6.10-446",
           "title": "Fix BUG-44-446: A field with no type is written with the type string null",
-          "status": "in_progress",
+          "status": "done",
           "description": "fieldStr leaves the type out when it is null or undefined; merge parses such a field to a field with no type. Rows with a type stay byte-identical.",
           "files": [
             "scripts/prescan.mjs",
@@ -15730,14 +15730,17 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "432cd50e972b",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/prescan.mjs fieldStr now omits the type when f.type is null or undefined (row is the bare field name); typed rows unchanged. scripts/merge.mjs needed no change: parseFieldRow already maps a bare name to type 'unknown' (the field with no type), instead of today's type 'null'. Added pc26 (prescan-core) and m47 (merge) cases. Full suite: node --test --test-reporter=./tests/audit-reporter.mjs -> ALL PASS 665/665, exit 0. A first full run showed e7 failing only because my m47 draft was wrong (implicit _id); fixed the test. Dependants: scripts/pipeline.mjs, tests/pipeline.test.mjs, tests/golden.test.mjs, docs model/html, viewer.js, discovery-generic.md, containers.mjs, data-platform.mjs still correct: only the untyped-field row text changes, typed rows byte-identical, no signature change; golden/pipeline tests pass in the full run. merge.mjs dependants unchanged since merge.mjs is unchanged.",
+            "descriptive": "A Mongoose field with no resolvable type is now extracted as a bare name and merged as type unknown, not the string null."
           },
           "startedAt": "2026-12-13T21:37:47Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-13T21:44:30Z",
+          "verifiedBy": [
+            "pc26: a mongoose field with no type is written as its bare name, typed rows unchanged",
+            "m47: merge parses a bare-name field row to type unknown and keeps typed rows"
+          ],
           "bugId": "BUG-44-446",
           "notes": [
             {
@@ -15757,12 +15760,23 @@
             "runId": "2026-12-13T21:44:28Z.5466c3",
             "status": "passed",
             "at": "2026-12-13T21:44:28Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "432cd50e972b",
+            "at": "2026-12-13T21:44:30Z"
+          },
+          "redFirst": {
+            "at": "2026-12-13T21:42:46Z",
+            "basis": "`node --test tests/prescan-core.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: [\"email String\",\"note null\",\"org mongoose.Schema.Types.ObjectId fk=Org\"]; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF6.11-446",
           "title": "Fix BUG-45-446: A collection row merged into an explorer entity keeps the explorer kind",
-          "status": "pending",
+          "status": "in_progress",
           "description": "In the declared-row merge into an existing entity, a row kind from ROW_KINDS replaces the explorer kind (declared beats explorer), and the implicit _id pk is added when the merged collection has no pk, the same rule as a new collection entity.",
           "files": [
             "scripts/merge.mjs",
@@ -15784,14 +15798,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-13T21:44:31Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-45-446",
@@ -15801,7 +15815,13 @@
               "text": "generated snapshot of this repo map; it quotes viewer text, not prescan or merge behaviour",
               "waives": "docs/architecture/archmap.html"
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-13T21:48:12Z.199586",
+            "status": "passed",
+            "at": "2026-12-13T21:48:12Z"
+          }
         }
       ],
       "reviewPerTask": "phase",
@@ -17928,7 +17948,7 @@
     {
       "id": "BUG-44-446",
       "title": "A field with no type is written with the type string null",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-13T21:33:38Z",
       "reportedBy": null,
@@ -17941,7 +17961,7 @@
         "tests/prescan-core.test.mjs"
       ],
       "taskId": "BF6.10-446",
-      "fixedIn": null,
+      "fixedIn": "432cd50e972b",
       "notes": null
     },
     {

@@ -2802,3 +2802,46 @@ test('m47 a prescan field row that is a bare name yields a field of type unknown
   const users = model.entities.find((e) => e.name === 'users');
   assert.deepEqual(users.fields.filter((f) => f.provenance === 'declared').map((f) => [f.name, f.type]), [['email', 'String'], ['note', 'unknown']], JSON.stringify(users.fields));
 });
+
+// BF6.11-446: a declared row merged into an explorer's entity takes the row's kind and, for a collection, the implicit key.
+test('m48 a mongoose row merged into an explorer entity of kind table makes it a collection with an _id key, and the ref relation to it is kept', () => {
+  const extracts = [{
+    area: 'db', stacks: ['node-backend'], links: [], queues: [],
+    tables: [
+      { name: 'Org', table: 'orgs', orm: 'mongoose', kind: 'collection', fields: ['name String'], file: 'db/org.model.ts', line: 2, lines: '2-4' },
+      { name: 'User', table: 'users', orm: 'mongoose', kind: 'collection', fields: ['email String', 'org ObjectId fk=Org'], file: 'db/user.model.ts', line: 3, lines: '3-7' },
+    ],
+  }];
+  const explorerOrg = { id: 'orgs', store: 'main-db', name: 'Org', kind: 'table', fields: [{ name: 'title', type: 'string', provenance: 'inferred' }] };
+  const frags = [frag('db', { nodes: [node('main-db', { zone: 'data', kind: 'store', paths: ['db/**'] })], entities: [explorerOrg] })];
+  const { model } = merge({ fragments: frags, extracts, meta: META });
+  assert.equal(validate(model).ok, true, JSON.stringify(validate(model).findings));
+  const org = model.entities.find((e) => e.id === 'orgs');
+  assert.equal(org.kind, 'collection', JSON.stringify(org));
+  assert.deepEqual(org.fields.filter((f) => f.pk).map((f) => f.name), ['_id'], JSON.stringify(org.fields));
+  assert.ok(org.fields.some((f) => f.name === 'title'), 'the explorer field is kept');
+  const users = model.entities.find((e) => e.name === 'users');
+  const rels = model.relations.filter((r) => r.from.entity === users.id && r.from.field === 'org');
+  assert.equal(rels.length, 1, JSON.stringify(model.relations));
+  assert.equal(rels[0].to.entity, 'orgs');
+  assert.equal(rels[0].to.field, '_id');
+});
+
+test('m48b a declared row with no kind leaves an explorer entity kind alone, and a pk the explorer gave a collection is not doubled', () => {
+  const extracts = [{
+    area: 'db', stacks: ['node-backend'], links: [], queues: [],
+    tables: [
+      { name: 'Plain', table: 'plains', orm: 'drizzle', fields: ['id serial pk'], file: 'db/schema.ts', line: 1, lines: '1-3' },
+      { name: 'Doc', table: 'docs', orm: 'mongoose', kind: 'collection', fields: ['body String'], file: 'db/doc.model.ts', line: 1, lines: '1-3' },
+    ],
+  }];
+  const frags = [frag('db', { nodes: [node('main-db', { zone: 'data', kind: 'store', paths: ['db/**'] })], entities: [
+    { id: 'plains', store: 'main-db', name: 'Plain', kind: 'view', fields: [] },
+    { id: 'docs', store: 'main-db', name: 'Doc', kind: 'table', fields: [{ name: 'key', type: 'string', pk: true, provenance: 'inferred' }] },
+  ] })];
+  const { model } = merge({ fragments: frags, extracts, meta: META });
+  assert.equal(model.entities.find((e) => e.id === 'plains').kind, 'view');
+  const docs = model.entities.find((e) => e.id === 'docs');
+  assert.equal(docs.kind, 'collection');
+  assert.deepEqual(docs.fields.filter((f) => f.pk).map((f) => f.name), ['key'], JSON.stringify(docs.fields));
+});

@@ -1,0 +1,28 @@
+{
+  "gates": {
+    "test": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-13T21:46:41Z",
+    "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/merge.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases m48 (house FAIL), m48b (house FAIL), but none is the task's own (m48 a mongoose row merged into an explorer entity of kind table makes it a collection with an _id key, and the ref relation to it is kept: the runner locates it in no declared test file; m48b a declared row with no kind leaves an explorer entity kind alone, and a pk the explorer gave a collection is not doubled: the runner locates it in no declared test file) - a case is the task's only when the runner locates it in a declared test file (tests/merge.test.mjs) whose named class defines it, with no identical def in HEAD's test files - SELFTEST FAILED: 103/105 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/merge.mjs declared-row merge into an existing entity: when ROW_KINDS has the row kind, e.kind is replaced (declared beats explorer) and for a collection with no pk the implicit _id ObjectId pk (provenance inferred, same as the new-entity rule) is unshifted. Added m48 (explorer Org kind table merged with mongoose Org collection + User.org fk=Org: Org becomes collection with _id, keeps title field, relation User.org -> orgs._id kept) and m48b (row without kind leaves explorer kind view; explorer-given pk not doubled). Full suite node --test --test-reporter=./tests/audit-reporter.mjs: ALL PASS 667/667. Dependants: scripts/pipeline.mjs, tests/golden.test.mjs, tests/merge.test.mjs, tests/pipeline.test.mjs - still correct, the change only affects a merge of a row with kind view/collection/dataset into an existing entity and the full suite is green; docs/architecture model/html, assets/viewer/viewer.js, scripts/prescan.mjs - still correct, no schema or field-shape change (kind values and pk field already valid); docs/roadmap.md, tests/e2e.test.mjs - still correct, unchanged behaviour for rows without kind.",
+    "descriptive": "A Mongoose collection row merged into an explorer entity now makes it a collection with an _id key, so refs to it keep their relation."
+  },
+  "testsAdded": [
+    "m48: explorer Org (table, no pk) merged with mongoose Org collection row and User.org fk=Org gives collection with _id and keeps the relation",
+    "m48b: row without kind keeps explorer kind; existing pk not doubled"
+  ],
+  "casesAdded": [
+    [
+      "m48",
+      "m48b"
+    ]
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:63fe8670e1918345617f6f16bfc0beffc4f94861ccb673590522ce4c8ea6a312\",\"dirtyDigest\":\"sha256:70208cf363119b5566bf0158ec30f787d47538faac470404c13d325b8fffebdf\",\"dirtyPaths\":{\"scripts/merge.mjs\":\"12e0a88beae95dea\",\"tests/merge.test.mjs\":\"9e0e609d266665a6\"},\"head\":\"432cd50\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/merge.mjs\",\"tests/merge.test.mjs\"],\"scopeDigest\":\"sha256:c3e1ee2e2508583f59e3a1a862391c0b0a74bb7253f499298db8bdb607e0c77b\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}
