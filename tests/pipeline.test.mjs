@@ -1682,3 +1682,18 @@ test('p47 the explorer brief names the profile; under balanced and max it asks f
     assert.match(b, /no section nodes/i, 'economy: says none');
   }
 });
+
+// BF4.26 (BF4-R8): the node cap keeps the first nodes listed, so the brief's section rule says where sections go.
+test('p48 the explorer brief tells the explorer to list section nodes after the other nodes (the node cap keeps the first listed), under balanced and max, and says nothing of it under economy', async () => {
+  const { coverageFloor, explorerBrief } = await import('../scripts/pipeline.mjs');
+  const area = { id: 'apps-hub', title: 'apps/hub', files: 5, stacks: ['node-backend'], globs: ['apps/hub/**'] };
+  for (const profile of ['balanced', 'max']) {
+    const brief = explorerBrief({ area, summary: '/w/extracts/apps-hub.summary.json', fragment: '/w/fragments/apps-hub.json', profile, coverage: coverageFloor({}) });
+    const line = brief.split('\n').find((l) => /section/i.test(l) && /\bparent\b/.test(l));
+    assert.ok(line, `${profile}: a section rule naming parent`);
+    assert.match(line, /after the other nodes/i, `${profile}: the order rule: ${line}`);
+    assert.ok(brief.length <= BRIEF_CAP, `${profile}: ${brief.length} characters`);
+  }
+  const economy = explorerBrief({ area, summary: '/w/extracts/apps-hub.summary.json', fragment: '/w/fragments/apps-hub.json', profile: 'economy', coverage: coverageFloor({}) });
+  assert.doesNotMatch(economy, /after the other nodes/i, 'economy: no section rule, so no order rule');
+});

@@ -1,0 +1,25 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs tests/pipeline.test.mjs": "pass",
+    "node --test --test-reporter=./tests/audit-reporter.mjs (full suite)": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-13T02:56:14Z",
+    "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/pipeline.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: p48 (house FAIL) (p48 the explorer brief tells the explorer to list section nodes after the other nodes (the node cap keeps the first listed), under balanced and max, and says nothing of it under economy: the runner locates it in no declared test file) - SELFTEST FAILED: 47/48 cases passed; --case p48 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "sectionLine in scripts/pipeline.mjs now ends '...`parent` its id, zone, paths, lines cited; list after the other nodes.' and reads 'up to 12 per file not read in full' instead of 'per node of one file'. The first wording ('; list them after the other nodes') left only 376 characters of room in the worst-case update brief, so p29's 400-character assertion failed; the line was shortened elsewhere (per file, no 'its zone', 'lines cited' for 'cite definition lines') and p29 is green again. Added p48 in tests/pipeline.test.mjs: balanced and max section line carries 'after the other nodes' and stays under BRIEF_CAP, economy carries no order rule. pipeline.test.mjs 48/48 pass; full suite 649/649 pass. Dependants (merge.mjs, model-schema.md, agents, other tests) are unchanged and still correct: only the wording of one brief line changed, model-schema.md:107 already states the rule, and the full suite is green. model-schema.md was not edited.",
+    "descriptive": "The explorer brief now tells the explorer to list section nodes after the other nodes, so the 40-node cap cannot push real components out, with the 400-character brief margin kept."
+  },
+  "testsAdded": [
+    "p48: balanced and max explorer briefs carry 'after the other nodes' in the section line and fit the cap; economy has no order rule"
+  ],
+  "casesAdded": [
+    "p48"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:b752e0d468096c56064f7bad5234aadf97c08a8cc03ad2a18025c784aa7d1840\",\"dirtyDigest\":\"sha256:db5238841c3a412654c5984b9574125f8c56c97ee8f1b7f0f36096d80633b4c0\",\"dirtyPaths\":{\"scripts/pipeline.mjs\":\"34d5b13d9be63aa7\",\"tests/pipeline.test.mjs\":\"b98b34b0ee60bb9e\"},\"head\":\"05c50a8\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/pipeline.mjs\",\"skills/architecture-map/references/model-schema.md\",\"tests/pipeline.test.mjs\"],\"scopeDigest\":\"sha256:813a52ff6cf7e680d3ad4fd1aa315af327176b80aed690e08989fa7a8408b339\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

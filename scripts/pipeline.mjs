@@ -488,7 +488,7 @@ function appLines(apps, short, appShort = false) {
 export const SECTION_CAP = 12;
 export function sectionLine(profile) {
   if (profile === 'economy') return '- No section nodes (profile economy).';
-  return `- section (profile ${profile}): up to ${SECTION_CAP} per node of one file not read in full or ${MONOLITH_LINES}+ lines: kind "section", level 3, \`parent\` its id, its zone, paths; cite definition lines.`;
+  return `- section (profile ${profile}): up to ${SECTION_CAP} per file not read in full or ${MONOLITH_LINES}+ lines: kind "section", level 3, \`parent\` its id, zone, paths, lines cited; list after the other nodes.`;
 }
 
 export function explorerBrief({ area, summary, fragment, profile, previous, stackRef, coverage, short = false, globRoom = 600, floorRoom = FLOOR_ROOM, appShort = false, terse = false }) {

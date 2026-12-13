@@ -12389,8 +12389,10 @@
             "severity": "med",
             "file": "scripts/layout.mjs:509-513",
             "issue": "Crosses a boundary into an untouched file. BF4.20 keeps sections off the graph (layout, buildViews) because 'they would clutter the graph' (task clause 3), but scripts/export.mjs:123-143 viewScope still picks every model node for a whole-model or zone view. So toMermaidFlowchart, toPlantUmlComponent and toMarkdown give each section its own box or row, with no edges: up to 12 extra boxes per monolith. toSvgGraph is the only export that drops them, because it filters by layout boxes (export.mjs:914). The viewer and the text exports now disagree on what the graph holds.",
-            "resolution": "In viewScope, filter out nodes with a string `parent`. If the Markdown summary should keep them, list them under their parent's row instead of as top-level nodes. Add an export test: a model with sections gives Mermaid and PlantUML output with no section box.",
-            "fixTask": "BF4.25-p5e"
+            "resolution": "fixed in BF4.25-p5e (05c50a8a7ef1): In viewScope, filter out nodes with a string `parent`. If the Markdown summary should keep them, list them under their parent's row instead of as top-level nodes. Add an export test: a model with sections gives Mermaid and PlantUML output with no section box.",
+            "fixTask": "BF4.25-p5e",
+            "commit": "05c50a8a7ef1",
+            "status": "fixed"
           },
           {
             "id": "BF4-R8",
@@ -12441,7 +12443,7 @@
             "fixTask": "BF4.31-p5e"
           }
         ],
-        "outcome": "[findings: 13 - 1 high, 5 med, 7 low; 4 with a recorded fix commit]"
+        "outcome": "[findings: 13 - 1 high, 5 med, 7 low; 5 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -14144,7 +14146,7 @@
         {
           "id": "BF4.25-p5e",
           "title": "fix BF4-R7: Crosses a boundary into an untouched file. BF4.20 keeps sections ...",
-          "status": "in_progress",
+          "status": "done",
           "description": "Crosses a boundary into an untouched file. BF4.20 keeps sections off the graph (layout, buildViews) because 'they would clutter the graph' (task clause 3), but scripts/export.mjs:123-143 viewScope still picks every model node for a whole-model or zone view. So toMermaidFlowchart, toPlantUmlComponent and toMarkdown give each section its own box or row, with no edges: up to 12 extra boxes per monolith. toSvgGraph is the only export that drops them, because it filters by layout boxes (export.mjs:914). The viewer and the text exports now disagree on what the graph holds.\n\nResolution asked: In viewScope, filter out nodes with a string `parent`. If the Markdown summary should keep them, list them under their parent's row instead of as top-level nodes. Add an export test: a model with sections gives Mermaid and PlantUML output with no section box.",
           "files": [
             "scripts/layout.mjs",
@@ -14170,14 +14172,17 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "05c50a8a7ef1",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/export.mjs: viewScope now filters out nodes with a string `parent`, so sections and the edges touching them leave the Mermaid flowchart, PlantUML component and Markdown exports. toMarkdown lists a parent's sections under its row as '  - Sections:' with id, title and path:lines from evidence, ordered by id. Added x40 (mermaid and plantuml draw no section box or edge in whole-model, zone and node views) and x41 (markdown lists sections under the parent with line ranges, no top-level row or edge row, no Sections line for a model without sections) to tests/export.test.mjs. The tests.add entry names tests/layout.test.mjs, but the cases live in tests/export.test.mjs, as the task text asked. export.test.mjs: 43/43 pass. tests/viewer.test.mjs, tests/commands.test.mjs and tests/skill.test.mjs: 58 pass, 0 fail. Dependants still correct: docs/architecture/architecture.model.json has no section nodes, so output is unchanged.",
+            "descriptive": "Text exports (Mermaid, PlantUML, Markdown) now agree with the viewer and SVG: sections are no longer drawn as boxes or rows, and Markdown lists them under their parent with line ranges."
           },
           "startedAt": "2026-12-13T02:38:51Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-13T02:45:05Z",
+          "verifiedBy": [
+            "x40: mermaid and plantuml output has no section box, id or edge for any view",
+            "x41: markdown lists a parent's sections under its row with line ranges, no top-level or edge rows for sections"
+          ],
           "notes": [
             {
               "at": "2026-12-13T02:34:46Z",
@@ -14204,12 +14209,24 @@
             "runId": "2026-12-13T02:45:02Z.7ebba9",
             "status": "passed",
             "at": "2026-12-13T02:45:02Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "05c50a8a7ef1",
+            "at": "2026-12-13T02:45:05Z",
+            "basis": "a fix task for BF4-R7: the phase review raised the finding; the fix's own diff is unreviewed unless sign-off re-reviews it"
+          },
+          "redFirst": {
+            "at": "2026-12-13T02:42:52Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/export.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases x40 (house FAIL), x41 (house FAIL), but none is the task's own (x40 mermaid and plantuml draw no box or edge for a section node, in a whole-model view, a zone view and a node view: the runner locates it in no declared test file; x41 the markdown summary lists a parent's sections under its row with their line ranges, not as top-level nodes or edges: the runner locates it in no declared test file) - a case is the task's only when the runner locates it in a declared test file (tests/layout.test.mjs, tests/export.test.mjs) whose named class defines it, with no identical def in HEAD's test files - SELFTEST FAILED: 41/43 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF4.26-p5e",
           "title": "fix BF4-R8: The brief's section line leaves out the order rule that model-sch...",
-          "status": "pending",
+          "status": "in_progress",
           "description": "The brief's section line leaves out the order rule that model-schema.md:107 states for the fragment contract: 'List them after the other nodes (the node cap keeps the first listed)'. The brief says it carries the contract and the explorer 'need[s] no reference file'. merge.mjs:322-326 keeps the first CAPS.nodes (40) nodes. Three monoliths of 12 sections each, listed early, would push real components past the cap. The cut is recorded in a truncation row, and only 'most structural first' hints at the order.\n\nResolution asked: Add 'list them after the other nodes' to sectionLine. BF4.23 left 409 characters of room in the worst-case brief, and p29 will show the new margin.",
           "files": [
             "scripts/pipeline.mjs",
@@ -14232,14 +14249,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-13T02:45:19Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -14250,11 +14267,22 @@
             {
               "at": "2026-12-13T02:34:46Z",
               "text": "scope: tests/pipeline.test.mjs, the suite that tests scripts/pipeline.mjs (the test file that names pipeline.mjs)"
+            },
+            {
+              "at": "2026-12-13T02:45:16Z",
+              "text": "generated snapshot that quotes text captured at its last render; this task changes only the brief's section line, not the 'Usage ledger' text",
+              "waives": "docs/architecture/archmap.html"
             }
           ],
           "fixes": [
             "BF4-R8"
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-13T03:03:52Z.9631a5",
+            "status": "passed",
+            "at": "2026-12-13T03:03:52Z"
+          }
         },
         {
           "id": "BF4.27-p5e",
