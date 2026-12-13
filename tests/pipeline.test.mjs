@@ -1628,7 +1628,11 @@ test('p45 a finish whose merge accepts but validate --repo refuses (the recorded
 
 test('p46 a plugin root and a work dir about 150 characters long still leave the mixed-area explorer brief naming every stack reference, within the cap', () => {
   // the install path of the plugin and the work dir are absolute paths in the brief; a long one must not cost the explorer its references
-  const deepRoot = join(tmp, 'p46-' + 'x'.repeat(60), 'plugin-' + 'y'.repeat(30));
+  // pad to a target length computed from tmp, so the precondition holds whether tmpdir() is /tmp or a long macOS folder
+  const TARGET = 150;
+  const padTo = (fixed, ch) => ch.repeat(Math.min(200, Math.max(1, TARGET - fixed)));
+  const rootHead = 'p46-', rootTail = 'plugin-' + 'y'.repeat(30);
+  const deepRoot = join(tmp, rootHead + padTo(tmp.length + 1 + rootHead.length + 1 + rootTail.length, 'x'), rootTail);
   mkdirSync(deepRoot, { recursive: true });
   for (const d of ['scripts', 'skills', 'schema']) cpSync(join(ROOT, d), join(deepRoot, d), { recursive: true });
   const repo46 = join(tmp, 'repo-p46');
@@ -1637,8 +1641,9 @@ test('p46 a plugin root and a work dir about 150 characters long still leave the
   git(repo46, 'init', '-q');
   git(repo46, 'add', '-A');
   git(repo46, 'commit', '-q', '-m', 'initial');
-  const w = join(tmp, 'work-p46-' + 'z'.repeat(60), 'w');
-  assert.ok(deepRoot.length >= 140 && w.length >= 140, `paths long enough: ${deepRoot.length}, ${w.length}`);
+  const workHead = 'work-p46-';
+  const w = join(tmp, workHead + padTo(tmp.length + 1 + workHead.length + 2, 'z'), 'w');
+  assert.ok(deepRoot.length >= TARGET && w.length >= TARGET, `paths long enough: ${deepRoot.length}, ${w.length}`);
   const r = spawnSync(process.execPath, [join(deepRoot, 'scripts/pipeline.mjs'), 'plan', repo46, '--work', w, '--out', join(tmp, 'out-p46'), '--project', 'node-api', '--generated-at', GENERATED_AT], { encoding: 'utf8' });
   assert.equal(r.status, 0, `${r.stdout}\n${r.stderr}`);
   const areas = readJson(join(w, 'prescan.json')).areas;

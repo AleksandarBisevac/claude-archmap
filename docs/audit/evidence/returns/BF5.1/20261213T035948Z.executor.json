@@ -1,0 +1,19 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs tests/pipeline.test.mjs (default TMPDIR)": "pass",
+    "TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/pipeline.test.mjs": "pass"
+  },
+  "redFirst": {
+    "status": "not-attempted",
+    "basis": "Regression task with expectRedFirst false. I watched the red by hand before the fix: `TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern='^p46 ' tests/pipeline.test.mjs` printed FAIL p46 with 'paths long enough: 131, 100'. The throwaway helper cannot reproduce that red, because it runs with the host's default (long macOS) TMPDIR, where p46 passes at HEAD (helper run: 48/48 passed at HEAD).",
+    "at": "2026-12-13"
+  },
+  "outcome": {
+    "technical": "tests/pipeline.test.mjs p46: deepRoot and the work dir are now padded to a TARGET of 150 characters, computed from tmp.length and the fixed segment text through a padTo(fixed, ch) helper. Each pad is clamped to 1..200, so a path segment stays under 255 characters, and the path is at least 150 whether tmpdir() is /tmp or a long macOS folder. The precondition assert uses TARGET. p42 has no fixed pad behind a length assertion. A grep of the other tests for repeat( together with tmp or join found only p46. The slice(0,200) and slice(0,500) fixtures near line 1004 do not use tmpdir(). Gate run by me: `node --test --test-reporter=./tests/audit-reporter.mjs tests/pipeline.test.mjs` with the default TMPDIR exit 0, ALL PASS 48/48; the same with TMPDIR=/tmp exit 0, ALL PASS 48/48. Dependant scripts/pipeline.mjs is unchanged and still correct, since only the test's path construction changed.",
+    "descriptive": "p46 now builds its long plugin-root and work-dir paths to a computed 150-character target on any OS, so the case holds on Linux CI."
+  },
+  "testsAdded": [],
+  "stamp": "audit-stamp: {\"content\":\"sha256:d7df719eaddb3d71097e4a555040e124b99be576c5514d1d4a1dd9d490017ec4\",\"dirtyDigest\":\"sha256:91e07e76233364dec0607ac2ac45eaa46f3da22d45882ca28e30e161b40100f6\",\"dirtyPaths\":{\"tests/pipeline.test.mjs\":\"563555386f236b6c\"},\"head\":\"f591301\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"tests/pipeline.test.mjs\"],\"scopeDigest\":\"sha256:1f3c2f557fc5dd68f8a564d09a46e278d8c97dd17c27748871fd74a1fd9d110f\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

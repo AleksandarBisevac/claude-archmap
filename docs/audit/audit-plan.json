@@ -14998,6 +14998,77 @@
         "at": "2026-12-13T03:55:53Z"
       },
       "mergedHead": "26001ab3f365950473a6ce553aeb91a288392b48"
+    },
+    {
+      "id": "BF5",
+      "title": "Bugfix batch 5",
+      "status": "in_progress",
+      "description": "",
+      "desiredOutcome": "CI green on every Node version for the 1.2.0 release: p46 builds its long paths to a target length on any OS.",
+      "testGate": [
+        "test"
+      ],
+      "blockedBy": [],
+      "baseRef": "f591301b326fcc4cd58ebf26944fa00d05b6407f",
+      "branch": "audit/bf5-bugfix-batch-5",
+      "mergedAt": null,
+      "review": {
+        "tool": null,
+        "model": "sonnet",
+        "status": "pending",
+        "findings": []
+      },
+      "summary": null,
+      "tasks": [
+        {
+          "id": "BF5.1",
+          "title": "Fix BUG-34: p46 fails on Linux CI",
+          "status": "in_progress",
+          "description": "In tests/pipeline.test.mjs p46, build deepRoot and the work dir by padding to a target length (at least 150 characters each) computed from tmp, so the precondition holds whether tmpdir() is /tmp or a long macOS folder. Keep each path segment under 255 characters. Grep the other tests (p42 included) for the same fixed-pad-on-tmpdir pattern behind a length assertion and fix those the same way. Prove it by running p46 with TMPDIR=/tmp (macOS honours it) as well as with the default.\nExpected: p46 builds paths of at least 150 characters on any OS by padding to a target length. Actual: paths of 131 and 100 characters on Linux; the case fails.",
+          "files": [
+            "tests/pipeline.test.mjs"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 1,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": "2026-12-13T03:59:48Z",
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-34",
+          "notes": [
+            {
+              "at": "2026-12-13T03:59:46Z",
+              "text": "regression, not tdd: every file BUG-34 names is a test file (tests/pipeline.test.mjs), so the defect is in the test itself and a red-first run at HEAD would pass with the fixed test; the gate proves it by the suite running"
+            }
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-13T04:06:25Z.073f5c",
+            "status": "passed",
+            "at": "2026-12-13T04:06:25Z"
+          }
+        }
+      ],
+      "reviewPerTask": "phase",
+      "startedAt": "2026-12-13T03:59:48Z"
     }
   ],
   "fileIndex": {
@@ -15990,7 +16061,8 @@
       "BF4.12-p5e",
       "BF4.20-p5e",
       "BF4.23-p5e",
-      "BF4.26-p5e"
+      "BF4.26-p5e",
+      "BF5.1"
     ],
     "tests/fixtures/e2e": [
       "P10.4-2xj"
@@ -16882,6 +16954,24 @@
       ],
       "taskId": "BF4.23-p5e",
       "fixedIn": "f0832a3a6802",
+      "notes": null
+    },
+    {
+      "id": "BUG-34",
+      "title": "p46 fails on Linux CI: its long paths are built from a fixed pad on top of tmpdir()",
+      "status": "in_progress",
+      "severity": "med",
+      "reportedAt": "2026-12-13T03:59:34Z",
+      "reportedBy": null,
+      "description": "tests/pipeline.test.mjs p46 builds the plugin root and work dir as tmp + fixed padding and asserts both are at least 140 characters. On macOS tmpdir() is long (/var/folders/...), so it passes; on the Linux CI runner tmpdir() is /tmp, giving 131 and 100, so the precondition fails and CI (Node 20 job) is red on main after the 1.2.0 push.",
+      "repro": "CI run 49064176381, job test (20): FAIL p46 paths long enough: 131, 100",
+      "expected": "p46 builds paths of at least 150 characters on any OS by padding to a target length",
+      "actual": "paths of 131 and 100 characters on Linux; the case fails",
+      "files": [
+        "tests/pipeline.test.mjs"
+      ],
+      "taskId": "BF5.1",
+      "fixedIn": null,
       "notes": null
     }
   ],
