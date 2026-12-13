@@ -806,3 +806,16 @@ test('pc21 files under docs/audit are inventoried as skipped with a reason namin
   for (const d of out.skipped.dirs) assert.match(d.reason, /audit records/, d.dir);
   for (const s of out.skipped.files) assert.match(s.reason, /audit records/, s.path);
 });
+
+test('pc22 URL string constants naming a static asset (image, font, css, media extension) or a loopback host (localhost, 127.0.0.1, 0.0.0.0) are not reported as baseUrl clients; a real API base url still is', async () => {
+  const { scanClients } = await import(pathToFileURL(join(ROOT, 'scripts', 'lib', 'prescan', 'generic.mjs')).href);
+  const files = {
+    'src/a.ts': 'const image_url = "https://x/logo.png";\nconst API_URL = "https://api.example.invalid/v1";\n',
+    'src/b.ts': 'export const config = { image_url: "https://x/logo.png?v=2" };\n',
+    'src/c.ts': 'const image_url = "https://x/logo.png";\nconst font_url = "https://x/f.woff2";\nconst css_uri = "https://x/site.css";\nconst video_url = "https://x/clip.mp4";\n',
+    'src/d.ts': 'const url = "http://localhost:3000";\nconst host = "http://127.0.0.1:8080/api";\nconst base = "http://0.0.0.0:9000";\n',
+  };
+  const list = Object.keys(files);
+  const rows = scanClients(list, (p) => files[p], 'js').filter((c) => c.kind === 'baseUrl');
+  assert.deepEqual(rows.map((c) => `${c.client} ${c.target}`), ['API_URL https://api.example.invalid/v1'], JSON.stringify(rows));
+});

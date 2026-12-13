@@ -427,7 +427,10 @@ export function coverageFloor(extract) {
   const stores = distinctOf(list(x.tables).map((t) => t?.file));
   const queues = list(x.queues).map((q) => q?.name);
   const jobs = list(x.jobs).map((j) => (typeof j === 'string' ? j : j?.name ?? j?.file));
-  const clients = list(x.clients).map((c) => c?.client);
+  // one entry per client name and target: the same constant in several files is one client
+  const clientKeys = new Map();
+  for (const c of list(x.clients)) if (!clientKeys.has(`${c?.client}\0${c?.target ?? ''}`)) clientKeys.set(`${c?.client}\0${c?.target ?? ''}`, c?.client);
+  const clients = [...clientKeys.values()];
   const middleware = distinctOf(list(x.middleware).filter((m) => typeof m === 'string'));
   const modules = distinctOf(list(x.modules).filter((m) => typeof m === 'string'));
   const parts = {

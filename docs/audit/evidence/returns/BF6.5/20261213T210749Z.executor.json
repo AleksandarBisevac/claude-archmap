@@ -1,0 +1,25 @@
+{
+  "gates": {
+    "test": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-13T21:11:42Z",
+    "basis": "`node --test tests/prescan-core.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: [{\"client\":\"image_url\",\"kind\":\"baseUrl\",\"target\":\"https://x/logo.png\",\"evidence\":[{\"path\":\"src/a.ts\",\"lines\":\"1\"}]},{\"client\":\"API_URL\",\"kind\":\"baseUrl\",\"target\":\"https://api.example.invalid/v1\",\"evidence\":[{\"path\":\"src/a.ts\",\"lines\":\"2\"}]},{\"client\":\"image_url\",\"kind\":\"baseUrl\",\"target\":\"https://x/logo.png\",\"evidence\":[{\"path\":\"src/b.ts\",\"lines\":\"1\"}]},{\"client\":\"image_url\",\"kind\":\"baseUrl\",\"target\":\"https://x/logo.png\",\"evidence\":[{\"path\":\"src/c.ts\",\"lines\":\"1\"}]},{\"client\":\"font_url\",\"kind\":\"baseUrl\",\"target\":\"https://x/f.woff2\",\"evidence\":[{\"path\":\"src/c.ts\",\"lines\":\"2\"}]},{\"client\":\"css_uri\",\"kind\":\"baseUrl\",\"target\":\"https://x/site.css\",\"evidence\":[{\"path\":\"src/c.ts\",\"lines\":\"3\"}]},{\"client\":\"video_url\",\"kind\":\"baseUrl\",\"target\":\"https://x/clip.mp4\",\"evidence\":[{\"path\":\"src/c.ts\",\"lines\":\"4\"}]},{\"client\":\"url\",\"kind\":\"baseUrl\",\"target\":\"http://localhost:3000\",\"evidence\":[{\"path\":\"src/d.ts\",\"lines\":\"1\"}]},{\"client\":\"host\",\"kind\":\"baseUrl\",\"target\":\"http://127.0.0.1:8080/api\",\"evidence\":[{\"path\":\"src/d.ts\",\"lines\":\"2\"}]},{\"client\":\"base\",\"kind\":\"baseUrl\",\"target\":\"http://0.0.0.0:9000\",\"evidence\":[{\"path\":\"src/d.ts\",\"lines\":\"3\"}]}]; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "generic.mjs scanClients: baseUrl rows now skip targets whose path ends in an image/font/css/media extension and loopback hosts (localhost, 127.0.0.1, 0.0.0.0). pipeline.mjs coverageFloor: external clients are deduped by client name and target before counting and naming. Added pc22 in tests/prescan-core.test.mjs and p50 in tests/pipeline.test.mjs; updated expectedFloor in tests/pipeline.test.mjs to dedupe clients the same way. Full suite: node --test --test-reporter=./tests/audit-reporter.mjs -> ALL PASS 658/658. Dependants: node-backend, python, ts-frontend, prescan.mjs import scanClients, signature unchanged, still correct; model/html artifacts are generated, not edited; the pipeline.mjs dependants only call coverageFloor with unchanged signature and return shape.",
+    "descriptive": "URL constants for images, fonts, css, media and loopback hosts are no longer reported as external clients, and the explorer brief counts each client once."
+  },
+  "testsAdded": [
+    "pc22: scanClients over image_url png in three files, font/css/media constants and localhost/127.0.0.1/0.0.0.0 urls yields only the real API_URL baseUrl client",
+    "p50: coverageFloor and the explorer brief count the same client name and target once"
+  ],
+  "casesAdded": [
+    "pc22"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:007970f097e7e0024d7d68732b57bb32eb7823b2eb71c50a481919d4f9a13a53\",\"dirtyDigest\":\"sha256:62ca286ed8b6fed035c2497b5a796f2bb07ad77b37e1a9caf218f391bf6d5ca0\",\"dirtyPaths\":{\"scripts/lib/prescan/generic.mjs\":\"0bf75d5e50574bf6\",\"scripts/pipeline.mjs\":\"f0633333759f444b\",\"tests/pipeline.test.mjs\":\"bff5630c48bdb8ea\",\"tests/prescan-core.test.mjs\":\"689be003401e63ff\"},\"head\":\"3377b2c\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/lib/prescan/generic.mjs\",\"scripts/pipeline.mjs\",\"tests/pipeline.test.mjs\",\"tests/prescan-core.test.mjs\"],\"scopeDigest\":\"sha256:4a4ab179924a37be8c52497e7845912526aa1462699275b74d0cf33e66981d27\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

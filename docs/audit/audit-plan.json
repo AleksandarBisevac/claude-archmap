@@ -15332,7 +15332,7 @@
         {
           "id": "BF6.4",
           "title": "Fix BUG-37: Mongoose models are not extracted as collections",
-          "status": "in_progress",
+          "status": "done",
           "description": "Read Mongoose schemas as text: new Schema({...}) (mongoose.Schema too) bound to a name, and model(\"Name\", schemaVar) / mongoose.model. Emit the same table row shape the other ORMs use, kind collection, top-level field names with their declared type when it is a plain identifier (String, Number, Date, Boolean, Schema.Types.ObjectId with ref -> a foreign key row when the existing shape supports refs). Nested schemas are not expanded. Update stack-node-backend.md to list Mongoose.",
           "files": [
             "scripts/lib/prescan/node-backend.mjs",
@@ -15357,26 +15357,39 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "3377b2c055f8",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Added extractMongoose in scripts/lib/prescan/node-backend.mjs (wired into the per-file loop after extractDrizzle). Only files importing/requiring mongoose are read. new Schema({...}) / new mongoose.Schema({...}) bound to a const/let/var, and bare model('Name', S) / mongoose.model('Name', S[, 'coll']) emit entity {orm:'mongoose', name, table (3rd arg literal else name), kind:'collection', provenance:'declared', fields:[{name,type,pk:false,fk}], relations:[], evidence: the schema statement span}. Type is a plain dotted identifier (String, Schema.Types.ObjectId) bare or as {type: X}; ref:'Org' gives fk 'Org'; nested objects and arrays are named with type null (not expanded). A model bound to a schema not declared in the same file is counted in skipped.entities. Updated stack-node-backend.md (Mongoose in the covered list and the entities row) and the module header comment. Added test nb22 to tests/prescan-node-backend.test.mjs. Gate: node --test --test-reporter=./tests/audit-reporter.mjs exit 0, ALL PASS 656/656. Dependants: stacks/node-backend.mjs (import) still correct, it re-exports the plug-in unchanged; prescan-wiring test and pipeline/skill-discovery tests passed in the full run; fixtures node-api README unaffected (no mongoose in the fixture, nb2 entity list unchanged); the md is still referenced by basename in the listed files and its path is unchanged. FINDING (needs a bug id, not filed by me): scripts/prescan.mjs (the tables row) does not pass the entity kind through and scripts/merge.mjs line ~948 hard-codes kind:'table' for every table row, so a Mongoose collection reaches the model as kind table and its fk 'Org' is not turned into a relation; both files are outside BF6.4 files, so the collection kind is carried by the extractor entity only. Also: schemas imported from another file are not resolved (counted as skipped).",
+            "descriptive": "Mongoose models are now extracted by prescan as collection entities with top-level fields, types and ref foreign keys."
           },
           "startedAt": "2026-12-13T21:02:55Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-13T21:07:07Z",
+          "verifiedBy": [
+            "nb22: Mongoose schema + model() in memory files gives User and Org collection rows with fields, types, ref fk, declared provenance and evidence; nested/array fields untyped; an unbound schema, a schema from another library and an unresolved model are not rows (unresolved counted skipped)"
+          ],
           "bugId": "BUG-37",
           "reviewPerTask": "phase",
           "testEvidence": {
             "runId": "2026-12-13T21:07:06Z.558bb0",
             "status": "passed",
             "at": "2026-12-13T21:07:06Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "3377b2c055f8",
+            "at": "2026-12-13T21:07:07Z"
+          },
+          "redFirst": {
+            "at": "2026-12-13T21:05:56Z",
+            "basis": "`node --test tests/prescan-node-backend.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: a schema no model binds and a schema from another library give no row; a nested object and an array are named but not expanded; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF6.5",
           "title": "Fix BUG-38: URL string constants are reported as external clients, duplicated",
-          "status": "pending",
+          "status": "in_progress",
           "description": "In generic.mjs baseUrl detection, skip targets that are static assets (path ends in an image, font, css or media extension) and loopback hosts (localhost, 127.0.0.1, 0.0.0.0). In the explorer brief, name each client once (dedupe by name and target) and count the deduped list for the coverage floor.",
           "files": [
             "scripts/lib/prescan/generic.mjs",
@@ -15400,17 +15413,30 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-13T21:07:49Z",
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-38"
+          "bugId": "BUG-38",
+          "notes": [
+            {
+              "at": "2026-12-13T21:07:45Z",
+              "text": "generated snapshot of this repo map; it quotes viewer text, not the client list",
+              "waives": "docs/architecture/archmap.html"
+            }
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-13T21:13:05Z.b6143a",
+            "status": "passed",
+            "at": "2026-12-13T21:13:05Z"
+          }
         },
         {
           "id": "BF6.6",
@@ -15447,7 +15473,14 @@
           "startedAt": null,
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-39"
+          "bugId": "BUG-39",
+          "notes": [
+            {
+              "at": "2026-12-13T21:07:46Z",
+              "text": "generated snapshot of this repo map; it quotes viewer text, not prescan or merge behaviour",
+              "waives": "docs/architecture/archmap.html"
+            }
+          ]
         },
         {
           "id": "BF6.7",
@@ -15485,7 +15518,97 @@
           "startedAt": null,
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-40"
+          "bugId": "BUG-40",
+          "notes": [
+            {
+              "at": "2026-12-13T21:07:47Z",
+              "text": "generated snapshot of this repo map; it quotes viewer text, not prescan or merge behaviour",
+              "waives": "docs/architecture/archmap.html"
+            }
+          ]
+        },
+        {
+          "id": "BF6.8-446",
+          "title": "Fix BUG-42-446: Mongoose collections reach the model as tables and refs make no relation",
+          "status": "pending",
+          "description": "Carry the extractor entity kind through the prescan tables row (only when not table, so existing extracts stay byte-identical) and have merge use it (default table). Resolve an fk that names a model/entity name (not only a table name) through the existing nameIt map into a relation, provenance declared, evidence the schema statement. Model schema already allows entity kind collection; no schema change.",
+          "files": [
+            "scripts/prescan.mjs",
+            "scripts/merge.mjs",
+            "tests/merge.test.mjs",
+            "tests/prescan-core.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/merge.test.mjs: repro that FAILS on current code - a mongoose tables row (kind collection, field org fk Org) yields entities of kind collection and a relation User.org -> Org, vs today kind table and no relation"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-42-446",
+          "notes": [
+            {
+              "at": "2026-12-13T21:07:48Z",
+              "text": "generated snapshot of this repo map; it quotes viewer text, not prescan or merge behaviour",
+              "waives": "docs/architecture/archmap.html"
+            }
+          ]
+        },
+        {
+          "id": "BF6.9-446",
+          "title": "Fix BUG-43-446: Mongoose models bound to an imported schema are skipped",
+          "status": "pending",
+          "description": "Resolve a model() schema argument through a relative named import to an exported new Schema binding in the imported file (one hop, relative paths only, same resolution rules the extractor already uses for imports). Evidence is the schema statement in its own file. Anything not resolvable stays counted as skipped; never guess.",
+          "files": [
+            "scripts/lib/prescan/node-backend.mjs",
+            "tests/prescan-node-backend.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/prescan-node-backend.test.mjs: repro that FAILS on current code - model(\"User\", UserSchema) whose UserSchema is imported from a sibling file that exports new Schema({email: String}) yields a User collection with field email, vs today skipped"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-43-446"
         }
       ],
       "reviewPerTask": "phase",
@@ -15654,7 +15777,8 @@
       "P13.12-exy",
       "BF6.2",
       "BF6.6",
-      "BF6.7"
+      "BF6.7",
+      "BF6.8-446"
     ],
     "scripts/lib/prescan/inventory.mjs": [
       "P3.1",
@@ -15707,7 +15831,8 @@
       "BF6.2",
       "BF6.5",
       "BF6.6",
-      "BF6.7"
+      "BF6.7",
+      "BF6.8-446"
     ],
     "scripts/lib/prescan/python.mjs": [
       "P3.2",
@@ -15759,7 +15884,8 @@
       "P13.6",
       "P13.10",
       "BF6.3",
-      "BF6.4"
+      "BF6.4",
+      "BF6.9-446"
     ],
     "tests/fixtures/repos/node-api/README.md": [
       "P3.4",
@@ -15775,7 +15901,8 @@
       "P13.6",
       "P13.10",
       "BF6.3",
-      "BF6.4"
+      "BF6.4",
+      "BF6.9-446"
     ],
     "tests/fixtures/repos/python-api/pyproject.toml": [
       "P3.2"
@@ -16145,7 +16272,8 @@
       "BF4.7",
       "BF4.20-p5e",
       "BF4.22-p5e",
-      "BF4.27-p5e"
+      "BF4.27-p5e",
+      "BF6.8-446"
     ],
     "tests/merge.test.mjs": [
       "P5.1",
@@ -16180,7 +16308,8 @@
       "BF4.7",
       "BF4.20-p5e",
       "BF4.22-p5e",
-      "BF4.27-p5e"
+      "BF4.27-p5e",
+      "BF6.8-446"
     ],
     "tests/fixtures/merge/": [
       "P5.1"
@@ -17465,7 +17594,7 @@
     {
       "id": "BUG-37",
       "title": "Mongoose models are not extracted as collections",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "med",
       "reportedAt": "2026-12-13T20:25:02Z",
       "reportedBy": null,
@@ -17478,7 +17607,7 @@
         "tests/prescan-node-backend.test.mjs"
       ],
       "taskId": "BF6.4",
-      "fixedIn": null,
+      "fixedIn": "3377b2c055f8",
       "notes": null
     },
     {
@@ -17556,6 +17685,45 @@
       ],
       "taskId": "BF6.1",
       "fixedIn": "801560d08a2e",
+      "notes": null
+    },
+    {
+      "id": "BUG-42-446",
+      "title": "Mongoose collections reach the model as tables and their refs make no relation",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-13T21:07:23Z",
+      "reportedBy": null,
+      "description": "The node-backend extractor marks a Mongoose entity kind collection with fk set to the referenced model name, but prescan builds the tables row without kind and merge sets kind table on every table row, so a collection is shown as a table; and an fk naming a model (not a table) is not resolved into a relation.",
+      "repro": "Two Mongoose models in one file, Org and User, with User.org: { type: Schema.Types.ObjectId, ref: \"Org\" }; run plan and finish.",
+      "expected": "Entities Org and User with kind collection and a relation User.org -> Org.",
+      "actual": "Both kind table, no relation.",
+      "files": [
+        "scripts/prescan.mjs",
+        "scripts/merge.mjs",
+        "tests/merge.test.mjs"
+      ],
+      "taskId": "BF6.8-446",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-43-446",
+      "title": "Mongoose models bound to a schema imported from another file are skipped",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-13T21:07:24Z",
+      "reportedBy": null,
+      "description": "extractMongoose pairs model(Name, S) with a new Schema bound to S in the same file only; a split layout (schema file exported, model file imports it) counts the model as skipped, so its collection and fields are missed.",
+      "repro": "user.schema.ts: export const UserSchema = new Schema({ email: String }); user.model.ts: import { UserSchema } from \"./user.schema\"; export const User = model(\"User\", UserSchema);",
+      "expected": "A collection User with field email, evidence at the schema statement.",
+      "actual": "No entity; skipped.entities counts it.",
+      "files": [
+        "scripts/lib/prescan/node-backend.mjs",
+        "tests/prescan-node-backend.test.mjs"
+      ],
+      "taskId": "BF6.9-446",
+      "fixedIn": null,
       "notes": null
     }
   ],

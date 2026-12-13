@@ -557,7 +557,7 @@ function expectedFloor(extract) {
     stores: distinct((extract.tables || []).map((t) => t.file)),
     queues: (extract.queues || []).length,
     jobs: (extract.jobs || []).length,
-    'external clients': (extract.clients || []).length,
+    'external clients': distinct((extract.clients || []).map((c) => `${c.client}\0${c.target ?? ''}`)),
   };
 }
 
@@ -1744,4 +1744,23 @@ test('p49 plan --update on a model whose area ids are not in the current partiti
   assert.deepEqual(lost, [], 'no previous node is dropped');
   assert.deepEqual(Object.keys(after.meta.coverage).sort(), ids.filter((id) => id in after.meta.coverage).sort(), 'the coverage follows the current partition');
   assert.ok(!Object.keys(after.meta.coverage).some((id) => id.startsWith('old-')), 'no stale area id stays in the coverage');
+});
+
+test('p50 the explorer brief names each external client once: the same client name and target in several files counts once for the coverage floor, a different target is another client', async () => {
+  const { coverageFloor, explorerBrief } = await import('../scripts/pipeline.mjs');
+  const row = (client, target, path) => ({ client, kind: 'baseUrl', target, evidence: [{ path, lines: '1' }] });
+  const clients = [
+    row('API_URL', 'https://api.example.invalid/v1', 'src/a.ts'),
+    row('API_URL', 'https://api.example.invalid/v1', 'src/b.ts'),
+    row('API_URL', 'https://api.example.invalid/v1', 'src/c.ts'),
+    row('API_URL', 'https://other.example.invalid/v1', 'src/d.ts'),
+    row('Stripe', null, 'src/e.ts'),
+  ];
+  const cov = coverageFloor({ clients });
+  assert.equal(cov.counts['external clients'], 3, JSON.stringify(cov.counts));
+  assert.equal(cov.floor, 3);
+  assert.equal(cov.names['external clients'].filter((n) => n === 'Stripe').length, 1);
+  const area = { id: 'src', title: 'src', files: 5, stacks: ['node-backend'], globs: ['src/**'] };
+  const brief = explorerBrief({ area, summary: '/w/extracts/src.summary.json', fragment: '/w/fragments/src.json', profile: 'balanced', coverage: cov });
+  assert.match(brief, /external clients=3/);
 });

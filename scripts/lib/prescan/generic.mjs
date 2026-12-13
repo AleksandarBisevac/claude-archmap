@@ -221,6 +221,13 @@ const PY_CLIENT = new RegExp(
   'g',
 );
 const URL_CONST = /(?<![\w.])([A-Za-z_][\w]*)\s*[:=]\s*(['"`])(https?:\/\/[^'"`\s]+)\2/g;
+// a URL constant that is not a service: a static asset by its path extension, or a loopback host
+const STATIC_ASSET = /\.(?:png|jpe?g|gif|svg|webp|avif|ico|bmp|tiff?|woff2?|ttf|otf|eot|css|mp4|webm|mov|mp3|wav|ogg|m4a)$/i;
+const LOOPBACK_HOST = /^(?:localhost|127\.0\.0\.1|0\.0\.0\.0)$/i;
+function notAService(u) {
+  const m = /^https?:\/\/(?:[^/@\s]*@)?([^/:?#\s]*)(?::\d+)?([^?#\s]*)/i.exec(u);
+  return !!m && (LOOPBACK_HOST.test(m[1]) || STATIC_ASSET.test(m[2]));
+}
 const cleanUrl = (u) => u.replace(/\/\/[^/@\s]*@/, '//').replace(/[?#].*$/, '');
 const envOf = (text, py) => {
   const m = py
@@ -254,7 +261,7 @@ export function scanClients(files, read, lang) {
       out.push({ client: name, kind: 'sdk', target: envOf(rest, py) ?? (lit ? cleanUrl(lit[1]) : null), evidence: ev(path, n) });
     }
     for (const m of text.matchAll(URL_CONST)) {
-      if (/url|uri|host|endpoint|base/i.test(m[1])) out.push({ client: m[1], kind: 'baseUrl', target: cleanUrl(m[3]), evidence: ev(path, n) });
+      if (/url|uri|host|endpoint|base/i.test(m[1]) && !notAService(m[3])) out.push({ client: m[1], kind: 'baseUrl', target: cleanUrl(m[3]), evidence: ev(path, n) });
     }
   }
   return out.sort((a, b) => byCodeUnit(a.evidence[0].path, b.evidence[0].path) || Number(a.evidence[0].lines) - Number(b.evidence[0].lines));
