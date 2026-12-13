@@ -12352,8 +12352,10 @@
             "severity": "med",
             "file": "tests/audit-reporter.mjs:40-45",
             "issue": "The reporter keeps only the first line of each failure message (300 chars) and drops the stack, expected/actual and test output, and ci.yml:27 now runs it as the only reporter. A deepEqual failure prints 'Expected values to be strictly deep-equal:' with nothing after it, so a red CI run loses the diagnosis, the same loss BF4.1 was opened to fix. The 'keep CI in step' clause did not ask for that.",
-            "resolution": "Print the full message and error.expected/actual as indented lines after the FAIL line (indented lines cannot be read as PASS/FAIL), or give CI a second reporter (spec to stdout) beside the audit one via repeated --test-reporter with --test-reporter-destination.",
-            "fixTask": "BF4.18-p5e"
+            "resolution": "fixed in BF4.18-p5e (c3c98fce992a): Print the full message and error.expected/actual as indented lines after the FAIL line (indented lines cannot be read as PASS/FAIL), or give CI a second reporter (spec to stdout) beside the audit one via repeated --test-reporter with --test-reporter-destination.",
+            "fixTask": "BF4.18-p5e",
+            "commit": "c3c98fce992a",
+            "status": "fixed"
           },
           {
             "id": "BF4-R4",
@@ -12371,7 +12373,7 @@
             "resolution": "File it (audit bug add) and either decide not-needed with an investigation or turn it into a fix task."
           }
         ],
-        "outcome": "[findings: 5 - 1 high, 2 med, 2 low; 1 with a recorded fix commit]"
+        "outcome": "[findings: 5 - 1 high, 2 med, 2 low; 2 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -13556,7 +13558,7 @@
         {
           "id": "BF4.18-p5e",
           "title": "fix BF4-R3: The reporter keeps only the first line of each failure message (3...",
-          "status": "in_progress",
+          "status": "done",
           "description": "The reporter keeps only the first line of each failure message (300 chars) and drops the stack, expected/actual and test output, and ci.yml:27 now runs it as the only reporter. A deepEqual failure prints 'Expected values to be strictly deep-equal:' with nothing after it, so a red CI run loses the diagnosis, the same loss BF4.1 was opened to fix. The 'keep CI in step' clause did not ask for that.\n\nResolution asked: Print the full message and error.expected/actual as indented lines after the FAIL line (indented lines cannot be read as PASS/FAIL), or give CI a second reporter (spec to stdout) beside the audit one via repeated --test-reporter with --test-reporter-destination.",
           "files": [
             "tests/audit-reporter.mjs",
@@ -13580,14 +13582,19 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "c3c98fce992a",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "tests/audit-reporter.mjs: reason() now prints, as indented lines under each FAIL line, the full message (a deepEqual diff included), expected/actual when the message has no diff of its own (single-line message and the error carries both), and the first stack frame from tests/ (fallback: first non-node: frame; cwd and file:// prefix stripped). Capped at 60 lines and 400 chars per line with a '... N more lines' marker; a detail line whose trimmed text starts with PASS/FAIL/SKIP/ALL PASS/SELFTEST FAILED/x-marks gets a '| ' mark so jest/vitest-style whitespace-tolerant readers cannot take it as a case. PASS/FAIL/SKIP lines and the tally line are unchanged. Parser check: _runner_output.py house reader takes only lines starting 'PASS '/'FAIL ' (printed_labels, _house_fail_labels) and a tally anchored '^(ALL PASS|SELFTEST FAILED): N/M cases passed', so indented lines are not read; ar14 proves it against the real _runner_output.py (tally house 3/2 failed, case ids x38,x39, labels). tests/audit-reporter.test.mjs: test helper fail() now uses a stack-free error object (deterministic), ar8 expectation updated for the marked line, added ar11-ar14. Ran: node --test --test-reporter=./tests/audit-reporter.mjs tests/audit-reporter.test.mjs on Node 24.14.1 (14/14, exit 0) and on Node 18.20.8 via npx node@18 (14/14); full gate 'node --test --test-reporter=./tests/audit-reporter.mjs' on Node 24: exit 0, ALL PASS 633/633. Dependants: .github/workflows/ci.yml still correct (same reporter invocation, same lines and exit code, now with diagnosis kept); CHANGELOG.md path mention still correct (not edited; it describes the reporter, whose line format is unchanged); tests/audit-reporter.test.mjs updated here. Note: ar12 builds its error by hand because Node 18 and 24 word assert.equal custom messages differently (24 appends a diff).",
+            "descriptive": "A red CI run now keeps its diagnosis: full failure message or diff, expected/actual and the tests/ frame print as indented lines under each FAIL, with the audit-read PASS/FAIL lines and tally untouched."
           },
           "startedAt": "2026-12-13T01:07:36Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-13T01:13:36Z",
+          "verifiedBy": [
+            "ar11 deepEqual failure prints its whole diff indented under FAIL, tally unchanged",
+            "ar12 expected/actual and first tests/ frame printed when message has no diff",
+            "ar13 result-looking detail lines are marked, huge messages capped",
+            "ar14 real node --test run keeps the diff and the audit reader (_runner_output.py) still takes the same tally, cases and labels"
+          ],
           "notes": [
             {
               "at": "2026-12-13T00:59:54Z",
@@ -13612,12 +13619,23 @@
             "runId": "2026-12-13T01:13:30Z.5260b6",
             "status": "passed",
             "at": "2026-12-13T01:13:30Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "c3c98fce992a",
+            "at": "2026-12-13T01:13:36Z",
+            "basis": "a fix task for BF4-R3: the phase review raised the finding; the fix's own diff is unreviewed unless sign-off re-reviews it"
+          },
+          "redFirst": {
+            "status": "not-attempted",
+            "basis": "regression task with tests.expectRedFirst false: tests lock the corrected behaviour after the fix",
+            "at": "n/a"
           }
         },
         {
           "id": "BF4.19-p5e",
           "title": "fix BF4-R4: BF4.3 asks each test to use its own mkdtemp directory; the execut...",
-          "status": "pending",
+          "status": "in_progress",
           "description": "BF4.3 asks each test to use its own mkdtemp directory; the executor's hand-back names this fixed `join(tmpdir(), 'archmap-no-such-dir-xyz')`, left unchanged and unlogged. It is read-only, so it cannot collide unless two runs create that name, and e8's regex does not look at it.\n\nResolution asked: Build the non-existent path under a mkdtemp parent and log the hand-back as a bug or task.",
           "files": [
             "tests/prescan-core.test.mjs"
@@ -13638,14 +13656,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-13T01:13:40Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -13660,7 +13678,13 @@
           ],
           "fixes": [
             "BF4-R4"
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-13T01:18:10Z.e8e9d0",
+            "status": "passed",
+            "at": "2026-12-13T01:18:10Z"
+          }
         },
         {
           "id": "BF4.20-p5e",

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -36,6 +36,13 @@ function makeRepo(files, { untracked = [], force = [] } = {}) {
   if (untracked.length) git(dir, 'rm', '-q', '--cached', '--', ...untracked);
   git(dir, 'commit', '-q', '-m', 'fixture');
   return dir;
+}
+
+// A path that does not exist, derived from a fresh mkdtemp parent so no two runs share the name.
+function missingPath() {
+  const parent = mkdtempSync(join(tmpdir(), 'archmap-missing-'));
+  tmpDirs.push(parent);
+  return join(parent, 'missing');
 }
 
 const run = (repo, ...extra) => {
@@ -210,7 +217,7 @@ test('pc6 output is byte-identical across runs, honours --out and --scope, and p
   assert.ok(scoped.areas.every((x) => x.globs.every((g) => g.startsWith('web/'))), JSON.stringify(scoped.areas));
   assert.deepEqual(scoped.stacks, ['ts-frontend']);
 
-  assert.equal(run(join(tmpdir(), 'archmap-no-such-dir-xyz')).status, 2);
+  assert.equal(run(missingPath()).status, 2);
 });
 
 test('pc7 prescan() runs plug-in extractors (detect/extract) and files their fragment under extracts', async () => {
@@ -697,4 +704,18 @@ test('pc18 prescan output lists the files skipped as test data with their reason
   // nothing skipped: the block is still there, empty
   const clean = scan(makeRepo(product));
   assert.deepEqual(clean.skipped, { count: 0, files: [], dirs: [] });
+});
+
+test('pc19 a path that must not exist is derived from a fresh mkdtemp directory, never a fixed name under tmpdir()', () => {
+  const a = missingPath();
+  const b = missingPath();
+  assert.notEqual(a, b, 'two calls never share a path');
+  assert.equal(existsSync(a), false);
+  assert.equal(existsSync(dirname(a)), true, 'the parent is a real, private directory');
+  assert.equal(run(a).status, 2);
+  // no fixed-name join under the temp dir in this file: every name there is made by mkdtemp
+  const fixed = /join\(\s*tmpdir\(\)\s*,\s*['"`][^'"`]*['"`]\s*\)/;
+  const src = readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n')
+    .filter((l) => !/mkdtempSync\(/.test(l) && !l.includes('const fixed ='));
+  assert.deepEqual(src.filter((l) => fixed.test(l)), []);
 });

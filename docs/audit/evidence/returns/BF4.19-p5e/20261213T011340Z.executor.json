@@ -1,0 +1,23 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs tests/prescan-core.test.mjs": "pass"
+  },
+  "redFirst": {
+    "status": "not-attempted",
+    "basis": "regression task with tests.expectRedFirst false; no red owed",
+    "at": "n/a"
+  },
+  "outcome": {
+    "technical": "tests/prescan-core.test.mjs: added missingPath() helper (mkdtempSync(join(tmpdir(),'archmap-missing-')) parent, registered in tmpDirs for exit cleanup, returns join(parent,'missing')); pc6 now calls run(missingPath()) instead of the fixed join(tmpdir(),'archmap-no-such-dir-xyz'). Added case pc19: two calls give distinct paths, path does not exist, parent exists, prescan exits 2 on it, and the file source holds no join(tmpdir(), '<literal>') outside mkdtempSync lines. Imported existsSync. Ran `node --test --test-reporter=./tests/audit-reporter.mjs tests/prescan-core.test.mjs`: 19/19 pass. Also ran tests/e2e.test.mjs: e8 PASS. Grepped all tests/*.test.mjs for tmpdir(): every other use is mkdtempSync(join(tmpdir(), prefix)), tmpdir() as a cwd (diffmap.test.mjs:278) or a startsWith assertion (export.test.mjs:996); no other fixed names found, so nothing to report out of scope. No scratch files written.",
+    "descriptive": "The non-existent-path check in pc6 no longer uses a fixed name under tmpdir(); it is built under a fresh mkdtemp directory that is cleaned up, and pc19 locks it."
+  },
+  "testsAdded": [
+    "pc19: missing path derives from fresh mkdtemp parent (distinct per call, nonexistent, prescan exits 2) and the test file has no fixed-name join under tmpdir()"
+  ],
+  "casesAdded": [
+    "pc19"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:4a56920fc33e37221d7048b866be3b94080df6c8180ea4b4e80f6f8ab9e9416a\",\"dirtyDigest\":\"sha256:584743cb22b494e2b7872b7c3c842856871273d35c9a2f7cb79a24b4102b7f7c\",\"dirtyPaths\":{\"tests/prescan-core.test.mjs\":\"858a39d274ba58cd\"},\"head\":\"c3c98fc\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"tests/prescan-core.test.mjs\"],\"scopeDigest\":\"sha256:ce8529c1692236c667fd1b021dd3e8e042b032e82ede97c4d893480f714454b5\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}
