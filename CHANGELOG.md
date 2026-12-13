@@ -6,10 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-13
+
 ### Added
 
 - A zero-dependency `node:test` reporter, `tests/audit-reporter.mjs`, that prints the house format (`PASS`/`FAIL`/`SKIP <name>` and a last `ALL PASS` or `SELFTEST FAILED` tally line), so the audit red-first proof can read the suite's output. It is now the gate and CI command: `node --test --test-reporter=./tests/audit-reporter.mjs` (BUG-18).
-- A monolith marker: a node whose only path is one large file (1500 lines or more, or one the explorer reports as not read in full) gets a `monolith` row in `meta.sources`. The viewer draws the node with a dashed outline and a `monolith` tag, and its detail panel says the inner structure is not mapped. The explorer brief asks for a `not read in full` line in `skipped.reasons` for such a file. Additive: no node field and no schema change (BUG-17).
+- A monolith marker: a node whose only path is one large file (1500 lines or more, or one the explorer reports as not read in full) gets a `monolith` row in `meta.sources`. The viewer draws the node with a dashed outline and a `monolith` tag, and its detail panel says the inner structure is not mapped. The explorer brief asks for a `not read in full` line in `skipped.reasons` for such a file. Additive: the marker is a `meta.sources` row and adds no node field of its own; the one schema addition of this release is the optional node key `parent` of the section nodes below (BUG-17).
 - Section nodes for a monolith file: under the balanced and max profiles the explorer maps up to 12 logical sections (functions, classes, screens, route groups) of a file it did not read in full, or of 1500+ lines, as nodes of kind `section` with the new optional node key `parent` and the section's line range as evidence. The merge keeps them under their parent through build and update, drops a section whose parent is missing or is a section, the monolith row counts them (`sections`), they are drawn in no view, and the viewer lists them in the parent's detail panel with a link back. Additive: a model without `parent` is unchanged (BUG-22-p5e).
 - A refused finish leaves a record: when `pipeline.mjs finish` stops at merge or validate it writes `finish-error.json` in the work directory (`step`, `exit`, `findings`, `command`), cleared by a fresh `plan` and by the next finish that reaches merge (BUG-11, BUG-20-p5e).
 
@@ -27,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The monolith marker is styled by `viewer.css` (`.node.monolith`, `.mono-tag`, `.d-mono`) like the other node states, not by SVG attributes set in the script; the look is unchanged (BUG-21-p5e).
 - An explorer brief keeps its stack reference line under a long install or work-dir path: the line names the references directory once and the files by name, and it is the last thing a brief over the cap gives up, not the first (BUG-24-p5e).
 - A link in the viewer shows a visible hover: the anchor's own box takes a tint of the theme accent (light and dark), where the old rule only recoloured an underline that the evidence chips and issue links do not draw (BUG-29-p5e).
+- The committed map is the one updated at the 1.1.0 head with `/archmap:update`, unchanged: 51 nodes, 41 edges, 1 entity, 4 sequences and 6 views; its viewer, `docs/architecture/archmap.html`, is re-rendered with the BF4 changes.
 
 ## [1.1.1] - 2026-12-12
 

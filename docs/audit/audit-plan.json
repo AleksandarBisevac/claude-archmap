@@ -14802,6 +14802,83 @@
         "at": "2026-12-13T03:44:09Z"
       },
       "mergedHead": "39ab4a5a5fd906d4d1dd701016840dd456dcf9e9"
+    },
+    {
+      "id": "P16",
+      "title": "Release 1.2.0",
+      "status": "in_progress",
+      "description": "",
+      "desiredOutcome": "Version 1.2.0 in plugin.json with a dated CHANGELOG entry holding the BF4 changes (monolith marker and section nodes, finish-error record, house test reporter and the BF4 fixes), an empty Unreleased section above it, and the README status naming 1.2.0, every version pinned by the existing tests.",
+      "testGate": [
+        "test"
+      ],
+      "blockedBy": [],
+      "baseRef": "6fa61668d6f421fa8229a6fecd3dfc0654d84503",
+      "branch": "audit/p16-release-1-2-0",
+      "mergedAt": null,
+      "review": {
+        "tool": null,
+        "model": "sonnet",
+        "status": "pending",
+        "findings": []
+      },
+      "summary": null,
+      "tasks": [
+        {
+          "id": "P16.1",
+          "title": "Version 1.2.0: plugin.json, the CHANGELOG entry and the README status",
+          "status": "in_progress",
+          "description": "Release 1.2.0 (minor: BF4 adds the optional node key parent and section nodes, additive).\n1. .claude-plugin/plugin.json version 1.2.0.\n2. CHANGELOG.md: move every Unreleased entry into a new \"## [1.2.0] - 2026-12-13\" section, leaving \"## [Unreleased]\" empty above it. Reconcile the BUG-17 monolith-marker line: it says \"no node field and no schema change\", which BF4.20-p5e (section nodes, optional node key parent) made untrue; reword so the entry is accurate. Keep the link references at the bottom consistent with how 1.1.1 is linked, if any.\n3. README.md status line names 1.2.0.\n4. Update the version pins in tests/manifest.test.mjs (mf9 is shape-only after BF4.13; keep it that way, assert no snapshot of entry text) and tests/readme.test.mjs.\nNo private-project names (public repo).",
+          "files": [
+            ".claude-plugin/plugin.json",
+            "CHANGELOG.md",
+            "README.md",
+            "tests/manifest.test.mjs",
+            "tests/readme.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/manifest.test.mjs: plugin.json version is 1.2.0 and CHANGELOG has a dated ## [1.2.0] entry below an empty ## [Unreleased]"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 1,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": "2026-12-13T03:44:54Z",
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-13T03:44:53Z",
+              "text": "generated snapshot that quotes text captured at its last render; this task changes only the version in the README status line, not 'model is behind HEAD'",
+              "waives": "docs/architecture/archmap.html"
+            }
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-13T03:48:07Z.56f2b4",
+            "status": "passed",
+            "at": "2026-12-13T03:48:07Z"
+          }
+        }
+      ],
+      "reviewPerTask": "phase",
+      "startedAt": "2026-12-13T03:44:54Z"
     }
   ],
   "fileIndex": {
@@ -15626,7 +15703,8 @@
       "P14.2",
       "P14.3-la3",
       "BF3.6",
-      "P15.1"
+      "P15.1",
+      "P16.1"
     ],
     "CHANGELOG.md": [
       "P7.6",
@@ -15643,7 +15721,8 @@
       "BF4.11-p5e",
       "BF4.12-p5e",
       "BF4.16-p5e",
-      "BF4.20-p5e"
+      "BF4.20-p5e",
+      "P16.1"
     ],
     "skills/architecture-map/evals/evals.json": [
       "P8.1",
@@ -15845,7 +15924,8 @@
       "P14.2",
       "P14.3-la3",
       "BF3.6",
-      "P15.1"
+      "P15.1",
+      "P16.1"
     ],
     "docs/architecture": [
       "P11.6",
@@ -15865,13 +15945,15 @@
       "P15.1",
       "P15.2-3n9",
       "BF4.10-p5e",
-      "BF4.13-p5e"
+      "BF4.13-p5e",
+      "P16.1"
     ],
     ".claude-plugin/plugin.json": [
       "P9.3",
       "P9.2",
       "P14.1",
-      "P15.1"
+      "P15.1",
+      "P16.1"
     ],
     "docs/roadmap.md": [
       "P9.4",

@@ -1,0 +1,25 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs tests/manifest.test.mjs tests/readme.test.mjs": "pass",
+    "node --test --test-reporter=./tests/audit-reporter.mjs (full suite, extra)": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-13T03:46:46Z",
+    "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/manifest.test.mjs tests/readme.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: mf11 (house FAIL) (mf11 P16.1 plugin.json is at 1.2.0 and the CHANGELOG has a dated ## [1.2.0] entry below an empty ## [Unreleased], with the BUG-17 marker line no longer denying a node key: the runner locates it in no declared test file) - SELFTEST FAILED: 21/22 cases passed; --case mf11 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "plugin.json version 1.2.0; CHANGELOG: Unreleased emptied, new '## [1.2.0] - 2026-12-13' holds every former Unreleased entry; BUG-17 line reworded to 'the marker is a meta.sources row and adds no node field of its own; the one schema addition of this release is the optional node key parent of the section nodes below'; added the committed-map sentence (51 nodes, 41 edges, 1 entity, 4 sequences and 6 views, viewer re-rendered with the BF4 changes) so mf9's counts check holds; README status names 1.2.0. tests/manifest.test.mjs: mf9 made shape-only for the newest entry (dropped the 1.1.1 literal and the entry-text matches 'updated at the 1.1.0 head' / 're-rendered'; kept counts==model, ==evals README row, newest==plugin.json); added mf11. tests/readme.test.mjs needed no edit: it reads the version from plugin.json (r3 passes with 1.2.0). No link references exist at the bottom of CHANGELOG, nothing to keep consistent. Dependants: docs/architecture model/html, design.md, evals CANDIDATES.md, audit.config.json, tests - still correct, none pins 1.1.1 (git grep for 1.1.1 outside CHANGELOG and docs/audit finds only mf11's previous-entry check); the committed map counts are unchanged.",
+    "descriptive": "Release 1.2.0 versioned: plugin.json, dated CHANGELOG entry above an empty Unreleased, README status, tests pinned."
+  },
+  "testsAdded": [
+    "mf11: plugin.json is 1.2.0, newest CHANGELOG heading is 1.2.0 dated 2026-12-13 above 1.1.1, Unreleased empty, entry holds monolith/finish-error/audit-reporter, and no 'no node field and no schema change' claim remains"
+  ],
+  "casesAdded": [
+    "mf11"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:8094ee0a3b458e26576245622b81db0df364641b80786b17cfb8925be5a0da61\",\"dirtyDigest\":\"sha256:7fd768693f64087566b551998f2eb36f0ae387d9ec31efc3ce12338451d92e36\",\"dirtyPaths\":{\".claude-plugin/plugin.json\":\"3a2b71f1200e205c\",\"CHANGELOG.md\":\"e674e1eaeb0793a0\",\"README.md\":\"78b56732d1b5762d\",\"tests/manifest.test.mjs\":\"4fb3f2f5ebbfea45\"},\"head\":\"6fa6166\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\".claude-plugin/plugin.json\",\"CHANGELOG.md\",\"README.md\",\"tests/manifest.test.mjs\",\"tests/readme.test.mjs\"],\"scopeDigest\":\"sha256:5a9f426cd58a3c62d63f3314709f0d962192f7df0c7c6a27f97c5eed2bf30e28\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

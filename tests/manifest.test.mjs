@@ -123,16 +123,12 @@ test('mf9 the CHANGELOG 1.0.0 and 1.1.0 entries record the counts of the map the
   // The Unreleased section collects the next entries; only its shape is pinned here (mf8 checks the check itself), never its content or emptiness
   assert.ok(unreleasedShapeOk(changelog), 'the CHANGELOG has a well-formed Unreleased section above its newest version entry');
   const newest = versionHeadings(changelog)[0];
-  assert.equal(newest.version, '1.1.1', 'the newest CHANGELOG version entry is 1.1.1');
   assert.equal(newest.version, read('.claude-plugin/plugin.json').version, 'the newest CHANGELOG version entry is the version plugin.json carries');
   const stated = countsIn(entry(`## [${newest.version}]`));
   assert.ok(stated, 'the newest version entry states "N nodes, N edges, N entity, N sequences and N views"');
   const model = read('docs/architecture/architecture.model.json');
   const actual = [model.nodes, model.edges, model.entities, model.sequences, model.views].map((a) => a.length);
   assert.deepEqual(stated, actual, 'the counts in the newest version entry equal the committed model');
-  // the committed map is still the one updated at the 1.1.0 head; its viewer is re-rendered with the BF3 changes
-  assert.match(entry(`## [${newest.version}]`), /updated at the 1\.1\.0 head/, 'the newest version entry says the committed map is the update at the 1.1.0 head');
-  assert.match(entry(`## [${newest.version}]`), /re-rendered/, 'the newest version entry says the viewer was re-rendered with the BF3 changes');
   const selfRow = text('skills/architecture-map/evals/README.md').split('\n').find((l) => /^\| self-build run \d \([^|]*\), the committed map \|/.test(l));
   assert.ok(selfRow, 'the evals README has a committed-map self-build row');
   assert.deepEqual(selfRow.split('|').slice(-6, -1).map((c) => Number(c.trim())), stated, 'the counts in the newest version entry equal the committed-map row of the evals README');
@@ -165,4 +161,19 @@ test('mf10 P15-R1 every id in tests/manifest.test.mjs is carried by one test, an
   assert.ok(ids.length >= 8, 'the finder reads the ids of the suite');
   assert.deepEqual(duplicated(ids), [], 'no id is carried by two tests');
   assert.deepEqual(duplicated(testIds("test('a1 x', () => {});\ntest('b2 y', () => {});\ntest('a1 z', () => {});\n")), ['a1'], 'a repeated id is found');
+});
+
+test('mf11 P16.1 plugin.json is at 1.2.0 and the CHANGELOG has a dated ## [1.2.0] entry below an empty ## [Unreleased], with the BUG-17 marker line no longer denying a node key', () => {
+  assert.equal(read('.claude-plugin/plugin.json').version, '1.2.0', 'plugin.json carries 1.2.0');
+  const changelog = text('CHANGELOG.md');
+  const [newest, previous] = versionHeadings(changelog);
+  assert.deepEqual(newest, { version: '1.2.0', date: '2026-12-13' }, 'the newest CHANGELOG entry is 1.2.0, dated 2026-12-13');
+  assert.equal(previous.version, '1.1.1', '1.1.1 is the entry below it');
+  assert.deepEqual(unreleasedLines(changelog), [], 'the Unreleased section is empty above the 1.2.0 entry');
+  const start = changelog.indexOf('## [1.2.0]');
+  const body = changelog.slice(start, changelog.indexOf('\n## [', start + 1));
+  assert.match(body, /monolith/i, 'the 1.2.0 entry holds the monolith marker');
+  assert.match(body, /finish-error\.json/, 'the 1.2.0 entry holds the finish-error record');
+  assert.match(body, /audit-reporter\.mjs/, 'the 1.2.0 entry holds the house test reporter');
+  assert.ok(!/no node field and no schema change/.test(changelog), 'no entry claims "no node field and no schema change", which section nodes made untrue');
 });
