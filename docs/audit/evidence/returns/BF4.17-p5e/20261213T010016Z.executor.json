@@ -1,0 +1,23 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs tests/e2e.test.mjs (Node 24.14.1)": "pass"
+  },
+  "redFirst": {
+    "status": "not-attempted",
+    "basis": "regression task with tests.expectRedFirst false; the fix was made first and the case added to lock it",
+    "at": "n/a"
+  },
+  "outcome": {
+    "technical": "runSuiteFiles in tests/e2e.test.mjs now spawns the child with --test-reporter=spec, so the `\u2139 tests N` summary e7 asserts no longer depends on the Node major's piped-stdio default (tap on 18/20/22, spec on 24). Added case e7b: a piped child run of issues.test.mjs exits 0, prints the spec summary line and no `# tests` TAP line. Evidence: `node --test --test-name-pattern='^e7' tests/e2e.test.mjs` exit 0 with e7 and e7b passing (2 pass, 0 fail) under Node 18.20.8 (via npx node@18), 20.4.0, 22.23.2 and 24.14.1 (nvm). Full file under 24.14.1 with the audit reporter: ALL PASS 9/9, exit 0. Dependants (architecture.model.json, archmap.html, roadmap.md, skills/architecture-map/evals/README.md): still correct, since the change touches only test-internal spawn arguments and adds one test case; no path, behaviour or documented count they describe changed (not re-read, judged from the diff scope). I did not re-run e7 on HEAD under Node 22 to watch it red; the task's description reports that failure.",
+    "descriptive": "e7 now passes on Node 18, 20, 22 and 24 because its child run names the spec reporter explicitly; e7b locks that."
+  },
+  "testsAdded": [
+    "e7b: a piped child `node --test` run prints the spec summary line (and no tap summary) and exits 0, on any Node major"
+  ],
+  "casesAdded": [
+    "e7b"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:bd6409ed2c020f4aa76bab24ac3bc27a68535aa70e6782dd3f0ae9f38aab23b6\",\"dirtyDigest\":\"sha256:5bfa984ecb201a118bc7e05b39093fca469b7a750c634e334f11b24254ddb7a1\",\"dirtyPaths\":{\"tests/e2e.test.mjs\":\"468eb1cb31344997\"},\"head\":\"7630665\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"tests/e2e.test.mjs\"],\"scopeDigest\":\"sha256:1c9fee9ec808103fa5d579d3c7a4593fbb56c322554567892f98e7568deb9532\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

@@ -12329,7 +12329,47 @@
         "tool": null,
         "model": "sonnet",
         "status": "pending",
-        "findings": []
+        "findings": [
+          {
+            "id": "BF4-R1",
+            "severity": "high",
+            "file": "tests/e2e.test.mjs:339",
+            "issue": "e7 (BF4.3) asserts the child run printed `ℹ tests N`, the spec reporter's summary line. The child is spawned with piped stdio, where Node 18, 20 and 22 default to the tap reporter and print `# tests N`; only Node 24 prints the spec line. CI runs Node 18, 20 and 22 (.github/workflows/ci.yml matrix). I ran `node --test --test-name-pattern='^e7' tests/e2e.test.mjs` once under Node 22.23.2 and it fails with 'the child ran at least one test' (the child output is TAP). The test passes only on the executor's Node 24, so CI goes red on all three supported versions.",
+            "resolution": "Make the child's reporter explicit (`--test-reporter=tap`, or the project's audit reporter and read its `ALL PASS: P/N` line) or match both spellings, e.g. /(?:ℹ |# )tests [1-9]\\d*\\b/. Re-run e7 under Node 18, 20 and 22.",
+            "fixTask": "BF4.17-p5e"
+          },
+          {
+            "id": "BF4-R2",
+            "severity": "med",
+            "file": "tests/viewer.test.mjs:727-737",
+            "issue": "contradicts task clause: BF4.15 says 'No retries, no skips.' and asks for a deterministic probe, but launchChrome relaunches Chromium up to 5 times on exit 2 plus the display-link error. The relaunch is narrowly scoped (exact status and stderr match, assertions run after it returns, so an assertion failure is never retried), and the executor shows the probe itself was already synchronous. It still masks a real launch failure up to four times, and the executor did not complete the 30 consecutive passes under CPU load the clause asks for (its own LIMIT note).",
+            "resolution": "Record the decision with the owner that a bounded launch-only relaunch replaces the 'no retries' clause (high-risk call is not needed: test-only), or replace it with a skip-with-reason on that exact launch error, and log the unproven 30-run-under-load as its own bug."
+          },
+          {
+            "id": "BF4-R3",
+            "severity": "med",
+            "file": "tests/audit-reporter.mjs:40-45",
+            "issue": "The reporter keeps only the first line of each failure message (300 chars) and drops the stack, expected/actual and test output, and ci.yml:27 now runs it as the only reporter. A deepEqual failure prints 'Expected values to be strictly deep-equal:' with nothing after it, so a red CI run loses the diagnosis, the same loss BF4.1 was opened to fix. The 'keep CI in step' clause did not ask for that.",
+            "resolution": "Print the full message and error.expected/actual as indented lines after the FAIL line (indented lines cannot be read as PASS/FAIL), or give CI a second reporter (spec to stdout) beside the audit one via repeated --test-reporter with --test-reporter-destination.",
+            "fixTask": "BF4.18-p5e"
+          },
+          {
+            "id": "BF4-R4",
+            "severity": "low",
+            "file": "tests/prescan-core.test.mjs:213",
+            "issue": "BF4.3 asks each test to use its own mkdtemp directory; the executor's hand-back names this fixed `join(tmpdir(), 'archmap-no-such-dir-xyz')`, left unchanged and unlogged. It is read-only, so it cannot collide unless two runs create that name, and e8's regex does not look at it.",
+            "resolution": "Build the non-existent path under a mkdtemp parent and log the hand-back as a bug or task.",
+            "fixTask": "BF4.19-p5e"
+          },
+          {
+            "id": "BF4-R5",
+            "severity": "low",
+            "file": "scripts/merge.mjs:1685-1704",
+            "issue": "BF4.7's clause says to consider per-section sub-nodes with line ranges for balanced/deep profiles. The executor did not do it and wrote 'worth filing' in its outcome; no bug or task carries it, so under the findings rule it exists only in a return.",
+            "resolution": "File it (audit bug add) and either decide not-needed with an investigation or turn it into a fix task."
+          }
+        ],
+        "outcome": "[findings: 5 - 1 high, 2 med, 2 low; 0 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -13359,7 +13399,7 @@
         {
           "id": "BF4.16-p5e",
           "title": "Fix BUG-29-p5e: Links in the viewer have no visible hover state",
-          "status": "in_progress",
+          "status": "done",
           "description": "a:hover{text-decoration-color:currentColor} has no effect because .evchip and .ilink set text-decoration:none; v27 measures 0 hover changes on all 14 anchors. Give anchors a visible hover in their own box, theme variables only (light and dark), change v27 pin res.a.hover.n === 0 to > 0, re-render docs/architecture/archmap.html in place (node scripts/render.mjs docs/architecture/architecture.model.json --layout docs/architecture/architecture.layout.json --out docs/architecture/archmap.html) and add one CHANGELOG Unreleased line.\nExpected: hovering a link changes its own box visibly; v27 asserts a.hover > 0.\nActual: no visible hover; v27 pins 0.",
           "files": [
             "assets/viewer/viewer.css",
@@ -13398,14 +13438,16 @@
           ],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "763066552dfe",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "viewer.css: a:hover now also sets background-color:color-mix(in srgb,var(--accent) 12%,transparent) (theme variable --accent, defined in light, dark-auto and dark; no geometry property, so v13 still passes). tests/viewer.test.mjs: v27 pin res.a.hover.n === 0 replaced by > 0 with the comment rewritten. docs/architecture/archmap.html re-rendered with the task command (exit 0, 'OK: clean render'). CHANGELOG Unreleased Fixed: one line (BUG-29-p5e). v27 ran 10 times in a row via --test-name-pattern '^v27 ', all PASS; viewer+readme+export suites 79/79 pass. A full-suite run exceeded the 120s tool timeout and I did not wait for it; the three suites that read viewer.css, archmap.html and CHANGELOG were run instead. Dependants: export.mjs/export.test.mjs, render.mjs, viewer.js, readme.test.mjs, manifest.test.mjs, README, design.md - still correct, the change is one added declaration in an existing rule and a re-rendered output; readme/export/viewer suites pass. v27 probes only the default (light) theme; dark uses the same --accent variable so it needs no separate rule.",
+            "descriptive": "Hovering any link now tints its own box with the theme accent; v27 asserts a.hover > 0."
           },
           "startedAt": "2026-12-13T00:39:59Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-13T00:48:58Z",
+          "verifiedBy": [
+            "v27 pin flipped from a.hover.n === 0 to > 0: every anchor's own box shows a computed-style change on hover in a real browser"
+          ],
           "bugId": "BUG-29-p5e",
           "notes": [
             {
@@ -13424,7 +13466,240 @@
             "runId": "2026-12-13T00:48:51Z.c51232",
             "status": "passed",
             "at": "2026-12-13T00:48:51Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "763066552dfe",
+            "at": "2026-12-13T00:48:58Z"
+          },
+          "redFirst": {
+            "at": "2026-12-13T00:44:58Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=^v27  tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
+        },
+        {
+          "id": "BF4.17-p5e",
+          "title": "fix BF4-R1: e7 (BF4.3) asserts the child run printed `ℹ tests N`, the spec ...",
+          "status": "in_progress",
+          "description": "e7 (BF4.3) asserts the child run printed `ℹ tests N`, the spec reporter's summary line. The child is spawned with piped stdio, where Node 18, 20 and 22 default to the tap reporter and print `# tests N`; only Node 24 prints the spec line. CI runs Node 18, 20 and 22 (.github/workflows/ci.yml matrix). I ran `node --test --test-name-pattern='^e7' tests/e2e.test.mjs` once under Node 22.23.2 and it fails with 'the child ran at least one test' (the child output is TAP). The test passes only on the executor's Node 24, so CI goes red on all three supported versions.\n\nResolution asked: Make the child's reporter explicit (`--test-reporter=tap`, or the project's audit reporter and read its `ALL PASS: P/N` line) or match both spellings, e.g. /(?:ℹ |# )tests [1-9]\\d*\\b/. Re-run e7 under Node 18, 20 and 22.",
+          "files": [
+            "tests/e2e.test.mjs"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [
+              "tests/e2e.test.mjs: the case BF4-R1 asks for, locking the behaviour at HEAD"
+            ],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 1,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": "2026-12-13T01:00:16Z",
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-13T00:59:54Z",
+              "text": "scope: tests/e2e.test.mjs, every path the finding(s) BF4-R1 name"
+            },
+            {
+              "at": "2026-12-13T00:59:54Z",
+              "text": "no test runner in this task's gate for the test BF4-R1 asks for: the gate is ['test'], derived as the phase's testGate, wide -- no sibling task in BF4 declares a path-scoped gate entry and meta.phaseGate.derived.spelling records none, so there is no spelling of this project's to read; name the runner with `retarget --gate-set`, or the test will have nothing that runs it"
+            },
+            {
+              "at": "2026-12-13T01:00:11Z",
+              "text": "generated snapshot that quotes text captured at its last render; this task changes only how e7 reads the child's summary line",
+              "waives": "docs/architecture/archmap.html"
+            }
+          ],
+          "fixes": [
+            "BF4-R1"
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-13T01:07:12Z.5d01b5",
+            "status": "passed",
+            "at": "2026-12-13T01:07:12Z"
+          }
+        },
+        {
+          "id": "BF4.18-p5e",
+          "title": "fix BF4-R3: The reporter keeps only the first line of each failure message (3...",
+          "status": "pending",
+          "description": "The reporter keeps only the first line of each failure message (300 chars) and drops the stack, expected/actual and test output, and ci.yml:27 now runs it as the only reporter. A deepEqual failure prints 'Expected values to be strictly deep-equal:' with nothing after it, so a red CI run loses the diagnosis, the same loss BF4.1 was opened to fix. The 'keep CI in step' clause did not ask for that.\n\nResolution asked: Print the full message and error.expected/actual as indented lines after the FAIL line (indented lines cannot be read as PASS/FAIL), or give CI a second reporter (spec to stdout) beside the audit one via repeated --test-reporter with --test-reporter-destination.",
+          "files": [
+            "tests/audit-reporter.mjs"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [
+              "tests/audit-reporter.mjs: the case BF4-R3 asks for, locking the behaviour at HEAD"
+            ],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-13T00:59:54Z",
+              "text": "scope: tests/audit-reporter.mjs, every path the finding(s) BF4-R3 name"
+            },
+            {
+              "at": "2026-12-13T00:59:54Z",
+              "text": "no test runner in this task's gate for the test BF4-R3 asks for: the gate is ['test'], derived as the phase's testGate, wide -- no sibling task in BF4 declares a path-scoped gate entry and meta.phaseGate.derived.spelling records none, so there is no spelling of this project's to read; name the runner with `retarget --gate-set`, or the test will have nothing that runs it"
+            }
+          ],
+          "fixes": [
+            "BF4-R3"
+          ]
+        },
+        {
+          "id": "BF4.19-p5e",
+          "title": "fix BF4-R4: BF4.3 asks each test to use its own mkdtemp directory; the execut...",
+          "status": "pending",
+          "description": "BF4.3 asks each test to use its own mkdtemp directory; the executor's hand-back names this fixed `join(tmpdir(), 'archmap-no-such-dir-xyz')`, left unchanged and unlogged. It is read-only, so it cannot collide unless two runs create that name, and e8's regex does not look at it.\n\nResolution asked: Build the non-existent path under a mkdtemp parent and log the hand-back as a bug or task.",
+          "files": [
+            "tests/prescan-core.test.mjs"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [
+              "tests/prescan-core.test.mjs: the case BF4-R4 asks for, locking the behaviour at HEAD"
+            ],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-13T00:59:54Z",
+              "text": "scope: tests/prescan-core.test.mjs, every path the finding(s) BF4-R4 name"
+            },
+            {
+              "at": "2026-12-13T00:59:54Z",
+              "text": "no test runner in this task's gate for the test BF4-R4 asks for: the gate is ['test'], derived as the phase's testGate, wide -- no sibling task in BF4 declares a path-scoped gate entry and meta.phaseGate.derived.spelling records none, so there is no spelling of this project's to read; name the runner with `retarget --gate-set`, or the test will have nothing that runs it"
+            }
+          ],
+          "fixes": [
+            "BF4-R4"
+          ]
+        },
+        {
+          "id": "BF4.20-p5e",
+          "title": "Fix BUG-22-p5e: A monolith file is still mapped as one node",
+          "status": "pending",
+          "description": "Owner decision (2026-12-13): do it in BF4 now. Design (backward compatible, additive):\n1. Model: new optional node key `parent` (string, the id of another node). A section node has kind \"section\", level 3, the same zone and paths as its parent (the one monolith file), and evidence with the section's real line range in that file. Schema (schema/archmap-model.schema.json $defs/node) gains optional `parent`; models without it stay valid. Document it in skills/architecture-map/references/model-schema.md (nodes[] row and the fragment contract).\n2. Explorer (agents/archmap-explorer.md, plus the fragment contract): under the balanced and max profiles (not economy), for a node that stands for one file it names as not read in full, or that the summary says has 1500+ lines, emit up to 12 section nodes for its logical sections (functions, classes, screens, route groups), found by grep/outline of definitions; each cites the lines it read (the definition range). Never guess lines. The pipeline brief must tell the explorer the profile (check pipeline.mjs brief; keep BRIEF_TRIMS budget and p42 path-length test green).\n3. merge.mjs: keep `parent` through merge/update; a section whose parent is missing, is itself a section, or whose evidence path is not in the parent's paths is dropped with a `dropped-ref` row (target = parent). Sections follow the parent on update (carried/dropped with it, same changed-file rules). Section nodes are NOT auto-added to views[] (they would clutter the graph); the monolith meta.sources row gains `sections: <n>` when the parent has sections. Deterministic order (sort by evidence start line, then id).\n4. validate.mjs: parent must exist, must not be a section, no self-reference.\n5. Viewer: the parent's detail panel lists its sections (title, line range, clickable to show that node's detail); a section's detail panel links back to its parent; the monolith note reads \"inner structure mapped as N sections\" instead of \"not mapped\" when sections exist; search finds sections. Theme variables only, offline.\n6. Tests: merge (keep/drop/sort/update carry, sections count on the monolith row), validate (bad parent), schema (old model valid; new key accepted), viewer (detail panel list + note text), pipeline brief names the profile rule. Re-render docs/architecture/archmap.html in place. One CHANGELOG Unreleased line.\nExpected: a large single-file module shows its inner sections with line-range evidence under balanced and max. Actual: one node with a monolith marker.",
+          "files": [
+            "schema/archmap-model.schema.json",
+            "skills/architecture-map/references/model-schema.md",
+            "agents/archmap-explorer.md",
+            "scripts/pipeline.mjs",
+            "scripts/merge.mjs",
+            "scripts/validate.mjs",
+            "assets/viewer/viewer.js",
+            "assets/viewer/viewer.css",
+            "tests/merge.test.mjs",
+            "tests/validate.test.mjs",
+            "tests/viewer.test.mjs",
+            "tests/pipeline.test.mjs",
+            "docs/architecture/archmap.html",
+            "CHANGELOG.md",
+            "tests/schema.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "assets/viewer/viewer.css: #qres li interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .btn interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .ent interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .evchip interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .fld interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .ilink interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .lnk interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .node interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .opb interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .tab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: a interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: nav.sections .navtab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "opus",
+          "skills": [],
+          "risk": "high",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-22-p5e",
+          "notes": [
+            {
+              "at": "2026-12-13T01:01:27Z",
+              "text": "Owner decision 2026-12-13 (AskUserQuestion on BUG-22-p5e): \"Do it in BF4 now\". Owner also granted full autonomy until the 1.1.2 release, so this high-risk task proceeds under that grant."
+            }
+          ]
         }
       ],
       "area": "merge",
@@ -13437,7 +13712,8 @@
       "P1.1",
       "BF1.1",
       "P10.13-6rm",
-      "P13.13-exy"
+      "P13.13-exy",
+      "BF4.20-p5e"
     ],
     "schema/archmap-issues.schema.json": [
       "P1.1"
@@ -13450,20 +13726,23 @@
       "P1.5-hma",
       "BF1.1",
       "P13.5",
-      "P13.13-exy"
+      "P13.13-exy",
+      "BF4.20-p5e"
     ],
     "scripts/validate.mjs": [
       "P1.2",
       "P1.4-hma",
       "BF1.1",
-      "P13.5"
+      "P13.5",
+      "BF4.20-p5e"
     ],
     "scripts/lib/jsonschema.mjs": [
       "P1.2"
     ],
     "tests/validate.test.mjs": [
       "P1.2",
-      "P1.4-hma"
+      "P1.4-hma",
+      "BF4.20-p5e"
     ],
     "tests/fixtures/golden/architecture.model.json": [
       "P1.3",
@@ -13504,7 +13783,8 @@
       "BF3.5",
       "BF4.6",
       "BF4.11-p5e",
-      "BF4.16-p5e"
+      "BF4.16-p5e",
+      "BF4.20-p5e"
     ],
     "assets/viewer/viewer.js": [
       "P2.3",
@@ -13521,7 +13801,8 @@
       "BF3.8-3wc",
       "BF4.6",
       "BF4.7",
-      "BF4.11-p5e"
+      "BF4.11-p5e",
+      "BF4.20-p5e"
     ],
     "scripts/render.mjs": [
       "P2.3"
@@ -13545,7 +13826,8 @@
       "BF4.11-p5e",
       "BF4.14-p5e",
       "BF4.15-p5e",
-      "BF4.16-p5e"
+      "BF4.16-p5e",
+      "BF4.20-p5e"
     ],
     "tests/visual/screenshots.py": [
       "P2.5",
@@ -13615,7 +13897,8 @@
       "P8.9",
       "P13.1",
       "P13.2",
-      "P13.12-exy"
+      "P13.12-exy",
+      "BF4.19-p5e"
     ],
     "scripts/lib/prescan/python.mjs": [
       "P3.2",
@@ -13866,7 +14149,8 @@
       "P13.5",
       "P13.16-exy",
       "BF4.2",
-      "BF4.7"
+      "BF4.7",
+      "BF4.20-p5e"
     ],
     "skills/architecture-map/references/relation-taxonomy.md": [
       "P4.1",
@@ -13978,7 +14262,8 @@
       "P10.19-6rm",
       "P8.5",
       "P13.5",
-      "BF4.7"
+      "BF4.7",
+      "BF4.20-p5e"
     ],
     "agents/archmap-synthesizer.md": [
       "P4.5",
@@ -14034,7 +14319,8 @@
       "BF3.4",
       "BF4.2",
       "BF4.5",
-      "BF4.7"
+      "BF4.7",
+      "BF4.20-p5e"
     ],
     "tests/merge.test.mjs": [
       "P5.1",
@@ -14066,7 +14352,8 @@
       "BF3.4",
       "BF4.2",
       "BF4.5",
-      "BF4.7"
+      "BF4.7",
+      "BF4.20-p5e"
     ],
     "tests/fixtures/merge/": [
       "P5.1"
@@ -14119,7 +14406,8 @@
       "P5.7-2zy",
       "P10.4-2xj",
       "P13.8",
-      "BF4.3"
+      "BF4.3",
+      "BF4.17-p5e"
     ],
     "tests/fixtures/e2e/": [
       "P5.5",
@@ -14230,7 +14518,8 @@
       "BF4.10-p5e",
       "BF4.11-p5e",
       "BF4.12-p5e",
-      "BF4.16-p5e"
+      "BF4.16-p5e",
+      "BF4.20-p5e"
     ],
     "skills/architecture-map/evals/evals.json": [
       "P8.1",
@@ -14346,7 +14635,8 @@
       "BF3.4",
       "BF4.1",
       "BF4.9-p5e",
-      "BF4.12-p5e"
+      "BF4.12-p5e",
+      "BF4.20-p5e"
     ],
     "tests/pipeline.test.mjs": [
       "P10.4-2xj",
@@ -14372,7 +14662,8 @@
       "BF4.1",
       "BF4.3",
       "BF4.9-p5e",
-      "BF4.12-p5e"
+      "BF4.12-p5e",
+      "BF4.20-p5e"
     ],
     "tests/fixtures/e2e": [
       "P10.4-2xj"
@@ -14533,7 +14824,8 @@
       "BF4.6",
       "BF4.7",
       "BF4.11-p5e",
-      "BF4.16-p5e"
+      "BF4.16-p5e",
+      "BF4.20-p5e"
     ],
     "scripts/lib/prescan/containers.mjs": [
       "P13.1",
@@ -14635,7 +14927,8 @@
       "BF4.8"
     ],
     "tests/audit-reporter.mjs": [
-      "BF4.8"
+      "BF4.8",
+      "BF4.18-p5e"
     ],
     "tests/audit-reporter.test.mjs": [
       "BF4.8"
@@ -15039,7 +15332,7 @@
     {
       "id": "BUG-22-p5e",
       "title": "A monolith file is still mapped as one node: no per-section sub-nodes for the balanced and deep profiles",
-      "status": "open",
+      "status": "in_progress",
       "severity": "med",
       "reportedAt": "2026-12-12T22:03:22Z",
       "reportedBy": null,
@@ -15053,7 +15346,7 @@
         "assets/viewer/viewer.js",
         "tests/merge.test.mjs"
       ],
-      "taskId": null,
+      "taskId": "BF4.20-p5e",
       "fixedIn": null,
       "notes": null
     },
@@ -15167,7 +15460,7 @@
     {
       "id": "BUG-29-p5e",
       "title": "Links in the viewer have no visible hover state",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-12T23:08:41Z",
       "reportedBy": null,
@@ -15181,7 +15474,7 @@
         "docs/architecture/archmap.html"
       ],
       "taskId": "BF4.16-p5e",
-      "fixedIn": null,
+      "fixedIn": "763066552dfe",
       "notes": null
     },
     {

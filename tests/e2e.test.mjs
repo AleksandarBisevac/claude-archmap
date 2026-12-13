@@ -323,7 +323,8 @@ test('e6 the mixed fixture goes through prescan, merge, validate --repo, layout 
 const runSuiteFiles = (files) => new Promise((resolve) => {
   // NODE_TEST_CONTEXT marks a process as a child of a running test; left in, `node --test` would run nothing
   const { NODE_TEST_CONTEXT, ...env } = process.env;
-  const child = spawn(process.execPath, ['--test', ...files.map((f) => join(ROOT, 'tests', f))], { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] });
+  // the reporter is named: a piped child defaults to tap on Node 18, 20 and 22 and to spec only on 24
+  const child = spawn(process.execPath, ['--test', '--test-reporter=spec', ...files.map((f) => join(ROOT, 'tests', f))], { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] });
   let text = '';
   child.stdout.on('data', (d) => { text += d; });
   child.stderr.on('data', (d) => { text += d; });
@@ -340,6 +341,13 @@ test('e7 two concurrent runs of the same suite files both pass and leave tests/f
   assert.equal(a.code, 0, `run A went red:\n${a.text.split('\n').filter((l) => /^(not ok|✖)/.test(l)).join('\n')}`);
   assert.equal(b.code, 0, `run B went red:\n${b.text.split('\n').filter((l) => /^(not ok|✖)/.test(l)).join('\n')}`);
   assert.deepEqual(fixtureFiles().map((f) => [f, readFileSync(f, 'utf8')]), before, 'a run changed a fixture');
+});
+
+test('e7b a piped child run prints the spec summary line on every Node major, not the tap one', async () => {
+  const r = await runSuiteFiles(['issues.test.mjs']);
+  assert.equal(r.code, 0, 'the child run is green');
+  assert.match(r.text, /ℹ tests [1-9]\d*\n/, 'the spec summary line is there');
+  assert.doesNotMatch(r.text, /^# tests /m, 'no tap summary line');
 });
 
 test('e8 no test file writes to a path two runs would share: a write target under the checkout, /tmp, or a fixed name under os.tmpdir()', () => {

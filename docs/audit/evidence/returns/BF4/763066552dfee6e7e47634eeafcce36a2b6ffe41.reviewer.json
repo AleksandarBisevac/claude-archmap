@@ -1,0 +1,351 @@
+{
+  "skillsInvoked": [
+    "archmap-review"
+  ],
+  "findings": [
+    {
+      "id": 1,
+      "severity": "high",
+      "file": "tests/e2e.test.mjs:339",
+      "issue": "e7 (BF4.3) asserts the child run printed `\u2139 tests N`, the spec reporter's summary line. The child is spawned with piped stdio, where Node 18, 20 and 22 default to the tap reporter and print `# tests N`; only Node 24 prints the spec line. CI runs Node 18, 20 and 22 (.github/workflows/ci.yml matrix). I ran `node --test --test-name-pattern='^e7' tests/e2e.test.mjs` once under Node 22.23.2 and it fails with 'the child ran at least one test' (the child output is TAP). The test passes only on the executor's Node 24, so CI goes red on all three supported versions.",
+      "resolution": "Make the child's reporter explicit (`--test-reporter=tap`, or the project's audit reporter and read its `ALL PASS: P/N` line) or match both spellings, e.g. /(?:\u2139 |# )tests [1-9]\\d*\\b/. Re-run e7 under Node 18, 20 and 22."
+    },
+    {
+      "id": 2,
+      "severity": "med",
+      "file": "tests/viewer.test.mjs:727-737",
+      "issue": "contradicts task clause: BF4.15 says 'No retries, no skips.' and asks for a deterministic probe, but launchChrome relaunches Chromium up to 5 times on exit 2 plus the display-link error. The relaunch is narrowly scoped (exact status and stderr match, assertions run after it returns, so an assertion failure is never retried), and the executor shows the probe itself was already synchronous. It still masks a real launch failure up to four times, and the executor did not complete the 30 consecutive passes under CPU load the clause asks for (its own LIMIT note).",
+      "resolution": "Record the decision with the owner that a bounded launch-only relaunch replaces the 'no retries' clause (high-risk call is not needed: test-only), or replace it with a skip-with-reason on that exact launch error, and log the unproven 30-run-under-load as its own bug."
+    },
+    {
+      "id": 3,
+      "severity": "med",
+      "file": "tests/audit-reporter.mjs:40-45",
+      "issue": "The reporter keeps only the first line of each failure message (300 chars) and drops the stack, expected/actual and test output, and ci.yml:27 now runs it as the only reporter. A deepEqual failure prints 'Expected values to be strictly deep-equal:' with nothing after it, so a red CI run loses the diagnosis, the same loss BF4.1 was opened to fix. The 'keep CI in step' clause did not ask for that.",
+      "resolution": "Print the full message and error.expected/actual as indented lines after the FAIL line (indented lines cannot be read as PASS/FAIL), or give CI a second reporter (spec to stdout) beside the audit one via repeated --test-reporter with --test-reporter-destination."
+    },
+    {
+      "id": 4,
+      "severity": "low",
+      "file": "tests/prescan-core.test.mjs:213",
+      "issue": "BF4.3 asks each test to use its own mkdtemp directory; the executor's hand-back names this fixed `join(tmpdir(), 'archmap-no-such-dir-xyz')`, left unchanged and unlogged. It is read-only, so it cannot collide unless two runs create that name, and e8's regex does not look at it.",
+      "resolution": "Build the non-existent path under a mkdtemp parent and log the hand-back as a bug or task."
+    },
+    {
+      "id": 5,
+      "severity": "low",
+      "file": "scripts/merge.mjs:1685-1704",
+      "issue": "BF4.7's clause says to consider per-section sub-nodes with line ranges for balanced/deep profiles. The executor did not do it and wrote 'worth filing' in its outcome; no bug or task carries it, so under the findings rule it exists only in a return.",
+      "resolution": "File it (audit bug add) and either decide not-needed with an investigation or turn it into a fix task."
+    }
+  ],
+  "preExisting": [
+    {
+      "id": 1,
+      "severity": "low",
+      "file": "tests/viewer.test.mjs:758",
+      "issue": "`r.stderr.slice(0, 300)` throws a TypeError when the browser cannot be spawned (spawnSync gives stderr null), hiding the spawn error the assertion message was meant to show. Not changed by BF4.15 beyond the message prefix.",
+      "resolution": "Use `(r.stderr ?? '').slice(0, 300)`."
+    }
+  ],
+  "intent": {
+    "answer": "matches",
+    "note": "Phase desired outcome read clause by clause against the head: refused-finish record (BF4.1, BF4.9), update carry by paths with a marked row (BF4.2), concurrent-safe suite and deterministic x37 (BF4.3, BF4.4), in-area evidence owner for to endpoints (BF4.5), System overview Fit reproduced and its faded half fixed with the small half shown correct (BF4.6), monolith nodes marked (BF4.7, BF4.11), and the red-first proof reading node --test output through the audit reporter (BF4.8). Each is in the diff. Two caveats: the concurrency guard e7 fails on the Node versions CI runs (finding 1), and BF4.15 adds the retry its clause forbids (finding 2). Requested checks: (1) no private-project term in any of the 38 changed files including docs/audit: scan.mjs reports 0 leads and a separate denylist grep over all added lines hit nothing; (2) BF4.15 relaunch never retries an assertion failure, it is gated on exit 2 plus the display-link stderr text inside launchChrome and assertions run after it returns; (3) BF4.16 color-mix: Chrome 111, Safari 16.2 and Firefox 113 and later support it, the sheet already uses it in about twenty rules, an unsupporting browser drops only that declaration, so no fallback is needed. scan.mjs: ran, 0 leads, 0 confirmed.",
+    "missing": [
+      "phase.request",
+      "phase.openChoices",
+      "phase.testGateDerived basis"
+    ],
+    "redFirst": "not-attempted",
+    "redFirstBasis": "phase mode: nothing to prove red at phase level; each owed task is graded in its own entry.",
+    "inheritedTests": "not-asked",
+    "inheritedTestsBasis": "every task's gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project suite with no file filter, so there is no bounded set of selected tests to read."
+  },
+  "verdict": "findings",
+  "tasks": [
+    {
+      "id": "BF4.1",
+      "commit": "72f7ed9d4131",
+      "answer": "matches",
+      "note": "Clause: write the refusal (step, exit code, findings, merge args) to a file in the work dir and name it in the step output. Diff: writeFinishError writes <work>/finish-error.json {step, exit, findings, command} on a merge refusal (pipeline.mjs ~1170-1178) and a validate refusal, names it in `next`, removes it only just before merge so a usage error keeps it, and adds it to BUILD_FILES. Claim describes the diff; its note that the validate branch was untested is closed by BF4.9.",
+      "missing": [],
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "the gate `node --test --test-reporter=./tests/audit-reporter.mjs` runs the whole project suite (every tests/*.test.mjs, no file or name filter), so the question does not reach a bounded set of tests; not asked",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-name-pattern=p44 tests/pipeline.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the refusal is on disk; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF4.1/20261212T200550Z.executor.json, at 2026-12-12T20:09:56Z)"
+    },
+    {
+      "id": "BF4.2",
+      "commit": "a67c377d259d",
+      "answer": "matches",
+      "note": "Clause (owner decision): carry a node by paths when no changed file matches its paths globs, keep it unchanged, add a meta.sources row saying it was carried without re-confirmation. Diff: merge.mjs pathsUnchanged/backedAtCommit carry a node the fragment left out, with one carried-unconfirmed row, evidence held to the commit, derivation note split; model-schema.md names the row. A re-emitted node still takes the fragment's version. Claim matches the diff. Additive row type, no schema change.",
+      "missing": [],
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "the gate `node --test --test-reporter=./tests/audit-reporter.mjs` runs the whole project suite (every tests/*.test.mjs, no file or name filter), so the question does not reach a bounded set of tests; not asked",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test tests/merge.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: [\"site-app\",\"site-cfg\",\"web-app\"]; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF4.2/20261212T201228Z.executor.json, at 2026-12-12T20:17:46Z)"
+    },
+    {
+      "id": "BF4.3",
+      "commit": "fc3d0576df82",
+      "answer": "matches",
+      "note": "Clause: find the shared paths and give each test its own mkdtemp dir. Diff: the executor found no shared write path and could not reproduce the collision (two and five concurrent full runs both green), so it added e7 (two concurrent child runs) and e8 (static write-target guard with sample lines) and moved one fixed tmp name in x34. The BF3 red stays unexplained. The claim 'e7 passes' holds only on the executor's Node 24: e7 asserts the child's spec-reporter line `\u2139 tests N`, and the child writes to a pipe, where Node 18, 20 and 22 print tap (`# tests N`); I ran e7 once under Node 22.23.2 and it fails at e2e.test.mjs:339 (finding 1).",
+      "missing": [],
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "the gate `node --test --test-reporter=./tests/audit-reporter.mjs` runs the whole project suite (every tests/*.test.mjs, no file or name filter), so the question does not reach a bounded set of tests; not asked",
+      "redFirst": "not-attempted",
+      "redFirstBasis": "executor: mode regression, expectRedFirst false, the collision did not reproduce on the unchanged tree, so no red exists; e7 passes on the unfixed tree by construction (a guard), e8 carries its own failing sample lines. Basis holds as a not-attempted; neither case was seen red."
+    },
+    {
+      "id": "BF4.4",
+      "commit": "590a9350c145",
+      "answer": "matches",
+      "note": "Clause: find the race behind the flaky x37 PNG test and make it deterministic, without skipping. Diff: export.mjs replaces execFile-and-wait-for-exit with runBrowser (spawn), which treats Chrome's 'N bytes written to file' stderr line as ready, kills the browser, waits at most 5 s for its exit, and keeps a 60 s limit for producing the image; profile removal retries. x39 adds a 'linger' fake browser. Claim matches, root cause measured by the executor. A browser that changes that stderr line falls back to the old wait-for-exit path, bounded at 60 s.",
+      "missing": [],
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "the gate `node --test --test-reporter=./tests/audit-reporter.mjs` runs the whole project suite (every tests/*.test.mjs, no file or name filter), so the question does not reach a bounded set of tests; not asked",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-name-pattern=^x39 tests/export.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: exit null after 20011ms:; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF4.4/20261212T212548Z.executor.json, at 2026-12-12T21:45:13Z)"
+    },
+    {
+      "id": "BF4.5",
+      "commit": "86a10dcea3fe",
+      "answer": "matches",
+      "note": "Clause: a to edge that cites a file inside the target area should land on the owner of that file. Diff: namedOwner now reads the cited files for the to end too, only against the target area's nodes and skipping the edge's own source node; m39c changed (its old assertion was the behaviour being reversed) and m42 added. Claim matches the diff.",
+      "missing": [],
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "the gate `node --test --test-reporter=./tests/audit-reporter.mjs` runs the whole project suite (every tests/*.test.mjs, no file or name filter), so the question does not reach a bounded set of tests; not asked",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-name-pattern=^m42 tests/merge.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the cited file is inside the target area: its owner, not the hub; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF4.5/20261212T214633Z.executor.json, at 2026-12-12T21:48:15Z)"
+    },
+    {
+      "id": "BF4.6",
+      "commit": "9f5ceedee545",
+      "answer": "matches",
+      "note": "Clause: reproduce the faded-after-Fit report in a browser; if it is correct say so with evidence instead of changing code. Diff: the executor shows the 'small after Fit' half is Fit's contract and found a different real path to the faded state (view switch while a node is hovered leaves .focusing on the svg); draw() now calls clearFocus() and drawEr() calls erFocus(null); v21 and v22 added; archmap.html re-rendered (diff is the same lines). Claim matches the diff.",
+      "missing": [],
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "the gate `node --test --test-reporter=./tests/audit-reporter.mjs` runs the whole project suite (every tests/*.test.mjs, no file or name filter), so the question does not reach a bounded set of tests; not asked",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF4.6/20261212T214935Z.executor.json, at 2026-12-12T21:55:10Z)"
+    },
+    {
+      "id": "BF4.7",
+      "commit": "16d06247b5c2",
+      "answer": "matches",
+      "note": "Clause: at least mark such a node in the model and viewer as a monolith; for balanced or deep profiles 'consider' per-section sub-nodes. Diff: merge.mjs monolithRows writes a monolith meta.sources row for a node whose only path is one concrete file that is >= 1500 lines or that the explorer named as not read in full; the viewer draws class monolith, a tag, an aria-label and a detail line; the explorer brief asks for the skipped.reasons line. Sub-node splitting was not done; the claim says so ('worth filing') but no finding or bug carries it (finding 5).",
+      "missing": [],
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "the gate `node --test --test-reporter=./tests/audit-reporter.mjs` runs the whole project suite (every tests/*.test.mjs, no file or name filter), so the question does not reach a bounded set of tests; not asked",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test tests/merge.test.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF4.7/20261212T215639Z.executor.json, at 2026-12-12T22:04:09Z)"
+    },
+    {
+      "id": "BF4.8",
+      "commit": "0a8352ab388a",
+      "answer": "matches",
+      "note": "Clause: make the audit drive read per-case labels and a tally from node --test output and keep CI and the documented commands in step. Diff: tests/audit-reporter.mjs prints PASS/FAIL/SKIP lines and an ALL PASS or SELFTEST FAILED tally; ar1-ar10 cover it (ar10 runs the audit's own reader, skipped visibly without it); ci.yml runs the same command; README keeps plain `node --test`, which still works. Claim matches the diff; the reporter keeps one line of each failure, so a CI failure loses its expected/actual detail (finding 3).",
+      "missing": [],
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "the gate `node --test --test-reporter=./tests/audit-reporter.mjs` runs the whole project suite (every tests/*.test.mjs, no file or name filter), so the question does not reach a bounded set of tests; not asked",
+      "redFirst": "not-attempted",
+      "redFirstBasis": "executor: gate-only task, tests.expectRedFirst false; ar1-ar10 were added at the orchestrator's instruction and had no prior code to fail on. Basis holds as not-attempted; none of ar1-ar10 was seen red."
+    },
+    {
+      "id": "BF4.9-p5e",
+      "commit": "8a7250f77427",
+      "answer": "matches",
+      "note": "Clause: make the validate refusal branch reachable in a test, or fold it into the tested path. Diff: p45 sets pipeline.json's commit to a hash the repo lacks so merge accepts and validate --repo refuses with commit-missing; it asserts the record, next, and that render refuses. Writing it exposed that finish.json was written before the validate check, so finish.json now moves to after the validate check (pipeline.mjs 1197-1198). Claim matches the diff.",
+      "missing": [],
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "the gate `node --test --test-reporter=./tests/audit-reporter.mjs` runs the whole project suite (every tests/*.test.mjs, no file or name filter), so the question does not reach a bounded set of tests; not asked",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/pipeline.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases p42 (house FAIL), p45 (house FAIL), but HEAD's own tests on HEAD's code are not green (SELFTEST FAILED: 43/44 cases passed) - the command is already red (or unreadable) at HEAD - narrow it to the task's cases - SELFTEST FAILED: 43/45 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF4.9-p5e/20261212T221244Z.executor.json, at 2026-12-12T22:19:29Z)"
+    },
+    {
+      "id": "BF4.10-p5e",
+      "commit": "e5b7c43b1fa3",
+      "answer": "matches",
+      "note": "Clause: record every BF4 fix under Unreleased in generic wording and keep mf3/mf8/mf9 passing. Diff: CHANGELOG Added/Changed/Fixed entries for BUG-11 to BUG-18 and BUG-20-p5e (each id named); mf9 loosened from the empty-section assertion. Wording is generic; no private term in the lines (scan: 0 denylist hits). Claim matches. The mf9 change later proved to be the same snapshot BF4.13 corrects.",
+      "missing": [],
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "the gate `node --test --test-reporter=./tests/audit-reporter.mjs` runs the whole project suite (every tests/*.test.mjs, no file or name filter), so the question does not reach a bounded set of tests; not asked",
+      "redFirst": "not-attempted",
+      "redFirstBasis": "executor: gate-only task, tests.expectRedFirst false, no test added. Basis holds."
+    },
+    {
+      "id": "BF4.11-p5e",
+      "commit": "3d8ba20b6aed",
+      "answer": "matches",
+      "note": "Clause: move the monolith styling into viewer.css (.node.monolith, .d-mono), light and dark, and re-render archmap.html. Diff: three CSS rules using theme variables only; the stroke-dasharray and text-anchor attributes removed from viewer.js; archmap.html carries the same lines; v24/v25 assert the class and the rule. v26 is a rule-presence check only, as the executor states; the computed-style parity the tests.add list names is BF4.14. Claim matches.",
+      "missing": [],
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "the gate `node --test --test-reporter=./tests/audit-reporter.mjs` runs the whole project suite (every tests/*.test.mjs, no file or name filter), so the question does not reach a bounded set of tests; not asked",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF4.11-p5e/20261212T222931Z.executor.json, at 2026-12-12T22:31:31Z)"
+    },
+    {
+      "id": "BF4.12-p5e",
+      "commit": "d7472e99a46e",
+      "answer": "matches",
+      "note": "Clause: a long install or work-dir path must not cost the explorer its stack references. Diff: the stack reference line is now '<names>, all in <REFS>' (one path), BRIEF_TRIMS drops it last; p42 regexes updated to the new form; p46 plans under ~150-char plugin root and work dir and finds both references within the cap. Claim matches the diff, including the stated trade-off.",
+      "missing": [],
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "the gate `node --test --test-reporter=./tests/audit-reporter.mjs` runs the whole project suite (every tests/*.test.mjs, no file or name filter), so the question does not reach a bounded set of tests; not asked",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/pipeline.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases p42 (house FAIL), p46 (house FAIL), but HEAD's own tests on HEAD's code are not green (SELFTEST FAILED: 44/45 cases passed) - the command is already red (or unreadable) at HEAD - narrow it to the task's cases - SELFTEST FAILED: 44/46 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF4.12-p5e/20261212T223256Z.executor.json, at 2026-12-12T22:38:11Z)"
+    },
+    {
+      "id": "BF4.13-p5e",
+      "commit": "517857b09ca6",
+      "answer": "matches",
+      "note": "Clause: mf9 asserts only the stable shape of Unreleased, keep the newest-version checks. Diff: unreleasedShapeOk helper; mf9 asserts only it; mf8 gains five assertions for the helper (empty, populated, missing section, prose line, committed file). Claim matches; the executor filed no gate result of its own (the full run exceeded its tool limit), the recorded run is green.",
+      "missing": [],
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "the gate `node --test --test-reporter=./tests/audit-reporter.mjs` runs the whole project suite (every tests/*.test.mjs, no file or name filter), so the question does not reach a bounded set of tests; not asked",
+      "redFirst": "not-attempted",
+      "redFirstBasis": "executor: regression task, expectRedFirst false, test-only change; the shape check's failing cases are in mf8 (missing section, prose line). Basis holds."
+    },
+    {
+      "id": "BF4.14-p5e",
+      "commit": "2f08068edab4",
+      "answer": "matches",
+      "note": "Clause: add a headless-Chromium computed-style check of each listed control's own box at rest versus hover/focus, skip cleanly without Chromium, and report a control with no visible change rather than weaken the check. Diff: v27 mirrors :hover/:focus rules to classes and diffs getComputedStyle, with an h1 negative control; the bare a:hover finding is pinned and reported. Claim matches the diff.",
+      "missing": [],
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "the gate `node --test --test-reporter=./tests/audit-reporter.mjs` runs the whole project suite (every tests/*.test.mjs, no file or name filter), so the question does not reach a bounded set of tests; not asked",
+      "redFirst": "not-attempted",
+      "redFirstBasis": "executor: regression task with expectRedFirst false and no tests.add; strictness shown by a mutation (a neutralised .opb:hover made v27 fail). Basis holds as not-attempted; v27 itself was never seen red on the unfixed sheet except through that mutation copy."
+    },
+    {
+      "id": "BF4.15-p5e",
+      "commit": "e9599bc78fdd",
+      "answer": "diverges",
+      "note": "Quoted clause: 'No retries, no skips.' Diff: tests/viewer.test.mjs:727-737 adds launchChrome, which relaunches the browser up to 5 times (1 s pause) when it exits 2 with the CVDisplayLinkCreateWithCGDisplay error. The executor measured that the probe is already synchronous and that the flake is a macOS launch failure, which is a sound finding, but the fix is the retry the clause forbids. Retry scope as asked by the reviewer brief: it never retries an assertion failure; the retry is gated on `r.status === 2` and the stderr regex inside launchChrome, and every probe assertion runs after it returns. The executor also states it did not complete 30 clean runs under heavy load. Claim describes the diff (finding 2).",
+      "missing": [],
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "the gate `node --test --test-reporter=./tests/audit-reporter.mjs` runs the whole project suite (every tests/*.test.mjs, no file or name filter), so the question does not reach a bounded set of tests; not asked",
+      "redFirst": "not-attempted",
+      "redFirstBasis": "executor: regression task, expectRedFirst false, no test owed; the flake was reproduced before the change under 24 CPU burners. Basis holds as not-attempted."
+    },
+    {
+      "id": "BF4.16-p5e",
+      "commit": "763066552dfe",
+      "answer": "matches",
+      "note": "Clause: give anchors a visible hover in their own box with theme variables only, flip the v27 pin to > 0, re-render archmap.html, add one CHANGELOG line. Diff: a:hover gains background-color:color-mix(in srgb,var(--accent) 12%,transparent); v27 asserts res.a.hover.n > 0; archmap.html and CHANGELOG match. color-mix support: the sheet already uses color-mix in about twenty existing rules (viewer.css:96, 132, 148-153, 190, 203, 265, 310), so the viewer's browser floor already includes it and this rule adds none; a browser without it drops only this declaration and keeps the old one, so no fallback is needed. Executor's casesAdded names v27 only, so the drive lists the twelve parity entries as unbound; v27 (BF4.14) and v26 cover them in fact.",
+      "missing": [],
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "the gate `node --test --test-reporter=./tests/audit-reporter.mjs` runs the whole project suite (every tests/*.test.mjs, no file or name filter), so the question does not reach a bounded set of tests; not asked",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=^v27  tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF4.16-p5e/20261213T003959Z.executor.json, at 2026-12-13T00:44:58Z)"
+    }
+  ],
+  "computedAnswers": {
+    "BF4.1": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF4.2": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF4.4": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF4.5": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF4.6": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF4.7": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF4.9-p5e": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF4.11-p5e": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF4.12-p5e": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF4.16-p5e": [
+      "redFirst",
+      "redFirstBasis"
+    ]
+  },
+  "shown": [
+    {
+      "id": "BF4.1",
+      "commit": "72f7ed9d4131"
+    },
+    {
+      "id": "BF4.2",
+      "commit": "a67c377d259d"
+    },
+    {
+      "id": "BF4.3",
+      "commit": "fc3d0576df82"
+    },
+    {
+      "id": "BF4.4",
+      "commit": "590a9350c145"
+    },
+    {
+      "id": "BF4.5",
+      "commit": "86a10dcea3fe"
+    },
+    {
+      "id": "BF4.6",
+      "commit": "9f5ceedee545"
+    },
+    {
+      "id": "BF4.7",
+      "commit": "16d06247b5c2"
+    },
+    {
+      "id": "BF4.8",
+      "commit": "0a8352ab388a"
+    },
+    {
+      "id": "BF4.9-p5e",
+      "commit": "8a7250f77427"
+    },
+    {
+      "id": "BF4.10-p5e",
+      "commit": "e5b7c43b1fa3"
+    },
+    {
+      "id": "BF4.11-p5e",
+      "commit": "3d8ba20b6aed"
+    },
+    {
+      "id": "BF4.12-p5e",
+      "commit": "d7472e99a46e"
+    },
+    {
+      "id": "BF4.13-p5e",
+      "commit": "517857b09ca6"
+    },
+    {
+      "id": "BF4.14-p5e",
+      "commit": "2f08068edab4"
+    },
+    {
+      "id": "BF4.15-p5e",
+      "commit": "e9599bc78fdd"
+    },
+    {
+      "id": "BF4.16-p5e",
+      "commit": "763066552dfe"
+    }
+  ]
+}
