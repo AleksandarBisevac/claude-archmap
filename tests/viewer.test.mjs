@@ -798,7 +798,8 @@ test('v22 a real browser: switching the view while a component is hovered (point
 
 // BF4.7 (BUG-17): a node that stands for one large file is drawn as a monolith (dashed outline and a tag) and its detail
 // panel says its inside is not mapped. The rows come from meta.sources (type "monolith"), written by merge.mjs.
-const MONO_TEXT = 'monolith: inner structure not mapped - use the deep profile or refactor';
+const MONO_TEXT = 'monolith: inner structure not mapped: re-run with --profile balanced or --profile max, or refactor';
+const NO_SUCH_PROFILE = /deep profile/i; // pipeline.mjs accepts only max, balanced and economy
 const monoModel = () => {
   const m = JSON.parse(JSON.stringify(model));
   m.meta.sources = [...(m.meta.sources ?? []), { area: 'web', type: 'monolith', id: m.nodes[0].id, path: 'web/<app>.html', lines: 4200, note: 'x' }, { area: 'web', type: 'explorer', skipped: { count: 0, reasons: [] } }];
@@ -818,6 +819,7 @@ test('v23 monolithRows reads the monolith rows of meta.sources by node id (none 
   assert.ok(html.includes('web/&lt;app&gt;.html') && html.includes('4200'), `the file and its size are named, escaped: ${html}`);
   assert.ok(!html.includes('<app>'));
   assert.ok(V.monolithNoteHtml({ id: 'x' }).includes(MONO_TEXT), 'a row without path or lines still says it');
+  assert.ok(!NO_SUCH_PROFILE.test(html), 'the advice names no profile that does not exist');
 });
 
 test('v24 the drawn graph marks a monolith node with a dashed outline and a tag, leaves every other node plain, and the detail panel code shows the line', () => {

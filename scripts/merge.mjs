@@ -1719,7 +1719,7 @@ function monolithRows({ nodes, sources, prevSources, replaced, placed, coverage,
     delete row.sections;
     if (n > 0) row.sections = n;
     const size = Number.isInteger(row.lines) ? ` of ${row.lines} lines` : '';
-    const inner = n > 0 ? `inner structure mapped as ${n} section${n === 1 ? '' : 's'}` : 'inner structure not mapped, use the deep profile or refactor';
+    const inner = n > 0 ? `inner structure mapped as ${n} section${n === 1 ? '' : 's'}` : 'inner structure not mapped: re-run with --profile balanced or --profile max, or refactor';
     row.note = `area ${row.area}: node ${row.id} stands for one file${size} (${row.path}): ${inner}`;
     return row;
   };

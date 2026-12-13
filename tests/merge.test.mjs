@@ -2581,6 +2581,8 @@ test('m43 with --repo a node whose only path is one file of 1500 lines or more g
   assert.equal(rows[0].path, 'site/index.html');
   assert.equal(rows[0].lines, 2400);
   assert.match(rows[0].note, /inner structure not mapped/);
+  assert.ok(rows[0].note.endsWith('inner structure not mapped: re-run with --profile balanced or --profile max, or refactor'), rows[0].note);
+  assert.ok(!/deep/i.test(rows[0].note), `no profile that does not exist: ${rows[0].note}`);
   assert.equal(validate(model, { repo: dir }).ok, true, JSON.stringify(validate(model, { repo: dir }).findings));
   // the same input gives the same rows
   assert.deepEqual(monoRows(merge({ fragments: [monoFrag()], repo: dir, meta: { ...META, commit: sha } }).model), rows);

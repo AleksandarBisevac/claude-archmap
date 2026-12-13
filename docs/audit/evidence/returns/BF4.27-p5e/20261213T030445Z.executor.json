@@ -1,0 +1,28 @@
+{
+  "gates": {
+    "own-tests: node --test --test-reporter=./tests/audit-reporter.mjs tests/merge.test.mjs tests/viewer.test.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-13T03:17:05Z",
+    "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/merge.test.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: the run timed out after 96 s and its process group was torn down; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/merge.mjs withSections and assets/viewer/viewer.js monolithNoteHtml now say 'inner structure not mapped: re-run with --profile balanced or --profile max, or refactor'. A grep for 'deep profile' outside docs/audit found only those two sources, the viewer test constant and the rendered docs/architecture/archmap.html. I re-rendered archmap.html in place with render.mjs (exit 0). The grep now finds only the NO_SUCH_PROFILE regex in tests/viewer.test.mjs. Tests: m43 asserts the note ends with the new text and has no 'deep'. v23 uses the new MONO_TEXT and asserts no /deep profile/. The suite for tests/merge.test.mjs and tests/viewer.test.mjs shows no FAIL lines. Dependants: pipeline.mjs, golden.test.mjs, pipeline.test.mjs, e2e.test.mjs, export.mjs, readme.test.mjs and the docs still read the note as an opaque string. architecture.model.json holds no old wording (grep clean), so it is unchanged.",
+    "descriptive": "The unmapped-monolith advice now points at profiles a user can pass (balanced or max) instead of a nonexistent deep profile, in the merge note, the viewer panel and the rendered map."
+  },
+  "testsAdded": [
+    "m43 extended: the monolith row note ends with the new wording and names no deep profile",
+    "v23 extended: MONO_TEXT is the new wording and the note html has no 'deep profile'"
+  ],
+  "casesAdded": [
+    [
+      "m43",
+      "v23"
+    ]
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:b6a2486dba657e8b0534244825d0f85e0afbd0ba79078a8620bb0ee4f09155cf\",\"dirtyDigest\":\"sha256:3b4e5afdc31b4a9a77a7a49d2e952bbe3b4049fc5440c7cbc9990f122629ae6b\",\"dirtyPaths\":{\"assets/viewer/viewer.js\":\"866847abdeeb80cf\",\"docs/architecture/archmap.html\":\"b3ed28c42e16e88a\",\"scripts/merge.mjs\":\"6f5c56a5a2b1116b\",\"tests/merge.test.mjs\":\"c22e549c10859185\",\"tests/viewer.test.mjs\":\"a31fc4457a91e611\"},\"head\":\"0f26124\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"assets/viewer/viewer.js\",\"docs/architecture/archmap.html\",\"scripts/merge.mjs\",\"tests/merge.test.mjs\",\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:c5aeed4b98abf34b2039dd776f6d6b579f2da611141e970133129f243a3fc12d\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

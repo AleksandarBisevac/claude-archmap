@@ -12399,8 +12399,10 @@
             "severity": "low",
             "file": "scripts/pipeline.mjs:491",
             "issue": "The brief's section line leaves out the order rule that model-schema.md:107 states for the fragment contract: 'List them after the other nodes (the node cap keeps the first listed)'. The brief says it carries the contract and the explorer 'need[s] no reference file'. merge.mjs:322-326 keeps the first CAPS.nodes (40) nodes. Three monoliths of 12 sections each, listed early, would push real components past the cap. The cut is recorded in a truncation row, and only 'most structural first' hints at the order.",
-            "resolution": "Add 'list them after the other nodes' to sectionLine. BF4.23 left 409 characters of room in the worst-case brief, and p29 will show the new margin.",
-            "fixTask": "BF4.26-p5e"
+            "resolution": "fixed in BF4.26-p5e (0f26124468f0): Add 'list them after the other nodes' to sectionLine. BF4.23 left 409 characters of room in the worst-case brief, and p29 will show the new margin.",
+            "fixTask": "BF4.26-p5e",
+            "commit": "0f26124468f0",
+            "status": "fixed"
           },
           {
             "id": "BF4-R9",
@@ -12443,7 +12445,7 @@
             "fixTask": "BF4.31-p5e"
           }
         ],
-        "outcome": "[findings: 13 - 1 high, 5 med, 7 low; 5 with a recorded fix commit]"
+        "outcome": "[findings: 13 - 1 high, 5 med, 7 low; 6 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -14226,7 +14228,7 @@
         {
           "id": "BF4.26-p5e",
           "title": "fix BF4-R8: The brief's section line leaves out the order rule that model-sch...",
-          "status": "in_progress",
+          "status": "done",
           "description": "The brief's section line leaves out the order rule that model-schema.md:107 states for the fragment contract: 'List them after the other nodes (the node cap keeps the first listed)'. The brief says it carries the contract and the explorer 'need[s] no reference file'. merge.mjs:322-326 keeps the first CAPS.nodes (40) nodes. Three monoliths of 12 sections each, listed early, would push real components past the cap. The cut is recorded in a truncation row, and only 'most structural first' hints at the order.\n\nResolution asked: Add 'list them after the other nodes' to sectionLine. BF4.23 left 409 characters of room in the worst-case brief, and p29 will show the new margin.",
           "files": [
             "scripts/pipeline.mjs",
@@ -14251,14 +14253,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "0f26124468f0",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "sectionLine in scripts/pipeline.mjs now ends '...`parent` its id, zone, paths, lines cited; list after the other nodes.' and reads 'up to 12 per file not read in full' instead of 'per node of one file'. The first wording ('; list them after the other nodes') left only 376 characters of room in the worst-case update brief, so p29's 400-character assertion failed; the line was shortened elsewhere (per file, no 'its zone', 'lines cited' for 'cite definition lines') and p29 is green again. Added p48 in tests/pipeline.test.mjs: balanced and max section line carries 'after the other nodes' and stays under BRIEF_CAP, economy carries no order rule. pipeline.test.mjs 48/48 pass; full suite 649/649 pass. Dependants (merge.mjs, model-schema.md, agents, other tests) are unchanged and still correct: only the wording of one brief line changed, model-schema.md:107 already states the rule, and the full suite is green. model-schema.md was not edited.",
+            "descriptive": "The explorer brief now tells the explorer to list section nodes after the other nodes, so the 40-node cap cannot push real components out, with the 400-character brief margin kept."
           },
           "startedAt": "2026-12-13T02:45:19Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-13T03:04:06Z",
+          "verifiedBy": [
+            "p48: balanced and max explorer briefs carry 'after the other nodes' in the section line and fit the cap; economy has no order rule"
+          ],
           "notes": [
             {
               "at": "2026-12-13T02:34:46Z",
@@ -14282,12 +14286,24 @@
             "runId": "2026-12-13T03:03:52Z.9631a5",
             "status": "passed",
             "at": "2026-12-13T03:03:52Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "0f26124468f0",
+            "at": "2026-12-13T03:04:06Z",
+            "basis": "a fix task for BF4-R8, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "at": "2026-12-13T02:56:14Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/pipeline.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: p48 (house FAIL) (p48 the explorer brief tells the explorer to list section nodes after the other nodes (the node cap keeps the first listed), under balanced and max, and says nothing of it under economy: the runner locates it in no declared test file) - SELFTEST FAILED: 47/48 cases passed; --case p48 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF4.27-p5e",
           "title": "fix BF4-R9: withSections (rewritten in BF4.20) still tells the user 'inner st...",
-          "status": "pending",
+          "status": "in_progress",
           "description": "withSections (rewritten in BF4.20) still tells the user 'inner structure not mapped, use the deep profile or refactor', and viewer.js:433 says the same. No 'deep' profile exists: pipeline.mjs accepts only max, balanced and economy. Since BF4.20, balanced and max are the profiles that map sections, so the advice points at nothing a user can pass.\n\nResolution asked: Word the unmapped case as 'inner structure not mapped: build with the balanced or max profile, or refactor', in both merge.mjs and viewer.js. Update the m-case and viewer-case strings that pin the old text.",
           "files": [
             "scripts/merge.mjs",
@@ -14312,14 +14328,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-13T03:04:45Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -14330,11 +14346,22 @@
             {
               "at": "2026-12-13T02:34:46Z",
               "text": "scope: tests/merge.test.mjs, the suite that tests scripts/merge.mjs (the test file that names merge.mjs)"
+            },
+            {
+              "at": "2026-12-13T03:04:31Z",
+              "text": "it quotes viewer.js only for the 'Play on graph' control text, which this task leaves as it is",
+              "waives": "tests/readme.test.mjs"
             }
           ],
           "fixes": [
             "BF4-R9"
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-13T03:20:55Z.947d79",
+            "status": "passed",
+            "at": "2026-12-13T03:20:55Z"
+          }
         },
         {
           "id": "BF4.28-p5e",

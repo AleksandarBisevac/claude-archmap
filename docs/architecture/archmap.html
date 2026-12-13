@@ -975,7 +975,7 @@ function monolithRows(model){
 function monolithNoteHtml(row, sections){
   const what = row && row.path ? " <span class=\"muted\">(" + esc(row.path) + (row.lines ? ", " + esc(row.lines) + " lines" : "") + ")</span>" : "";
   const n = Number(sections) || 0;
-  const says = n > 0 ? "monolith: inner structure mapped as " + n + " section" + (n === 1 ? "" : "s") : "monolith: inner structure not mapped - use the deep profile or refactor";
+  const says = n > 0 ? "monolith: inner structure mapped as " + n + " section" + (n === 1 ? "" : "s") : "monolith: inner structure not mapped: re-run with --profile balanced or --profile max, or refactor";
   return '<p class="d-mono"><b>' + says + '</b>' + what + '</p>';
 }
 // A section node (BUG-22) is one logical part of the one file its `parent` node stands for, with that part's line range
