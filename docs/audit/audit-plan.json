@@ -14806,7 +14806,7 @@
     {
       "id": "P16",
       "title": "Release 1.2.0",
-      "status": "in_progress",
+      "status": "done",
       "description": "",
       "desiredOutcome": "Version 1.2.0 in plugin.json with a dated CHANGELOG entry holding the BF4 changes (monolith marker and section nodes, finish-error record, house test reporter and the BF4 fixes), an empty Unreleased section above it, and the README status naming 1.2.0, every version pinned by the existing tests.",
       "testGate": [
@@ -14815,7 +14815,7 @@
       "blockedBy": [],
       "baseRef": "6fa61668d6f421fa8229a6fecd3dfc0654d84503",
       "branch": "audit/p16-release-1-2-0",
-      "mergedAt": null,
+      "mergedAt": "2026-12-13T03:55:57Z",
       "review": {
         "tool": null,
         "model": "sonnet",
@@ -14996,7 +14996,8 @@
         "runId": "2026-12-13T03:55:53Z.9151f6",
         "status": "passed",
         "at": "2026-12-13T03:55:53Z"
-      }
+      },
+      "mergedHead": "26001ab3f365950473a6ce553aeb91a288392b48"
     }
   ],
   "fileIndex": {
