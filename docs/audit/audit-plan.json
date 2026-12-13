@@ -12315,7 +12315,7 @@
     {
       "id": "BF4",
       "title": "Bugfix batch 4",
-      "status": "in_progress",
+      "status": "done",
       "description": "Findings BUG-11 to BUG-18 under the every-finding rule (.claude/rules/findings.md). BUG-19 (write guard) is fixed in the audit plugin repository. Generic wording and fixtures: public repo.",
       "desiredOutcome": "Every finding logged after BF3 and the 1.1.1 release is fixed: a refused finish leaves a record, update carries nodes whose paths did not change (marked not re-confirmed), the suite is safe to run concurrently and x37 is deterministic, area-addressed to endpoints use an in-area evidence owner, the System overview Fit issue is reproduced and fixed or shown correct, monolith nodes are marked, and the audit red-first proof reads node --test output.",
       "testGate": [
@@ -12324,7 +12324,7 @@
       "blockedBy": [],
       "baseRef": "8d0c7f4831e9207af67ab65dda5950c0bb68fe09",
       "branch": "audit/bf4-bugfix-batch-4",
-      "mergedAt": null,
+      "mergedAt": "2026-12-13T03:44:17Z",
       "review": {
         "tool": null,
         "model": "sonnet",
@@ -14800,7 +14800,8 @@
         "runId": "2026-12-13T03:44:09Z.ac527a",
         "status": "passed",
         "at": "2026-12-13T03:44:09Z"
-      }
+      },
+      "mergedHead": "39ab4a5a5fd906d4d1dd701016840dd456dcf9e9"
     }
   ],
   "fileIndex": {
