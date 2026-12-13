@@ -13812,7 +13812,7 @@
         {
           "id": "BF4.21-p5e",
           "title": "Fix BUG-31-p5e: probeInBrowser throws a TypeError when the browser cannot be spawned",
-          "status": "in_progress",
+          "status": "done",
           "description": "tests/viewer.test.mjs probeInBrowser/launchChrome: when spawnSync fails (r.error set, stderr null), report an assertion naming r.error.code and the browser path, with no r.stderr.slice on null. Keep the BF4.15 relaunch rule unchanged (only exit 2 + CVDisplayLinkCreateWithCGDisplay). Add a case that drives the helper with a nonexistent browser path.\nExpected: a failed spawn gives an assertion that names r.error. Actual: TypeError: Cannot read properties of null.",
           "files": [
             "tests/viewer.test.mjs"
@@ -13833,14 +13833,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "65590231e9a6",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "tests/viewer.test.mjs: added assertBrowserRan(r, chrome); a set r.error now fails with an AssertionError naming r.error.code, message and the browser path, and otherwise asserts exit 0 with (r.stderr ?? '').slice(0,300). Replaced the three inline r.stderr.slice assertions (probeInBrowser, v29, v30) with it. launchChrome unchanged, so the BF4.15 relaunch rule is intact (only exit 2 + CVDisplayLinkCreateWithCGDisplay). Added v31, which drives launchChrome with a nonexistent browser path and checks one launch, AssertionError, ENOENT and the path in the message, plus the exited-non-zero and exit-0 paths. Ran: node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs -> 31/31 pass, exit 0.",
+            "descriptive": "A browser that cannot be spawned now gives an assertion naming the error code and path instead of a TypeError on null stderr."
           },
           "startedAt": "2026-12-13T01:51:30Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-13T02:02:18Z",
+          "verifiedBy": [
+            "v31: launchChrome on a nonexistent browser path yields one launch, status null and r.error set; assertBrowserRan throws an AssertionError naming the error code and path; non-zero exit and exit 0 paths also checked"
+          ],
           "bugId": "BUG-31-p5e",
           "notes": [
             {
@@ -13853,12 +13855,23 @@
             "runId": "2026-12-13T02:02:16Z.5041ac",
             "status": "passed",
             "at": "2026-12-13T02:02:16Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "65590231e9a6",
+            "at": "2026-12-13T02:02:18Z"
+          },
+          "redFirst": {
+            "at": "2026-12-13T02:00:14Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: the run timed out after 169 s and its process group was torn down; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF4.22-p5e",
           "title": "Fix BUG-32-p5e: A view that names a section node shows nothing for it",
-          "status": "pending",
+          "status": "in_progress",
           "description": "In merge.mjs, after the final node set is known, replace any section node id (a node with parent) in views[].nodes with its parent id, dedupe while keeping order, and write one normalisation meta.sources row per view naming the area, view and counts. Document it in model-schema.md beside the section rule. Add a merge case.\nExpected: a view naming a section shows its parent node. Actual: the section is silently invisible in that view.",
           "files": [
             "scripts/merge.mjs",
@@ -13881,17 +13894,23 @@
           "dependsOn": [
             "BF4.20-p5e"
           ],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-13T02:02:19Z",
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-32-p5e"
+          "bugId": "BUG-32-p5e",
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-13T02:07:48Z.9733ac",
+            "status": "passed",
+            "at": "2026-12-13T02:07:48Z"
+          }
         },
         {
           "id": "BF4.23-p5e",
@@ -15737,7 +15756,7 @@
     {
       "id": "BUG-31-p5e",
       "title": "probeInBrowser throws a TypeError when the browser cannot be spawned",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-13T01:07:57Z",
       "reportedBy": null,
@@ -15749,7 +15768,7 @@
         "tests/viewer.test.mjs"
       ],
       "taskId": "BF4.21-p5e",
-      "fixedIn": null,
+      "fixedIn": "65590231e9a6",
       "notes": null
     },
     {

@@ -2465,6 +2465,26 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
     v.nodes = v.nodes.filter((n) => !stale.includes(n));
     for (const n of stale) dropRow('previous', id, n, `view ${id} node ${n}`);
   }
+  // --- a section node (BUG-32) is never drawn by the viewer or the layout, so a view that names one showed nothing
+  // for it. The final node set is known here: each section id in a view's nodes becomes its parent's id, the first
+  // place of every id wins, and one `normalisation` row per changed view names the area (the synthesizer's view or
+  // one carried from --previous), the view and the counts.
+  for (const [id, v] of views) {
+    if (!Array.isArray(v.nodes)) continue;
+    const parentOf = (n) => (typeof n === 'string' && nodes.has(n) && isSection(nodes.get(n)) ? nodes.get(n).parent : null);
+    const replaced = v.nodes.filter((n) => parentOf(n) !== null).length;
+    if (!replaced) continue;
+    const mapped = v.nodes.map((n) => parentOf(n) ?? n);
+    v.nodes = mapped.filter((n, i) => typeof n !== 'string' || mapped.indexOf(n) === i);
+    const area = synthViewIds.has(id) ? 'synthesizer' : 'previous';
+    for (let i = sources.length - 1; i >= 0; i--) {
+      if (isObj(sources[i]) && sources[i].type === 'normalisation' && sources[i].area === area && sources[i].view === id) sources.splice(i, 1);
+    }
+    sources.push({
+      area, type: 'normalisation', view: id, replaced, deduped: mapped.length - v.nodes.length,
+      note: `area ${area}: view ${id} named ${replaced} section node${replaced === 1 ? '' : 's'}, which no view draws; each stands for its parent node instead`,
+    });
+  }
   for (const [id, s] of sequences) {
     if (synthSeqIds.has(id)) continue;
     for (const p of list(s.participants)) {

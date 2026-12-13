@@ -2713,3 +2713,53 @@ test('m44b update: sections follow their parent - carried byte-identical with it
   for (const id of sectionIds(first, 'site-page')) assert.equal(json(n(other, id)), json(n(first, id)), `${id} kept`);
   assert.equal(monoRows(other)[0].sections, 3, 'the kept monolith row still counts them');
 });
+
+// BF4.22 (BUG-32-p5e): the viewer and layout never draw a section node, so a view that names one showed nothing for it.
+// merge replaces a section id in views[].nodes with its parent id, keeps the first place of each id, and records one
+// normalisation row per changed view (area "synthesizer" for the synthesizer's view, "previous" for a carried one).
+const viewSecRows = (model) => model.meta.sources.filter((s) => s.type === 'normalisation' && typeof s.view === 'string').sort((a, b) => (a.view < b.view ? -1 : 1));
+
+test('m45 a view naming a section node gets its parent node in that place, deduped with order kept; one meta.sources row per changed view names the area, view and counts; a view naming no section gets no row', () => {
+  const synth = {
+    views: [
+      { id: 'only-section', title: 'Only a section', nodes: ['site-small', 'site-page-zeta'] },
+      { id: 'both', title: 'Parent and sections', nodes: ['site-page-alpha', 'site-small', 'site-page', 'site-page-beta', 'site-page-zeta'] },
+      { id: 'clean', title: 'No section', nodes: ['site-small', 'site-page'] },
+    ],
+    sequences: [], notes: [], conflicts: [],
+  };
+  const { model } = merge({ fragments: [secFrag(goodSecs())], synth, meta: META });
+  assert.equal(validate(model).ok, true, JSON.stringify(validate(model).findings));
+  const view = (id) => model.views.find((v) => v.id === id).nodes;
+  assert.deepEqual(view('only-section'), ['site-small', 'site-page'], json(model.views));
+  // the section takes the place of its first occurrence, and the later parent and sections fold into it
+  assert.deepEqual(view('both'), ['site-page', 'site-small'], json(model.views));
+  assert.deepEqual(view('clean'), ['site-small', 'site-page']);
+  const sectionSet = new Set(model.nodes.filter((n) => n.parent).map((n) => n.id));
+  for (const v of model.views) assert.ok(!v.nodes.some((id) => sectionSet.has(id)), `view ${v.id} names no section`);
+  const rows = viewSecRows(model);
+  assert.deepEqual(rows.map((r) => r.view), ['both', 'only-section'], json(rows));
+  for (const r of rows) assert.equal(r.area, 'synthesizer', json(r));
+  const both = rows.find((r) => r.view === 'both');
+  const only = rows.find((r) => r.view === 'only-section');
+  assert.equal(both.replaced, 3, json(both));
+  assert.equal(both.deduped, 3, json(both)); // five ids become [page, small, page, page, page]: three repeats go
+  assert.equal(only.replaced, 1, json(only));
+  assert.equal(only.deduped, 0, json(only));
+  // deterministic
+  assert.equal(json(merge({ fragments: [secFrag(goodSecs())], synth, meta: META }).model), json(model));
+  // no synth, no rows
+  assert.deepEqual(viewSecRows(merge({ fragments: [secFrag(goodSecs())], meta: META }).model), []);
+});
+
+test('m45b update: a carried view that names a section is normalised too, with a row of area "previous"', () => {
+  const synth = { views: [{ id: 'v', title: 'V', nodes: ['site-small'] }], sequences: [], notes: [], conflicts: [] };
+  const first = merge({ fragments: [secFrag(goodSecs())], synth, meta: META }).model;
+  first.views[0].nodes = ['site-page-alpha', 'site-small', 'site-page-zeta']; // a model written before the normalisation
+  const again = merge({ fragments: [frag('site', { coverage: ['site/**'], nodes: [node('site-small', { zone: 'web', paths: ['site/small.js'], title: 'S2', evidence: ev('site/small.js', '1-12') })] })], previous: first, areas: ['site'], changed: ['site/small.js'], meta: { commit: 'c2' } }).model;
+  assert.deepEqual(again.views[0].nodes, ['site-page', 'site-small']);
+  const rows = viewSecRows(again);
+  assert.equal(rows.length, 1, json(rows));
+  assert.deepEqual([rows[0].area, rows[0].view, rows[0].replaced, rows[0].deduped], ['previous', 'v', 2, 1], json(rows));
+  assert.equal(validate(again).ok, true, JSON.stringify(validate(again).findings));
+});

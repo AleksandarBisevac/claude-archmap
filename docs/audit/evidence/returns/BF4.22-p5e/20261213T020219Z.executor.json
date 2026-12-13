@@ -1,0 +1,24 @@
+{
+  "gates": {},
+  "redFirst": {
+    "at": "2026-12-13T02:05:17Z",
+    "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/merge.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases m45 (house FAIL), m45b (house FAIL), but none is the task's own (m45 a view naming a section node gets its parent node in that place, deduped with order kept; one meta.sources row per changed view names the area, view and counts; a view naming no section gets no row: the runner locates it in no declared test file; m45b update: a carried view that names a section is normalised too, with a row of area \"previous\": the runner locates it in no declared test file) - a case is the task's only when the runner locates it in a declared test file (tests/merge.test.mjs) whose named class defines it, with no identical def in HEAD's test files - SELFTEST FAILED: 99/101 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/merge.mjs: after the carried-view prune and before the sequence unlink, every views[].nodes id naming a section node (isSection on the final node set) is replaced by its parent id, first place of each id kept, and one normalisation row {area: synthesizer|previous, view, replaced, deduped, note} is written per changed view (a stale row for the same area and view is replaced). model-schema.md: the sources entry names the normalisation-with-view row, the nodes[] entry and the Sections rule say a view naming a section gets its parent. Tests added m45 and m45b to tests/merge.test.mjs; first run before the fix: 99/101 (both new cases FAIL); after: `node --test --test-reporter=./tests/audit-reporter.mjs tests/merge.test.mjs tests/skill-references.test.mjs tests/agents.test.mjs` ALL PASS 118/118 (m36 still green: the row type normalisation was already named). Dependants: pipeline.mjs, golden.test.mjs, docs/architecture model (0 section nodes) and viewer.js unaffected - still correct, since the change only alters a view that names a section, and none does; pipeline/golden/e2e not run (gate left to the orchestrator).",
+    "descriptive": "A view that names a section node now shows its parent node instead of nothing, with a normalisation row recording it."
+  },
+  "testsAdded": [
+    "m45: synth views naming sections (only a section, parent plus sections, none) normalise to the parent in first-occurrence order, with rows carrying area, view, replaced and deduped, and no row for a clean view or no synth",
+    "m45b: a carried previous view naming sections is normalised in an update with an area previous row"
+  ],
+  "casesAdded": [
+    "m45",
+    "m45b"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:b4d69abf2e2b151fa61f4563874c662b24df7207f36f6d5d573d16cded3106ff\",\"dirtyDigest\":\"sha256:63b0bb7dfb4664322dc21cef9a4b233a2c532b6325dbc07eaff4ed881f9d8f6e\",\"dirtyPaths\":{\"scripts/merge.mjs\":\"783e874c912f8e88\",\"skills/architecture-map/references/model-schema.md\":\"64ce1b00f371bb6c\",\"tests/merge.test.mjs\":\"555dee12bffcec35\"},\"head\":\"6559023\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/merge.mjs\",\"skills/architecture-map/references/model-schema.md\",\"tests/merge.test.mjs\"],\"scopeDigest\":\"sha256:26c6c1177f2f9673d7ad728a4bc2318d10e57f92a935b9143640446cc0553702\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}
