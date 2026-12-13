@@ -15209,7 +15209,7 @@
         {
           "id": "BF6.2",
           "title": "Fix BUG-35: Prescan maps docs/audit/** although diffmap ignores it",
-          "status": "in_progress",
+          "status": "done",
           "description": "Leave docs/audit/** out of the prescan inventory the same way diffmap ignores it (share one constant rather than two copies), list the count under skipped with its reason, like test data. Other docs/ files stay mapped.",
           "files": [
             "scripts/lib/prescan/inventory.mjs",
@@ -15236,14 +15236,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "cf0aed4dbe06",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Added AUDIT_DIR/isAuditPath exports to scripts/lib/prescan/inventory.mjs; buildInventory now lists docs/audit/** under skipped (reason 'inside docs/audit: the audit records are not architecture', dir docs/audit), never in files/areas/extracts; DB files under it are not mislabelled as test data. scripts/diffmap.mjs now imports AUDIT_DIR from inventory.mjs instead of its own copy (one shared constant). prescan.mjs comments updated only; skippedBlock already counts them. Added pc21 to tests/prescan-core.test.mjs (docs/auditing.md and other docs files stay mapped; skipped.count/files/dirs and reasons asserted). Full gate node --test --test-reporter=./tests/audit-reporter.mjs: ALL PASS 654/654, exit 0. Dependants: inventory.mjs importers unaffected (additive exports); diffmap importers (staleness, tests) unaffected, diffmap.test d14 still passes; prescan.mjs comment-only.",
+            "descriptive": "Prescan no longer maps docs/audit/**; it is counted under skipped with a reason, sharing one constant with diffmap."
           },
           "startedAt": "2026-12-13T20:54:04Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-13T21:00:14Z",
+          "verifiedBy": [
+            "pc21: docs/audit files are skipped with an audit-records reason, absent from area counts and extracts, counted in skipped block; other docs files stay mapped"
+          ],
           "bugId": "BUG-35",
           "notes": [
             {
@@ -15258,12 +15260,23 @@
             "runId": "2026-12-13T21:00:12Z.e13ffc",
             "status": "passed",
             "at": "2026-12-13T21:00:12Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "cf0aed4dbe06",
+            "at": "2026-12-13T21:00:14Z"
+          },
+          "redFirst": {
+            "at": "2026-12-13T20:58:51Z",
+            "basis": "`node --test --test-name-pattern=pc21 tests/prescan-core.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: other docs files, and a docs/auditing.md sibling, stay inventoried; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF6.3",
           "title": "Fix BUG-36: Express routers held in a class field are not detected",
-          "status": "pending",
+          "status": "in_progress",
           "description": "Extend router detection to member assignments (this.<name> = express.Router() / Router(), and class field initialisers <name> = express.Router()) and route calls on this.<name>.<verb>(path, ...). Keep the non-literal-path skip counting as today. Mount prefixes (app.use(prefix, x.routes())) only when the existing mount logic can resolve them; never guess.",
           "files": [
             "scripts/lib/prescan/node-backend.mjs",
@@ -15285,17 +15298,23 @@
           "risk": "med",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-13T21:00:15Z",
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-36"
+          "bugId": "BUG-36",
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-13T21:02:52Z.678b61",
+            "status": "passed",
+            "at": "2026-12-13T21:02:52Z"
+          }
         },
         {
           "id": "BF6.4",
@@ -17388,7 +17407,7 @@
     {
       "id": "BUG-35",
       "title": "Prescan maps docs/audit/** although diffmap ignores it",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-13T20:25:00Z",
       "reportedBy": null,
@@ -17402,7 +17421,7 @@
         "tests/prescan.test.mjs"
       ],
       "taskId": "BF6.2",
-      "fixedIn": null,
+      "fixedIn": "cf0aed4dbe06",
       "notes": null
     },
     {

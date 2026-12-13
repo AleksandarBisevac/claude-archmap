@@ -297,13 +297,32 @@ const ROUTER_RE = new RegExp(
   'g',
 );
 
+// An Express router held in a class: `this.<name> = express.Router()` (anywhere) or a field initialiser
+// `<name> = Router()` / `private <name>: Router = Router()` inside a class body. Registered as `this.<name>`,
+// the receiver the route calls use; nothing else is read as a router (a member assigned anything else is not).
+const EXPRESS_CTOR = `(?<!new\\s+)(?<![\\w$.])(?:express\\s*\\(|(?:express\\s*\\.\\s*)?Router\\s*\\()`;
+const MEMBER_ROUTER_RE = new RegExp(`(?<![\\w$.])this\\s*\\.\\s*(${ID})\\s*(?::[^=\\n]+)?=\\s*${EXPRESS_CTOR}`, 'g');
+const FIELD_ROUTER_RE = new RegExp(`^[ \\t]*(?:(?:public|private|protected|readonly|static|declare)\\s+)*(${ID})\\s*(?:[?!])?\\s*(?::[^=\\n]+)?=\\s*${EXPRESS_CTOR}`, 'gm');
+const CLASS_HEAD_RE = new RegExp(`\\bclass\\s+${ID}[^{;]*\\{`, 'g');
+
 function collectRouters(f) {
   for (const m of f.masked.matchAll(ROUTER_RE)) f.routers.set(m[1], m[3] ? 'hono' : 'express');
+  for (const m of f.masked.matchAll(MEMBER_ROUTER_RE)) f.routers.set(`this.${m[1]}`, 'express');
+  const bodies = [];
+  for (const h of f.masked.matchAll(CLASS_HEAD_RE)) {
+    const open = h.index + h[0].length - 1;
+    const close = matchClose(f.masked, open);
+    if (close > open) bodies.push([open, close]);
+  }
+  if (bodies.length === 0) return;
+  for (const m of f.masked.matchAll(FIELD_ROUTER_RE)) {
+    if (bodies.some(([a, b]) => m.index > a && m.index < b)) f.routers.set(`this.${m[1]}`, 'express');
+  }
 }
 
 // `.get(...)` and friends chained onto a router call or onto `new Hono<Env>()` itself (route composition).
 const CHAIN_RE = /^\s*\.\s*(get|post|put|patch|delete|options|head|all|on|use|route)\s*\(/;
-const ROUTER_VERBS = `(?<![\\w$.])(${ID})\\s*\\.\\s*(get|post|put|patch|delete|options|head|all|on|use|route)\\s*\\(`;
+const ROUTER_VERBS = `(?<![\\w$.])((?:this\\s*\\.\\s*)?${ID})\\s*\\.\\s*(get|post|put|patch|delete|options|head|all|on|use|route)\\s*\\(`;
 
 /** Offset of the `(` that opens the constructor call after `new Hono`, skipping a type argument list; -1 if none. */
 function ctorParen(masked, from) {
@@ -384,12 +403,13 @@ function extractRouterRoutes(ctx, f, acc, found, mounts) {
     }
   };
   for (const d of f.masked.matchAll(new RegExp(ROUTER_VERBS, 'g'))) {
-    const framework = f.routers.get(d[1]);
+    const recv = d[1].replace(/\s+/g, '');
+    const framework = f.routers.get(recv);
     if (!framework) continue; // an unknown receiver (cache.get(...)) is not a guess we make
     const call = callAt(f, d.index + d[0].length - 1);
     if (!call) continue;
-    handle(d[1], framework, d[2], d.index, call);
-    follow(d[1], framework, call.close);
+    handle(recv, framework, d[2], d.index, call);
+    follow(recv, framework, call.close);
   }
   for (const m of f.masked.matchAll(ROUTER_RE)) {
     const framework = m[3] ? 'hono' : 'express';

@@ -644,3 +644,34 @@ test('nb19 ormCalls: output is deterministic and no timestamp or file content ou
   assert.equal(JSON.stringify(again.ormCalls), JSON.stringify(frag.ormCalls));
   for (const c of frag.ormCalls) assert.match(c.ops, /^[CRUD]{1,4}$/);
 });
+
+test('nb21 routes: an Express router held in a class field (this.<name> = express.Router() / Router(), or a field initialiser) yields one route row per this.<name>.<verb>(path, ...) call; a non-literal path is skipped and counted; a lookalike field is not a router', () => {
+  const assigned = memFrag({
+    'k/users.ts':
+      "import express from 'express';\nexport class UsersApi {\n  constructor() {\n    this.router = express.Router();\n    this.cache = new Map();\n    this.init();\n  }\n" +
+      "  init() {\n    this.router.get('/users', listUsers);\n    this.router.post('/users', (req, res) => {\n      res.end();\n    });\n" +
+      "    this.router.delete('/users/:id', removeUser);\n    this.router.get(PATHS.one, other);\n    this.cache.get('/not-a-route');\n  }\n}\n",
+  });
+  assert.deepEqual(routeRows(assigned), [
+    'express GET /users listUsers k/users.ts:9',
+    'express POST /users null k/users.ts:10-12',
+    'express DELETE /users/:id removeUser k/users.ts:13',
+  ]);
+  assert.equal(assigned.skipped.routes, 1, 'the non-literal path is counted, as for any other router');
+
+  const field = memFrag({
+    'k/orders.ts':
+      "import { Router } from 'express';\nexport class OrdersApi {\n  router = Router();\n  private readonly items: Router = Router();\n  init() {\n    this.router.get('/orders', listOrders);\n    this.items.put('/items/:id', putItem);\n  }\n}\n",
+  });
+  assert.deepEqual(routeRows(field), [
+    'express GET /orders listOrders k/orders.ts:6',
+    'express PUT /items/:id putItem k/orders.ts:7',
+  ]);
+
+  // never guessed: a member that is not assigned a Router, and a receiver from another object, give no rows
+  const none = memFrag({
+    'k/none.ts':
+      "import express from 'express';\nclass A {\n  constructor(r) {\n    this.router = r;\n    this.other = makeRouter();\n  }\n  go() {\n    this.router.get('/a', h);\n    this.other.get('/b', h);\n    that.router.get('/c', h);\n  }\n}\n",
+  });
+  assert.deepEqual(routeRows(none), []);
+});

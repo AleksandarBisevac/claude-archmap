@@ -1,0 +1,25 @@
+{
+  "gates": {
+    "own-tests: node --test tests/prescan-node-backend.test.mjs": "pass",
+    "node --test tests/prescan-*.test.mjs (113 tests)": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-13T21:01:28Z",
+    "basis": "`node --test tests/prescan-node-backend.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/lib/prescan/node-backend.mjs: collectRouters now also registers class-held Express routers as receiver 'this.<name>' from (a) this.<name> = express.Router()/Router()/express() anywhere and (b) class field initialisers (optional modifiers and type annotation) located inside a class body. ROUTER_VERBS accepts an optional 'this.' prefix on the receiver (whitespace normalised), so this.<name>.<verb>(path, ...) rows flow through the unchanged handle(): non-literal path still counts in skipped.routes, 'app.get(setting)' style single-arg skipped. Mount logic untouched: app.use(prefix, this.x) is not resolved (identText with a dot is rejected), so nothing is guessed and the router keeps its declared path. Test nb21 added; saw it FAIL first (actual [] vs three expected rows), then green. node --test tests/prescan-node-backend.test.mjs: 21 pass 0 fail; node --test tests/prescan-*.test.mjs: 113 pass. Dependants: stack-node-backend.md, node-api README, stacks/node-backend.mjs, prescan-wiring.test.mjs still correct (fixture output unchanged: nb1/nb6 fixture tallies still pass).",
+    "descriptive": "Express routers held in class fields (this.router = express.Router() or a field initialiser) now yield route rows."
+  },
+  "testsAdded": [
+    "nb21: class-held Express router via this.x = express.Router(), field initialiser Router() with modifiers/type annotation, non-literal path counted as skipped, lookalike this.cache.get and non-Router members yield no rows"
+  ],
+  "casesAdded": [
+    "nb21"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:e5bb921a7c58e7fcaf0d01ebed1e8aa591da3b84558ed06aa1bc048c4c4afff8\",\"dirtyDigest\":\"sha256:330dfea47214692128edc609bf8c33d8f4e8328ff61f9a1b0f08fbae16b65d56\",\"dirtyPaths\":{\"scripts/lib/prescan/node-backend.mjs\":\"9f23ff71fbfdcc91\",\"tests/prescan-node-backend.test.mjs\":\"e051084c3f4825fc\"},\"head\":\"cf0aed4\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/lib/prescan/node-backend.mjs\",\"tests/prescan-node-backend.test.mjs\"],\"scopeDigest\":\"sha256:c52ab3b1a63ce2d8ad1a79bb4c2ea3cb9092068becddbc70afb9d1ee6692129b\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}
