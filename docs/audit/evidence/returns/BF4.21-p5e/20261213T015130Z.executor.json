@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "test": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-13T02:00:14Z",
+    "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: the run timed out after 169 s and its process group was torn down; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "tests/viewer.test.mjs: added assertBrowserRan(r, chrome); a set r.error now fails with an AssertionError naming r.error.code, message and the browser path, and otherwise asserts exit 0 with (r.stderr ?? '').slice(0,300). Replaced the three inline r.stderr.slice assertions (probeInBrowser, v29, v30) with it. launchChrome unchanged, so the BF4.15 relaunch rule is intact (only exit 2 + CVDisplayLinkCreateWithCGDisplay). Added v31, which drives launchChrome with a nonexistent browser path and checks one launch, AssertionError, ENOENT and the path in the message, plus the exited-non-zero and exit-0 paths. Ran: node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs -> 31/31 pass, exit 0.",
+    "descriptive": "A browser that cannot be spawned now gives an assertion naming the error code and path instead of a TypeError on null stderr."
+  },
+  "testsAdded": [
+    "v31: launchChrome on a nonexistent browser path yields one launch, status null and r.error set; assertBrowserRan throws an AssertionError naming the error code and path; non-zero exit and exit 0 paths also checked"
+  ],
+  "casesAdded": [
+    "v31"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:2fc816ad816631383ab239e87e6ce2e9b142b6c4e552cb7c62e881193ce11ef5\",\"dirtyDigest\":\"sha256:f80cf7d63f1503b9671cca4b716012d55137a7d3fcafd3ee97dac18779e7fe53\",\"dirtyPaths\":{\"tests/viewer.test.mjs\":\"40f006d958d1a2f3\"},\"head\":\"73794c1\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:72eb8e0f7cd4a3c2252fab6340c4135888a463ab3e4ebe896263521e7a435b97\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

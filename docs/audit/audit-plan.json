@@ -13704,7 +13704,7 @@
         {
           "id": "BF4.20-p5e",
           "title": "Fix BUG-22-p5e: A monolith file is still mapped as one node",
-          "status": "in_progress",
+          "status": "done",
           "description": "Owner decision (2026-12-13): do it in BF4 now. Design (backward compatible, additive):\n1. Model: new optional node key `parent` (string, the id of another node). A section node has kind \"section\", level 3, the same zone and paths as its parent (the one monolith file), and evidence with the section's real line range in that file. Schema (schema/archmap-model.schema.json $defs/node) gains optional `parent`; models without it stay valid. Document it in skills/architecture-map/references/model-schema.md (nodes[] row and the fragment contract).\n2. Explorer (agents/archmap-explorer.md, plus the fragment contract): under the balanced and max profiles (not economy), for a node that stands for one file it names as not read in full, or that the summary says has 1500+ lines, emit up to 12 section nodes for its logical sections (functions, classes, screens, route groups), found by grep/outline of definitions; each cites the lines it read (the definition range). Never guess lines. The pipeline brief must tell the explorer the profile (check pipeline.mjs brief; keep BRIEF_TRIMS budget and p42 path-length test green).\n3. merge.mjs: keep `parent` through merge/update; a section whose parent is missing, is itself a section, or whose evidence path is not in the parent's paths is dropped with a `dropped-ref` row (target = parent). Sections follow the parent on update (carried/dropped with it, same changed-file rules). Section nodes are NOT auto-added to views[] (they would clutter the graph); the monolith meta.sources row gains `sections: <n>` when the parent has sections. Deterministic order (sort by evidence start line, then id).\n4. validate.mjs: parent must exist, must not be a section, no self-reference.\n5. Viewer: the parent's detail panel lists its sections (title, line range, clickable to show that node's detail); a section's detail panel links back to its parent; the monolith note reads \"inner structure mapped as N sections\" instead of \"not mapped\" when sections exist; search finds sections. Theme variables only, offline.\n6. Tests: merge (keep/drop/sort/update carry, sections count on the monolith row), validate (bad parent), schema (old model valid; new key accepted), viewer (detail panel list + note text), pipeline brief names the profile rule. Re-render docs/architecture/archmap.html in place. One CHANGELOG Unreleased line.\nExpected: a large single-file module shows its inner sections with line-range evidence under balanced and max. Actual: one node with a monolith marker.",
           "files": [
             "schema/archmap-model.schema.json",
@@ -13753,14 +13753,23 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "73794c16db9e",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Implemented BUG-22 section nodes as designed. schema/archmap-model.schema.json: optional $defs/node.properties.parent {type string, minLength 1}. scripts/validate.mjs: node parent checks - dangling-ref (missing), parent-is-section, parent-self. scripts/merge.mjs: isSection(n) = string parent; sections never own a file (skipped by nodeResolver, the same-paths twin collapse, area hub fallback and monolithRows); one pass after the user-authored step drops a section whose parent is missing, is itself a section, is the node, or whose evidence path is outside the parent's paths, with a dropped-ref row (target = parent) and drops edges/entities/access rows pointing at it; sections follow the parent on update through the existing carry/drop rules; the monolith row gains sections:<n> and its note reads 'inner structure mapped as N sections' (recomputed for kept rows too); model.nodes stays id-ordered with each parent's sections right after it in start-line-then-id order; nodesWithoutEdges skips sections. Merge never added nodes to views, so nothing to suppress there. scripts/pipeline.mjs: explorerBrief carries a contract line sectionLine(profile) kept in every trim rung - balanced/max: up to 12 sections per node of one file not read in full or 1500+ lines (kind section, level 3, parent, zone, paths, definition lines); economy: 'No section nodes (profile economy)'. The section line now names the profile, replacing the separate '- Profile X.' line and the terse ', profile X'. To keep BRIEF_CAP, p29, p46 and pw5 green, contract wording was tightened (caps, entities paragraph, access ops, edge confidence, reply, step 3, intro) with no rule removed; the p29 terse update brief is 3979/4000 chars. agents/archmap-explorer.md: one-line pointer to the brief's section rule plus small wording trims. DEVIATION 1: pc9/pc11 cap agent file + area summary below 12000 chars and HEAD had 14 chars of room (node-api/src: 7788 + 4198), so the full rule lives in the brief and in model-schema.md, and the agent file only points at it (7796 chars now). skills/architecture-map/references/model-schema.md: nodes[] row (parent and section shape), dropped-ref and monolith (sections?) in the sources row (m36 green), and a sections rule in the fragment contract. assets/viewer/viewer.js: exports sectionsOf/sectionsHtml/parentLinkHtml; monolithNoteHtml(row, n); buildViews never draws a section; renderDetail shows a section from the model, lists a parent's sections (.lnk buttons, line range, 'N sections'), adds a 'Section of <parent>' line, and wires button[data-node] to goNode; goNode opens a section in the view that shows its parent; select marks the parent box. assets/viewer/viewer.css: .secs, .secs .muted, .d-parent (theme variables only). DEVIATION 2: scripts/layout.mjs (scope widened by the orchestrator, note 4) - layoutModel leaves sections and edges touching them out of the graph layout, so zone boxes are not padded with empty space; a model without sections is laid out as before. v29 checks the zones match the layout without sections. docs/architecture/archmap.html re-rendered (render exit 0); CHANGELOG has one Unreleased Added line. Tests: m44, m44b, s16, validate v23, p47, v28, v29 (real browser), v30 (real browser hover). Red first: all new cases ran and FAILED on assertions before the fix (m44 sort order, m44b, p47, s16, validate v23, v28 'exports sectionsOf'). Gate: node --test --test-reporter=./tests/audit-reporter.mjs exit 0, ALL PASS: 642/642. Dependants: all still correct. architecture.model.json validates (s15). golden, export, readme, agents, skill-references, prescan suites green. relation-taxonomy.md still lists node kinds without 'section'; kind is an open string, so nothing breaks. viewer.test.mjs (last declared by BF4.21) only gained cases v28-v30. tests.add binding: those 12 entries are viewer.css hover/focus parity for existing selectors. This task added no new interactive selector (the section links reuse .lnk), so they bind to the existing real-browser case v27, plus v30 for .lnk. Side notes for the orchestrator to log: (a) brief slack is now 21 chars in p29's worst case and the agent+summary slack about 6 chars, so the next brief addition needs a budget decision; (b) the digest still lists sections to the synthesizer (the viewer never draws a section a synth view names).",
+            "descriptive": "A large single-file module now shows its inner sections (line-range evidence) under balanced and max: merged, validated, kept through update, listed in the viewer's detail panel, and not drawn on the graph."
           },
           "startedAt": "2026-12-13T01:18:37Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-13T01:51:29Z",
+          "verifiedBy": [
+            "m44 merge keeps section parent, sorts by start line then id, drops bad sections with dropped-ref rows, no view names a section, monolith row counts sections, nodesWithoutEdges skips sections, deterministic",
+            "m44b update: sections carried with an unchanged parent, dropped with a dropped parent, kept in another area's update",
+            "s16 schema: node.parent optional non-empty string; old model valid; section node valid; bad parent refused",
+            "validate v23: dangling, section-of-a-section and self parent refused; resolving parent accepted",
+            "p47 explorer brief names the profile and the section rule under balanced/max, none under economy, within the cap",
+            "v28 viewer sectionsOf/sectionsHtml/parentLinkHtml, monolith note counts sections, search finds a section",
+            "v29 real browser: sections take no layout box, the parent panel lists them, a click opens a section, the link back reopens the parent",
+            "v30 real browser: section link and parent link change computed style in hover state"
+          ],
           "bugId": "BUG-22-p5e",
           "notes": [
             {
@@ -13787,12 +13796,23 @@
             "runId": "2026-12-13T01:51:27Z.318628",
             "status": "passed",
             "at": "2026-12-13T01:51:27Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "73794c16db9e",
+            "at": "2026-12-13T01:51:29Z"
+          },
+          "redFirst": {
+            "at": "2026-12-13T01:49:21Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/merge.test.mjs tests/validate.test.mjs tests/schema.test.mjs tests/pipeline.test.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF4.21-p5e",
           "title": "Fix BUG-31-p5e: probeInBrowser throws a TypeError when the browser cannot be spawned",
-          "status": "pending",
+          "status": "in_progress",
           "description": "tests/viewer.test.mjs probeInBrowser/launchChrome: when spawnSync fails (r.error set, stderr null), report an assertion naming r.error.code and the browser path, with no r.stderr.slice on null. Keep the BF4.15 relaunch rule unchanged (only exit 2 + CVDisplayLinkCreateWithCGDisplay). Add a case that drives the helper with a nonexistent browser path.\nExpected: a failed spawn gives an assertion that names r.error. Actual: TypeError: Cannot read properties of null.",
           "files": [
             "tests/viewer.test.mjs"
@@ -13811,14 +13831,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-13T01:51:30Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-31-p5e",
@@ -13827,7 +13847,13 @@
               "at": "2026-12-13T01:08:01Z",
               "text": "regression, not tdd: every file BUG-31-p5e names is a test file (tests/viewer.test.mjs), so the defect is in the test itself and a red-first run at HEAD would pass with the fixed test; the gate proves it by the suite running"
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-13T02:02:16Z.5041ac",
+            "status": "passed",
+            "at": "2026-12-13T02:02:16Z"
+          }
         },
         {
           "id": "BF4.22-p5e",
@@ -15547,7 +15573,7 @@
     {
       "id": "BUG-22-p5e",
       "title": "A monolith file is still mapped as one node: no per-section sub-nodes for the balanced and deep profiles",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "med",
       "reportedAt": "2026-12-12T22:03:22Z",
       "reportedBy": null,
@@ -15562,7 +15588,7 @@
         "tests/merge.test.mjs"
       ],
       "taskId": "BF4.20-p5e",
-      "fixedIn": null,
+      "fixedIn": "73794c16db9e",
       "notes": null
     },
     {

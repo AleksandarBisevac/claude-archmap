@@ -735,6 +735,12 @@ function launchChrome(chrome, args) {
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, CHROME_LAUNCH_PAUSE_MS); // a pause for the burst to pass
   }
 }
+// the exit assertion for a launched browser. A failed spawn (r.error set, stderr and stdout null) is named by its error code and the
+// browser path; a browser that ran is reported by its exit status and the head of its stderr
+function assertBrowserRan(r, chrome) {
+  if (r.error) assert.fail(`browser could not be spawned: ${r.error.code ?? r.error.name} (${r.error.message}) for ${chrome} after ${r.launches} launch(es)`);
+  assert.equal(r.status, 0, `browser exit ${r.status} after ${r.launches} launch(es): ${(r.stderr ?? '').slice(0, 300)}`);
+}
 function probeInBrowser(html, chrome, scenario) {
   const dir = mkdtempSync(join(tmpdir(), 'archmap-v21-'));
   try {
@@ -755,7 +761,7 @@ function probeInBrowser(html, chrome, scenario) {
     const file = join(dir, 'probe.html');
     writeFileSync(file, html.replace('</body>', probe + '</body>'));
     const r = launchChrome(chrome, ['--headless', '--disable-gpu', '--no-sandbox', `--user-data-dir=${join(dir, 'profile')}`, '--window-size=1440,900', '--dump-dom', pathToFileURL(file).href]);
-    assert.equal(r.status, 0, `browser exit ${r.status} ${r.error ?? ''} after ${r.launches} launch(es): ${r.stderr.slice(0, 300)}`);
+    assertBrowserRan(r, chrome);
     const m = r.stdout.match(/<pre id="v21-result">([\s\S]*?)<\/pre>/);
     assert.ok(m, 'the probe reported nothing: the page script did not run to the end');
     return JSON.parse(m[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'));
@@ -1037,7 +1043,7 @@ test('v29 a real browser: sections take no box on the graph; the parent\'s detai
     const file = join(dir, 'probe.html');
     writeFileSync(file, html.replace('</body>', probe + '</body>'));
     const r = launchChrome(chrome, ['--headless', '--disable-gpu', '--no-sandbox', `--user-data-dir=${join(dir, 'profile')}`, '--window-size=1440,900', '--dump-dom', pathToFileURL(file).href]);
-    assert.equal(r.status, 0, `browser exit ${r.status} ${r.error ?? ''} after ${r.launches} launch(es): ${r.stderr.slice(0, 300)}`);
+    assertBrowserRan(r, chrome);
     const mm = r.stdout.match(/<pre id="v29-result">([\s\S]*?)<\/pre>/);
     assert.ok(mm, 'the probe reported nothing: the page script did not run to the end');
     const res = JSON.parse(mm[1].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'));
@@ -1095,7 +1101,7 @@ test('v30 a real browser: a section link in the parent\'s list and the link back
     const file = join(dir, 'probe.html');
     writeFileSync(file, html.replace('</body>', probe + '</body>'));
     const r = launchChrome(chrome, ['--headless', '--disable-gpu', '--no-sandbox', `--user-data-dir=${join(dir, 'profile')}`, '--window-size=1440,900', '--dump-dom', pathToFileURL(file).href]);
-    assert.equal(r.status, 0, `browser exit ${r.status} ${r.error ?? ''} after ${r.launches} launch(es): ${r.stderr.slice(0, 300)}`);
+    assertBrowserRan(r, chrome);
     const mm = r.stdout.match(/<pre id="v30-result">([\s\S]*?)<\/pre>/);
     assert.ok(mm, 'the probe reported nothing: the page script did not run to the end');
     const res = JSON.parse(mm[1].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'));
@@ -1105,4 +1111,24 @@ test('v30 a real browser: a section link in the parent\'s list and the link back
       assert.ok(x.changed.length > 0, `${where}: the link shows no computed-style change in its hover state`);
     }
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// BF4.21 (BUG-31): a browser that cannot be spawned (a missing binary, no permission) leaves r.status null, r.stdout and r.stderr null and
+// r.error set; the exit-code assertion used to read r.stderr.slice and died with a TypeError that hid the reason. The BF4.15 relaunch
+// rule is untouched: only exit 2 with the display-link error is launched again, so a failed spawn is reported on the first launch.
+test('v31 a browser that cannot be spawned fails the helper with an assertion naming the error code and the browser path (no TypeError on a null stderr), after one launch', () => {
+  const missing = join(tmpdir(), 'archmap-no-such-browser-' + process.pid, 'chrome');
+  const r = launchChrome(missing, ['--headless']);
+  assert.equal(r.launches, 1, 'a failed spawn is not the display-link failure: it is not launched again');
+  assert.equal(r.status, null);
+  assert.ok(r.error, 'spawnSync reports the failed spawn in r.error');
+  assert.throws(() => assertBrowserRan(r, missing), (e) => {
+    assert.equal(e.name, 'AssertionError', `an assertion, not ${e.name}: ${e.message}`);
+    assert.match(e.message, new RegExp(r.error.code), 'names the error code');
+    assert.ok(e.message.includes(missing), 'names the browser path');
+    return true;
+  });
+  // a browser that ran and exited non-zero still reports its exit status and the head of its stderr
+  assert.throws(() => assertBrowserRan({ status: 3, stderr: 'boom', launches: 2 }, missing), /exit 3.*2 launch\(es\).*boom/s);
+  assert.doesNotThrow(() => assertBrowserRan({ status: 0, stderr: '', launches: 1 }, missing));
 });
