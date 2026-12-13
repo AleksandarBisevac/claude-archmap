@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The area partition opens the dominant source directory: while the largest code unit holds more than half of the code files (and at least 30 of them), it is split into its subdirectories, so `src/` and then `src/features/` give one area per feature directory instead of one monolith area. Tooling and docs directories (a top-level dot-directory such as `.claude`, `.github` or `.husky`, `docs` or `doc`, and `tests`, `test`, `__tests__` or `e2e` at any level the partition opens) never count toward that check and share one `tooling` bucket, which is merged first when the area count is over the cap, before any two code areas merge. **Area ids of an existing map change** (for example `src` becomes `src-auth`, `src-billing`, ...). `plan --update` on a model built with the old partition briefs every area once, reports it under `partitionChanged` and in its findings, and rebuilds over `--previous` without `--areas`, so no node is dropped and `locked`, `notes` and layout `pinned` survive (BUG-41).
+
 ## [1.2.0] - 2026-12-13
 
 ### Added

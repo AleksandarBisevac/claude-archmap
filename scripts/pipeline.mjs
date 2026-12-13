@@ -791,8 +791,15 @@ function plan(o, ctx) {
       if (owner) affected.add(owner.id);
       else ctx.findings.push(`new file ${f} is in no prescan area`);
     }
-    const nothing = !list(report.areas).length && !list(report.nodes).length && !list(report.entities).length && !list(report.uncovered).length;
-    targets = nothing ? [] : [...affected].sort(cmp).map((id) => {
+    // A previous model made with another partition (area ids the prescan no longer produces) cannot be patched area by
+    // area: the old ids own the old nodes, the new areas own none of them. Every area is briefed and merge rebuilds the
+    // whole model over --previous, so no node is dropped for want of an explorer and user fields are carried.
+    const gone = Object.keys(prevModel?.meta?.coverage ?? {}).filter((id) => id !== 'introspection' && !areas.some((a) => a.id === id)).sort(cmp);
+    const nothing = !gone.length && !list(report.areas).length && !list(report.nodes).length && !list(report.entities).length && !list(report.uncovered).length;
+    if (gone.length) {
+      ctx.findings.push(`the partition changed since the previous model: its area(s) ${gone.join(', ')} are not in the current prescan partition, so every area is briefed and the model is rebuilt over it`);
+      targets = areas.map((a) => ({ ...a, ...paths(a.id) }));
+    } else targets = nothing ? [] : [...affected].sort(cmp).map((id) => {
       const a = areas.find((x) => x.id === id);
       if (a) return { ...a, ...paths(a.id) };
       ctx.findings.push(`area ${id} of the previous model is not in the current prescan partition; its brief has no extract`);
@@ -802,6 +809,7 @@ function plan(o, ctx) {
     update = {
       base: report.base, head: report.head, files: list(report.files).length, nothing,
       touched: { nodes: list(report.nodes), entities: list(report.entities), sequences: list(report.sequences) },
+      ...(gone.length ? { partitionChanged: true, goneAreas: gone } : {}),
     };
     if (!report.files?.length) ctx.findings.push('diffmap sees no committed change since meta.commit; uncommitted edits are not seen');
   }
@@ -846,6 +854,7 @@ function plan(o, ctx) {
     work, repo, out, mode: state.mode, commit: state.commit, profile, stacks: list(pre.stacks),
     workNote: `subagents must be able to write under ${work}: it is under the OS temp dir, which Claude Code lets a subagent write; a --work outside the project and the OS temp dir is denied`,
     areas: planned,
+    ...(update?.partitionChanged ? { partitionChanged: { goneAreas: update.goneAreas, note: 'every area is briefed: the previous model was made with another partition' } } : {}),
     testData: state.testData,
     trimmed,
     agents,
@@ -1157,7 +1166,7 @@ function finish(o, ctx) {
   for (const f of [model, digest, join(work, 'finish.json'), join(work, 'finish-error.json')]) rmSync(f, { force: true });
   const mergedAreas = state.areas.filter((a) => !missing.includes(a));
   const m = runScript(ctx, 'merge.mjs', mergeArgs(state, {
-    out: model, digest, previous: state.previous, areas: state.mode === 'update' ? mergedAreas : null,
+    out: model, digest, previous: state.previous, areas: state.mode === 'update' && !state.update?.partitionChanged ? mergedAreas : null,
   }), { quietStdout: true });
   const report = mergeReport(m.stdout);
   const done = { areas: mergedAreas, notMapped: missing, introspection, conflicts: report.conflicts };
@@ -1172,7 +1181,7 @@ function finish(o, ctx) {
     const recorded = writeFinishError(work, {
       step: 'merge', exit: m.exit, findings,
       command: ['node "${CLAUDE_PLUGIN_ROOT}/scripts/merge.mjs"', ...mergeArgs(state, {
-        out: model, digest, previous: state.previous, areas: state.mode === 'update' ? mergedAreas : null,
+        out: model, digest, previous: state.previous, areas: state.mode === 'update' && !state.update?.partitionChanged ? mergedAreas : null,
       }).map((a) => short(ctx, a))].join(' '),
     });
     return { exitCode: m.exit === 1 ? 1 : 2, ...done, findings, agents: [], next: `merge refused the result: report its findings, recorded in ${recorded}; do not patch the model by hand` };
@@ -1235,7 +1244,7 @@ function render(o, ctx) {
     rows.push(...agentRows('synthesizer', 'archmap-synthesizer', PROFILE_MODELS[state.profile].synthesizer, usage));
     mkdirSync(out, { recursive: true });
     const m = runScript(ctx, 'merge.mjs', mergeArgs(state, {
-      out: files.model, previous: join(work, 'model.json'), synth, areas: state.mode === 'update' ? done.areas : null,
+      out: files.model, previous: join(work, 'model.json'), synth, areas: state.mode === 'update' && !state.update?.partitionChanged ? done.areas : null,
     }), { quietStdout: true });
     const report = mergeReport(m.stdout);
     conflicts = report.conflicts;

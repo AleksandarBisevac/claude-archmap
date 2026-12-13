@@ -305,3 +305,14 @@ test('d14 files under docs/audit are the audit records, not architecture: a chan
   assert.match(hook().stdout, /^Architecture map is 1 commit behind \(2 nodes/);
   rmSync(dir, { recursive: true, force: true });
 });
+
+// BF6.1 (BUG-41): a model made with an older partition keeps the area ids it was built with. diffmap reports those ids
+// (it reads meta.coverage of the model, never the current prescan), and a new file under no old glob is uncovered, so
+// plan --update can tell that the partition changed and brief every area instead of dropping nodes.
+test('d15 a model whose area ids come from an older partition: diffmap reports the model\'s own area ids, and a file no old glob owns is uncovered', () => {
+  const model = { meta: { coverage: { src: ['src/**'], docs: ['docs/**'] } }, nodes: [], edges: [], entities: [], sequences: [] };
+  const r = diffmap(model, { files: [{ status: 'M', path: 'src/auth/login.ts' }, { status: 'A', path: 'lib/new.ts' }] });
+  assert.deepEqual(r.areas, ['src'], 'the old id, not a feature directory of the current partition');
+  assert.deepEqual(r.uncovered, ['lib/new.ts']);
+  assert.deepEqual(diffmap(model, { files: [{ status: 'M', path: 'src/auth/login.ts' }, { status: 'A', path: 'lib/new.ts' }] }), r, 'deterministic');
+});

@@ -2,14 +2,20 @@
 //
 // Boundaries follow the repo's shape: every top-level directory is a unit, container directories
 // (apps/, packages/, services/ and declared workspace globs) are opened so each member is its own
-// unit, a monolith with fewer than three units is opened one level, and small leftovers are
-// merged. Globs are disjoint and cover every path: `dir/**` owns a subtree, `dir/*` only the
+// unit, a monolith is opened (see below), and small leftovers are merged. Globs are disjoint and cover every path: `dir/**` owns a subtree, `dir/*` only the
 // files directly in `dir` (`*` for the repo root). Workspace apps (`opts.apps`) are never folded into one bucket: each
 // is its own area or the head of its area, and leftovers merge among themselves only. To hold the cap the two
 // smallest leftovers merge while more than LEFTOVER_AREAS (or the cap, if lower) remain; a leftover joins an app's area
 // only when it is the single one left and smaller than SMALL. So the area count may pass `maxAreas` by what the apps
 // need: a workspace of 8 apps and many packages keeps 8 app areas and LEFTOVER_AREAS leftover areas, never one app
-// area that swallowed every package. Deterministic: code-unit sorted throughout.
+// area that swallowed every package.
+//
+// Support units are tooling, docs and tests: a top-level dot-directory (.claude, .github, .husky, ...), docs or doc,
+// and tests, test, __tests__ or e2e at any level the partition opens. They never count toward the monolith check, and
+// they merge into one bucket before any two code units merge. The dominant source directory is opened (src/, then
+// src/features/, ...) while the largest code unit holds more than half of the code files (and at least DOMINANT_MIN
+// of them: a smaller one is a single explorer's work), or while there are fewer than three code units, so a single-app repo is split into its feature directories instead of one src/ area.
+// Deterministic: code-unit sorted throughout.
 // Node >= 18, zero dependencies.
 
 import { byCodeUnit } from './inventory.mjs';
@@ -18,9 +24,17 @@ export const MAX_AREAS = 8;
 export const SMALL = 3; // fewer files than this is a "small leftover"
 export const LEFTOVER_AREAS = 3; // leftover areas the cap never merges below (the apps take the rest of the cap)
 const SPLIT_MIN = 8; // a monolith unit is only opened when it has at least this many files
+const DOMINANT_MIN = 30; // a unit that merely dominates (over half of the code files) is opened only from this many files: fewer is one explorer's work
 const DEFAULT_CONTAINERS = new Set([
   'apps', 'packages', 'services', 'libs', 'modules', 'projects', 'workspaces', 'plugins', 'crates',
 ]);
+
+const SUPPORT_NAME = /^(docs?|tests?|__tests__|e2e)$/;
+/** A support directory: a top-level dot-directory, or a docs / test directory at any depth. */
+const isSupportDir = (dir) => {
+  const name = dir.slice(dir.lastIndexOf('/') + 1);
+  return (!dir.includes('/') && name.startsWith('.')) || SUPPORT_NAME.test(name);
+};
 
 const slug = (dir) => (dir === '' ? 'root' : dir.replace(/\//g, '-'));
 
@@ -30,7 +44,8 @@ function makeUnit(dir, direct, paths, taken, app = false) {
   taken.add(id);
   const title = dir === '' ? 'Repo root files' : direct ? `${dir} (top-level files)` : dir;
   const globs = [direct ? (dir === '' ? '*' : `${dir}/*`) : `${dir}/**`];
-  return { id, title, dir, direct, globs, app, paths: [...paths].sort(byCodeUnit) };
+  const support = !direct && !app && isSupportDir(dir);
+  return { id, title, dir, direct, globs, app, support, paths: [...paths].sort(byCodeUnit) };
 }
 
 /** Split the paths of a subtree rooted at `dir` into its direct files and per-child path lists. */
@@ -58,13 +73,16 @@ function split(dir, paths) {
  */
 const merge = (list, inUse) => {
   const sorted = [...list].sort((a, b) => byCodeUnit(a.id, b.id));
-  let id = 'misc';
-  for (let n = 2; inUse.has(id); n++) id = `misc-${n}`;
+  const support = sorted.every((u) => u.support);
+  const base = support ? 'tooling' : 'misc';
+  let id = base;
+  for (let n = 2; inUse.has(id); n++) id = `${base}-${n}`;
   const members = sorted.flatMap((u) => u.members ?? [u.title]);
   return {
     id,
-    title: `Misc: ${members.join(', ')}`,
+    title: `${support ? 'Tooling and docs' : 'Misc'}: ${members.join(', ')}`,
     members,
+    support,
     globs: [...new Set(sorted.flatMap((u) => u.globs))].sort(byCodeUnit),
     paths: sorted.flatMap((u) => u.paths).sort(byCodeUnit),
   };
@@ -113,18 +131,21 @@ export function partition(paths, { containers = [], apps = [], maxAreas = MAX_AR
 
   let units = open('', paths);
 
-  // A monolith (src/ holds everything) would otherwise be one area: open its largest member.
-  while (units.length < 3) {
-    const cand = units
+  // A monolith (src/ holds everything) would otherwise be one area: open the largest code unit while it holds more
+  // than half of the code files, or while there are fewer than three code units. Support units count toward neither.
+  for (;;) {
+    const code = units.filter((u) => !u.support);
+    const total = code.reduce((n, u) => n + u.paths.length, 0);
+    const cand = code
       .filter((u) => !u.direct && !u.app && u.paths.length >= SPLIT_MIN && u.paths.some((p) => p.slice(u.dir.length + 1).includes('/')))
       .sort((a, b) => b.paths.length - a.paths.length || byCodeUnit(a.id, b.id))[0];
-    if (!cand) break;
+    if (!cand || !(code.length < 3 || (cand.paths.length >= DOMINANT_MIN && cand.paths.length * 2 > total))) break;
     const rest = units.filter((u) => u !== cand);
     taken.delete(cand.id);
     units = [...rest, ...open(cand.dir, cand.paths)];
   }
 
-  let areas = units.map((u) => ({ id: u.id, title: u.title, globs: u.globs, paths: u.paths, app: u.app }));
+  let areas = units.map((u) => ({ id: u.id, title: u.title, globs: u.globs, paths: u.paths, app: u.app, support: u.support }));
 
   // Merge small leftovers into one bucket (only when there are at least two of them). An app is never a leftover.
   const small = areas.filter((a) => !a.app && a.paths.length < SMALL);
@@ -139,6 +160,12 @@ export function partition(paths, { containers = [], apps = [], maxAreas = MAX_AR
   // package to one app.
   const keep = Math.max(1, Math.min(LEFTOVER_AREAS, maxAreas));
   const bySize = (a, b) => a.paths.length - b.paths.length || byCodeUnit(a.id, b.id);
+  // Support first: over the cap, every support area joins one bucket before any two code areas merge.
+  const sup = areas.filter((a) => a.support);
+  if (areas.length > maxAreas && sup.length >= 2) {
+    const rest = areas.filter((a) => !a.support);
+    areas = [...rest, merge(sup, new Set(rest.map((a) => a.id)))];
+  }
   while (areas.length > maxAreas) {
     const free = areas.filter((a) => !a.app).sort(bySize);
     if (free.length > keep) {

@@ -722,3 +722,53 @@ test('pc19 a path that must not exist is derived from a fresh mkdtemp directory,
     .filter((l) => !/mkdtempSync\(/.test(l) && !l.includes('const fixed ='));
   assert.deepEqual(src.filter((l) => fixed.test(l)), []);
 });
+
+// BF6.1 (BUG-41): on a single-app repo the dominant source directory is split into its feature directories, and
+// tooling and docs directories share one bucket instead of each taking an area (or the cap squeezing code together).
+test('pc20 partition opens a dominant src/ (and src/features/) into feature areas, keeps tooling, docs and test directories out of the monolith count, and merges them into one bucket before any code unit merges', async () => {
+  const { partition } = await import(pathToFileURL(join(ROOT, 'scripts', 'lib', 'prescan', 'partition.mjs')).href);
+  const files = (dir, n, ext = 'ts') => Array.from({ length: n }, (_, i) => `${dir}/f${i}.${ext}`);
+  const support = [...files('.claude/hooks', 3, 'mjs'), ...files('.husky', 3, 'sh'), ...files('.prd', 3, 'md'), ...files('docs', 4, 'md'), ...files('docs/audit', 3, 'json')];
+  const own = (areas, f) => areas.filter((a) => a.paths.includes(f));
+
+  // one level: src/ holds five feature directories (each with a subdirectory) and a root file
+  const feats = ['auth', 'billing', 'orders', 'search', 'users'];
+  const flat = [
+    'package.json',
+    'src/index.ts',
+    ...feats.flatMap((f) => [...files(`src/${f}`, 4), ...files(`src/${f}/sub`, 2)]),
+    ...files('scripts', 4, 'mjs'),
+    ...support,
+  ];
+  const a1 = partition(flat, {});
+  assert.ok(!a1.some((a) => a.globs.includes('src/**')), `src/ is not one area: ${a1.map((a) => a.id)}`);
+  for (const f of feats) {
+    assert.ok(a1.some((a) => a.globs.includes(`src/${f}/**`)), `src/${f} is an area of its own: ${a1.map((a) => a.id)}`);
+  }
+  const bucket = own(a1, '.claude/hooks/f0.mjs');
+  assert.equal(bucket.length, 1);
+  for (const p of support) assert.equal(own(a1, p).length, 1, `${p} is owned once`);
+  for (const p of support) assert.equal(own(a1, p)[0].id, bucket[0].id, `${p} shares the tooling and docs bucket`);
+  assert.ok(!bucket[0].paths.some((p) => p.startsWith('src/') || p.startsWith('scripts/')), 'the bucket holds no code unit');
+  assert.ok(a1.length <= 8, `within the cap: ${a1.length}`);
+  for (const f of flat) assert.equal(own(a1, f).length, 1, `${f} is owned once`);
+
+  // two levels: src/ is dominated by src/features/, which is dominated by its own feature directories
+  const deep = [
+    'package.json',
+    ...['a', 'b', 'c', 'd'].flatMap((f) => [...files(`src/features/${f}`, 5), ...files(`src/features/${f}/ui`, 3)]),
+    ...files('src/shared', 3),
+    ...files('tests', 4),
+    ...files('scripts', 4, 'mjs'),
+    ...support,
+  ];
+  const a2 = partition(deep, {});
+  assert.ok(!a2.some((a) => a.globs.includes('src/**') || a.globs.includes('src/features/**')), `neither src/ nor src/features/ is one area: ${a2.map((a) => a.id)}`);
+  for (const f of ['a', 'b', 'c', 'd']) assert.ok(a2.some((a) => a.globs.includes(`src/features/${f}/**`)), `src/features/${f} is an area`);
+  assert.equal(own(a2, 'tests/f0.ts')[0].id, own(a2, 'docs/f0.md')[0].id, 'a test directory is support and shares the bucket');
+  for (const f of deep) assert.equal(own(a2, f).length, 1, `${f} is owned once`);
+
+  // deterministic: two runs and a reversed input agree byte for byte
+  assert.equal(JSON.stringify(partition(deep, {})), JSON.stringify(a2));
+  assert.equal(JSON.stringify(partition([...deep].reverse(), {})), JSON.stringify(a2));
+});

@@ -169,7 +169,8 @@ test('mf11 P16.1 plugin.json is at 1.2.0 and the CHANGELOG has a dated ## [1.2.0
   const [newest, previous] = versionHeadings(changelog);
   assert.deepEqual(newest, { version: '1.2.0', date: '2026-12-13' }, 'the newest CHANGELOG entry is 1.2.0, dated 2026-12-13');
   assert.equal(previous.version, '1.1.1', '1.1.1 is the entry below it');
-  assert.deepEqual(unreleasedLines(changelog), [], 'the Unreleased section is empty above the 1.2.0 entry');
+  // BF6.1: the Unreleased section holds the next release's entries from here on; its shape is mf9's to check
+  assert.ok(changelog.indexOf('## [Unreleased]') >= 0 && changelog.indexOf('## [Unreleased]') < changelog.indexOf('## [1.2.0]'), 'the Unreleased section sits above the 1.2.0 entry');
   const start = changelog.indexOf('## [1.2.0]');
   const body = changelog.slice(start, changelog.indexOf('\n## [', start + 1));
   assert.match(body, /monolith/i, 'the 1.2.0 entry holds the monolith marker');

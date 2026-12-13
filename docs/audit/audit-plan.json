@@ -15097,6 +15097,331 @@
         "at": "2026-12-13T04:09:15Z"
       },
       "mergedHead": "0aa7a0e9e4d9ee93124c4cd69d821f28fc65f748"
+    },
+    {
+      "id": "BF6",
+      "title": "Bugfix batch 6",
+      "status": "in_progress",
+      "description": "",
+      "desiredOutcome": "archmap plan on real single-app repos gives a useful partition and extract: the dominant source directory is split into its feature directories, tooling and docs directories share one bucket, docs/audit is not mapped, Express class-field routers and Mongoose models are extracted, URL constants are not clients, area stacks follow the root manifest and tooling scripts add no repo stack.",
+      "testGate": [
+        "test"
+      ],
+      "blockedBy": [],
+      "baseRef": "d7f4fac5765ea4302c80df8295f2a8ae1aad640a",
+      "branch": "audit/bf6-bugfix-batch-6",
+      "mergedAt": null,
+      "review": {
+        "tool": null,
+        "model": "sonnet",
+        "status": "pending",
+        "findings": []
+      },
+      "summary": null,
+      "tasks": [
+        {
+          "id": "BF6.1",
+          "title": "Fix BUG-41: Partition leaves the dominant source directory as one area",
+          "status": "in_progress",
+          "description": "Owner decision (AskUserQuestion, 2026-12-13): fix before mapping the real repos; the partition change is accepted even though area ids of existing maps change.\n\nDesign (deterministic, code-unit sorted, Node 18, no deps):\n1. Support units: a top-level dot-directory (.claude, .github, .husky, .prd, .agents, ...), docs/doc, and test directories (tests, test, __tests__, e2e) at any level the partition opens. Support units never count toward the monolith check and are merged first when the area count is over the cap (all support units into one bucket before any two code units merge).\n2. Dominant split: open the largest non-app, non-support unit (>= SPLIT_MIN files, has subdirectories) while it holds more than half of the non-support files, or while there are fewer than three code units (today's rule). Repeat, so src/ then src/features/ open when each still dominates.\n3. Then the existing small-leftover merge and cap loop, with support-first ordering.\nWorkspace apps keep their current guarantees; existing partition tests keep passing unless a test pins the old monolith behaviour, which is then updated with a note.\nUpdate over a model built with the old partition must not lose nodes silently: check how plan --update / diffmap / merge --previous treat area ids that no longer exist, add a test, and if needed make plan --update brief every area when the partition changed (say so in plan output). Document the area-id change in CHANGELOG Unreleased.",
+          "files": [
+            "scripts/lib/prescan/partition.mjs",
+            "tests/prescan-core.test.mjs",
+            "scripts/diffmap.mjs",
+            "scripts/pipeline.mjs",
+            "tests/pipeline.test.mjs",
+            "skills/architecture-map/SKILL.md",
+            "CHANGELOG.md",
+            "tests/diffmap.test.mjs",
+            "tests/manifest.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/prescan-core.test.mjs: repro that FAILS on current code - a single-app tree (src/ with a dozen feature dirs holding most files, plus .claude/, .husky/, .prd/, docs/, scripts/) partitions src/ into feature areas and puts the tooling and docs dirs in one bucket, vs today src/ as one area"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "med",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 1,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": "2026-12-13T20:36:54Z",
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-41",
+          "notes": [
+            {
+              "at": "2026-12-13T20:36:53Z",
+              "text": "generated snapshot of this repo map; it quotes the viewer text, not partition behaviour",
+              "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-13T20:36:53Z",
+              "text": "pins the Unreleased heading shape only; the task adds a bullet under it",
+              "waives": "tests/manifest.test.mjs"
+            },
+            {
+              "at": "2026-12-13T20:36:53Z",
+              "reader": "tests/diffmap.test.mjs",
+              "reads": "scripts/diffmap.mjs",
+              "text": "declared to answer a reading: tests/diffmap.test.mjs reads scripts/diffmap.mjs - its own suite"
+            },
+            {
+              "at": "2026-12-13T20:52:28Z",
+              "text": "Scope widened: mf11 pinned an empty Unreleased section; the task must add an Unreleased CHANGELOG entry, so mf11 now asserts Unreleased sits above 1.2.0 (mf9 keeps the shape check). Verified on two real single-app repos: features now get their own areas, tooling and docs share one bucket."
+            }
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-13T20:53:51Z.af2929",
+            "status": "passed",
+            "at": "2026-12-13T20:53:51Z"
+          }
+        },
+        {
+          "id": "BF6.2",
+          "title": "Fix BUG-35: Prescan maps docs/audit/** although diffmap ignores it",
+          "status": "pending",
+          "description": "Leave docs/audit/** out of the prescan inventory the same way diffmap ignores it (share one constant rather than two copies), list the count under skipped with its reason, like test data. Other docs/ files stay mapped.",
+          "files": [
+            "scripts/lib/prescan/inventory.mjs",
+            "scripts/prescan.mjs",
+            "tests/prescan-core.test.mjs",
+            "scripts/diffmap.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/prescan-core.test.mjs: repro that FAILS on current code - files under docs/audit/** are not in any area and are listed under skipped with a reason, vs today mapped into a docs area"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-35"
+        },
+        {
+          "id": "BF6.3",
+          "title": "Fix BUG-36: Express routers held in a class field are not detected",
+          "status": "pending",
+          "description": "Extend router detection to member assignments (this.<name> = express.Router() / Router(), and class field initialisers <name> = express.Router()) and route calls on this.<name>.<verb>(path, ...). Keep the non-literal-path skip counting as today. Mount prefixes (app.use(prefix, x.routes())) only when the existing mount logic can resolve them; never guess.",
+          "files": [
+            "scripts/lib/prescan/node-backend.mjs",
+            "tests/prescan-node-backend.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/prescan-node-backend.test.mjs: repro that FAILS on current code - this.router = express.Router() in a class, then this.router.get/post(path, ...) calls, yields one route row per call with method, path and evidence, vs today none"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "med",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-36"
+        },
+        {
+          "id": "BF6.4",
+          "title": "Fix BUG-37: Mongoose models are not extracted as collections",
+          "status": "pending",
+          "description": "Read Mongoose schemas as text: new Schema({...}) (mongoose.Schema too) bound to a name, and model(\"Name\", schemaVar) / mongoose.model. Emit the same table row shape the other ORMs use, kind collection, top-level field names with their declared type when it is a plain identifier (String, Number, Date, Boolean, Schema.Types.ObjectId with ref -> a foreign key row when the existing shape supports refs). Nested schemas are not expanded. Update stack-node-backend.md to list Mongoose.",
+          "files": [
+            "scripts/lib/prescan/node-backend.mjs",
+            "tests/prescan-node-backend.test.mjs",
+            "skills/architecture-map/references/stack-node-backend.md"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/prescan-node-backend.test.mjs: repro that FAILS on current code - new Schema({ email: { type: String } , ... }) with model(\"User\", S) yields a table row named User (kind collection) with its top-level fields, declared provenance and evidence, vs today none"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "med",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-37"
+        },
+        {
+          "id": "BF6.5",
+          "title": "Fix BUG-38: URL string constants are reported as external clients, duplicated",
+          "status": "pending",
+          "description": "In generic.mjs baseUrl detection, skip targets that are static assets (path ends in an image, font, css or media extension) and loopback hosts (localhost, 127.0.0.1, 0.0.0.0). In the explorer brief, name each client once (dedupe by name and target) and count the deduped list for the coverage floor.",
+          "files": [
+            "scripts/lib/prescan/generic.mjs",
+            "scripts/pipeline.mjs",
+            "tests/prescan-core.test.mjs",
+            "tests/pipeline.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/prescan-core.test.mjs: repro that FAILS on current code - image_url = \"https://x/logo.png\" in three files and url = \"http://localhost:3000\" yield no baseUrl clients, vs today four"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-38"
+        },
+        {
+          "id": "BF6.6",
+          "title": "Fix BUG-39: Area stacks miss the stack detected from the root manifest",
+          "status": "pending",
+          "description": "An area with no manifest of its own inherits the code stacks of the nearest manifest above it (the root one for a top-level dir) when the area holds files of that stack language. The explorer brief then names the stack reference. Areas with their own manifest keep their own detection.",
+          "files": [
+            "scripts/prescan.mjs",
+            "tests/prescan-core.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/prescan-core.test.mjs: repro that FAILS on current code - root package.json depending on express, code under src/*.ts: the src area stacks include node-backend, vs today []"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-39"
+        },
+        {
+          "id": "BF6.7",
+          "title": "Fix BUG-40: A Python helper in a tooling directory adds the python stack",
+          "status": "pending",
+          "description": "Files under top-level dot-directories (other than .github, whose pipelines are architecture) do not add a code stack to the repo stacks. Keep any area-level behaviour consistent with BUG-41 support units.",
+          "files": [
+            "scripts/prescan.mjs",
+            "scripts/lib/prescan/generic.mjs",
+            "tests/prescan-core.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/prescan-core.test.mjs: repro that FAILS on current code - a ts-frontend repo with one .py file under a top-level dot-directory lists stacks without python, vs today with python"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-40"
+        }
+      ],
+      "reviewPerTask": "phase",
+      "startedAt": "2026-12-13T20:36:54Z"
     }
   ],
   "fileIndex": {
@@ -15258,7 +15583,10 @@
       "P8.9",
       "P13.5",
       "P13.10",
-      "P13.12-exy"
+      "P13.12-exy",
+      "BF6.2",
+      "BF6.6",
+      "BF6.7"
     ],
     "scripts/lib/prescan/inventory.mjs": [
       "P3.1",
@@ -15267,7 +15595,8 @@
       "P10.14-6rm",
       "P10.15-6rm",
       "P8.5",
-      "P8.9"
+      "P8.9",
+      "BF6.2"
     ],
     "scripts/lib/prescan/partition.mjs": [
       "P3.1",
@@ -15276,7 +15605,8 @@
       "P10.14-6rm",
       "P10.15-6rm",
       "P13.5",
-      "P13.12-exy"
+      "P13.12-exy",
+      "BF6.1"
     ],
     "scripts/lib/prescan/generic.mjs": [
       "P3.1",
@@ -15285,7 +15615,9 @@
       "P10.11-6rm",
       "P10.13-6rm",
       "P10.18-6rm",
-      "P10.20-6rm"
+      "P10.20-6rm",
+      "BF6.5",
+      "BF6.7"
     ],
     "tests/prescan-core.test.mjs": [
       "P3.1",
@@ -15302,7 +15634,12 @@
       "P13.2",
       "P13.12-exy",
       "BF4.19-p5e",
-      "BF4.23-p5e"
+      "BF4.23-p5e",
+      "BF6.1",
+      "BF6.2",
+      "BF6.5",
+      "BF6.6",
+      "BF6.7"
     ],
     "scripts/lib/prescan/python.mjs": [
       "P3.2",
@@ -15352,7 +15689,9 @@
       "P10.18-6rm",
       "P10.20-6rm",
       "P13.6",
-      "P13.10"
+      "P13.10",
+      "BF6.3",
+      "BF6.4"
     ],
     "tests/fixtures/repos/node-api/README.md": [
       "P3.4",
@@ -15366,7 +15705,9 @@
       "P10.13-6rm",
       "P10.18-6rm",
       "P13.6",
-      "P13.10"
+      "P13.10",
+      "BF6.3",
+      "BF6.4"
     ],
     "tests/fixtures/repos/python-api/pyproject.toml": [
       "P3.2"
@@ -15591,7 +15932,8 @@
     ],
     "skills/architecture-map/references/stack-node-backend.md": [
       "P4.2",
-      "P13.10"
+      "P13.10",
+      "BF6.4"
     ],
     "skills/architecture-map/references/schema-introspection.md": [
       "P4.2",
@@ -15641,7 +15983,8 @@
       "P13.1",
       "P13.2",
       "P13.3",
-      "P13.4"
+      "P13.4",
+      "BF6.1"
     ],
     "tests/skill.test.mjs": [
       "P4.4",
@@ -15786,7 +16129,9 @@
     "scripts/diffmap.mjs": [
       "P5.3",
       "P8.7",
-      "P9.6"
+      "P9.6",
+      "BF6.1",
+      "BF6.2"
     ],
     "scripts/lib/glob.mjs": [
       "P5.3"
@@ -15794,7 +16139,8 @@
     "tests/diffmap.test.mjs": [
       "P5.3",
       "P8.7",
-      "P9.6"
+      "P9.6",
+      "BF6.1"
     ],
     "tests/glob.test.mjs": [
       "P5.3"
@@ -15941,7 +16287,8 @@
       "BF4.16-p5e",
       "BF4.20-p5e",
       "P16.1",
-      "P16.2-jsy"
+      "P16.2-jsy",
+      "BF6.1"
     ],
     "skills/architecture-map/evals/evals.json": [
       "P8.1",
@@ -16060,7 +16407,9 @@
       "BF4.12-p5e",
       "BF4.20-p5e",
       "BF4.23-p5e",
-      "BF4.26-p5e"
+      "BF4.26-p5e",
+      "BF6.1",
+      "BF6.5"
     ],
     "tests/pipeline.test.mjs": [
       "P10.4-2xj",
@@ -16090,7 +16439,9 @@
       "BF4.20-p5e",
       "BF4.23-p5e",
       "BF4.26-p5e",
-      "BF5.1"
+      "BF5.1",
+      "BF6.1",
+      "BF6.5"
     ],
     "tests/fixtures/e2e": [
       "P10.4-2xj"
@@ -16167,7 +16518,8 @@
       "BF4.10-p5e",
       "BF4.13-p5e",
       "P16.1",
-      "P16.2-jsy"
+      "P16.2-jsy",
+      "BF6.1"
     ],
     ".claude-plugin/plugin.json": [
       "P9.3",
@@ -17000,6 +17352,141 @@
       ],
       "taskId": "BF5.1",
       "fixedIn": "1ff4e0e92f64",
+      "notes": null
+    },
+    {
+      "id": "BUG-35",
+      "title": "Prescan maps docs/audit/** although diffmap ignores it",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-13T20:25:00Z",
+      "reportedBy": null,
+      "description": "diffmap ignores the audit plugin state under docs/audit/** as not architecture, but prescan inventories it, so a docs area of several hundred journal, phase and evidence files takes an explorer slot.",
+      "repro": "A repo with docs/audit/phases, journal and evidence (300+ files); run plan.",
+      "expected": "docs/audit/** is left out of the inventory (listed under skipped with its reason), like diffmap.",
+      "actual": "docs area with 336 files, almost all under docs/audit/.",
+      "files": [
+        "scripts/prescan.mjs",
+        "scripts/lib/prescan/inventory.mjs",
+        "tests/prescan.test.mjs"
+      ],
+      "taskId": "BF6.2",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-36",
+      "title": "Express routers held in a class field are not detected",
+      "status": "in_progress",
+      "severity": "med",
+      "reportedAt": "2026-12-13T20:25:01Z",
+      "reportedBy": null,
+      "description": "The router regex only matches const/let/var NAME = express.Router(). The common class pattern this.router = express.Router(); this.router.post(...) yields no routes, so an Express app with a dozen route files reports routes=0 and the explorer gets no route rows.",
+      "repro": "class R { constructor(){ this.router = express.Router(); } routes(){ this.router.get(\"/me\", h); return this.router; } }",
+      "expected": "One route row per this.router.<verb>(path) call, with method, path and evidence.",
+      "actual": "routes: 0.",
+      "files": [
+        "scripts/lib/prescan/node-backend.mjs",
+        "tests/prescan-node-backend.test.mjs"
+      ],
+      "taskId": "BF6.3",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-37",
+      "title": "Mongoose models are not extracted as collections",
+      "status": "in_progress",
+      "severity": "med",
+      "reportedAt": "2026-12-13T20:25:02Z",
+      "reportedBy": null,
+      "description": "node-backend reads Prisma, TypeORM and Drizzle tables but not Mongoose: new Schema({...}) with model(Name, schema) produces no table rows, so a MongoDB backend reports tables=0 and merge makes no entities.",
+      "repro": "const S = new Schema({ email: { type: String, required: true } }); export const User = model(\"User\", S);",
+      "expected": "A collection entity User with its declared top-level fields and evidence.",
+      "actual": "tables: 0.",
+      "files": [
+        "scripts/lib/prescan/node-backend.mjs",
+        "tests/prescan-node-backend.test.mjs"
+      ],
+      "taskId": "BF6.4",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-38",
+      "title": "URL string constants are reported as external clients, duplicated",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-13T20:25:02Z",
+      "reportedBy": null,
+      "description": "Any NAME = \"https://...\" constant is a baseUrl client: an image URL in email templates and the swagger servers url become clients, the same name once per file, and the brief then demands a node for each (image_url, image_url, image_url).",
+      "repro": "Three template files each with image_url: \"https://example.com/logo.png\"; run plan.",
+      "expected": "Static asset URLs (image file extensions) and self URLs (localhost) are not clients; the brief names each client once.",
+      "actual": "clients url, image_url, image_url, image_url (+1).",
+      "files": [
+        "scripts/lib/prescan/node-backend.mjs",
+        "scripts/pipeline.mjs",
+        "tests/prescan-node-backend.test.mjs"
+      ],
+      "taskId": "BF6.5",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-39",
+      "title": "Area stacks miss the stack detected from the root manifest",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-13T20:25:03Z",
+      "reportedBy": null,
+      "description": "The node-backend stack is detected from the root package.json, but the src area that holds the code gets stacks [], so its brief says stacks: none recognised and points the explorer to discovery-generic.md instead of the node-backend reference.",
+      "repro": "Root package.json depending on express and mongoose, code under src/; run plan.",
+      "expected": "The src area carries node-backend and its brief names stack-node-backend.md.",
+      "actual": "src area stacks [], brief: stacks: none recognised.",
+      "files": [
+        "scripts/prescan.mjs",
+        "tests/prescan.test.mjs"
+      ],
+      "taskId": "BF6.6",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-40",
+      "title": "A Python helper in a tooling directory adds the python stack to a TS frontend",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-13T20:25:04Z",
+      "reportedBy": null,
+      "description": "One .py file in a tooling dot-directory makes python a repo stack, so a pure TypeScript frontend lists python and a misc area brief cites the python reference.",
+      "repro": "A React repo with a dot-directory of tooling holding one check.py; run plan.",
+      "expected": "Tooling dot-directories do not add a repo stack.",
+      "actual": "stacks: pipelines, python, ts-frontend.",
+      "files": [
+        "scripts/prescan.mjs",
+        "tests/prescan.test.mjs"
+      ],
+      "taskId": "BF6.7",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-41",
+      "title": "Partition leaves the dominant source directory as one area when tooling and docs directories fill the other slots",
+      "status": "in_progress",
+      "severity": "med",
+      "reportedAt": "2026-12-13T20:25:11Z",
+      "reportedBy": null,
+      "description": "In a single-app repo the monolith split only runs while there are fewer than three top-level units. Tooling and docs directories (.claude, .husky, .prd, .agents, docs) count as units, so src/ is never opened: one explorer, capped at 40 nodes, maps 900-1600 files, while four of the eight explorer slots go to directories with no architecture.",
+      "repro": "A repo with src/ holding about 70% of files under a dozen feature directories plus .claude/, .husky/, .prd/, docs/ and scripts/ at the top level; run pipeline.mjs plan on it",
+      "expected": "src/ is opened into its feature directories (they get the explorer slots); tooling and docs directories merge into one small bucket.",
+      "actual": "Areas: .claude, .github, .husky, .prd, docs, root, scripts, src (913 files in one area).",
+      "files": [
+        "scripts/lib/prescan/partition.mjs",
+        "tests/prescan-core.test.mjs"
+      ],
+      "taskId": "BF6.1",
+      "fixedIn": null,
       "notes": null
     }
   ],

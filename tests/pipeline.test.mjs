@@ -1702,3 +1702,46 @@ test('p48 the explorer brief tells the explorer to list section nodes after the 
   const economy = explorerBrief({ area, summary: '/w/extracts/apps-hub.summary.json', fragment: '/w/fragments/apps-hub.json', profile: 'economy', coverage: coverageFloor({}) });
   assert.doesNotMatch(economy, /after the other nodes/i, 'economy: no section rule, so no order rule');
 });
+
+// BF6.1 (BUG-41): a model built with an older partition names areas the prescan no longer produces. plan --update then
+// briefs every area, says so, and finish and render rebuild over --previous (no --areas), so no node is lost.
+test('p49 plan --update on a model whose area ids are not in the current partition briefs every area and says the partition changed; finish and render merge without --areas and keep every previous node', () => {
+  const r0 = fixtureRepo('node-api-repartition');
+  const o = join(tmp, 'out-repartition');
+  const w1 = join(tmp, 'work-repartition-1');
+  assert.equal(step(['plan', r0, '--work', w1, '--out', o, '--project', 'node-api', '--generated-at', GENERATED_AT]).status, 0);
+  cannedInto(w1);
+  assert.equal(step(['finish', '--work', w1]).status, 0);
+  cpSync(SYNTH, join(w1, 'synth.json'));
+  assert.equal(step(['render', '--work', w1]).status, 0);
+  const modelPath = join(o, 'architecture.model.json');
+  const first = readJson(modelPath);
+  const ids = readJson(join(w1, 'prescan.json')).areas.map((a) => a.id);
+  // make the model look as if an older partition built it: the area ids under meta.coverage are not the current ones
+  const old = { ...first, meta: { ...first.meta, coverage: Object.fromEntries(Object.entries(first.meta.coverage).map(([k, v]) => [`old-${k}`, v])) } };
+  writeFileSync(modelPath, JSON.stringify(old, null, 2));
+  // a commit lands, so the diff is not empty either
+  writeFileSync(join(r0, 'src/books/reviews.controller.ts'), "import { Controller, Get } from '@nestjs/common';\n\n@Controller('reviews')\nexport class ReviewsController {\n  @Get()\n  list() {\n    return [];\n  }\n}\n");
+  git(r0, 'add', '-A');
+  git(r0, 'commit', '-q', '-m', 'reviews');
+  const w2 = join(tmp, 'work-repartition-2');
+  const plan = step(['plan', r0, '--work', w2, '--out', o, '--update', '--generated-at', GENERATED_AT]);
+  assert.equal(plan.status, 0, plan.stdout);
+  assert.deepEqual(plan.json.areas.map((a) => a.id).sort(), [...ids].sort(), 'every current area is briefed');
+  assert.equal(plan.json.agents.length, ids.length);
+  assert.ok(plan.json.partitionChanged.goneAreas.length > 0 && plan.json.partitionChanged.goneAreas.every((id) => id.startsWith('old-')), JSON.stringify(plan.json.partitionChanged));
+  assert.ok(plan.json.findings.some((f) => /partition changed/.test(f)), JSON.stringify(plan.json.findings));
+  cannedInto(w2);
+  const f = step(['finish', '--work', w2]);
+  assert.equal(f.status, 0, f.stdout);
+  assert.ok(!f.json.runs.find((x) => x.script === 'merge.mjs').args.includes('--areas'), 'merge rebuilds every area over --previous');
+  cpSync(SYNTH, join(w2, 'synth.json'));
+  const rr = step(['render', '--work', w2]);
+  assert.equal(rr.status, 0, rr.stdout);
+  assert.ok(!rr.json.runs.find((x) => x.script === 'merge.mjs').args.includes('--areas'));
+  const after = readJson(modelPath);
+  const lost = first.nodes.map((n) => n.id).filter((id) => !after.nodes.some((n) => n.id === id));
+  assert.deepEqual(lost, [], 'no previous node is dropped');
+  assert.deepEqual(Object.keys(after.meta.coverage).sort(), ids.filter((id) => id in after.meta.coverage).sort(), 'the coverage follows the current partition');
+  assert.ok(!Object.keys(after.meta.coverage).some((id) => id.startsWith('old-')), 'no stale area id stays in the coverage');
+});
