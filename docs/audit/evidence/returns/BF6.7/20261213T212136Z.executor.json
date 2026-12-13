@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "test": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-13T21:27:52Z",
+    "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/prescan-core.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: pc24 (house FAIL) (pc24 a python file under a top-level dot-directory adds no python stack to the repo; .github keeps its pipelines stack; a dot-directory file does not hide a real python tree: the runner locates it in no declared test file) - SELFTEST FAILED: 23/24 cases passed; --case pc24 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "generic.mjs: new exported repoStackFiles(files) drops files under a top-level dot-directory other than .github. prescan.mjs: builds codeInv (inventory with those files removed, scope-relative) and uses it for the repo-level detectStacks and for the detect() of the code-stack plug-ins (python, node-backend, ts-frontend, keyed by STACK_FILE); platform plug-ins (containers, pipelines, iac, data-platform) still see every file, so .github pipelines are kept. Area-level behaviour is unchanged: areaCodeStacks/detectStacks on an area's own files still detect what is inside it, consistent with BF6.6 inheritance (pc23 still passes). Gate: node --test --test-reporter=./tests/audit-reporter.mjs -> exit 0, ALL PASS 660/660. Dependants: scripts/prescan.mjs importers (pipeline.mjs, merge/pipeline tests) still correct, prescan() signature and output shape unchanged; generic.mjs importers (node-backend, python, ts-frontend, prescan) still correct, only an export was added; tests/prescan-core.test.mjs has no dependants. Note: the python plug-in's own detect (scripts/lib/prescan/python.mjs, outside task files) was not edited; the filter is applied by prescan.mjs on the inventory it hands to it.",
+    "descriptive": "A python helper under a top-level dot-directory (e.g. .claude) no longer adds python to the repo stacks; .github pipelines and real python trees still do."
+  },
+  "testsAdded": [
+    "pc24: ts-frontend repo with .py under .claude and .tools lists no python; a real api/main.py keeps python; .github workflow keeps pipelines"
+  ],
+  "casesAdded": [
+    "pc24"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:1f93bb8d19af9645c06772f036dc9a1e1210cce2573a7cd928ac82579a6ced53\",\"dirtyDigest\":\"sha256:709c7746d00eb81d460bb74877d99aea50894e1b68bb75dc59cfd65476bb9130\",\"dirtyPaths\":{\"scripts/lib/prescan/generic.mjs\":\"0ef300e5a4026828\",\"scripts/prescan.mjs\":\"5ee2c2325c583b1a\",\"tests/prescan-core.test.mjs\":\"f045f9e6bd5ec6b0\"},\"head\":\"7d03af8\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/lib/prescan/generic.mjs\",\"scripts/prescan.mjs\",\"tests/prescan-core.test.mjs\"],\"scopeDigest\":\"sha256:c982245f2f9571767f09dbaa23f38a1bd3061cc74eb2acc3d0b57a4d40baedca\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

@@ -35,7 +35,7 @@ import { existsSync, mkdirSync, readdirSync, realpathSync, statSync, writeFileSy
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildInventory, byCodeUnit, joinMiddleware, middlewareModules, workspaceApps } from './lib/prescan/inventory.mjs';
-import { detectStacks, genericRecipe, importEdges, workspaceContainers } from './lib/prescan/generic.mjs';
+import { detectStacks, genericRecipe, importEdges, repoStackFiles, workspaceContainers } from './lib/prescan/generic.mjs';
 import { matchAny } from './lib/glob.mjs';
 import { partition } from './lib/prescan/partition.mjs';
 
@@ -142,9 +142,12 @@ export async function prescan(repoDir, { scope = '', extractors } = {}) {
   }
 
   const plugins = (extractors ?? (await loadExtractors())).slice().sort((a, b) => byCodeUnit(a.id, b.id));
-  const detected = plugins.filter((p) => p.detect(inv));
+  // A code stack is named by the repo's own code: a file under a top-level dot-directory (bar .github) adds none. Platform stacks see every file.
+  const scopeCut = sc ? sc.length + 1 : 0;
+  const codeInv = { ...inv, files: repoStackFiles(inv.files.map((f) => f.slice(scopeCut))).map((f) => (sc ? `${sc}/${f}` : f)) };
+  const detected = plugins.filter((p) => p.detect(p.id in STACK_FILE ? codeInv : inv));
   const active = plugins.filter((p) => detected.includes(p) || (typeof p.scans === 'function' && p.scans(inv)));
-  const stacks = [...new Set([...detectStacks(inv.files, inv.read), ...detected.map((p) => p.id)])].sort(byCodeUnit);
+  const stacks = [...new Set([...detectStacks(codeInv.files, inv.read), ...detected.map((p) => p.id)])].sort(byCodeUnit);
 
   // Partition relative to the scope directory, then put the scope prefix back on the globs.
   const cut = sc ? sc.length + 1 : 0;

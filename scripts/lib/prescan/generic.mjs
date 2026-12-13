@@ -58,6 +58,15 @@ export function detectStacks(files, read) {
   return [...found].sort(byCodeUnit);
 }
 
+// Top-level dot-directories (.claude, .husky, ...) hold tooling; only .github is architecture (its pipelines).
+const TOOLING_DOT_DIR = /^\.(?!github\/)[^/]+\//;
+
+/**
+ * The files whose code stacks count for the repo: `detectStacks` over these leaves out anything under a top-level
+ * dot-directory other than .github, so a helper script there adds no stack. An area still detects its own files.
+ */
+export const repoStackFiles = (files) => files.filter((f) => !TOOLING_DOT_DIR.test(f));
+
 /**
  * Workspace container dirs ("packages", "apps/js", ...) declared by the root package.json
  * `workspaces` or pnpm-workspace.yaml. Only the part before the first glob segment is kept.

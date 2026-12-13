@@ -858,3 +858,33 @@ test('pc23 an area with no manifest of its own inherits the code stacks of the n
   const o2 = scan(own);
   assert.deepEqual(byId(o2, 'api/src/App.tsx').stacks, ['ts-frontend'], 'the area with its own manifest keeps its own detection');
 });
+
+test('pc24 a python file under a top-level dot-directory adds no python stack to the repo; .github keeps its pipelines stack; a dot-directory file does not hide a real python tree', () => {
+  const repo = makeRepo({
+    'package.json': JSON.stringify({ dependencies: { react: '18.0.0' } }),
+    'src/App.tsx': 'export const A = 1;\n',
+    'src/b.tsx': 'export const B = 1;\n',
+    '.claude/hooks/guard.py': 'x = 1\n',
+    '.tools/helper.py': 'x = 1\n',
+  });
+  const out = scan(repo);
+  assert.ok(!out.stacks.includes('python'), `a tooling script adds no repo stack: ${out.stacks}`);
+  assert.ok(out.stacks.includes('ts-frontend'), `the real stack stays: ${out.stacks}`);
+
+  // a real python tree beside the dot-directory still lists python
+  const both = makeRepo({
+    'package.json': JSON.stringify({ dependencies: { react: '18.0.0' } }),
+    'src/App.tsx': 'export const A = 1;\n',
+    'api/main.py': 'x = 1\n',
+    '.claude/hooks/guard.py': 'x = 1\n',
+  });
+  assert.ok(scan(both).stacks.includes('python'), 'a real python directory keeps the stack');
+
+  // .github is architecture: its pipelines stay detected
+  const gh = makeRepo({
+    'package.json': JSON.stringify({ dependencies: { react: '18.0.0' } }),
+    'src/App.tsx': 'export const A = 1;\n',
+    '.github/workflows/ci.yml': 'name: ci\non: push\njobs:\n  b:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n',
+  });
+  assert.ok(scan(gh).stacks.includes('pipelines'), 'the .github pipelines stack is kept');
+});

@@ -15455,7 +15455,7 @@
         {
           "id": "BF6.6",
           "title": "Fix BUG-39: Area stacks miss the stack detected from the root manifest",
-          "status": "in_progress",
+          "status": "done",
           "description": "An area with no manifest of its own inherits the code stacks of the nearest manifest above it (the root one for a top-level dir) when the area holds files of that stack language. The explorer brief then names the stack reference. Areas with their own manifest keep their own detection.",
           "files": [
             "scripts/prescan.mjs",
@@ -15479,14 +15479,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "7d03af8a8253",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Added areaCodeStacks() to scripts/prescan.mjs. An area holding no manifest (package.json, pyproject, requirements, ...) of its own inherits the code stacks detected from the nearest manifest above each of its files (walks up dirs, root included), filtered to stacks whose language the area holds (node-backend/ts-frontend need a js/ts/vue/svelte file, python a .py file). Areas with their own manifest keep own detection. Works for every partition area (src-*, misc buckets, tooling) since it is computed per area from its paths; an ops/ area of only .py files next to a root express manifest stays ['python']. Platform stacks still appended after code stacks. Added pc23 in tests/prescan-core.test.mjs (root express + src/*.ts -> src area includes node-backend; ops/ python area does not; area with own package.json (react) keeps ['ts-frontend']). Full gate `node --test --test-reporter=./tests/audit-reporter.mjs` exit 0, ALL PASS 659/659. Dependants of scripts/prescan.mjs (pipeline.mjs, merge/pipeline tests, docs model, skill reference, containers/data-platform libs): still correct, only the area `stacks` array of prescan output can now include inherited code stacks; the repo-level stacks and the output shape are unchanged, and the full suite is green. No tracked file names tests/prescan-core.test.mjs.",
+            "descriptive": "Areas without their own manifest now inherit node/python stacks from the root manifest, so the explorer brief names the stack reference for src-* areas."
           },
           "startedAt": "2026-12-13T21:13:08Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-13T21:21:34Z",
+          "verifiedBy": [
+            "pc23: root package.json depending on express with code under src/*.ts gives the src area node-backend; a python-only ops area does not inherit it; an area with its own manifest keeps its own detection"
+          ],
           "bugId": "BUG-39",
           "notes": [
             {
@@ -15500,12 +15502,23 @@
             "runId": "2026-12-13T21:21:32Z.6c580d",
             "status": "passed",
             "at": "2026-12-13T21:21:32Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "7d03af8a8253",
+            "at": "2026-12-13T21:21:34Z"
+          },
+          "redFirst": {
+            "at": "2026-12-13T21:19:53Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/prescan-core.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: pc23 (house FAIL) (pc23 an area with no manifest of its own inherits the code stacks of the nearest manifest above it when it holds files of that language; an area with its own manifest keeps its own detection: the runner locates it in no declared test file) - SELFTEST FAILED: 22/23 cases passed; --case pc23 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF6.7",
           "title": "Fix BUG-40: A Python helper in a tooling directory adds the python stack",
-          "status": "pending",
+          "status": "in_progress",
           "description": "Files under top-level dot-directories (other than .github, whose pipelines are architecture) do not add a code stack to the repo stacks. Keep any area-level behaviour consistent with BUG-41 support units.",
           "files": [
             "scripts/prescan.mjs",
@@ -15528,14 +15541,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-13T21:21:36Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-40",
@@ -15545,7 +15558,13 @@
               "text": "generated snapshot of this repo map; it quotes viewer text, not prescan or merge behaviour",
               "waives": "docs/architecture/archmap.html"
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-13T21:29:16Z.3ddc36",
+            "status": "passed",
+            "at": "2026-12-13T21:29:16Z"
+          }
         },
         {
           "id": "BF6.8-446",
@@ -17653,7 +17672,7 @@
     {
       "id": "BUG-39",
       "title": "Area stacks miss the stack detected from the root manifest",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-13T20:25:03Z",
       "reportedBy": null,
@@ -17666,7 +17685,7 @@
         "tests/prescan.test.mjs"
       ],
       "taskId": "BF6.6",
-      "fixedIn": null,
+      "fixedIn": "7d03af8a8253",
       "notes": null
     },
     {
