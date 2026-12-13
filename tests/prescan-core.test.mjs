@@ -888,3 +888,23 @@ test('pc24 a python file under a top-level dot-directory adds no python stack to
   });
   assert.ok(scan(gh).stacks.includes('pipelines'), 'the .github pipelines stack is kept');
 });
+
+test('pc25 a Mongoose model reaches the area extract as a tables row of kind collection with its ref as fk=<Model>, and a row of any other ORM carries no kind key so existing extracts stay byte-identical', () => {
+  const repo = makeRepo({
+    'api/package.json': '{"name":"api","dependencies":{"express":"4","mongoose":"7"}}',
+    'api/org.js': "const mongoose = require('mongoose');\nconst S = new mongoose.Schema({ title: String });\nmodule.exports = mongoose.model('Org', S);\n",
+    'api/user.js':
+      "const mongoose = require('mongoose');\nconst S = new mongoose.Schema({\n  email: String,\n  org: { type: mongoose.Schema.Types.ObjectId, ref: 'Org' },\n});\nmodule.exports = mongoose.model('User', S);\n",
+    'api/db.js': "await db.query(`CREATE TABLE ledgers (id INTEGER PRIMARY KEY)`);\n",
+  });
+  const { pre, slice } = sliceOf(repo);
+  const rows = pre.areas.flatMap((a) => slice(a.id).tables);
+  const user = rows.find((t) => t.name === 'User');
+  assert.ok(user, JSON.stringify(rows));
+  assert.equal(user.kind, 'collection');
+  assert.ok(user.fields.some((f) => /^org\s.*\bfk=Org$/.test(f)), JSON.stringify(user.fields));
+  assert.equal(rows.find((t) => t.name === 'Org').kind, 'collection');
+  const sql = rows.find((t) => t.name === 'ledgers');
+  assert.ok(sql, JSON.stringify(rows));
+  assert.equal('kind' in sql, false, 'a table row has no kind key');
+});

@@ -15518,7 +15518,7 @@
         {
           "id": "BF6.7",
           "title": "Fix BUG-40: A Python helper in a tooling directory adds the python stack",
-          "status": "in_progress",
+          "status": "done",
           "description": "Files under top-level dot-directories (other than .github, whose pipelines are architecture) do not add a code stack to the repo stacks. Keep any area-level behaviour consistent with BUG-41 support units.",
           "files": [
             "scripts/prescan.mjs",
@@ -15543,14 +15543,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "517782aba13e",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "generic.mjs: new exported repoStackFiles(files) drops files under a top-level dot-directory other than .github. prescan.mjs: builds codeInv (inventory with those files removed, scope-relative) and uses it for the repo-level detectStacks and for the detect() of the code-stack plug-ins (python, node-backend, ts-frontend, keyed by STACK_FILE); platform plug-ins (containers, pipelines, iac, data-platform) still see every file, so .github pipelines are kept. Area-level behaviour is unchanged: areaCodeStacks/detectStacks on an area's own files still detect what is inside it, consistent with BF6.6 inheritance (pc23 still passes). Gate: node --test --test-reporter=./tests/audit-reporter.mjs -> exit 0, ALL PASS 660/660. Dependants: scripts/prescan.mjs importers (pipeline.mjs, merge/pipeline tests) still correct, prescan() signature and output shape unchanged; generic.mjs importers (node-backend, python, ts-frontend, prescan) still correct, only an export was added; tests/prescan-core.test.mjs has no dependants. Note: the python plug-in's own detect (scripts/lib/prescan/python.mjs, outside task files) was not edited; the filter is applied by prescan.mjs on the inventory it hands to it.",
+            "descriptive": "A python helper under a top-level dot-directory (e.g. .claude) no longer adds python to the repo stacks; .github pipelines and real python trees still do."
           },
           "startedAt": "2026-12-13T21:21:36Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-13T21:29:17Z",
+          "verifiedBy": [
+            "pc24: ts-frontend repo with .py under .claude and .tools lists no python; a real api/main.py keeps python; .github workflow keeps pipelines"
+          ],
           "bugId": "BUG-40",
           "notes": [
             {
@@ -15564,12 +15566,23 @@
             "runId": "2026-12-13T21:29:16Z.3ddc36",
             "status": "passed",
             "at": "2026-12-13T21:29:16Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "517782aba13e",
+            "at": "2026-12-13T21:29:17Z"
+          },
+          "redFirst": {
+            "at": "2026-12-13T21:27:52Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/prescan-core.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: pc24 (house FAIL) (pc24 a python file under a top-level dot-directory adds no python stack to the repo; .github keeps its pipelines stack; a dot-directory file does not hide a real python tree: the runner locates it in no declared test file) - SELFTEST FAILED: 23/24 cases passed; --case pc24 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF6.8-446",
           "title": "Fix BUG-42-446: Mongoose collections reach the model as tables and refs make no relation",
-          "status": "pending",
+          "status": "in_progress",
           "description": "Carry the extractor entity kind through the prescan tables row (only when not table, so existing extracts stay byte-identical) and have merge use it (default table). Resolve an fk that names a model/entity name (not only a table name) through the existing nameIt map into a relation, provenance declared, evidence the schema statement. Model schema already allows entity kind collection; no schema change.",
           "files": [
             "scripts/prescan.mjs",
@@ -15593,14 +15606,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-13T21:29:18Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-42-446",
@@ -15610,7 +15623,13 @@
               "text": "generated snapshot of this repo map; it quotes viewer text, not prescan or merge behaviour",
               "waives": "docs/architecture/archmap.html"
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-13T21:34:42Z.28d9e6",
+            "status": "passed",
+            "at": "2026-12-13T21:34:42Z"
+          }
         },
         {
           "id": "BF6.9-446",
@@ -17691,7 +17710,7 @@
     {
       "id": "BUG-40",
       "title": "A Python helper in a tooling directory adds the python stack to a TS frontend",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-13T20:25:04Z",
       "reportedBy": null,
@@ -17704,7 +17723,7 @@
         "tests/prescan.test.mjs"
       ],
       "taskId": "BF6.7",
-      "fixedIn": null,
+      "fixedIn": "517782aba13e",
       "notes": null
     },
     {
@@ -17762,6 +17781,44 @@
         "tests/prescan-node-backend.test.mjs"
       ],
       "taskId": "BF6.9-446",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-44-446",
+      "title": "A field with no type is written with the type string null",
+      "status": "open",
+      "severity": "low",
+      "reportedAt": "2026-12-13T21:33:38Z",
+      "reportedBy": null,
+      "description": "fieldStr prints a null field type as the literal word null, so nested and array Mongoose fields (type unknown by design) reach the model as type \"null\" instead of having no type.",
+      "repro": "A Mongoose schema with address: { street: String } and tags: [String]; run plan and finish.",
+      "expected": "Fields address and tags with no type (or the type key left out).",
+      "actual": "address null, tags null in the extract; type \"null\" in the model.",
+      "files": [
+        "scripts/prescan.mjs",
+        "tests/prescan-core.test.mjs"
+      ],
+      "taskId": null,
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-45-446",
+      "title": "A collection row merged into an explorer entity of the same name keeps the explorer kind and loses its relation",
+      "status": "open",
+      "severity": "low",
+      "reportedAt": "2026-12-13T21:33:39Z",
+      "reportedBy": null,
+      "description": "When a declared Mongoose collection row merges into an explorer entity with the same name, the entity keeps the explorer kind and gets no implicit _id key, so a ref relation to it has no target field and is dropped.",
+      "repro": "Fragment entity Org (kind table, no pk) plus a mongoose tables row Org (kind collection) and User.org fk=Org; run merge.",
+      "expected": "Org has kind collection (declared beats explorer) and an _id key; relation User.org -> Org._id is kept.",
+      "actual": "Org stays kind table with no key; the relation is dropped.",
+      "files": [
+        "scripts/merge.mjs",
+        "tests/merge.test.mjs"
+      ],
+      "taskId": null,
       "fixedIn": null,
       "notes": null
     }

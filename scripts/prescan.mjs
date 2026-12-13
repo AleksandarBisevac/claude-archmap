@@ -285,6 +285,8 @@ export function areaExtracts(out) {
     put(e, 'tables', compact({
       name: e.name, table: e.table, orm: e.orm ?? e.framework, fields: (e.fields ?? []).map(fieldStr), rels: rels.length ? rels : null, ...where(e),
       lines: at(e).lines,
+      // the entity kind travels only when it is not a table (a Mongoose collection), so a table row is unchanged
+      kind: typeof e.kind === 'string' && e.kind !== 'table' ? e.kind : null,
     }));
   }
   for (const s of py.schemas ?? []) {

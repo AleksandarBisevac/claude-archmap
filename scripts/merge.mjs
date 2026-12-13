@@ -523,6 +523,7 @@ function parseFieldRow(row) {
   const [name, ...type] = parts;
   return { name, type: type.join(' ') || 'unknown', ...(pk ? { pk: true } : {}), provenance: 'declared' };
 }
+const ROW_KINDS = new Set(['view', 'collection', 'dataset']); // entity kinds a prescan row may carry besides table
 const declaredAt = (t) => {
   const lines = typeof t.lines === 'string' && /^\d+(-\d+)?$/.test(t.lines) ? t.lines : Number.isInteger(t.line) && t.line > 0 ? String(t.line) : null;
   return lines === null ? [] : [{ path: t.file, lines }];
@@ -945,7 +946,11 @@ function generateFromExtracts({ nodes, entities, slices, placed, zoneId, carried
         continue;
       }
       const eid = uniq(entities, slug(table) || 'table');
-      const e = { id: eid, store: storeFor(area, t), name: table, kind: 'table', fields };
+      // the extractor's entity kind (a Mongoose collection) when the model schema knows it, else a table
+      const kind = ROW_KINDS.has(t.kind) ? t.kind : 'table';
+      // a collection's key is implicit (Mongoose adds `_id`): name it so a ref to the model has a field to point at
+      if (kind === 'collection' && !fields.some((x) => x.pk)) fields.unshift({ name: '_id', type: 'ObjectId', pk: true, provenance: 'inferred' });
+      const e = { id: eid, store: storeFor(area, t), name: table, kind, fields };
       if (evidence.length) e.evidence = evidence;
       entities.set(eid, e);
       nameIt(table, eid);

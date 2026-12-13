@@ -1,0 +1,25 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-13T21:33:20Z",
+    "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/merge.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: m46 (house FAIL) (m46 a prescan tables row of kind collection yields an entity of kind collection, and an fk naming a model makes a declared relation with the schema statement as evidence: the runner locates it in no declared test file) - SELFTEST FAILED: 101/102 cases passed; --case m46 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "prescan.mjs: the tables row carries kind only when the extractor entity kind is not table (null otherwise, dropped by compact), so existing rows are byte-identical. merge.mjs: new ROW_KINDS (view, collection, dataset); a generated entity takes the row kind (default table). A new collection entity with no pk field gets an implicit inferred pk field _id (ObjectId), because validate.mjs requires a relation target field to exist and the Mongoose extractor emits no key. The existing fk= resolver (lookup through the nameIt map of entity id, name, row name and table) then resolves fk=Org by model name into a declared relation User.org -> Org._id; evidence is the entity's schema statement (declaredAt). No schema change. Tests: m46 in tests/merge.test.mjs, pc25 in tests/prescan-core.test.mjs. Full suite: node --test --test-reporter=./tests/audit-reporter.mjs exit 0, ALL PASS 662/662. Dependants (pipeline.mjs, golden/pipeline tests, viewer, docs model): still correct, since rows without a kind and every non-collection entity are unchanged and the full suite incl. golden/pipeline/e2e is green. Side notes (finding candidates, not fixed): (1) prescan fieldStr prints a null type as the word 'null' (nb22 shows 'address null', 'tags null'), so merge makes fields of type 'null' for nested/array Mongoose fields; (2) a collection entity merged into an explorer entity of the same name keeps the explorer's kind and gets no _id.",
+    "descriptive": "Mongoose models now reach the model as collection entities, and a ref to another model makes a declared relation to its _id."
+  },
+  "testsAdded": [
+    "m46 in tests/merge.test.mjs: a mongoose tables row (kind collection, field org fk=Org) gives collection entities and a declared relation User.org -> Org._id, a row without kind stays a table",
+    "pc25 in tests/prescan-core.test.mjs: area extract tables rows of Mongoose models carry kind collection and fk=Org; an sql table row has no kind key"
+  ],
+  "casesAdded": [
+    "m46"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:80699c2ebb4c2dba70282d7f023bf2e59283f30f26d281d6026bd170e2103492\",\"dirtyDigest\":\"sha256:5917992d5c2ca4d771875f41d4eec72b0439d443107aa2e54585c1078c8984d8\",\"dirtyPaths\":{\"scripts/merge.mjs\":\"65659098bc5e20ea\",\"scripts/prescan.mjs\":\"1b6b3921088f90af\",\"tests/merge.test.mjs\":\"906f328e9a319a9a\",\"tests/prescan-core.test.mjs\":\"13e28f08338d4f4b\"},\"head\":\"517782a\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/merge.mjs\",\"scripts/prescan.mjs\",\"tests/merge.test.mjs\",\"tests/prescan-core.test.mjs\"],\"scopeDigest\":\"sha256:3d49f96ef0bab6403bab7818dbd68598c5b44aa8f92640bdc68e771c6de7cbbf\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

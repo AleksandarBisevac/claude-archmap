@@ -2765,3 +2765,28 @@ test('m45b update: a carried view that names a section is normalised too, with a
   assert.deepEqual([rows[0].area, rows[0].view, rows[0].replaced, rows[0].deduped], ['previous', 'v', 2, 1], json(rows));
   assert.equal(validate(again).ok, true, JSON.stringify(validate(again).findings));
 });
+
+// BF6.8-446: a Mongoose model reaches the model as a collection entity, and a `ref` (a model name) is a relation.
+test('m46 a prescan tables row of kind collection yields an entity of kind collection, and an fk naming a model makes a declared relation with the schema statement as evidence', () => {
+  const extracts = [{
+    area: 'db', stacks: ['node-backend'], links: [], queues: [],
+    tables: [
+      { name: 'Org', table: 'orgs', orm: 'mongoose', kind: 'collection', fields: ['name String'], file: 'db/org.model.ts', line: 2, lines: '2-4' },
+      { name: 'User', table: 'users', orm: 'mongoose', kind: 'collection', fields: ['email String', 'org ObjectId fk=Org'], file: 'db/user.model.ts', line: 3, lines: '3-7' },
+      { name: 'plain', table: 'plain', orm: 'drizzle', fields: ['id serial pk'], file: 'db/schema.ts', line: 1, lines: '1-3' },
+    ],
+  }];
+  const frags = [frag('db', { nodes: [node('main-db', { zone: 'data', kind: 'store', paths: ['db/**'] })] })];
+  const { model } = merge({ fragments: frags, extracts, meta: META });
+  assert.equal(validate(model).ok, true, JSON.stringify(validate(model).findings));
+  const byName = Object.fromEntries(model.entities.map((e) => [e.name, e]));
+  assert.equal(byName.users.kind, 'collection');
+  assert.equal(byName.orgs.kind, 'collection');
+  assert.equal(byName.plain.kind, 'table', 'a row without a kind stays a table');
+  const rels = model.relations.filter((r) => r.from.entity === byName.users.id && r.from.field === 'org');
+  assert.equal(rels.length, 1, JSON.stringify(model.relations));
+  assert.equal(rels[0].to.entity, byName.orgs.id, 'the model name resolves to the entity');
+  assert.equal(rels[0].provenance, 'declared');
+  assert.equal(rels[0].to.field, '_id', 'the implicit key of a collection is the target');
+  assert.deepEqual(byName.users.evidence, ev('db/user.model.ts', '3-7'));
+});
