@@ -1,0 +1,19 @@
+{
+  "gates": {
+    "test": "pass"
+  },
+  "redFirst": {
+    "status": "could-not-prove",
+    "at": "2026-12-13T03:22:05Z",
+    "basis": "BF4.28-p5e declares no test file in `files` or `tests.add`, so no red could be run; the helper said: ERROR: task BF4.28-p5e declares no test file, so a throwaway at HEAD would prove nothing about this task's test",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "Read scripts/merge.mjs lines 2475-2485: `replaced` is `v.nodes.filter((n) => parentOf(n) !== null).length` and `deduped` is `mapped.length - v.nodes.length`, so both are integers; tests/merge.test.mjs m45 (lines 2747-2765) asserts numbers. Edited only skills/architecture-map/references/model-schema.md line 36 (sources row): `replaced` the number of section ids replaced by their parent's id, `deduped` the number of repeated ids dropped after; both are integers, not id lists. Ran `node --test --test-reporter=./tests/audit-reporter.mjs tests/skill-references.test.mjs tests/merge.test.mjs` from the project dir: ALL PASS 107/107 (the pipe to tail hid the exit code; the pass rests on the summary line). Dependants: scripts/merge.mjs still correct (writes counts, untouched); tests/merge.test.mjs still correct (m45 asserts numbers, doc now matches); tests/skill-references.test.mjs still correct (r1-r6 pass, none reads this wording); tests/agents.test.mjs, tests/pipeline.test.mjs, tests/skill.test.mjs, scripts/pipeline.mjs, agents/archmap-explorer.md not edited or opened; the rewording touches no id, key or schema field they could depend on, so still correct on that basis, not by reading them. Side finding: none.",
+    "descriptive": "The model-schema.md normalisation row now says `replaced` and `deduped` are counts, matching what merge.mjs writes and m45 asserts."
+  },
+  "testsAdded": [],
+  "stamp": "audit-stamp: {\"content\":\"sha256:b8140a9eb4bd5c3cf9e1b58a30ac2d3ec8ec61e3e319f3bce1d443cf9b177e2d\",\"dirtyDigest\":\"sha256:6fd111a43953a52b54d64ae1961b30c290b071e403560767a621e5f13c1e0153\",\"dirtyPaths\":{\"skills/architecture-map/references/model-schema.md\":\"41b6c137ea9e6b3c\"},\"head\":\"5e90891\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"skills/architecture-map/references/model-schema.md\"],\"scopeDigest\":\"sha256:7f5061d6610ce74d24a559eae34ad2ca7d5ab02f8ec5f60590d5f4cfa2e27f30\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

@@ -12409,8 +12409,10 @@
             "severity": "low",
             "file": "scripts/merge.mjs:1722",
             "issue": "withSections (rewritten in BF4.20) still tells the user 'inner structure not mapped, use the deep profile or refactor', and viewer.js:433 says the same. No 'deep' profile exists: pipeline.mjs accepts only max, balanced and economy. Since BF4.20, balanced and max are the profiles that map sections, so the advice points at nothing a user can pass.",
-            "resolution": "Word the unmapped case as 'inner structure not mapped: build with the balanced or max profile, or refactor', in both merge.mjs and viewer.js. Update the m-case and viewer-case strings that pin the old text.",
-            "fixTask": "BF4.27-p5e"
+            "resolution": "fixed in BF4.27-p5e (5e908918da9b): Word the unmapped case as 'inner structure not mapped: build with the balanced or max profile, or refactor', in both merge.mjs and viewer.js. Update the m-case and viewer-case strings that pin the old text.",
+            "fixTask": "BF4.27-p5e",
+            "commit": "5e908918da9b",
+            "status": "fixed"
           },
           {
             "id": "BF4-R10",
@@ -12445,7 +12447,7 @@
             "fixTask": "BF4.31-p5e"
           }
         ],
-        "outcome": "[findings: 13 - 1 high, 5 med, 7 low; 6 with a recorded fix commit]"
+        "outcome": "[findings: 13 - 1 high, 5 med, 7 low; 7 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -14303,7 +14305,7 @@
         {
           "id": "BF4.27-p5e",
           "title": "fix BF4-R9: withSections (rewritten in BF4.20) still tells the user 'inner st...",
-          "status": "in_progress",
+          "status": "done",
           "description": "withSections (rewritten in BF4.20) still tells the user 'inner structure not mapped, use the deep profile or refactor', and viewer.js:433 says the same. No 'deep' profile exists: pipeline.mjs accepts only max, balanced and economy. Since BF4.20, balanced and max are the profiles that map sections, so the advice points at nothing a user can pass.\n\nResolution asked: Word the unmapped case as 'inner structure not mapped: build with the balanced or max profile, or refactor', in both merge.mjs and viewer.js. Update the m-case and viewer-case strings that pin the old text.",
           "files": [
             "scripts/merge.mjs",
@@ -14330,14 +14332,17 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "5e908918da9b",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/merge.mjs withSections and assets/viewer/viewer.js monolithNoteHtml now say 'inner structure not mapped: re-run with --profile balanced or --profile max, or refactor'. A grep for 'deep profile' outside docs/audit found only those two sources, the viewer test constant and the rendered docs/architecture/archmap.html. I re-rendered archmap.html in place with render.mjs (exit 0). The grep now finds only the NO_SUCH_PROFILE regex in tests/viewer.test.mjs. Tests: m43 asserts the note ends with the new text and has no 'deep'. v23 uses the new MONO_TEXT and asserts no /deep profile/. The suite for tests/merge.test.mjs and tests/viewer.test.mjs shows no FAIL lines. Dependants: pipeline.mjs, golden.test.mjs, pipeline.test.mjs, e2e.test.mjs, export.mjs, readme.test.mjs and the docs still read the note as an opaque string. architecture.model.json holds no old wording (grep clean), so it is unchanged.",
+            "descriptive": "The unmapped-monolith advice now points at profiles a user can pass (balanced or max) instead of a nonexistent deep profile, in the merge note, the viewer panel and the rendered map."
           },
           "startedAt": "2026-12-13T03:04:45Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-13T03:21:00Z",
+          "verifiedBy": [
+            "m43 extended: the monolith row note ends with the new wording and names no deep profile",
+            "v23 extended: MONO_TEXT is the new wording and the note html has no 'deep profile'"
+          ],
           "notes": [
             {
               "at": "2026-12-13T02:34:46Z",
@@ -14361,12 +14366,24 @@
             "runId": "2026-12-13T03:20:55Z.947d79",
             "status": "passed",
             "at": "2026-12-13T03:20:55Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "5e908918da9b",
+            "at": "2026-12-13T03:21:00Z",
+            "basis": "a fix task for BF4-R9, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "at": "2026-12-13T03:17:05Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/merge.test.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: the run timed out after 96 s and its process group was torn down; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF4.28-p5e",
           "title": "fix BF4-R10: BF4.22's text for the view normalisation row reads '`replaced` t...",
-          "status": "pending",
+          "status": "in_progress",
           "description": "BF4.22's text for the view normalisation row reads '`replaced` the section ids that became their parent's id, `deduped` the repeated ids dropped after', which describes id lists. merge.mjs writes integers (`replaced` is a filter().length, `deduped` is mapped.length - v.nodes.length), and m45 asserts numbers. A reader of the reference would expect arrays.\n\nResolution asked: Reword to '`replaced` the number of section ids replaced by their parent's id, `deduped` the number of repeated ids dropped after'. Or write the id lists in merge.mjs and test them, but the task asked for counts.",
           "files": [
             "skills/architecture-map/references/model-schema.md"
@@ -14385,14 +14402,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-13T03:21:05Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -14411,7 +14428,13 @@
           ],
           "fixes": [
             "BF4-R10"
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-13T03:24:25Z.52e3b2",
+            "status": "passed",
+            "at": "2026-12-13T03:24:25Z"
+          }
         },
         {
           "id": "BF4.29-p5e",
