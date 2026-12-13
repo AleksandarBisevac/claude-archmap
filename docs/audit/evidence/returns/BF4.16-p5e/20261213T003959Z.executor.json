@@ -1,0 +1,39 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs tests/readme.test.mjs tests/export.test.mjs": "pass",
+    "v27 x10 consecutive runs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-13T00:44:58Z",
+    "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=^v27  tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "viewer.css: a:hover now also sets background-color:color-mix(in srgb,var(--accent) 12%,transparent) (theme variable --accent, defined in light, dark-auto and dark; no geometry property, so v13 still passes). tests/viewer.test.mjs: v27 pin res.a.hover.n === 0 replaced by > 0 with the comment rewritten. docs/architecture/archmap.html re-rendered with the task command (exit 0, 'OK: clean render'). CHANGELOG Unreleased Fixed: one line (BUG-29-p5e). v27 ran 10 times in a row via --test-name-pattern '^v27 ', all PASS; viewer+readme+export suites 79/79 pass. A full-suite run exceeded the 120s tool timeout and I did not wait for it; the three suites that read viewer.css, archmap.html and CHANGELOG were run instead. Dependants: export.mjs/export.test.mjs, render.mjs, viewer.js, readme.test.mjs, manifest.test.mjs, README, design.md - still correct, the change is one added declaration in an existing rule and a re-rendered output; readme/export/viewer suites pass. v27 probes only the default (light) theme; dark uses the same --accent variable so it needs no separate rule.",
+    "descriptive": "Hovering any link now tints its own box with the theme accent; v27 asserts a.hover > 0."
+  },
+  "testsAdded": [
+    "v27 pin flipped from a.hover.n === 0 to > 0: every anchor's own box shows a computed-style change on hover in a real browser"
+  ],
+  "casesAdded": [
+    [
+      "v27"
+    ]
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:fe11a31aa9f4dd559a16c30fb3d65e2db91cd193152f145735343b06030b0297\",\"dirtyDigest\":\"sha256:15a6f7146f91c633c387557162ca4d2e4092fc0030785c418d90183d0b88d791\",\"dirtyPaths\":{\"CHANGELOG.md\":\"eef686bdcfd7f12c\",\"assets/viewer/viewer.css\":\"b51b60273ceb2999\",\"docs/architecture/archmap.html\":\"716308920ec447b5\",\"tests/viewer.test.mjs\":\"c6b5389e37829c0f\"},\"head\":\"e9599bc\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"CHANGELOG.md\",\"assets/viewer/viewer.css\",\"docs/architecture/archmap.html\",\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:453d531d7f6d4574cc5c57058cf9c9412565fb2edc36be4449246554dfaf699f\",\"v\":2}",
+  "testsAddGaps": [
+    "assets/viewer/viewer.css: .btn interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest - no case id bound (`casesAdded[1]` is absent or not an id)",
+    "assets/viewer/viewer.css: .ent interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest - no case id bound (`casesAdded[2]` is absent or not an id)",
+    "assets/viewer/viewer.css: .evchip interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest - no case id bound (`casesAdded[3]` is absent or not an id)",
+    "assets/viewer/viewer.css: .fld interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest - no case id bound (`casesAdded[4]` is absent or not an id)",
+    "assets/viewer/viewer.css: .ilink interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest - no case id bound (`casesAdded[5]` is absent or not an id)",
+    "assets/viewer/viewer.css: .lnk interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest - no case id bound (`casesAdded[6]` is absent or not an id)",
+    "assets/viewer/viewer.css: .node interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest - no case id bound (`casesAdded[7]` is absent or not an id)",
+    "assets/viewer/viewer.css: .opb interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest - no case id bound (`casesAdded[8]` is absent or not an id)",
+    "assets/viewer/viewer.css: .tab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest - no case id bound (`casesAdded[9]` is absent or not an id)",
+    "assets/viewer/viewer.css: a interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest - no case id bound (`casesAdded[10]` is absent or not an id)",
+    "assets/viewer/viewer.css: nav.sections .navtab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest - no case id bound (`casesAdded[11]` is absent or not an id)"
+  ],
+  "testsAddUnchecked": []
+}

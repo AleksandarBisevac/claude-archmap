@@ -954,9 +954,8 @@ test('v27 a real browser: every control the sheet gives a hover rule changes its
   assert.ok(res.h1.found && res.h1.hover.n === 0, `the probe reports a change on a heading that has no state rule: ${JSON.stringify(res.h1.hover.sample)}`);
   // a keyboard reaches every anchor, and the global focus ring shows on its own box
   assert.ok(res.a.found && res.a.focusable && res.a.focus.n > 0, 'an anchor shows a focus ring');
-  // FINDING (BF4.14): `a:hover{text-decoration-color:currentColor}` is the sheet's only hover cue for a bare anchor, but every anchor
-  // the viewer draws (.evchip, .ilink) sets text-decoration:none, so the rule changes a colour of a line that is not drawn: no visible
-  // change in its own box. Pinned here so the gap stays reported; when the sheet gives anchors a visible hover, this assertion fails
-  // and is replaced by `res.a.hover.n > 0`.
-  assert.equal(res.a.hover.n, 0, `a:hover now changes an anchor's own box (${JSON.stringify(res.a.hover.sample)}): assert that it is visible and drop this pin`);
+  // BF4.16 (BUG-29-p5e): every anchor the viewer draws (.evchip, .ilink) sets text-decoration:none, so the old
+  // `a:hover{text-decoration-color:currentColor}` changed a colour of a line that is not drawn. The sheet now gives an anchor a
+  // visible hover in its own box (a background tint from theme variables), measured here over every anchor the page draws.
+  assert.ok(res.a.hover.n > 0, `a:hover shows no visible change in an anchor's own box: ${JSON.stringify(res.a.hover.sample)}`);
 });
