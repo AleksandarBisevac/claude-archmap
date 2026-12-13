@@ -15015,15 +15015,22 @@
       "review": {
         "tool": null,
         "model": "sonnet",
-        "status": "pending",
-        "findings": []
+        "status": "passed",
+        "findings": [],
+        "outcome": "phase review filed at head 1ff4e0e92f64",
+        "readReturns": [
+          {
+            "return": "returns/BF5/1ff4e0e92f64820eff4a31a8fe1db49dab913499.reviewer.json",
+            "sha256": "623e04b130263eb4a392549e78e9a82d81c1232ff057b9a25a655960fafa5476"
+          }
+        ]
       },
-      "summary": null,
+      "summary": "BUG-34 fixed: p46 pads its paths to a target length, green with TMPDIR=/tmp and default; review clean. Gate banner accepted: Settled under the owner grant (\"dajem ti permisije da uradis i odlucis sta je najbolje za projekat\"): the gate is the full node --test suite, which runs tests/pipeline.test.mjs and printed PASS p46; NO OVERLAP is the plugin not mapping node --test cases to files (BUG-23-p5e). Independently re-run: 650/650 with TMPDIR=/tmp and with the default.",
       "tasks": [
         {
           "id": "BF5.1",
           "title": "Fix BUG-34: p46 fails on Linux CI",
-          "status": "in_progress",
+          "status": "done",
           "description": "In tests/pipeline.test.mjs p46, build deepRoot and the work dir by padding to a target length (at least 150 characters each) computed from tmp, so the precondition holds whether tmpdir() is /tmp or a long macOS folder. Keep each path segment under 255 characters. Grep the other tests (p42 included) for the same fixed-pad-on-tmpdir pattern behind a length assertion and fix those the same way. Prove it by running p46 with TMPDIR=/tmp (macOS honours it) as well as with the default.\nExpected: p46 builds paths of at least 150 characters on any OS by padding to a target length. Actual: paths of 131 and 100 characters on Linux; the case fails.",
           "files": [
             "tests/pipeline.test.mjs"
@@ -15044,13 +15051,13 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "1ff4e0e92f64",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "tests/pipeline.test.mjs p46: deepRoot and the work dir are now padded to a TARGET of 150 characters, computed from tmp.length and the fixed segment text through a padTo(fixed, ch) helper. Each pad is clamped to 1..200, so a path segment stays under 255 characters, and the path is at least 150 whether tmpdir() is /tmp or a long macOS folder. The precondition assert uses TARGET. p42 has no fixed pad behind a length assertion. A grep of the other tests for repeat( together with tmp or join found only p46. The slice(0,200) and slice(0,500) fixtures near line 1004 do not use tmpdir(). Gate run by me: `node --test --test-reporter=./tests/audit-reporter.mjs tests/pipeline.test.mjs` with the default TMPDIR exit 0, ALL PASS 48/48; the same with TMPDIR=/tmp exit 0, ALL PASS 48/48. Dependant scripts/pipeline.mjs is unchanged and still correct, since only the test's path construction changed.",
+            "descriptive": "p46 now builds its long plugin-root and work-dir paths to a computed 150-character target on any OS, so the case holds on Linux CI."
           },
           "startedAt": "2026-12-13T03:59:48Z",
-          "completedAt": null,
+          "completedAt": "2026-12-13T04:06:27Z",
           "verifiedBy": [],
           "bugId": "BUG-34",
           "notes": [
@@ -15064,11 +15071,31 @@
             "runId": "2026-12-13T04:06:25Z.073f5c",
             "status": "passed",
             "at": "2026-12-13T04:06:25Z"
+          },
+          "intentCheck": {
+            "commit": "1ff4e0e92f64",
+            "at": "2026-12-13T04:09:46Z",
+            "return": "returns/BF5/1ff4e0e92f64820eff4a31a8fe1db49dab913499.reviewer.json",
+            "answer": "matches",
+            "redFirst": "not-attempted",
+            "redFirstBasis": "expectRedFirst is false and no test was added. The executor's by-hand red (p46 failing with 'paths long enough: 131, 100' under TMPDIR=/tmp) is noted but is not a recorded helper red.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate command `node --test --test-reporter=./tests/audit-reporter.mjs` runs the whole project, so the question is not asked."
+          },
+          "redFirst": {
+            "status": "not-attempted",
+            "basis": "Regression task with expectRedFirst false. I watched the red by hand before the fix: `TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern='^p46 ' tests/pipeline.test.mjs` printed FAIL p46 with 'paths long enough: 131, 100'. The throwaway helper cannot reproduce that red, because it runs with the host's default (long macOS) TMPDIR, where p46 passes at HEAD (helper run: 48/48 passed at HEAD).",
+            "at": "2026-12-13"
           }
         }
       ],
       "reviewPerTask": "phase",
-      "startedAt": "2026-12-13T03:59:48Z"
+      "startedAt": "2026-12-13T03:59:48Z",
+      "testEvidence": {
+        "runId": "2026-12-13T04:09:15Z.0a8967",
+        "status": "passed",
+        "at": "2026-12-13T04:09:15Z"
+      }
     }
   ],
   "fileIndex": {
@@ -16959,7 +16986,7 @@
     {
       "id": "BUG-34",
       "title": "p46 fails on Linux CI: its long paths are built from a fixed pad on top of tmpdir()",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "med",
       "reportedAt": "2026-12-13T03:59:34Z",
       "reportedBy": null,
@@ -16971,7 +16998,7 @@
         "tests/pipeline.test.mjs"
       ],
       "taskId": "BF5.1",
-      "fixedIn": null,
+      "fixedIn": "1ff4e0e92f64",
       "notes": null
     }
   ],
