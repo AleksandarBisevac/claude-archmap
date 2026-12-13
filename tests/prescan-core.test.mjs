@@ -908,3 +908,20 @@ test('pc25 a Mongoose model reaches the area extract as a tables row of kind col
   assert.ok(sql, JSON.stringify(rows));
   assert.equal('kind' in sql, false, 'a table row has no kind key');
 });
+
+test('pc26 a Mongoose field with no type is written as its bare name, not with the word null, and a field with a type is written as before', () => {
+  const repo = makeRepo({
+    'api/package.json': '{"name":"api","dependencies":{"express":"4","mongoose":"7"}}',
+    'api/org.js': "const mongoose = require('mongoose');\nconst S = new mongoose.Schema({ title: String });\nmodule.exports = mongoose.model('Org', S);\n",
+    'api/user.js':
+      "const mongoose = require('mongoose');\nconst S = new mongoose.Schema({\n  email: String,\n  note: { index: true },\n  org: { type: mongoose.Schema.Types.ObjectId, ref: 'Org' },\n});\nmodule.exports = mongoose.model('User', S);\n",
+  });
+  const { pre, slice } = sliceOf(repo);
+  const rows = pre.areas.flatMap((a) => slice(a.id).tables);
+  const user = rows.find((t) => t.name === 'User');
+  assert.ok(user, JSON.stringify(rows));
+  assert.ok(user.fields.includes('note'), JSON.stringify(user.fields));
+  assert.ok(!user.fields.some((f) => /\bnull\b|undefined/.test(f)), JSON.stringify(user.fields));
+  assert.ok(user.fields.includes('email String'), JSON.stringify(user.fields));
+  assert.ok(user.fields.includes('org mongoose.Schema.Types.ObjectId fk=Org'), JSON.stringify(user.fields));
+});

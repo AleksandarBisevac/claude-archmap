@@ -15648,7 +15648,7 @@
         {
           "id": "BF6.9-446",
           "title": "Fix BUG-43-446: Mongoose models bound to an imported schema are skipped",
-          "status": "in_progress",
+          "status": "done",
           "description": "Resolve a model() schema argument through a relative named import to an exported new Schema binding in the imported file (one hop, relative paths only, same resolution rules the extractor already uses for imports). Evidence is the schema statement in its own file. Anything not resolvable stays counted as skipped; never guess.",
           "files": [
             "scripts/lib/prescan/node-backend.mjs",
@@ -15672,31 +15672,45 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "19e4695bec27",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "In scripts/lib/prescan/node-backend.mjs extracted mongooseSchemas(ctx, f) (name -> fields, evidence, exported) from extractMongoose; when model('X', S) has no local S, a relative named (non-default) import of S is resolved with resolveModule (one hop) and used only if the imported file exports a new Schema binding of that name (export const, export { }, exports.X =); evidence is the schema statement in the schema file. Package, missing, unexported and default imports stay skipped and counted. Added nb23 to tests/prescan-node-backend.test.mjs. Full suite: ALL PASS 663/663 (exit 0). Dependants: stacks/node-backend.mjs import, stack-node-backend.md, node-api README, prescan-wiring test all still correct: exported function signatures unchanged, only the previously-skipped imported-schema case now yields a row.",
+            "descriptive": "Mongoose models bound to a schema imported from a sibling file are now extracted instead of skipped."
           },
           "startedAt": "2026-12-13T21:34:45Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-13T21:37:38Z",
+          "verifiedBy": [
+            "nb23: model() bound to a relative named import of an exported new Schema gives a collection row with evidence in the schema file; unexported, package, missing and default-import schemas stay skipped and counted"
+          ],
           "bugId": "BUG-43-446",
           "reviewPerTask": "phase",
           "testEvidence": {
             "runId": "2026-12-13T21:37:36Z.eca69a",
             "status": "passed",
             "at": "2026-12-13T21:37:36Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "19e4695bec27",
+            "at": "2026-12-13T21:37:38Z"
+          },
+          "redFirst": {
+            "at": "2026-12-13T21:36:34Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/prescan-node-backend.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: nb23 (house FAIL) (nb23 mongoose imported schema: model(\"Name\", S) whose S is a relative named import of an exported new Schema binding gives the collection row with evidence in the schema file; an unexported binding, a bare-package import, a missing file and a default import stay skipped and counted: the runner locates it in no declared test file) - SELFTEST FAILED: 22/23 cases passed; --case nb23 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF6.10-446",
           "title": "Fix BUG-44-446: A field with no type is written with the type string null",
-          "status": "pending",
+          "status": "in_progress",
           "description": "fieldStr leaves the type out when it is null or undefined; merge parses such a field to a field with no type. Rows with a type stay byte-identical.",
           "files": [
             "scripts/prescan.mjs",
             "tests/prescan-core.test.mjs",
-            "scripts/merge.mjs"
+            "scripts/merge.mjs",
+            "tests/merge.test.mjs"
           ],
           "tests": {
             "mode": "tdd",
@@ -15714,14 +15728,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-13T21:37:47Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-44-446",
@@ -15730,8 +15744,20 @@
               "at": "2026-12-13T21:34:57Z",
               "text": "generated snapshot of this repo map; it quotes viewer text, not prescan or merge behaviour",
               "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-13T21:37:46Z",
+              "reader": "tests/merge.test.mjs",
+              "reads": "scripts/merge.mjs",
+              "text": "declared to answer a reading: tests/merge.test.mjs reads scripts/merge.mjs - its own suite"
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-13T21:44:28Z.5466c3",
+            "status": "passed",
+            "at": "2026-12-13T21:44:28Z"
+          }
         },
         {
           "id": "BF6.11-446",
@@ -16481,7 +16507,8 @@
       "BF4.22-p5e",
       "BF4.27-p5e",
       "BF6.8-446",
-      "BF6.11-446"
+      "BF6.11-446",
+      "BF6.10-446"
     ],
     "tests/fixtures/merge/": [
       "P5.1"
@@ -17882,7 +17909,7 @@
     {
       "id": "BUG-43-446",
       "title": "Mongoose models bound to a schema imported from another file are skipped",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-13T21:07:24Z",
       "reportedBy": null,
@@ -17895,7 +17922,7 @@
         "tests/prescan-node-backend.test.mjs"
       ],
       "taskId": "BF6.9-446",
-      "fixedIn": null,
+      "fixedIn": "19e4695bec27",
       "notes": null
     },
     {

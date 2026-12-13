@@ -1,0 +1,25 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-13T21:42:46Z",
+    "basis": "`node --test tests/prescan-core.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: [\"email String\",\"note null\",\"org mongoose.Schema.Types.ObjectId fk=Org\"]; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/prescan.mjs fieldStr now omits the type when f.type is null or undefined (row is the bare field name); typed rows unchanged. scripts/merge.mjs needed no change: parseFieldRow already maps a bare name to type 'unknown' (the field with no type), instead of today's type 'null'. Added pc26 (prescan-core) and m47 (merge) cases. Full suite: node --test --test-reporter=./tests/audit-reporter.mjs -> ALL PASS 665/665, exit 0. A first full run showed e7 failing only because my m47 draft was wrong (implicit _id); fixed the test. Dependants: scripts/pipeline.mjs, tests/pipeline.test.mjs, tests/golden.test.mjs, docs model/html, viewer.js, discovery-generic.md, containers.mjs, data-platform.mjs still correct: only the untyped-field row text changes, typed rows byte-identical, no signature change; golden/pipeline tests pass in the full run. merge.mjs dependants unchanged since merge.mjs is unchanged.",
+    "descriptive": "A Mongoose field with no resolvable type is now extracted as a bare name and merged as type unknown, not the string null."
+  },
+  "testsAdded": [
+    "pc26: a mongoose field with no type is written as its bare name, typed rows unchanged",
+    "m47: merge parses a bare-name field row to type unknown and keeps typed rows"
+  ],
+  "casesAdded": [
+    "pc26"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:7985f1c4d94a7f7f155e7b6b2860c9c8e8f5849b85be7867440ac6c6d4cb7745\",\"dirtyDigest\":\"sha256:a3f2d4982e807d01fd9642877714ac1ddc4f98c494b454ee1f25d6f9b9c8b249\",\"dirtyPaths\":{\"scripts/prescan.mjs\":\"3e90db153166e96b\",\"tests/merge.test.mjs\":\"d5d929b514031f10\",\"tests/prescan-core.test.mjs\":\"a6ade58463748d67\"},\"head\":\"19e4695\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/merge.mjs\",\"scripts/prescan.mjs\",\"tests/merge.test.mjs\",\"tests/prescan-core.test.mjs\"],\"scopeDigest\":\"sha256:9ebb0796d41c04fc62d533131c599563dcd14d9afc6ce412d4ec46edc5c1f8c9\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

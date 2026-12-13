@@ -2790,3 +2790,15 @@ test('m46 a prescan tables row of kind collection yields an entity of kind colle
   assert.equal(rels[0].to.field, '_id', 'the implicit key of a collection is the target');
   assert.deepEqual(byName.users.evidence, ev('db/user.model.ts', '3-7'));
 });
+
+// BF6.10-446: a prescan field row with no type (the bare field name) parses to a field typed unknown, never the string null.
+test('m47 a prescan field row that is a bare name yields a field of type unknown, and a typed row keeps its type', () => {
+  const extracts = [{
+    area: 'db', stacks: ['node-backend'], links: [], queues: [],
+    tables: [{ name: 'User', table: 'users', orm: 'mongoose', kind: 'collection', fields: ['email String', 'note'], file: 'db/user.model.ts', line: 3, lines: '3-7' }],
+  }];
+  const frags = [frag('db', { nodes: [node('main-db', { zone: 'data', kind: 'store', paths: ['db/**'] })] })];
+  const { model } = merge({ fragments: frags, extracts, meta: META });
+  const users = model.entities.find((e) => e.name === 'users');
+  assert.deepEqual(users.fields.filter((f) => f.provenance === 'declared').map((f) => [f.name, f.type]), [['email', 'String'], ['note', 'unknown']], JSON.stringify(users.fields));
+});

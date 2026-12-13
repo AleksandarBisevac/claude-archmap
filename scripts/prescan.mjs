@@ -217,7 +217,7 @@ const at = (item) => item.evidence[0];
 const firstLine = (item) => Number(at(item).lines.split('-')[0]);
 const where = (item) => ({ file: at(item).path, line: firstLine(item) });
 const compact = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined));
-const fieldStr = (f) => `${f.name} ${f.type}${f.pk ? ' pk' : ''}${f.fk ? ` fk=${f.fk}` : ''}`;
+const fieldStr = (f) => `${f.name}${f.type === null || f.type === undefined ? '' : ` ${f.type}`}${f.pk ? ' pk' : ''}${f.fk ? ` fk=${f.fk}` : ''}`;
 const MAX_TABLE_FIELDS = 30; // fields of a pydantic schema row (tables keep every field the extractor found)
 const normSegs = (u) =>
   String(u)
