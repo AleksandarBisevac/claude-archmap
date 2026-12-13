@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "own-tests": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-13T03:50:22Z",
+    "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/manifest.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: mf11 (house FAIL) (mf11 P16.1 plugin.json is at 1.2.0 and the CHANGELOG has a dated ## [1.2.0] entry below an empty ## [Unreleased], with the BUG-17 marker line no longer denying a node key: the runner locates it in no declared test file) - SELFTEST FAILED: 10/11 cases passed; --case mf11 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "CHANGELOG.md section-nodes bullet: added '(a view that names a section id gets its parent's id instead, recorded as a `normalisation` row in `meta.sources`)' after 'drawn in no view', and BUG-32-p5e to the closing citation. tests/manifest.test.mjs mf11: finds the '- Section nodes' bullet in the 1.2.0 body and asserts it matches /normalisation/ and /parent/i. The brief said mf11 needs no change, the caller asked to extend it, so it was extended (the task adds no new case; no new id). Ran `node --test --test-reporter=./tests/audit-reporter.mjs tests/manifest.test.mjs`: ALL PASS 11/11, exit 0; tests/readme.test.mjs also ALL PASS 11/11. Dependants: tests/manifest.test.mjs, tests/readme.test.mjs, README.md, docs/design.md, .claude/audit.config.json name CHANGELOG.md by basename; still correct because only one bullet line gained a clause and no heading, version or date changed (manifest and readme tests green).",
+    "descriptive": "The 1.2.0 CHANGELOG now tells users that a view naming a section id is given its parent's id with a normalisation row (BUG-32-p5e), and mf11 locks it."
+  },
+  "testsAdded": [
+    "mf11 extended: the section-nodes bullet of the 1.2.0 entry must mention normalisation and the parent"
+  ],
+  "casesAdded": [
+    "mf11"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:5c8d1cede6a28bae5cf832c46c732035e85045d923e575ecfab1328a01a3fe4e\",\"dirtyDigest\":\"sha256:4375e827a738ef98e26bef9c865a189e47a44dd27bbb46e5e1fba576ec79502c\",\"dirtyPaths\":{\"CHANGELOG.md\":\"8912be4b8da8cb96\",\"tests/manifest.test.mjs\":\"2a16378ac87d2c97\"},\"head\":\"45cf6c1\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"CHANGELOG.md\",\"tests/manifest.test.mjs\"],\"scopeDigest\":\"sha256:2c2ea02e22e0c2834434bad59a43d965b61529beeeef854253f56851f7240181\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

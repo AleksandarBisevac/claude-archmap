@@ -175,5 +175,8 @@ test('mf11 P16.1 plugin.json is at 1.2.0 and the CHANGELOG has a dated ## [1.2.0
   assert.match(body, /monolith/i, 'the 1.2.0 entry holds the monolith marker');
   assert.match(body, /finish-error\.json/, 'the 1.2.0 entry holds the finish-error record');
   assert.match(body, /audit-reporter\.mjs/, 'the 1.2.0 entry holds the house test reporter');
+  const sectionBullet = body.split('\n').find((line) => /^- Section nodes/.test(line)) || '';
+  assert.match(sectionBullet, /normalisation/, 'the section-nodes bullet says a view naming a section is normalised, with a `normalisation` row (BUG-32-p5e)');
+  assert.match(sectionBullet, /parent/i, 'the section-nodes bullet says the view gets the parent instead');
   assert.ok(!/no node field and no schema change/.test(changelog), 'no entry claims "no node field and no schema change", which section nodes made untrue');
 });

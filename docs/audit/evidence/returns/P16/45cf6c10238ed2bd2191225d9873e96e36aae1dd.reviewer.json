@@ -1,0 +1,44 @@
+{
+  "skillsInvoked": [
+    "archmap-review"
+  ],
+  "findings": [
+    {
+      "id": 1,
+      "severity": "low",
+      "file": "CHANGELOG.md:13-14",
+      "issue": "The 1.2.0 section-node entry says sections are 'drawn in no view' but does not record the BF4.22 (BUG-32-p5e) behaviour that ships with it: a view that names a section id has it replaced by its parent id, with a `normalisation` row in `meta.sources` (scripts/merge.mjs, commit 7e428e7). A user reading the entry cannot learn why a view they wrote changed. Nothing in the entry is false; this is an omission in a user-visible merge behaviour.",
+      "resolution": "Add one clause to the section-nodes bullet, e.g. 'a view that names a section is given its parent instead, with a `normalisation` row (BUG-32-p5e)'. mf11 needs no change."
+    }
+  ],
+  "preExisting": [],
+  "intent": {
+    "answer": "matches",
+    "note": "Phase desired outcome: 1.2.0 in plugin.json, dated CHANGELOG entry holding the BF4 changes above an empty Unreleased, README status naming 1.2.0, every pin updated. The diff does each. plugin.json 1.1.1 -> 1.2.0 (the only version field; marketplace.json and docs/release/marketplace-entry.json carry none, and a git grep finds no stale 1.1.1 outside CHANGELOG, docs/audit and mf11's previous-entry check). CHANGELOG: '## [Unreleased]' is empty, '## [1.2.0] - 2026-12-13' holds all former Unreleased entries. The BUG-17 line is reworded to 'adds no node field of its own; the one schema addition of this release is the optional node key `parent`', which is accurate: schema/archmap-model.schema.json carries the optional `parent` and the BF4.20 commit added it. I spot-checked the entry against the BF4 commits and the tree: SECTION_CAP = 12 and the economy exclusion (scripts/pipeline.mjs:488-491), finish-error.json written and cleared (pipeline.mjs:1123,1157), carried-unconfirmed row (merge.mjs:2411), anchor hover rule (viewer.css:65), the reporter file. The dated entry does not list test-only fixes (BUG-25, 26, 28, 31) and that is fine. Semver minor is right: the optional `parent` key is additive, a model without it is unchanged, readers tolerate unknown keys (archmap-review rule 5), and no key is removed or tightened. The executor's claim describes the diff: mf9 made shape-only (dropped the 1.1.1 literal and the two entry-text matches), mf11 added, readme.test.mjs untouched because it reads the version from plugin.json, no link references exist at the bottom of CHANGELOG. The sentence about the committed map (51/41/1/4/6) sits under Fixed although it is not a fix; it is true (docs/architecture/archmap.html changed in BF4) and mf9's counts check needs it. The mechanical scan (scan.mjs, base 6fa6166, head 45cf6c1) reported 0 leads with the 14-term denylist checked, so no private-project names or other denylist terms in added lines. No dependency, network, determinism or schema change in the diff.",
+    "missing": [],
+    "redFirst": "could-not-prove",
+    "redFirstBasis": "The executor's redFirst is could-not-prove, status from red-first-helper: the run at HEAD in a throwaway tree exited 1 and printed 'SELFTEST FAILED: 21/22 cases passed', but '--case mf11 names no case that failed an assertion in this run' (the runner located mf11 in no declared test file). The reason is stated verbatim and I echo it. I did not see mf11 red either, and I did not call it proved.",
+    "inheritedTests": "not-asked",
+    "inheritedTestsBasis": "The task's tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`. It names no file or glob, so node selects every test file in the project. The question does not apply to a whole-project gate. The one file the diff changed, tests/manifest.test.mjs, I read: mf9 is still shape-only for the newest entry and asserts counts, plugin.json and evals README agreement. Nothing in it passes vacuously because of this diff."
+  },
+  "verdict": "findings",
+  "tasks": [
+    {
+      "id": "P16.1",
+      "commit": "45cf6c10238e",
+      "answer": "matches",
+      "note": "Does what the description asked: plugin.json 1.2.0; Unreleased moved into a dated '## [1.2.0] - 2026-12-13' and left empty; BUG-17 line reconciled so it no longer denies a node field; README status names 1.2.0; mf9 stays shape-only and mf11 added; no link references to keep. The executor's outcome describes the diff. Description clause 4 names tests/readme.test.mjs, which needed no edit (it reads plugin.json); the claim says so. The CHANGELOG backs every claim I checked against the BF4 commits. It omits BUG-32's view-normalisation behaviour (low finding 1). No private names (scan: 0 leads, denylist checked).",
+      "missing": [],
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "Executor's basis, verbatim in part: the run exited 1 with 'SELFTEST FAILED: 21/22 cases passed' but 'no case --case names failed an assertion as the task's own: mf11 ... the runner locates it in no declared test file'. This is a stated could-not-prove, not a proved red.",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "Gate command `node --test --test-reporter=./tests/audit-reporter.mjs` names no file, so it runs the whole project; the question is not asked."
+    }
+  ],
+  "shown": [
+    {
+      "id": "P16.1",
+      "commit": "45cf6c10238e"
+    }
+  ]
+}

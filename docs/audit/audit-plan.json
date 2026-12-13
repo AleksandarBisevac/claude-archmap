@@ -14820,14 +14820,24 @@
         "tool": null,
         "model": "sonnet",
         "status": "pending",
-        "findings": []
+        "findings": [
+          {
+            "id": "P16-R1",
+            "severity": "low",
+            "file": "CHANGELOG.md:13-14",
+            "issue": "The 1.2.0 section-node entry says sections are 'drawn in no view' but does not record the BF4.22 (BUG-32-p5e) behaviour that ships with it: a view that names a section id has it replaced by its parent id, with a `normalisation` row in `meta.sources` (scripts/merge.mjs, commit 7e428e7). A user reading the entry cannot learn why a view they wrote changed. Nothing in the entry is false; this is an omission in a user-visible merge behaviour.",
+            "resolution": "Add one clause to the section-nodes bullet, e.g. 'a view that names a section is given its parent instead, with a `normalisation` row (BUG-32-p5e)'. mf11 needs no change.",
+            "fixTask": "P16.2-jsy"
+          }
+        ],
+        "outcome": "[findings: 1 - 0 high, 0 med, 1 low; 0 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
         {
           "id": "P16.1",
           "title": "Version 1.2.0: plugin.json, the CHANGELOG entry and the README status",
-          "status": "in_progress",
+          "status": "done",
           "description": "Release 1.2.0 (minor: BF4 adds the optional node key parent and section nodes, additive).\n1. .claude-plugin/plugin.json version 1.2.0.\n2. CHANGELOG.md: move every Unreleased entry into a new \"## [1.2.0] - 2026-12-13\" section, leaving \"## [Unreleased]\" empty above it. Reconcile the BUG-17 monolith-marker line: it says \"no node field and no schema change\", which BF4.20-p5e (section nodes, optional node key parent) made untrue; reword so the entry is accurate. Keep the link references at the bottom consistent with how 1.1.1 is linked, if any.\n3. README.md status line names 1.2.0.\n4. Update the version pins in tests/manifest.test.mjs (mf9 is shape-only after BF4.13; keep it that way, assert no snapshot of entry text) and tests/readme.test.mjs.\nNo private-project names (public repo).",
           "files": [
             ".claude-plugin/plugin.json",
@@ -14854,14 +14864,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "45cf6c10238e",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "plugin.json version 1.2.0; CHANGELOG: Unreleased emptied, new '## [1.2.0] - 2026-12-13' holds every former Unreleased entry; BUG-17 line reworded to 'the marker is a meta.sources row and adds no node field of its own; the one schema addition of this release is the optional node key parent of the section nodes below'; added the committed-map sentence (51 nodes, 41 edges, 1 entity, 4 sequences and 6 views, viewer re-rendered with the BF4 changes) so mf9's counts check holds; README status names 1.2.0. tests/manifest.test.mjs: mf9 made shape-only for the newest entry (dropped the 1.1.1 literal and the entry-text matches 'updated at the 1.1.0 head' / 're-rendered'; kept counts==model, ==evals README row, newest==plugin.json); added mf11. tests/readme.test.mjs needed no edit: it reads the version from plugin.json (r3 passes with 1.2.0). No link references exist at the bottom of CHANGELOG, nothing to keep consistent. Dependants: docs/architecture model/html, design.md, evals CANDIDATES.md, audit.config.json, tests - still correct, none pins 1.1.1 (git grep for 1.1.1 outside CHANGELOG and docs/audit finds only mf11's previous-entry check); the committed map counts are unchanged.",
+            "descriptive": "Release 1.2.0 versioned: plugin.json, dated CHANGELOG entry above an empty Unreleased, README status, tests pinned."
           },
           "startedAt": "2026-12-13T03:44:54Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-13T03:48:11Z",
+          "verifiedBy": [
+            "mf11: plugin.json is 1.2.0, newest CHANGELOG heading is 1.2.0 dated 2026-12-13 above 1.1.1, Unreleased empty, entry holds monolith/finish-error/audit-reporter, and no 'no node field and no schema change' claim remains"
+          ],
           "notes": [
             {
               "at": "2026-12-13T03:44:53Z",
@@ -14874,6 +14886,80 @@
             "runId": "2026-12-13T03:48:07Z.56f2b4",
             "status": "passed",
             "at": "2026-12-13T03:48:07Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "45cf6c10238e",
+            "at": "2026-12-13T03:48:11Z"
+          },
+          "redFirst": {
+            "at": "2026-12-13T03:46:46Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/manifest.test.mjs tests/readme.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: mf11 (house FAIL) (mf11 P16.1 plugin.json is at 1.2.0 and the CHANGELOG has a dated ## [1.2.0] entry below an empty ## [Unreleased], with the BUG-17 marker line no longer denying a node key: the runner locates it in no declared test file) - SELFTEST FAILED: 21/22 cases passed; --case mf11 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
+          }
+        },
+        {
+          "id": "P16.2-jsy",
+          "title": "fix P16-R1: The 1.2.0 section-node entry says sections are 'drawn in no view'...",
+          "status": "in_progress",
+          "description": "The 1.2.0 section-node entry says sections are 'drawn in no view' but does not record the BF4.22 (BUG-32-p5e) behaviour that ships with it: a view that names a section id has it replaced by its parent id, with a `normalisation` row in `meta.sources` (scripts/merge.mjs, commit 7e428e7). A user reading the entry cannot learn why a view they wrote changed. Nothing in the entry is false; this is an omission in a user-visible merge behaviour.\n\nResolution asked: Add one clause to the section-nodes bullet, e.g. 'a view that names a section is given its parent instead, with a `normalisation` row (BUG-32-p5e)'. mf11 needs no change.",
+          "files": [
+            "CHANGELOG.md",
+            "tests/manifest.test.mjs"
+          ],
+          "tests": {
+            "mode": "gate-only",
+            "add": [],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 1,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": "2026-12-13T03:49:43Z",
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-13T03:49:30Z",
+              "text": "scope: CHANGELOG.md, every path the finding(s) P16-R1 name"
+            },
+            {
+              "at": "2026-12-13T03:49:30Z",
+              "text": "no suite: CHANGELOG.md - a document, so no test of it is inferred; the files that name it, the checks that read it, are tests/manifest.test.mjs"
+            },
+            {
+              "at": "2026-12-13T03:49:30Z",
+              "text": "gate-only, not tdd: every file P16-R1 names is a document (CHANGELOG.md) with no test of its own, so there is no case to write first and no red to show; the gate the task carries is its check"
+            },
+            {
+              "at": "2026-12-13T03:49:39Z",
+              "reader": "tests/manifest.test.mjs",
+              "reads": "CHANGELOG.md",
+              "text": "declared to answer a reading: tests/manifest.test.mjs reads CHANGELOG.md - quotes its text beside its path: '## [Unreleased]'"
+            }
+          ],
+          "fixes": [
+            "P16-R1"
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-13T03:53:06Z.75c6e2",
+            "status": "passed",
+            "at": "2026-12-13T03:53:06Z"
           }
         }
       ],
@@ -15722,7 +15808,8 @@
       "BF4.12-p5e",
       "BF4.16-p5e",
       "BF4.20-p5e",
-      "P16.1"
+      "P16.1",
+      "P16.2-jsy"
     ],
     "skills/architecture-map/evals/evals.json": [
       "P8.1",
@@ -15946,7 +16033,8 @@
       "P15.2-3n9",
       "BF4.10-p5e",
       "BF4.13-p5e",
-      "P16.1"
+      "P16.1",
+      "P16.2-jsy"
     ],
     ".claude-plugin/plugin.json": [
       "P9.3",
