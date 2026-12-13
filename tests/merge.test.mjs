@@ -2617,3 +2617,99 @@ test('m43c update: another area\'s monolith row is kept as it was; a replaced ar
   rmSync(dir, { recursive: true, force: true });
   rmSync(shrunk.dir, { recursive: true, force: true });
 });
+
+// BF4.20 (BUG-22-p5e): under balanced and max the explorer maps a monolith file's logical sections as section nodes
+// (kind "section", level 3, `parent` = the monolith node, evidence = the section's line range in that one file).
+const NOT_READ = { count: 1, reasons: ['site/index.html: not read in full (about 5000 lines)'] };
+const sec = (id, lines, extra = {}) =>
+  node(id, { zone: 'web', kind: 'section', level: 3, paths: ['site/index.html'], parent: 'site-page', evidence: ev('site/index.html', lines), ...extra });
+const secFrag = (sections, extra = {}) =>
+  frag('site', {
+    coverage: ['site/**'],
+    skipped: NOT_READ,
+    nodes: [
+      node('site-page', { zone: 'web', paths: ['site/index.html'], evidence: ev('site/index.html', '1-40') }),
+      node('site-small', { zone: 'web', paths: ['site/small.js'], evidence: ev('site/small.js', '1-10') }),
+      ...sections,
+    ],
+    ...extra,
+  });
+const goodSecs = () => [sec('site-page-alpha', '300-420'), sec('site-page-zeta', '10-80'), sec('site-page-beta', '300-310')];
+const sectionIds = (model, parent) => model.nodes.filter((n) => n.parent === parent).map((n) => n.id);
+
+test('m44 section nodes keep their parent through merge, sorted by evidence start line then id; one whose parent is missing, is a section, or whose evidence is outside the parent\'s paths is dropped with a dropped-ref row naming the parent; none is added to a view; the monolith row counts the sections', () => {
+  const bad = [
+    sec('site-orphan', '5-9', { parent: 'site-nope' }),
+    sec('site-nested', '12-20', { parent: 'site-page-zeta' }),
+    sec('site-outside', '1-9', { paths: ['site/index.html'], evidence: ev('site/small.js', '1-9') }),
+  ];
+  const synth = { views: [{ id: 'system', title: 'System', nodes: ['site-page', 'site-small'] }], sequences: [], notes: [], conflicts: [] };
+  const { model, digest } = merge({ fragments: [secFrag([...goodSecs(), ...bad])], synth, meta: META });
+  assert.equal(digest.counts.nodesWithoutEdges, 2, 'a section carries no edge by design, so it is not counted as an edgeless node');
+  assert.equal(validate(model).ok, true, JSON.stringify(validate(model).findings));
+  // start line first (10 before 300), then id on a tie (alpha before beta at 300)
+  assert.deepEqual(sectionIds(model, 'site-page'), ['site-page-zeta', 'site-page-alpha', 'site-page-beta'], json(model.nodes.map((n) => n.id)));
+  const zeta = model.nodes.find((n) => n.id === 'site-page-zeta');
+  assert.equal(zeta.parent, 'site-page');
+  assert.equal(zeta.kind, 'section');
+  assert.deepEqual(zeta.evidence, ev('site/index.html', '10-80'));
+  for (const [id, target] of [['site-orphan', 'site-nope'], ['site-nested', 'site-page-zeta'], ['site-outside', 'site-page']]) {
+    assert.equal(model.nodes.some((n) => n.id === id), false, `${id} is dropped`);
+    assert.ok(model.meta.sources.some((s) => s.type === 'dropped-ref' && s.id === id && s.target === target), `${id}: a dropped-ref row with target ${target}: ${json(model.meta.sources)}`);
+  }
+  // sections are not auto-added to any view
+  const sectionSet = new Set(model.nodes.filter((n) => n.parent).map((n) => n.id));
+  for (const v of model.views) assert.ok(!(v.nodes ?? []).some((id) => sectionSet.has(id)), `view ${v.id} names no section: ${json(v.nodes)}`);
+  const noSynth = merge({ fragments: [secFrag(goodSecs())], meta: META }).model;
+  for (const v of noSynth.views ?? []) assert.ok(!(v.nodes ?? []).some((id) => sectionSet.has(id)), `the default view ${v.id} names no section: ${json(v.nodes)}`);
+  // the monolith row gains the section count
+  const mono = monoRows(model);
+  assert.deepEqual(mono.map((r) => r.id), ['site-page'], json(mono));
+  assert.equal(mono[0].sections, 3, json(mono[0]));
+  const plain = merge({ fragments: [secFrag([])], meta: META }).model;
+  assert.equal('sections' in monoRows(plain)[0], false, 'no sections, no count');
+  // deterministic: fragment order of the nodes does not change the model
+  const shuffled = secFrag([...goodSecs(), ...bad].reverse());
+  shuffled.nodes.reverse();
+  assert.equal(json(merge({ fragments: [shuffled], synth, meta: META }).model), json(model));
+});
+
+test('m44b update: sections follow their parent - carried byte-identical with it when the file did not change, dropped with it when the file changed and the parent is gone, kept in another area\'s update as they were', () => {
+  const first = merge({
+    fragments: [secFrag(goodSecs()), frag('api', { coverage: ['api/**'], nodes: [node('api-svc', { zone: 'z', paths: ['api/**'], evidence: ev('api/svc.js', '1-5') })] })],
+    meta: META,
+  }).model;
+  assert.equal(sectionIds(first, 'site-page').length, 3);
+  const n = (m, id) => m.nodes.find((x) => x.id === id);
+  // the site area re-explored, only small.js changed; the fragment leaves out the page and its sections: all carried
+  const carried = merge({
+    fragments: [frag('site', { coverage: ['site/**'], nodes: [node('site-small', { zone: 'web', paths: ['site/small.js'], title: 'Small v2', evidence: ev('site/small.js', '1-12') })] })],
+    previous: first, areas: ['site'], changed: ['site/small.js'], meta: { commit: 'c2' },
+  }).model;
+  assert.equal(validate(carried).ok, true, JSON.stringify(validate(carried).findings));
+  for (const id of ['site-page', ...sectionIds(first, 'site-page')]) assert.equal(json(n(carried, id)), json(n(first, id)), `${id} carried byte-identical`);
+  assert.deepEqual(sectionIds(carried, 'site-page'), sectionIds(first, 'site-page'), 'the carried sections keep their order');
+  // the monolith file changed and the fragment re-emits a section but not the page: the page is gone, the section goes with it
+  const gone = merge({
+    fragments: [frag('site', { coverage: ['site/**'], nodes: [node('site-small', { zone: 'web', paths: ['site/small.js'], evidence: ev('site/small.js', '1-10') }), sec('site-page-zeta', '10-90')] })],
+    previous: first, areas: ['site'], changed: ['site/index.html'], meta: { commit: 'c2' },
+  }).model;
+  assert.equal(validate(gone).ok, true, JSON.stringify(validate(gone).findings));
+  assert.equal(n(gone, 'site-page'), undefined, 'the page is dropped');
+  assert.deepEqual(gone.nodes.filter((x) => x.kind === 'section').map((x) => x.id), [], `no section outlives its parent: ${json(ids(gone.nodes))}`);
+  assert.ok(gone.meta.sources.some((s) => s.type === 'dropped-ref' && s.id === 'site-page-zeta' && s.target === 'site-page'), json(gone.meta.sources));
+  // the file changed and the fragment re-emits the page with one section: the fragment's version, the old sections gone
+  const redone = merge({
+    fragments: [secFrag([sec('site-page-new', '50-60')])],
+    previous: first, areas: ['site'], changed: ['site/index.html'], meta: { commit: 'c2' },
+  }).model;
+  assert.deepEqual(sectionIds(redone, 'site-page'), ['site-page-new'], json(ids(redone.nodes)));
+  assert.equal(monoRows(redone)[0].sections, 1);
+  // updating the api area keeps site's sections, with their parent key, as they were
+  const other = merge({
+    fragments: [frag('api', { coverage: ['api/**'], nodes: [node('api-svc', { zone: 'z', paths: ['api/**'], title: 'Svc v2', evidence: ev('api/svc.js', '1-6') })] })],
+    previous: first, areas: ['api'], meta: { commit: 'c2' },
+  }).model;
+  for (const id of sectionIds(first, 'site-page')) assert.equal(json(n(other, id)), json(n(first, id)), `${id} kept`);
+  assert.equal(monoRows(other)[0].sections, 3, 'the kept monolith row still counts them');
+});

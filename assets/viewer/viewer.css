@@ -192,6 +192,10 @@ svg.flowing .edge.flow-hot .ln{stroke-width:calc(var(--w,2px) + 1.6px)}
 .d-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px 24px}
 .d-cols > div{min-width:0;display:grid;gap:6px;align-content:start}
 .d-cols ul{margin:0;padding-left:18px;display:grid;gap:5px;font-size:13.5px}
+/* BUG-22: a monolith's sections, listed in its detail panel; a section's link back to the file's node */
+.secs{list-style:none;padding-left:0!important}
+.secs .muted{font-size:12px;font-variant-numeric:tabular-nums}
+.d-parent{margin:0;color:var(--muted);font-size:13px}
 .conn{list-style:none;padding-left:0!important}
 .conn li{display:grid;grid-template-columns:14px 1fr;gap:6px;align-items:start}
 .conn i{width:10px;height:10px;border-radius:50%;background:var(--ec);margin-top:5px}

@@ -504,7 +504,13 @@ function portPoint(model, rectOf, side, sides) {
  */
 export async function layoutModel(model, { layout } = {}) {
   const seed = seedOf(layout);
-  const graph = await layoutGraph(model, seed);
+  // a section node (BUG-22, `parent` set) is listed in its parent's detail panel and drawn in no view, so it takes no
+  // room on the graph: no box of its own, and none in its zone
+  const sections = new Set((model.nodes ?? []).filter((n) => typeof n?.parent === 'string').map((n) => n.id));
+  const drawn = sections.size
+    ? { ...model, nodes: model.nodes.filter((n) => !sections.has(n.id)), edges: (model.edges ?? []).filter((e) => !sections.has(e.from) && !sections.has(e.to)) }
+    : model;
+  const graph = await layoutGraph(drawn, seed);
   const er = await layoutEr(model, seed);
   return { schemaVersion: LAYOUT_SCHEMA_VERSION, graph, er };
 }

@@ -1644,3 +1644,37 @@ test('p46 a plugin root and a work dir about 150 characters long still leave the
   assert.ok(brief.includes(`stack-node-backend.md, stack-containers.md, all in ${join(realpathSync(deepRoot), 'skills/architecture-map/references')}\n`), 'every stack reference, and the long references directory once');
   assert.ok(brief.length <= BRIEF_CAP, `${brief.length} characters`);
 });
+
+// BF4.20 (BUG-22-p5e): the explorer maps a monolith file's sections under balanced and max, never under economy, so the
+// brief names the run's profile and states the section rule for it; every brief stays within its cap.
+test('p47 the explorer brief names the profile; under balanced and max it asks for up to 12 section nodes (kind section, parent, cited line ranges) for a file not read in full or of 1500+ lines, and under economy it says none', () => {
+  const briefs = {};
+  for (const profile of ['balanced', 'max', 'economy']) {
+    const w = join(tmp, `work-p47-${profile}`);
+    const r = step(['plan', repo, '--work', w, '--out', join(tmp, `out-p47-${profile}`), '--project', 'node-api', '--profile', profile, '--generated-at', GENERATED_AT]);
+    assert.equal(r.status, 0, r.stdout);
+    const areas = readJson(join(w, 'prescan.json')).areas;
+    briefs[profile] = areas.map((a) => readFileSync(join(w, 'briefs', `${a.id}.md`), 'utf8'));
+  }
+  for (const [profile, list] of Object.entries(briefs)) {
+    for (const b of list) {
+      assert.ok(b.length <= BRIEF_CAP, `${profile}: ${b.length} characters`);
+      assert.match(b, new RegExp(`profile[^\\n]*\\b${profile}\\b`, 'i'), `${profile}: the brief names the profile`);
+    }
+  }
+  for (const profile of ['balanced', 'max']) {
+    for (const b of briefs[profile]) {
+      const line = b.split('\n').find((l) => /section/i.test(l) && /\bparent\b/.test(l));
+      assert.ok(line, `${profile}: a section rule naming parent:\n${b}`);
+      assert.match(line, /up to 12\b/, `${profile}: at most 12 sections`);
+      assert.match(line, /1500/, `${profile}: the size threshold`);
+      assert.match(line, /not read in full/, `${profile}: the not-read-in-full trigger`);
+      assert.match(line, /kind "?section"?/, `${profile}: the kind`);
+      assert.match(line, /lines/i, `${profile}: the lines it read`);
+    }
+  }
+  for (const b of briefs.economy) {
+    assert.doesNotMatch(b, /up to 12\b[^\n]*section/i, 'economy: no section rule');
+    assert.match(b, /no section nodes/i, 'economy: says none');
+  }
+});

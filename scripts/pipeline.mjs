@@ -68,7 +68,7 @@ import { tmpdir, userInfo } from 'node:os';
 import { basename, dirname, join, relative, resolve, isAbsolute, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { matchAny } from './lib/glob.mjs';
-import { CAPS } from './merge.mjs';
+import { CAPS, MONOLITH_LINES } from './merge.mjs';
 import { SKIPPED_CAP } from './prescan.mjs';
 import { makeRow, readLedger, renderTable, summarize } from './usage.mjs';
 
@@ -479,6 +479,18 @@ function appLines(apps, short, appShort = false) {
   return [`- Workspace app${all.length > 1 ? 's' : ''}: ${names}. The level-2 app node of each is ${tail}`];
 }
 
+/**
+ * BUG-22: the section rule of the fragment contract, by profile. Under balanced and max a node that stands for one file
+ * not read in full, or of MONOLITH_LINES+ lines, gets up to SECTION_CAP section nodes (merge.mjs keeps them under their
+ * parent); economy maps none. One line, kept through every trim: it is part of the contract, and it is where the brief
+ * names the profile.
+ */
+export const SECTION_CAP = 12;
+export function sectionLine(profile) {
+  if (profile === 'economy') return '- No section nodes (profile economy).';
+  return `- section (profile ${profile}): up to ${SECTION_CAP} per node of one file not read in full or ${MONOLITH_LINES}+ lines: kind "section", level 3, \`parent\` its id, its zone, paths; cite definition lines.`;
+}
+
 export function explorerBrief({ area, summary, fragment, profile, previous, stackRef, coverage, short = false, globRoom = 600, floorRoom = FLOOR_ROOM, appShort = false, terse = false }) {
   const lines = [
     `# archmap explorer brief: ${area.id}`,
@@ -486,17 +498,16 @@ export function explorerBrief({ area, summary, fragment, profile, previous, stac
     // terse: the title, the paths and the contract say what the intro does
     ...(terse
       ? []
-      : ['You map one area into one JSON fragment. This brief carries the contract, the caps and the vocabulary; you need no',
+      : ['You map one area into one JSON fragment. This brief carries the contract, caps and vocabulary; you need no',
         'reference file.', '']),
     short
-      ? `- Area: ${code(area.id)}, ${area.files} files${terse ? `, profile ${profile}` : ''}.`
+      ? `- Area: ${code(area.id)}, ${area.files} files.`
       : `- Area: ${code(area.id)} (${area.title}), ${area.files} files, stacks: ${list(area.stacks).join(', ') || 'none recognised'}.`,
     `- Globs${terse ? '' : ', your boundary'} (map nothing outside them): ${capGlobs(list(area.globs), globRoom)}.`,
     summary
       ? `- ${terse ? 'Summary' : 'Summary of prescan\'s extract'}, read it first: ${summary}`
       : '- Summary: none (this area is not in the current prescan partition); start from the globs.',
     `- Fragment, the one file you write: ${fragment}`,
-    ...(short && terse ? [] : [`- Profile ${profile}.`]),
     ...floorLines(coverage ?? coverageFloor(null), floorRoom, terse),
     ...appLines(coverage?.apps, short, appShort),
   ];
@@ -520,7 +531,7 @@ export function explorerBrief({ area, summary, fragment, profile, previous, stac
         '   Grep for the next fact, then a line-range Read; never read a whole tree or walk it file by file.',
         '2. One node per feature directory of a frontend, per router, handler or listed module of a backend, plus every',
         '   store, queue, job and external client; then what prescan cannot see: what a handler does, which store it uses.']),
-    '3. Never execute the project\'s code. Bash only for read-only database introspection; Write only the fragment path.',
+    '3. Never run the project\'s code; Bash only for read-only DB introspection; Write only the fragment.',
     '',
     '## Fragment contract',
     '',
@@ -529,32 +540,33 @@ export function explorerBrief({ area, summary, fragment, profile, previous, stac
     '- node: `id`, `zone`, `kind`, `title`, `paths` (globs it owns), `level` (1 system, 2 container, 3 component),',
     '  `evidence`; `role` one sentence. kind: app, module, route-group, service, store, queue, job, external.',
     '  zone: browser, edge, service, data, external, platform, delivery.',
+    sectionLine(profile),
     '- edge: `id`, `from`, `to`, `type`, `desc` (one sentence), `confidence`, `evidence`; `async` optional. type: api,',
-    '  static, auth, pull, sql, cache, persist, call, link, deploy, event, queue. confidence: verified (you read both',
-    '  ends), inferred, external (a third party). To reach another area\'s node write `to: "area:<id>"` unless you read',
-    '  its node id: merge resolves it to that area\'s main node. Never invent a node id.',
+    '  static, auth, pull, sql, cache, persist, call, link, deploy, event, queue. confidence: verified (both ends',
+    '  read), inferred, external (third party). For another area\'s node write `to: "area:<id>"` unless you read its',
+    '  id: merge resolves it to that area\'s main node. Never invent a node id.',
     '- entity, only what the summary does not list: `id`, `store` (node id), `name`, `kind` (table, view, collection,',
     '  dataset), `fields` [{`name`, `type`, `provenance`: declared|observed|inferred}], `evidence`.',
-    '- access: `node`, `entity`, `ops` (letters of CRUD in that order, e.g. CR), `evidence`.',
+    '- access: `node`, `entity`, `ops` (CRUD letters in order, e.g. CR), `evidence`.',
     '- evidence: [{"path":"<repo-relative>","lines":"12-30"}], the lines you read or the summary names. No citable',
     '  lines, no element: count it in `skipped`. Cite, never quote source.',
-    '- coverage: the globs you actually read; a subtree is `dir/**` (a bare directory matches only itself).',
-    `- Caps: ${CAPS.nodes} nodes, ${CAPS.edges} edges, ${CAPS.entities} entities, ${CAPS.access} access rows. List the most structural first:`,
-    '  merge.mjs keeps the first and drops the rest, and fixes slips in field shapes itself.',
-    '- Entities, relations and queue edges come from the script (merge.mjs), as do cross-area edges, zones and SQL',
-    '  access rows; tables the summary lists are made by script, so never list tables or fields it shows. Add entities',
-    '  for tables, datasets or collections it does not list, each with evidence. Never emit meta, zones, sequences,',
-    '  views, locked or notes.',
+    '- coverage: globs you actually read; a subtree is `dir/**` (a bare directory matches only itself).',
+    `- Caps: ${CAPS.nodes} nodes, ${CAPS.edges} edges, ${CAPS.entities} entities, ${CAPS.access} access rows; merge keeps the first (most`,
+    '  structural first) and fixes field slips.',
+    '- Entities, relations and queue edges come from merge.mjs, as do cross-area edges, zones and SQL access rows;',
+    '  tables the summary lists are made by script: never list tables or their fields.',
+    '  Add entities for tables, datasets or collections it does not list, each with evidence.',
+    '  Never emit meta, zones, sequences, views, locked or notes.',
     '',
     '## Reply',
     '',
-    'Write the fragment, then reply with exactly three lines and nothing else (never the JSON):',
+    'Write the fragment, then reply with exactly three lines (never the JSON):',
     '',
     'fragment: <the fragment path above>',
     'counts: nodes=<n> edges=<n> entities=<n> access=<n>',
     'tool calls: <n>',
     '',
-    'If you could not write it, the first line is `fragment: none` and the third line says why.',
+    'If you could not write it: first line `fragment: none`, third line why.',
     '',
   );
   return lines.join('\n');

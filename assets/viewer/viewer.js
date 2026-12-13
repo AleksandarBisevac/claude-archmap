@@ -427,14 +427,42 @@ function monolithRows(model){
   src.forEach(r => { if (r && r.type === "monolith" && typeof r.id === "string" && !(r.id in out)) out[r.id] = r; });
   return out;
 }
-function monolithNoteHtml(row){
+function monolithNoteHtml(row, sections){
   const what = row && row.path ? " <span class=\"muted\">(" + esc(row.path) + (row.lines ? ", " + esc(row.lines) + " lines" : "") + ")</span>" : "";
-  return '<p class="d-mono"><b>monolith: inner structure not mapped - use the deep profile or refactor</b>' + what + '</p>';
+  const n = Number(sections) || 0;
+  const says = n > 0 ? "monolith: inner structure mapped as " + n + " section" + (n === 1 ? "" : "s") : "monolith: inner structure not mapped - use the deep profile or refactor";
+  return '<p class="d-mono"><b>' + says + '</b>' + what + '</p>';
+}
+// A section node (BUG-22) is one logical part of the one file its `parent` node stands for, with that part's line range
+// as evidence. Sections are not drawn on the graph: the parent's detail panel lists them and a section's panel links back.
+// sectionsOf(model) is {parent id: [section nodes in file order: start line, then id]}.
+const isSection = n => !!n && typeof n.parent === "string";
+function sectionStart(n){ const ev = (n.evidence || [])[0]; const m = /^(\d+)/.exec(String(ev && ev.lines || "")); return m ? Number(m[1]) : Infinity; }
+function sectionsOf(model){
+  const out = {};
+  const nodes = (model && model.nodes) || [];
+  const byId = {}; nodes.forEach(n => { if (n && typeof n.id === "string") byId[n.id] = n; });
+  nodes.forEach(n => {
+    if (!isSection(n) || !byId[n.parent] || isSection(byId[n.parent]) || n.parent === n.id) return;
+    (out[n.parent] = out[n.parent] || []).push(n);
+  });
+  Object.keys(out).forEach(k => out[k].sort((a, b) => (sectionStart(a) - sectionStart(b)) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)));
+  return out;
+}
+function sectionLines(n){ const ev = (n.evidence || [])[0]; return ev && ev.lines ? '<span class="muted">lines ' + esc(ev.lines) + '</span>' : ''; }
+function sectionsHtml(list){
+  if (!list || !list.length) return "";
+  return '<div class="d-secs"><h4>Sections <span class="muted">' + list.length + ' section' + (list.length === 1 ? '' : 's') + '</span></h4><ul class="secs">' +
+    list.map(s => '<li><button class="lnk" data-node="' + esc(s.id) + '">' + esc(s.title) + '</button> ' + sectionLines(s) + '</li>').join("") + '</ul></div>';
+}
+function parentLinkHtml(parent, section){
+  if (!parent) return "";
+  return '<p class="d-parent">Section of <button class="lnk" data-node="' + esc(parent.id) + '">' + esc(parent.title) + '</button>' + (section ? ' ' + sectionLines(section) : '') + '</p>';
 }
 
 if (typeof document === "undefined"){
   if (typeof module !== "undefined" && module && typeof module === "object") {
-    module.exports = {monolithRows:monolithRows, monolithNoteHtml:monolithNoteHtml, findPath:findPath, lineageOf:lineageOf, searchModel:searchModel, crudMatrix:crudMatrix, crudHtml:crudHtml,
+    module.exports = {monolithRows:monolithRows, monolithNoteHtml:monolithNoteHtml, sectionsOf:sectionsOf, sectionsHtml:sectionsHtml, parentLinkHtml:parentLinkHtml, findPath:findPath, lineageOf:lineageOf, searchModel:searchModel, crudMatrix:crudMatrix, crudHtml:crudHtml,
       erScene:erScene, erMarkup:erMarkup, crowFoot:crowFoot, manyEnds:manyEnds, relationKeys:relationKeys, evidenceUrl:evidenceUrl,
       evidenceChipHtml:evidenceChipHtml, viewRole:viewRole, figureScale:figureScale, FIG_MIN_SCALE:FIG_MIN_SCALE, MIN_FONT_PX:MIN_FONT_PX, SMALLEST_FIG_FONT:SMALLEST_FIG_FONT, trustBoundaries:trustBoundaries, crossesTrust:crossesTrust,
       flowFrames:flowFrames, flowMarks:flowMarks, flowMove:flowMove, flowKeyAction:flowKeyAction, flowTick:flowTick, flowStepHtml:flowStepHtml, FLOW_TICK_MS:FLOW_TICK_MS,
@@ -458,6 +486,7 @@ const META = MODEL.meta || {};
 const ZONES = MODEL.zones || [], NODES = MODEL.nodes || [], EDGES = MODEL.edges || [], SEQS = MODEL.sequences || [];
 const ENTITIES = MODEL.entities || [], ACCESS = MODEL.access || [];
 const MONO = monolithRows(MODEL);
+const SECTIONS = sectionsOf(MODEL);
 const GRAPH = LAYOUT.graph || {};
 const NP = GRAPH.nodes || {}, ZP = GRAPH.zones || {}, EP = GRAPH.edges || {};
 const ISSUES = ((ISSUE_DATA && ISSUE_DATA.issues) || []).slice();
@@ -565,7 +594,7 @@ function buildViews(){
     if (v.nodes){ const s = new Set(v.nodes); nodes = NODES.filter(n => s.has(n.id)); }
     else if (zoneSet) nodes = NODES.filter(n => zoneChain(n.zone).some(z => zoneSet.has(z)));
     else nodes = NODES.slice();
-    nodes = nodes.filter(n => NP[n.id]);
+    nodes = nodes.filter(n => NP[n.id] && !isSection(n));
     const zs = new Set();
     if (!v.zones && !v.nodes) ZONES.forEach(z => zs.add(z.id));
     (v.zones || []).forEach(z => zoneChain(z).forEach(a => zs.add(a)));
@@ -787,7 +816,8 @@ function makePane(p, views, opt){
     });
   }
   function renderDetail(id){
-    const v = VW[st.view], n = v.nodes.find(x => x.id === id);
+    // a section is drawn in no view: its detail is shown from the model
+    const v = VW[st.view], n = v.nodes.find(x => x.id === id) || (isSection(NODE[id]) ? NODE[id] : null);
     if (!n){ detailEl.innerHTML = ""; return; }
     const iss = issuesOfNode(id);
     const conns = v.edges.map(e => {
@@ -803,9 +833,11 @@ function makePane(p, views, opt){
     detailEl.innerHTML =
       '<div class="d-head"><span class="zchip zc-' + zoneKind(n.zone) + '">' + esc((ZONE[n.zone] && ZONE[n.zone].label) || n.zone) + '</span><h3>' + esc(n.title) + '</h3></div>' +
       (n.role ? '<p class="d-role">' + codeify(n.role) + '</p>' : '') +
-      (MONO[id] ? monolithNoteHtml(MONO[id]) : '') +
+      (MONO[id] ? (SECTIONS[id] ? monolithNoteHtml(MONO[id], SECTIONS[id].length) : monolithNoteHtml(MONO[id])) : '') +
+      (isSection(n) ? parentLinkHtml(NODE[n.parent], n) : '') +
       '<div class="d-cols">' +
         '<div><h4>Facts</h4>' + ((n.facts && n.facts.length) ? '<ul>' + n.facts.map(f => '<li>' + codeify(f) + '</li>').join("") + '</ul>' : '<p class="muted">Nothing beyond the label.</p>') + '</div>' +
+        (SECTIONS[id] ? sectionsHtml(SECTIONS[id]) : '') +
         '<div><h4>Connections</h4>' + (conns ? '<ul class="conn">' + conns + '</ul>' : '<p class="muted">None drawn.</p>') + '</div>' +
         (data.length ? '<div><h4>Data access</h4><ul class="dacc">' + data.map(a => '<li><button class="lnk" data-entity="' + esc(a.entity) + '">' + esc((ENTITY[a.entity] && ENTITY[a.entity].name) || a.entity) + '</button> <span class="opset">' + esc(a.ops) + '</span></li>').join("") + '</ul></div>' : '') +
         '<div><h4>Evidence</h4>' + (ev ? '<div class="refs">' + ev + '</div>' : '<p class="muted">None recorded.</p>') + '</div>' +
@@ -813,11 +845,13 @@ function makePane(p, views, opt){
       '</div>';
     wireIssueLinks(detailEl);
     detailEl.querySelectorAll("button[data-entity]").forEach(b => b.addEventListener("click", () => goEntity(b.dataset.entity)));
+    detailEl.querySelectorAll("button[data-node]").forEach(b => b.addEventListener("click", () => goNode(b.dataset.node)));
   }
   function select(id){
     st.sel[st.view] = id;
     svg.querySelectorAll(".node.sel").forEach(x => x.classList.remove("sel"));
-    const n = id ? nodeEl(id) : null; if (n) n.classList.add("sel");
+    // a section is not drawn: its parent's box is the one marked
+    const n = id ? (nodeEl(id) || (isSection(NODE[id]) ? nodeEl(NODE[id].parent) : null)) : null; if (n) n.classList.add("sel");
     renderDetail(id);
   }
   function draw(){
@@ -876,7 +910,8 @@ const GP = PANES.graph;
 
 function goNode(id){
   if (!NODE[id]) return;
-  const view = GP.bestView([id]);
+  // a section opens in the view that shows its parent
+  const view = GP.bestView([isSection(NODE[id]) && NODE[NODE[id].parent] ? NODE[id].parent : id]);
   GP.st.sel[view.id] = id;
   showTab("graph");
   GP.setView(view.id);

@@ -96,7 +96,7 @@ tool calls: <n>
 ```
 
 The reply never contains the fragment, JSON or prose: the orchestrating session must not hold it. If you could not
-write the file, the first line is `fragment: none` and the third line says why in a few words.
+write the file, the first line is `fragment: none` and the third line says why.
 
 ```json
 {
@@ -107,12 +107,13 @@ write the file, the first line is `fragment: none` and the third line says why i
 }
 ```
 
-- Write a subtree in `coverage` as `dir/**` (for example `src/api/**`); a bare directory such as `src/api` matches only that literal path, not the files under it.
-- Caps per fragment: 40 nodes, 80 edges, 60 entities, 80 access rows. Put the most structural elements first: the merge
+- Write a subtree in `coverage` as `dir/**` (e.g. `src/api/**`); a bare directory such as `src/api` matches only that literal path, not the files under it.
+- Caps per fragment: 40 nodes, 80 edges, 60 entities, 80 access rows. Put the most structural first: the merge
   keeps the first and drops the rest.
 - `desc` and `role` are one sentence each. Never put source excerpts in the output: cite `{path, lines}` only.
 - Do not emit `meta`, `zones`, `sequences`, `views`, `locked` or `notes`. `merge.mjs` fills `meta` and the zones,
   the synthesizer writes sequences and views; `locked` and `notes` are the user's.
 - Count whatever you saw and left out in `skipped`.
-- A node for one file you did not read in full is a monolith: add `<path>: not read in full` to `skipped.reasons`.
-- The merge fixes slips in a field (a number for a string, a missing `level`); spend no calls on them.
+- A one-file node not read in full is a monolith: add `<path>: not read in full` to `skipped.reasons`;
+  balanced or max: its sections too (brief: `section`).
+- The merge fixes field slips (a number for a string, a missing `level`); spend no calls on them.

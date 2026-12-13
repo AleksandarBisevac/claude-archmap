@@ -12362,8 +12362,10 @@
             "severity": "low",
             "file": "tests/prescan-core.test.mjs:213",
             "issue": "BF4.3 asks each test to use its own mkdtemp directory; the executor's hand-back names this fixed `join(tmpdir(), 'archmap-no-such-dir-xyz')`, left unchanged and unlogged. It is read-only, so it cannot collide unless two runs create that name, and e8's regex does not look at it.",
-            "resolution": "Build the non-existent path under a mkdtemp parent and log the hand-back as a bug or task.",
-            "fixTask": "BF4.19-p5e"
+            "resolution": "fixed in BF4.19-p5e (030d1d0b449d): Build the non-existent path under a mkdtemp parent and log the hand-back as a bug or task.",
+            "fixTask": "BF4.19-p5e",
+            "commit": "030d1d0b449d",
+            "status": "fixed"
           },
           {
             "id": "BF4-R5",
@@ -12373,7 +12375,7 @@
             "resolution": "File it (audit bug add) and either decide not-needed with an investigation or turn it into a fix task."
           }
         ],
-        "outcome": "[findings: 5 - 1 high, 2 med, 2 low; 2 with a recorded fix commit]"
+        "outcome": "[findings: 5 - 1 high, 2 med, 2 low; 3 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -13635,7 +13637,7 @@
         {
           "id": "BF4.19-p5e",
           "title": "fix BF4-R4: BF4.3 asks each test to use its own mkdtemp directory; the execut...",
-          "status": "in_progress",
+          "status": "done",
           "description": "BF4.3 asks each test to use its own mkdtemp directory; the executor's hand-back names this fixed `join(tmpdir(), 'archmap-no-such-dir-xyz')`, left unchanged and unlogged. It is read-only, so it cannot collide unless two runs create that name, and e8's regex does not look at it.\n\nResolution asked: Build the non-existent path under a mkdtemp parent and log the hand-back as a bug or task.",
           "files": [
             "tests/prescan-core.test.mjs"
@@ -13658,14 +13660,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "030d1d0b449d",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "tests/prescan-core.test.mjs: added missingPath() helper (mkdtempSync(join(tmpdir(),'archmap-missing-')) parent, registered in tmpDirs for exit cleanup, returns join(parent,'missing')); pc6 now calls run(missingPath()) instead of the fixed join(tmpdir(),'archmap-no-such-dir-xyz'). Added case pc19: two calls give distinct paths, path does not exist, parent exists, prescan exits 2 on it, and the file source holds no join(tmpdir(), '<literal>') outside mkdtempSync lines. Imported existsSync. Ran `node --test --test-reporter=./tests/audit-reporter.mjs tests/prescan-core.test.mjs`: 19/19 pass. Also ran tests/e2e.test.mjs: e8 PASS. Grepped all tests/*.test.mjs for tmpdir(): every other use is mkdtempSync(join(tmpdir(), prefix)), tmpdir() as a cwd (diffmap.test.mjs:278) or a startsWith assertion (export.test.mjs:996); no other fixed names found, so nothing to report out of scope. No scratch files written.",
+            "descriptive": "The non-existent-path check in pc6 no longer uses a fixed name under tmpdir(); it is built under a fresh mkdtemp directory that is cleaned up, and pc19 locks it."
           },
           "startedAt": "2026-12-13T01:13:40Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-13T01:18:15Z",
+          "verifiedBy": [
+            "pc19: missing path derives from fresh mkdtemp parent (distinct per call, nonexistent, prescan exits 2) and the test file has no fixed-name join under tmpdir()"
+          ],
           "notes": [
             {
               "at": "2026-12-13T00:59:54Z",
@@ -13684,12 +13688,23 @@
             "runId": "2026-12-13T01:18:10Z.e8e9d0",
             "status": "passed",
             "at": "2026-12-13T01:18:10Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "030d1d0b449d",
+            "at": "2026-12-13T01:18:15Z",
+            "basis": "a fix task for BF4-R4, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "status": "not-attempted",
+            "basis": "regression task with tests.expectRedFirst false; no red owed",
+            "at": "n/a"
           }
         },
         {
           "id": "BF4.20-p5e",
           "title": "Fix BUG-22-p5e: A monolith file is still mapped as one node",
-          "status": "pending",
+          "status": "in_progress",
           "description": "Owner decision (2026-12-13): do it in BF4 now. Design (backward compatible, additive):\n1. Model: new optional node key `parent` (string, the id of another node). A section node has kind \"section\", level 3, the same zone and paths as its parent (the one monolith file), and evidence with the section's real line range in that file. Schema (schema/archmap-model.schema.json $defs/node) gains optional `parent`; models without it stay valid. Document it in skills/architecture-map/references/model-schema.md (nodes[] row and the fragment contract).\n2. Explorer (agents/archmap-explorer.md, plus the fragment contract): under the balanced and max profiles (not economy), for a node that stands for one file it names as not read in full, or that the summary says has 1500+ lines, emit up to 12 section nodes for its logical sections (functions, classes, screens, route groups), found by grep/outline of definitions; each cites the lines it read (the definition range). Never guess lines. The pipeline brief must tell the explorer the profile (check pipeline.mjs brief; keep BRIEF_TRIMS budget and p42 path-length test green).\n3. merge.mjs: keep `parent` through merge/update; a section whose parent is missing, is itself a section, or whose evidence path is not in the parent's paths is dropped with a `dropped-ref` row (target = parent). Sections follow the parent on update (carried/dropped with it, same changed-file rules). Section nodes are NOT auto-added to views[] (they would clutter the graph); the monolith meta.sources row gains `sections: <n>` when the parent has sections. Deterministic order (sort by evidence start line, then id).\n4. validate.mjs: parent must exist, must not be a section, no self-reference.\n5. Viewer: the parent's detail panel lists its sections (title, line range, clickable to show that node's detail); a section's detail panel links back to its parent; the monolith note reads \"inner structure mapped as N sections\" instead of \"not mapped\" when sections exist; search finds sections. Theme variables only, offline.\n6. Tests: merge (keep/drop/sort/update carry, sections count on the monolith row), validate (bad parent), schema (old model valid; new key accepted), viewer (detail panel list + note text), pipeline brief names the profile rule. Re-render docs/architecture/archmap.html in place. One CHANGELOG Unreleased line.\nExpected: a large single-file module shows its inner sections with line-range evidence under balanced and max. Actual: one node with a monolith marker.",
           "files": [
             "schema/archmap-model.schema.json",
@@ -13706,7 +13721,8 @@
             "tests/pipeline.test.mjs",
             "docs/architecture/archmap.html",
             "CHANGELOG.md",
-            "tests/schema.test.mjs"
+            "tests/schema.test.mjs",
+            "scripts/layout.mjs"
           ],
           "tests": {
             "mode": "tdd",
@@ -13735,14 +13751,14 @@
           "risk": "high",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-13T01:18:37Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-22-p5e",
@@ -13750,8 +13766,28 @@
             {
               "at": "2026-12-13T01:01:27Z",
               "text": "Owner decision 2026-12-13 (AskUserQuestion on BUG-22-p5e): \"Do it in BF4 now\". Owner also granted full autonomy until the 1.1.2 release, so this high-risk task proceeds under that grant."
+            },
+            {
+              "at": "2026-12-13T01:18:31Z",
+              "text": "it quotes viewer.js only for the 'Play on graph' control text, which this task leaves as it is",
+              "waives": "tests/readme.test.mjs"
+            },
+            {
+              "at": "2026-12-13T01:18:31Z",
+              "text": "it checks the shape of ## [Unreleased]; this task appends one well-formed entry line",
+              "waives": "tests/manifest.test.mjs"
+            },
+            {
+              "at": "2026-12-13T01:48:54Z",
+              "text": "scripts/layout.mjs added to scope: layoutModel must lay out the model without section nodes (and edges touching them), or every zone holding a sectioned monolith is drawn with empty boxes; models without sections lay out unchanged; pinned by v29."
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-13T01:51:27Z.318628",
+            "status": "passed",
+            "at": "2026-12-13T01:51:27Z"
+          }
         },
         {
           "id": "BF4.21-p5e",
@@ -13792,6 +13828,83 @@
               "text": "regression, not tdd: every file BUG-31-p5e names is a test file (tests/viewer.test.mjs), so the defect is in the test itself and a red-first run at HEAD would pass with the fixed test; the gate proves it by the suite running"
             }
           ]
+        },
+        {
+          "id": "BF4.22-p5e",
+          "title": "Fix BUG-32-p5e: A view that names a section node shows nothing for it",
+          "status": "pending",
+          "description": "In merge.mjs, after the final node set is known, replace any section node id (a node with parent) in views[].nodes with its parent id, dedupe while keeping order, and write one normalisation meta.sources row per view naming the area, view and counts. Document it in model-schema.md beside the section rule. Add a merge case.\nExpected: a view naming a section shows its parent node. Actual: the section is silently invisible in that view.",
+          "files": [
+            "scripts/merge.mjs",
+            "tests/merge.test.mjs",
+            "skills/architecture-map/references/model-schema.md"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [
+            "BF4.20-p5e"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-32-p5e"
+        },
+        {
+          "id": "BF4.23-p5e",
+          "title": "Fix BUG-33-p5e: Explorer brief and agent prompt are within a few characters of their size caps",
+          "status": "pending",
+          "description": "Restore at least 400 characters of room under BRIEF_CAP for the worst-case brief (p29) and under the 12000-character cap for agent file plus area summary (pc9/pc11), by removing duplicated or redundant wording. Every rule stays, and the caps stay unchanged. Report the before and after room for both. Add an assertion that each budget keeps at least 400 characters of room, so the next squeeze is a deliberate decision.\nExpected: at least 400 characters of room in both. Actual: 21 and about 6 characters.",
+          "files": [
+            "agents/archmap-explorer.md",
+            "scripts/pipeline.mjs",
+            "tests/pipeline.test.mjs",
+            "tests/prescan-core.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [
+            "BF4.20-p5e"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-33-p5e"
         }
       ],
       "area": "merge",
@@ -13858,7 +13971,8 @@
       "P2.2"
     ],
     "scripts/layout.mjs": [
-      "P2.2"
+      "P2.2",
+      "BF4.20-p5e"
     ],
     "tests/layout.test.mjs": [
       "P2.2"
@@ -13991,7 +14105,8 @@
       "P13.1",
       "P13.2",
       "P13.12-exy",
-      "BF4.19-p5e"
+      "BF4.19-p5e",
+      "BF4.23-p5e"
     ],
     "scripts/lib/prescan/python.mjs": [
       "P3.2",
@@ -14243,7 +14358,8 @@
       "P13.16-exy",
       "BF4.2",
       "BF4.7",
-      "BF4.20-p5e"
+      "BF4.20-p5e",
+      "BF4.22-p5e"
     ],
     "skills/architecture-map/references/relation-taxonomy.md": [
       "P4.1",
@@ -14356,7 +14472,8 @@
       "P8.5",
       "P13.5",
       "BF4.7",
-      "BF4.20-p5e"
+      "BF4.20-p5e",
+      "BF4.23-p5e"
     ],
     "agents/archmap-synthesizer.md": [
       "P4.5",
@@ -14413,7 +14530,8 @@
       "BF4.2",
       "BF4.5",
       "BF4.7",
-      "BF4.20-p5e"
+      "BF4.20-p5e",
+      "BF4.22-p5e"
     ],
     "tests/merge.test.mjs": [
       "P5.1",
@@ -14446,7 +14564,8 @@
       "BF4.2",
       "BF4.5",
       "BF4.7",
-      "BF4.20-p5e"
+      "BF4.20-p5e",
+      "BF4.22-p5e"
     ],
     "tests/fixtures/merge/": [
       "P5.1"
@@ -14729,7 +14848,8 @@
       "BF4.1",
       "BF4.9-p5e",
       "BF4.12-p5e",
-      "BF4.20-p5e"
+      "BF4.20-p5e",
+      "BF4.23-p5e"
     ],
     "tests/pipeline.test.mjs": [
       "P10.4-2xj",
@@ -14756,7 +14876,8 @@
       "BF4.3",
       "BF4.9-p5e",
       "BF4.12-p5e",
-      "BF4.20-p5e"
+      "BF4.20-p5e",
+      "BF4.23-p5e"
     ],
     "tests/fixtures/e2e": [
       "P10.4-2xj"
@@ -15602,6 +15723,46 @@
         "tests/viewer.test.mjs"
       ],
       "taskId": "BF4.21-p5e",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-32-p5e",
+      "title": "A view that names a section node shows nothing for it",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-13T01:49:11Z",
+      "reportedBy": null,
+      "description": "After BF4.20-p5e the synthesizer digest still lists section nodes, so a synthesizer view can name one. The viewer never draws sections and the layout leaves them out, so that view loses the element without a trace. Merge should replace a section id in views[].nodes with its parent id (no duplicates) and write a normalisation row.",
+      "repro": null,
+      "expected": "a view naming a section shows its parent node",
+      "actual": "the section is silently invisible in that view",
+      "files": [
+        "scripts/merge.mjs",
+        "tests/merge.test.mjs"
+      ],
+      "taskId": "BF4.22-p5e",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-33-p5e",
+      "title": "Explorer brief and agent prompt are within a few characters of their size caps",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-13T01:49:13Z",
+      "reportedBy": null,
+      "description": "After BF4.20-p5e, the explorer brief has 21 characters of room under BRIEF_CAP in the worst case (p29), and the agent file plus an area summary has about 6 characters under the 12000 cap (pc9/pc11). The next rule added to either breaks a test or forces an ad hoc trim. Restore real headroom (at least 400 characters each) by removing duplicated or redundant wording, without dropping any rule; caps unchanged.",
+      "repro": null,
+      "expected": "at least 400 characters of room in both budgets",
+      "actual": "21 and about 6 characters",
+      "files": [
+        "agents/archmap-explorer.md",
+        "scripts/pipeline.mjs",
+        "tests/pipeline.test.mjs",
+        "tests/prescan-core.test.mjs"
+      ],
+      "taskId": "BF4.23-p5e",
       "fixedIn": null,
       "notes": null
     }

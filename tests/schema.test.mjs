@@ -338,3 +338,22 @@ test('s15 the schema accepts the platform edge types and node kinds, refuses an 
     assert.deepEqual(errs, [], `${p.slice(ROOT.length)} validates`);
   }
 });
+
+// BF4.20 (BUG-22-p5e): node.parent is an optional, additive key - the id of the node a section belongs to.
+test('s16 node.parent is an optional non-empty string: an old model without it still validates, a section node with it validates, a non-string or empty parent is refused', () => {
+  const parent = model.$defs.node.properties.parent;
+  assert.ok(parent, 'node.parent is declared');
+  assert.equal(parent.type, 'string');
+  assert.equal(parent.minLength, 1);
+  assert.ok(!model.$defs.node.required.includes('parent'), 'parent is optional');
+  assert.ok(check(model, validModel()), 'a model without parent validates unchanged');
+  const m = validModel();
+  m.nodes.push({ id: 'api-routes', zone: 'svc', kind: 'section', title: 'Routes', paths: ['backend/**'], level: 3, parent: 'api', evidence: [{ path: 'backend/app/main.py', lines: '40-90' }] });
+  assert.ok(check(model, m), JSON.stringify(validateSchema(model, m)));
+  for (const bad of ['', 7, null, ['api']]) {
+    const b = validModel();
+    b.nodes[0].parent = bad;
+    assert.ok(!check(model, b), `parent ${JSON.stringify(bad)} is refused`);
+    assert.ok(validateSchema(model, b).some((e) => e.pointer === '/nodes/0/parent'), JSON.stringify(validateSchema(model, b)));
+  }
+});

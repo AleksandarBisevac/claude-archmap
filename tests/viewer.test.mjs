@@ -959,3 +959,150 @@ test('v27 a real browser: every control the sheet gives a hover rule changes its
   // visible hover in its own box (a background tint from theme variables), measured here over every anchor the page draws.
   assert.ok(res.a.hover.n > 0, `a:hover shows no visible change in an anchor's own box: ${JSON.stringify(res.a.hover.sample)}`);
 });
+
+// BF4.20 (BUG-22-p5e): a monolith file's logical sections are section nodes (kind "section", `parent` = the monolith node).
+// The parent's detail panel lists them (title, line range, a link to each one's detail), a section's panel links back to
+// its parent, the monolith note says how many sections map its inside, and search finds the sections.
+const secModel = () => {
+  const m = monoModel();
+  const p = m.nodes[0];
+  const file = (p.evidence[0] && p.evidence[0].path) || 'web/app.html';
+  const mk = (id, title, lines) => ({ id, zone: p.zone, kind: 'section', title, paths: p.paths.slice(), level: 3, parent: p.id, evidence: [{ path: file, lines }] });
+  m.nodes.push(mk('zz-sec-late', 'Checkout <screen>', '900-1200'), mk('zz-sec-early', 'Boot loader', '12-80'), mk('aa-sec-tie', 'Cart screen', '900-950'));
+  return { m, p };
+};
+
+test('v28 sectionsOf groups section nodes under their parent sorted by start line then id; sectionsHtml lists each with its title (escaped), line range and a link to its detail; parentLinkHtml links back; the monolith note counts the sections; search finds a section', () => {
+  assert.equal(typeof V.sectionsOf, 'function', 'the viewer exports sectionsOf(model)');
+  assert.deepEqual(V.sectionsOf(model), {}, 'the golden model has no section');
+  assert.deepEqual(V.sectionsOf({}), {});
+  const { m, p } = secModel();
+  const by = V.sectionsOf(m);
+  assert.deepEqual(Object.keys(by), [p.id]);
+  assert.deepEqual(by[p.id].map((s) => s.id), ['zz-sec-early', 'aa-sec-tie', 'zz-sec-late'], 'start line first, then id on a tie');
+  const list = V.sectionsHtml(by[p.id]);
+  for (const s of by[p.id]) {
+    assert.ok(list.includes(`data-node="${s.id}"`), `${s.id} is a link to its detail: ${list}`);
+    assert.ok(list.includes(s.evidence[0].lines), `${s.id} shows its line range`);
+  }
+  assert.ok(list.includes('Checkout &lt;screen&gt;') && !list.includes('<screen>'), `titles are escaped: ${list}`);
+  assert.match(list, /<button class="lnk" data-node=/, 'the links are the panel\'s styled link buttons (.lnk, with its hover rule), wired like every other node link');
+  assert.ok(/\b3 sections\b/.test(list), `the list says how many: ${list}`);
+  assert.equal(V.sectionsHtml([]), '', 'no sections, nothing written');
+  const back = V.parentLinkHtml(p);
+  const htmlEsc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  assert.ok(back.includes(`data-node="${p.id}"`) && back.includes(htmlEsc(p.title)), `the section links to its parent: ${back}`);
+  // the monolith note
+  const row = V.monolithRows(m)[p.id];
+  const note = V.monolithNoteHtml(row, by[p.id].length);
+  assert.ok(note.includes('inner structure mapped as 3 sections'), note);
+  assert.ok(!note.includes('not mapped'), note);
+  assert.ok(V.monolithNoteHtml(row).includes(MONO_TEXT), 'with no sections it still says not mapped');
+  assert.ok(V.monolithNoteHtml(row, 0).includes(MONO_TEXT));
+  // search
+  assert.ok(V.searchModel(m, 'boot loader', 50).some((h) => h.kind === 'node' && h.id === 'zz-sec-early'), 'search finds a section by title');
+  // the detail panel writes the list on a parent and the link on a section
+  const js = viewerScriptOf(renderHtml({ model: m, layout, mode: 'clean' }));
+  assert.ok(js.includes('sectionsHtml(SECTIONS[id]') || js.includes('sectionsHtml(SECTIONS[n.id]'), 'the detail panel lists the sections');
+  assert.ok(js.includes('parentLinkHtml('), 'the detail panel links a section to its parent');
+});
+
+test('v29 a real browser: sections take no box on the graph; the parent\'s detail panel lists them, a click opens a section\'s detail with a link back, and that link reopens the parent', async (t) => {
+  const { m, p } = secModel();
+  const lay = await layoutModel(m);
+  for (const id of ['zz-sec-early', 'aa-sec-tie', 'zz-sec-late']) assert.equal(lay.graph.nodes[id], undefined, `${id} has no box in the layout`);
+  assert.deepEqual(lay.graph.zones, layout.graph.zones, 'the zones are the size they are without the sections');
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const html = renderHtml({ model: m, layout: lay, mode: 'clean' });
+  const dir = mkdtempSync(join(tmpdir(), 'archmap-v29-'));
+  try {
+    const probe = `<script>(function(){
+      var out = {}, d = document.getElementById('arch-detail');
+      function state(){ return { head: (d.querySelector('h3') || {}).textContent || '', secs: Array.prototype.map.call(d.querySelectorAll('.d-secs button[data-node]'), function(b){ return b.dataset.node + '|' + b.parentNode.textContent; }),
+        back: Array.prototype.map.call(d.querySelectorAll('.d-parent button[data-node]'), function(b){ return b.dataset.node; }), mono: (d.querySelector('.d-mono') || {}).textContent || '' }; }
+      out.drawn = Array.prototype.map.call(document.querySelectorAll('#arch .node'), function(g){ return g.dataset.id; });
+      var g = document.querySelector('#arch .node[data-id="${p.id}"]');
+      if (g) g.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      out.parent = state();
+      var b = d.querySelector('.d-secs button[data-node="aa-sec-tie"]');
+      if (b) b.click();
+      out.section = state();
+      out.selected = Array.prototype.map.call(document.querySelectorAll('#arch .node.sel'), function(x){ return x.dataset.id; });
+      var back = d.querySelector('.d-parent button[data-node]');
+      if (back) back.click();
+      out.back = state();
+      var pre = document.createElement('pre'); pre.id = 'v29-result'; pre.textContent = JSON.stringify(out); document.body.appendChild(pre);
+    })();</script>`;
+    const file = join(dir, 'probe.html');
+    writeFileSync(file, html.replace('</body>', probe + '</body>'));
+    const r = launchChrome(chrome, ['--headless', '--disable-gpu', '--no-sandbox', `--user-data-dir=${join(dir, 'profile')}`, '--window-size=1440,900', '--dump-dom', pathToFileURL(file).href]);
+    assert.equal(r.status, 0, `browser exit ${r.status} ${r.error ?? ''} after ${r.launches} launch(es): ${r.stderr.slice(0, 300)}`);
+    const mm = r.stdout.match(/<pre id="v29-result">([\s\S]*?)<\/pre>/);
+    assert.ok(mm, 'the probe reported nothing: the page script did not run to the end');
+    const res = JSON.parse(mm[1].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'));
+    assert.ok(res.drawn.includes(p.id), 'the parent is drawn');
+    assert.ok(!res.drawn.some((id) => /sec-/.test(id)), `no section is drawn: ${res.drawn}`);
+    assert.equal(res.parent.head, p.title);
+    assert.deepEqual(res.parent.secs.map((s) => s.split('|')[0]), ['zz-sec-early', 'aa-sec-tie', 'zz-sec-late'], JSON.stringify(res.parent));
+    assert.ok(res.parent.secs.every((s) => /lines \d+-\d+/.test(s)), `each section shows its line range: ${res.parent.secs}`);
+    assert.match(res.parent.mono, /inner structure mapped as 3 sections/);
+    assert.equal(res.section.head, 'Cart screen', JSON.stringify(res.section));
+    assert.deepEqual(res.section.back, [p.id], 'the section links back to its parent');
+    assert.deepEqual(res.selected, [p.id], 'the parent box is marked while its section is shown');
+    assert.equal(res.back.head, p.title, 'the link back reopens the parent');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// BF4.20: the section links and the link back are .lnk buttons in a new place (the detail panel's section list and the
+// parent line). Their hover state is measured on their OWN box in a real browser, the way v27 measures the sheet's
+// controls: every :hover rule gets a twin with the pseudo-class swapped for a plain class, and the class is put on the link.
+test('v30 a real browser: a section link in the parent\'s list and the link back to the parent each change their own computed style in the hover state', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const { m, p } = secModel();
+  const html = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  const dir = mkdtempSync(join(tmpdir(), 'archmap-v30-'));
+  try {
+    const probe = `<script>(function(){
+      var out = {}, d = document.getElementById('arch-detail');
+      var style = document.createElement('style'); style.textContent = '*{transition:none!important;animation:none!important}'; document.head.appendChild(style);
+      Array.prototype.forEach.call(document.styleSheets, function (sh) {
+        var list = sh.cssRules;
+        for (var i = list.length - 1; i >= 0; i--) {
+          var r = list[i];
+          if (r.type === 1 && /:hover/.test(r.selectorText)) {
+            var kept = r.selectorText.split(',').filter(function (s) { return /:hover/.test(s); }).map(function (s) { return s.replace(/:hover/g, '.__st_hover'); });
+            sh.insertRule(kept.join(',') + '{' + r.style.cssText + '}', i + 1);
+          }
+        }
+      });
+      function snap(el){ var cs = getComputedStyle(el), m = {}; for (var i = 0; i < cs.length; i++) m[cs[i]] = cs.getPropertyValue(cs[i]); return m; }
+      function measure(el){
+        if (!el) return null;
+        var rest = snap(el); el.classList.add('__st_hover'); var on = snap(el); el.classList.remove('__st_hover');
+        var changed = Object.keys(rest).filter(function (k) { return rest[k] !== on[k]; });
+        return { changed: changed, restored: JSON.stringify(rest) === JSON.stringify(snap(el)) };
+      }
+      var g = document.querySelector('#arch .node[data-id="${p.id}"]');
+      if (g) g.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      var sec = d.querySelector('.d-secs .lnk');
+      out.list = measure(sec);
+      if (sec) sec.click();
+      out.back = measure(d.querySelector('.d-parent .lnk'));
+      var pre = document.createElement('pre'); pre.id = 'v30-result'; pre.textContent = JSON.stringify(out); document.body.appendChild(pre);
+    })();</script>`;
+    const file = join(dir, 'probe.html');
+    writeFileSync(file, html.replace('</body>', probe + '</body>'));
+    const r = launchChrome(chrome, ['--headless', '--disable-gpu', '--no-sandbox', `--user-data-dir=${join(dir, 'profile')}`, '--window-size=1440,900', '--dump-dom', pathToFileURL(file).href]);
+    assert.equal(r.status, 0, `browser exit ${r.status} ${r.error ?? ''} after ${r.launches} launch(es): ${r.stderr.slice(0, 300)}`);
+    const mm = r.stdout.match(/<pre id="v30-result">([\s\S]*?)<\/pre>/);
+    assert.ok(mm, 'the probe reported nothing: the page script did not run to the end');
+    const res = JSON.parse(mm[1].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'));
+    for (const [where, x] of Object.entries(res)) {
+      assert.ok(x, `${where}: the link is not in the panel`);
+      assert.ok(x.restored, `${where}: the probe left the link in another state`);
+      assert.ok(x.changed.length > 0, `${where}: the link shows no computed-style change in its hover state`);
+    }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

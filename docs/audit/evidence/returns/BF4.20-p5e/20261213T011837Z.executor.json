@@ -1,0 +1,45 @@
+{
+  "gates": {
+    "test": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-13T01:49:21Z",
+    "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/merge.test.mjs tests/validate.test.mjs tests/schema.test.mjs tests/pipeline.test.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "Implemented BUG-22 section nodes as designed. schema/archmap-model.schema.json: optional $defs/node.properties.parent {type string, minLength 1}. scripts/validate.mjs: node parent checks - dangling-ref (missing), parent-is-section, parent-self. scripts/merge.mjs: isSection(n) = string parent; sections never own a file (skipped by nodeResolver, the same-paths twin collapse, area hub fallback and monolithRows); one pass after the user-authored step drops a section whose parent is missing, is itself a section, is the node, or whose evidence path is outside the parent's paths, with a dropped-ref row (target = parent) and drops edges/entities/access rows pointing at it; sections follow the parent on update through the existing carry/drop rules; the monolith row gains sections:<n> and its note reads 'inner structure mapped as N sections' (recomputed for kept rows too); model.nodes stays id-ordered with each parent's sections right after it in start-line-then-id order; nodesWithoutEdges skips sections. Merge never added nodes to views, so nothing to suppress there. scripts/pipeline.mjs: explorerBrief carries a contract line sectionLine(profile) kept in every trim rung - balanced/max: up to 12 sections per node of one file not read in full or 1500+ lines (kind section, level 3, parent, zone, paths, definition lines); economy: 'No section nodes (profile economy)'. The section line now names the profile, replacing the separate '- Profile X.' line and the terse ', profile X'. To keep BRIEF_CAP, p29, p46 and pw5 green, contract wording was tightened (caps, entities paragraph, access ops, edge confidence, reply, step 3, intro) with no rule removed; the p29 terse update brief is 3979/4000 chars. agents/archmap-explorer.md: one-line pointer to the brief's section rule plus small wording trims. DEVIATION 1: pc9/pc11 cap agent file + area summary below 12000 chars and HEAD had 14 chars of room (node-api/src: 7788 + 4198), so the full rule lives in the brief and in model-schema.md, and the agent file only points at it (7796 chars now). skills/architecture-map/references/model-schema.md: nodes[] row (parent and section shape), dropped-ref and monolith (sections?) in the sources row (m36 green), and a sections rule in the fragment contract. assets/viewer/viewer.js: exports sectionsOf/sectionsHtml/parentLinkHtml; monolithNoteHtml(row, n); buildViews never draws a section; renderDetail shows a section from the model, lists a parent's sections (.lnk buttons, line range, 'N sections'), adds a 'Section of <parent>' line, and wires button[data-node] to goNode; goNode opens a section in the view that shows its parent; select marks the parent box. assets/viewer/viewer.css: .secs, .secs .muted, .d-parent (theme variables only). DEVIATION 2: scripts/layout.mjs (scope widened by the orchestrator, note 4) - layoutModel leaves sections and edges touching them out of the graph layout, so zone boxes are not padded with empty space; a model without sections is laid out as before. v29 checks the zones match the layout without sections. docs/architecture/archmap.html re-rendered (render exit 0); CHANGELOG has one Unreleased Added line. Tests: m44, m44b, s16, validate v23, p47, v28, v29 (real browser), v30 (real browser hover). Red first: all new cases ran and FAILED on assertions before the fix (m44 sort order, m44b, p47, s16, validate v23, v28 'exports sectionsOf'). Gate: node --test --test-reporter=./tests/audit-reporter.mjs exit 0, ALL PASS: 642/642. Dependants: all still correct. architecture.model.json validates (s15). golden, export, readme, agents, skill-references, prescan suites green. relation-taxonomy.md still lists node kinds without 'section'; kind is an open string, so nothing breaks. viewer.test.mjs (last declared by BF4.21) only gained cases v28-v30. tests.add binding: those 12 entries are viewer.css hover/focus parity for existing selectors. This task added no new interactive selector (the section links reuse .lnk), so they bind to the existing real-browser case v27, plus v30 for .lnk. Side notes for the orchestrator to log: (a) brief slack is now 21 chars in p29's worst case and the agent+summary slack about 6 chars, so the next brief addition needs a budget decision; (b) the digest still lists sections to the synthesizer (the viewer never draws a section a synth view names).",
+    "descriptive": "A large single-file module now shows its inner sections (line-range evidence) under balanced and max: merged, validated, kept through update, listed in the viewer's detail panel, and not drawn on the graph."
+  },
+  "testsAdded": [
+    "m44 merge keeps section parent, sorts by start line then id, drops bad sections with dropped-ref rows, no view names a section, monolith row counts sections, nodesWithoutEdges skips sections, deterministic",
+    "m44b update: sections carried with an unchanged parent, dropped with a dropped parent, kept in another area's update",
+    "s16 schema: node.parent optional non-empty string; old model valid; section node valid; bad parent refused",
+    "validate v23: dangling, section-of-a-section and self parent refused; resolving parent accepted",
+    "p47 explorer brief names the profile and the section rule under balanced/max, none under economy, within the cap",
+    "v28 viewer sectionsOf/sectionsHtml/parentLinkHtml, monolith note counts sections, search finds a section",
+    "v29 real browser: sections take no layout box, the parent panel lists them, a click opens a section, the link back reopens the parent",
+    "v30 real browser: section link and parent link change computed style in hover state"
+  ],
+  "casesAdded": [
+    "v27",
+    "v27",
+    "v27",
+    "v27",
+    "v27",
+    "v27",
+    [
+      "v27",
+      "v30"
+    ],
+    "v27",
+    "v27",
+    "v27",
+    "v27",
+    "v27"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:689e3ad38bd87270b24522cc83355935767bc94480944c7bfd8f5779d4a14d67\",\"dirtyDigest\":\"sha256:915aa7716769e7a435be2806360f0d78f4bd24477317d0da4420c06314df7855\",\"dirtyPaths\":{\"CHANGELOG.md\":\"cb8dbdd58315151b\",\"agents/archmap-explorer.md\":\"bf2aca0cf42c8bf1\",\"assets/viewer/viewer.css\":\"e962054f0be3b4f3\",\"assets/viewer/viewer.js\":\"8d834c15bfd737f0\",\"docs/architecture/archmap.html\":\"684a111e661307bb\",\"schema/archmap-model.schema.json\":\"5dd0b87436b2aa2d\",\"scripts/layout.mjs\":\"e9750ae181596e86\",\"scripts/merge.mjs\":\"a77c239822368be1\",\"scripts/pipeline.mjs\":\"6c3140e7e8a5a732\",\"scripts/validate.mjs\":\"2496ca532902b826\",\"skills/architecture-map/references/model-schema.md\":\"6e312ef162affff2\",\"tests/merge.test.mjs\":\"692401e6d6a8092b\",\"tests/pipeline.test.mjs\":\"8c83b3cdcb1c06dc\",\"tests/schema.test.mjs\":\"3ead1e6f2b8371c9\",\"tests/validate.test.mjs\":\"ed6964242315fed2\",\"tests/viewer.test.mjs\":\"490e568956c2af16\"},\"head\":\"030d1d0\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"CHANGELOG.md\",\"agents/archmap-explorer.md\",\"assets/viewer/viewer.css\",\"assets/viewer/viewer.js\",\"docs/architecture/archmap.html\",\"schema/archmap-model.schema.json\",\"scripts/layout.mjs\",\"scripts/merge.mjs\",\"scripts/pipeline.mjs\",\"scripts/validate.mjs\",\"skills/architecture-map/references/model-schema.md\",\"tests/merge.test.mjs\",\"tests/pipeline.test.mjs\",\"tests/schema.test.mjs\",\"tests/validate.test.mjs\",\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:556dfa8f877abee5b80d6da19331a36215ca59bcabd7f1265155f80989ccc4c0\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

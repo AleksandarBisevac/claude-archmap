@@ -96,6 +96,17 @@ function checkIntegrity(model, issues, add) {
     if (isObj(z) && z.parent !== undefined) ref(zones, z.parent, `/zones/${i}/parent`, 'zone');
   });
   list(model.nodes).forEach((n, i) => isObj(n) && ref(zones, n.zone, `/nodes/${i}/zone`, 'zone'));
+  // a section node (BUG-22) names the node of the one file it is a part of: that node exists, is not itself a section,
+  // and is not the section
+  const nodeById = new Map(list(model.nodes).filter((n) => isObj(n) && typeof n.id === 'string').map((n) => [n.id, n]));
+  list(model.nodes).forEach((n, i) => {
+    if (!isObj(n) || typeof n.parent !== 'string') return;
+    const p = `/nodes/${i}/parent`;
+    const parent = nodeById.get(n.parent);
+    if (n.parent === n.id) add('parent-self', p, `node "${n.id}" names itself as its parent`);
+    else if (parent === undefined) add('dangling-ref', p, `node "${n.parent}" does not exist`);
+    else if (typeof parent.parent === 'string' || parent.kind === 'section') add('parent-is-section', p, `parent "${n.parent}" is itself a section`);
+  });
   list(model.edges).forEach((e, i) => {
     if (!isObj(e)) return;
     ref(nodes, e.from, `/edges/${i}/from`, 'node');

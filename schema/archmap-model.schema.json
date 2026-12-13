@@ -64,6 +64,7 @@
         "evidence": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/evidence" } },
         "paths": { "$ref": "#/$defs/idList" },
         "level": { "type": "integer", "enum": [1, 2, 3] },
+        "parent": { "type": "string", "minLength": 1, "description": "a section node: the id of the node whose one file it is a logical part of" },
         "locked": { "type": "boolean" },
         "notes": { "type": "string" }
       }

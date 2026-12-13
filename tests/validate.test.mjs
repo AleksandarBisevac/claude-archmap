@@ -390,3 +390,30 @@ test('v22 rejects a dangling sequence participant zone and accepts a resolving o
   assert.ok(find(res, 'dangling-ref', '/sequences/0/participants/0/zone'));
   assert.equal(find(res, 'dangling-ref', '/sequences/0/participants/1/zone'), undefined);
 });
+
+// BF4.20 (BUG-22-p5e): a section node names the node of the one file it is a part of in `parent`. The parent must exist,
+// must not itself be a section, and a node is never its own parent. A model without `parent` is unchanged.
+test('v23 a node parent must resolve to another node that is not a section: dangling, section-of-a-section and self-parent are refused; a resolving parent is accepted', () => {
+  const section = (id, parent, extra = {}) => ({ id, zone: 'api', kind: 'section', title: id, paths: ['src'], level: 3, parent, evidence: [ev('src/a.txt', '1-2')], ...extra });
+  const ok = baseModel();
+  ok.nodes.push(section('svc-routes', 'svc'));
+  assert.deepEqual(validate(ok).findings, [], 'a section whose parent resolves is valid');
+  assert.deepEqual(validate(baseModel()).findings, [], 'a model with no parent anywhere is valid');
+
+  const dangling = baseModel();
+  dangling.nodes.push(section('svc-routes', 'ghost'));
+  assert.ok(find(validate(dangling), 'dangling-ref', '/nodes/3/parent'), JSON.stringify(validate(dangling).findings));
+
+  const nested = baseModel();
+  nested.nodes.push(section('svc-routes', 'svc'), section('svc-routes-get', 'svc-routes'));
+  const nres = validate(nested);
+  assert.equal(nres.ok, false);
+  assert.ok(find(nres, 'parent-is-section', '/nodes/4/parent'), JSON.stringify(nres.findings));
+  assert.equal(nres.findings.filter((f) => f.pointer === '/nodes/3/parent').length, 0, 'the first-level section is fine');
+
+  const self = baseModel();
+  self.nodes.push(section('svc-routes', 'svc-routes'));
+  const sres = validate(self);
+  assert.equal(sres.ok, false);
+  assert.ok(find(sres, 'parent-self', '/nodes/3/parent'), JSON.stringify(sres.findings));
+});

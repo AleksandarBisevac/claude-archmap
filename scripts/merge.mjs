@@ -132,6 +132,14 @@ const list = (v) => (Array.isArray(v) ? v : []);
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const byId = (a, b) => cmp(String(a.id), String(b.id));
+// BUG-22: a section node is one logical part (a function, class, screen, route group) of the one file its `parent`
+// node stands for. It owns no file of its own: it never takes an import edge, a same-paths collapse or a monolith row.
+const isSection = (n) => isObj(n) && typeof n.parent === 'string';
+const startLine = (n) => {
+  const m = /^([0-9]+)/.exec(String(list(n?.evidence)[0]?.lines ?? ''));
+  return m ? Number(m[1]) : Number.MAX_SAFE_INTEGER;
+};
+const bySection = (a, b) => startLine(a) - startLine(b) || byId(a, b);
 const USER_FIELDS = ['locked', 'notes'];
 const ZONE_KINDS = ['browser', 'edge', 'service', 'data', 'external', 'platform', 'delivery'];
 const STORE_KINDS = new Set(['store', 'database', 'db', 'datastore', 'cache']);
@@ -397,7 +405,7 @@ const locText = (e) => `${e.path}:${e.lines}`;
 
 /** file path -> id of the node that owns it: the deepest level, then the longest glob; evidence paths only as a fallback. */
 function nodeResolver(nodes) {
-  const all = [...nodes.values()].sort(byId);
+  const all = [...nodes.values()].filter((n) => !isSection(n)).sort(byId);
   const cache = new Map();
   return (path) => {
     if (cache.has(path)) return cache.get(path);
@@ -1555,7 +1563,8 @@ function nodesWithoutEdges(model) {
     touched.add(e?.from);
     touched.add(e?.to);
   }
-  return list(model.nodes).filter((n) => !touched.has(n?.id)).length;
+  // a section (BUG-22) carries no edge by design: it is a part of its parent's file, not an edgeless component
+  return list(model.nodes).filter((n) => !touched.has(n?.id) && !isSection(n)).length;
 }
 
 /** The compact digest of a merged model, cut to DIGEST_CAP characters; what the cut drops is counted in `truncated`. */
@@ -1702,23 +1711,33 @@ function monolithRows({ nodes, sources, prevSources, replaced, placed, coverage,
   for (const [area, ids] of placed) for (const id of ids) if (!nodeArea.has(id)) nodeArea.set(id, area);
   const reasons = (area) => sources.filter((s) => isObj(s) && s.type === 'explorer' && s.area === area).flatMap((s) => list(s.skipped?.reasons).map(String));
   const rows = [];
+  const sectionCount = new Map();
+  for (const n of nodes.values()) if (isSection(n)) sectionCount.set(n.parent, (sectionCount.get(n.parent) ?? 0) + 1);
+  // the note and the section count follow the node set of this run, whether the row is recomputed or kept
+  const withSections = (row) => {
+    const n = sectionCount.get(row.id) ?? 0;
+    delete row.sections;
+    if (n > 0) row.sections = n;
+    const size = Number.isInteger(row.lines) ? ` of ${row.lines} lines` : '';
+    const inner = n > 0 ? `inner structure mapped as ${n} section${n === 1 ? '' : 's'}` : 'inner structure not mapped, use the deep profile or refactor';
+    row.note = `area ${row.area}: node ${row.id} stands for one file${size} (${row.path}): ${inner}`;
+    return row;
+  };
   for (const [id, n] of [...nodes].sort((a, b) => cmp(a[0], b[0]))) {
+    if (isSection(n)) continue;
     const paths = list(n.paths).filter((p) => typeof p === 'string');
     if (paths.length !== 1 || isGlob(paths[0])) continue;
     const path = paths[0];
     const prior = before.get(id);
     const area = nodeArea.get(id) ?? Object.keys(coverage).sort(cmp).find((a) => matchAny(list(coverage[a]).filter((g) => typeof g === 'string'), path)) ?? prior?.area ?? '';
     if (prior && prior.path === path && ((replaced !== null && !replaced.has(prior.area)) || reader === null)) {
-      rows.push(clone(prior));
+      rows.push(withSections(clone(prior)));
       continue;
     }
     const declared = reasons(area).some((r) => r.includes(path) && NOT_READ_IN_FULL.test(r));
     const lines = reader === null ? null : reader.lineCount(path);
     if (!declared && !(Number.isInteger(lines) && lines >= MONOLITH_LINES)) continue;
-    rows.push({
-      area, type: 'monolith', id, path, ...(Number.isInteger(lines) ? { lines } : {}),
-      note: `area ${area}: node ${id} stands for one file${Number.isInteger(lines) ? ` of ${lines} lines` : ''} (${path}): inner structure not mapped, use the deep profile or refactor`,
-    });
+    rows.push(withSections({ area, type: 'monolith', id, path, ...(Number.isInteger(lines) ? { lines } : {}) }));
   }
   return rows;
 }
@@ -1902,8 +1921,9 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
         mine.push(n.id);
         continue; // identical: deduped
       }
-      // the same paths in another area: one component two explorers both described; the first area's node stays
-      const key = pathsKey(n);
+      // the same paths in another area: one component two explorers both described; the first area's node stays (a
+      // section shares its parent's paths by design, so it is never one of those twins)
+      const key = isSection(n) ? null : pathsKey(n);
       const twin = key === null ? undefined : byPaths.get(key);
       if (twin !== undefined && twin.area !== area) {
         mine.push(twin.id);
@@ -2132,7 +2152,7 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
       }
       return prevIds.get(area);
     };
-    const areaIds = (area) => (placed.has(area) ? list(placed.get(area)) : previousOf(area)).filter((id) => nodes.has(id));
+    const areaIds = (area) => (placed.has(area) ? list(placed.get(area)) : previousOf(area)).filter((id) => nodes.has(id) && !isSection(nodes.get(id)));
     const hubOf = (area) => {
       const ids = areaIds(area);
       return ids.find((id) => isHub(nodes.get(id))) ?? ids[0] ?? null;
@@ -2247,6 +2267,50 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
       nodes.set(p.id, clone(p));
     } else {
       for (const k of USER_FIELDS) if (p[k] !== undefined) now[k] = p[k];
+    }
+  }
+
+  // --- section nodes (BUG-22): the node set is final here but for what the extracts make. A section whose parent is
+  // missing, is itself a section (or is the section), or whose evidence cites a file outside the parent's paths is
+  // dropped, one dropped-ref row each naming the parent, and what pointed at it goes with it. A section therefore
+  // follows its parent through an update: carried with it, or gone when the parent is.
+  {
+    const areaOfId = new Map();
+    for (const [area, ids] of placed) for (const nid of ids) if (!areaOfId.has(nid)) areaOfId.set(nid, area);
+    const gone = new Set();
+    for (const [id, n] of [...nodes].sort((a, b) => cmp(a[0], b[0]))) {
+      if (!isSection(n)) continue;
+      const parent = nodes.get(n.parent);
+      const globs = parent ? list(parent.paths).filter((g) => typeof g === 'string' && g !== '') : [];
+      const cites = list(n.evidence).filter(isObj).map((e) => e.path);
+      const why = n.parent === id ? 'it names itself as its parent'
+        : parent === undefined ? 'its parent does not exist'
+        : isSection(parent) || String(parent.kind).toLowerCase() === 'section' ? 'its parent is itself a section'
+        : !cites.length || cites.some((p) => typeof p !== 'string' || !matchAny(globs, p)) ? "its evidence is not in its parent's paths"
+        : null;
+      if (why === null) continue;
+      gone.add(id);
+      const area = areaOfId.get(id) ?? 'previous';
+      sources.push({ area, type: 'dropped-ref', id, target: n.parent, note: `area ${area}: section ${id} dropped: ${why} ("${n.parent}")` });
+    }
+    for (const id of [...gone].sort(cmp)) nodes.delete(id);
+    if (gone.size) {
+      for (const [id, e] of [...edges]) {
+        const bad = gone.has(e.from) ? e.from : gone.has(e.to) ? e.to : null;
+        if (bad === null) continue;
+        edges.delete(id);
+        dropRow(areaOf(origin.edges, id), id, bad, `edge ${id}`);
+      }
+      for (const [id, e] of [...entities]) {
+        if (!gone.has(e.store)) continue;
+        entities.delete(id);
+        dropRow(areaOf(origin.entities, id), id, e.store, `entity ${id}`);
+      }
+      for (const [k, a] of [...access]) {
+        if (!gone.has(a.node)) continue;
+        access.delete(k);
+        dropRow(areaOf(origin.access, k), `access:${a.node}/${a.entity}`, a.node, `access row ${a.node}/${a.entity}`);
+      }
     }
   }
 
@@ -2458,10 +2522,18 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
   for (const k of unknownMeta) outMeta[k] = clone(pm[k]);
 
   const vals = (m, sorter) => [...m.values()].sort(sorter);
+  // nodes in id order, each parent followed by its sections in file order (start line, then id)
+  const nodeList = (() => {
+    const all = vals(nodes, byId);
+    const under = new Map();
+    for (const n of all) if (isSection(n)) (under.get(n.parent) ?? under.set(n.parent, []).get(n.parent)).push(n);
+    const out = all.filter((n) => !isSection(n)).flatMap((n) => [n, ...(under.get(n.id) ?? []).sort(bySection)]);
+    return out.length === all.length ? out : [...out, ...all.filter((n) => !out.includes(n))]; // never lose a node
+  })();
   const model = {
     meta: outMeta,
     zones: vals(zones, byId),
-    nodes: vals(nodes, byId),
+    nodes: nodeList,
     edges: vals(edges, byId),
   };
   const optional = {
