@@ -13871,7 +13871,7 @@
         {
           "id": "BF4.22-p5e",
           "title": "Fix BUG-32-p5e: A view that names a section node shows nothing for it",
-          "status": "in_progress",
+          "status": "done",
           "description": "In merge.mjs, after the final node set is known, replace any section node id (a node with parent) in views[].nodes with its parent id, dedupe while keeping order, and write one normalisation meta.sources row per view naming the area, view and counts. Document it in model-schema.md beside the section rule. Add a merge case.\nExpected: a view naming a section shows its parent node. Actual: the section is silently invisible in that view.",
           "files": [
             "scripts/merge.mjs",
@@ -13896,26 +13896,40 @@
           ],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "7e428e76fb4b",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/merge.mjs: after the carried-view prune and before the sequence unlink, every views[].nodes id naming a section node (isSection on the final node set) is replaced by its parent id, first place of each id kept, and one normalisation row {area: synthesizer|previous, view, replaced, deduped, note} is written per changed view (a stale row for the same area and view is replaced). model-schema.md: the sources entry names the normalisation-with-view row, the nodes[] entry and the Sections rule say a view naming a section gets its parent. Tests added m45 and m45b to tests/merge.test.mjs; first run before the fix: 99/101 (both new cases FAIL); after: `node --test --test-reporter=./tests/audit-reporter.mjs tests/merge.test.mjs tests/skill-references.test.mjs tests/agents.test.mjs` ALL PASS 118/118 (m36 still green: the row type normalisation was already named). Dependants: pipeline.mjs, golden.test.mjs, docs/architecture model (0 section nodes) and viewer.js unaffected - still correct, since the change only alters a view that names a section, and none does; pipeline/golden/e2e not run (gate left to the orchestrator).",
+            "descriptive": "A view that names a section node now shows its parent node instead of nothing, with a normalisation row recording it."
           },
           "startedAt": "2026-12-13T02:02:19Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-13T02:07:52Z",
+          "verifiedBy": [
+            "m45: synth views naming sections (only a section, parent plus sections, none) normalise to the parent in first-occurrence order, with rows carrying area, view, replaced and deduped, and no row for a clean view or no synth",
+            "m45b: a carried previous view naming sections is normalised in an update with an area previous row"
+          ],
           "bugId": "BUG-32-p5e",
           "reviewPerTask": "phase",
           "testEvidence": {
             "runId": "2026-12-13T02:07:48Z.9733ac",
             "status": "passed",
             "at": "2026-12-13T02:07:48Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "7e428e76fb4b",
+            "at": "2026-12-13T02:07:52Z"
+          },
+          "redFirst": {
+            "at": "2026-12-13T02:05:17Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/merge.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases m45 (house FAIL), m45b (house FAIL), but none is the task's own (m45 a view naming a section node gets its parent node in that place, deduped with order kept; one meta.sources row per changed view names the area, view and counts; a view naming no section gets no row: the runner locates it in no declared test file; m45b update: a carried view that names a section is normalised too, with a row of area \"previous\": the runner locates it in no declared test file) - a case is the task's only when the runner locates it in a declared test file (tests/merge.test.mjs) whose named class defines it, with no identical def in HEAD's test files - SELFTEST FAILED: 99/101 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF4.23-p5e",
           "title": "Fix BUG-33-p5e: Explorer brief and agent prompt are within a few characters of their size caps",
-          "status": "pending",
+          "status": "in_progress",
           "description": "Restore at least 400 characters of room under BRIEF_CAP for the worst-case brief (p29) and under the 12000-character cap for agent file plus area summary (pc9/pc11), by removing duplicated or redundant wording. Every rule stays, and the caps stay unchanged. Report the before and after room for both. Add an assertion that each budget keeps at least 400 characters of room, so the next squeeze is a deliberate decision.\nExpected: at least 400 characters of room in both. Actual: 21 and about 6 characters.",
           "files": [
             "agents/archmap-explorer.md",
@@ -13939,17 +13953,30 @@
           "dependsOn": [
             "BF4.20-p5e"
           ],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-13T02:08:12Z",
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-33-p5e"
+          "bugId": "BUG-33-p5e",
+          "notes": [
+            {
+              "at": "2026-12-13T02:08:09Z",
+              "text": "generated snapshot that quotes text captured at its last render; this task trims brief wording, not the 'Usage ledger' text",
+              "waives": "docs/architecture/archmap.html"
+            }
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-13T02:28:07Z.c258d8",
+            "status": "passed",
+            "at": "2026-12-13T02:28:07Z"
+          }
         }
       ],
       "area": "merge",
@@ -15774,7 +15801,7 @@
     {
       "id": "BUG-32-p5e",
       "title": "A view that names a section node shows nothing for it",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-13T01:49:11Z",
       "reportedBy": null,
@@ -15787,7 +15814,7 @@
         "tests/merge.test.mjs"
       ],
       "taskId": "BF4.22-p5e",
-      "fixedIn": null,
+      "fixedIn": "7e428e76fb4b",
       "notes": null
     },
     {

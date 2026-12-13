@@ -1,0 +1,28 @@
+{
+  "gates": {
+    "own-tests": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-13T02:25:43Z",
+    "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/pipeline.test.mjs tests/prescan-core.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases p29 (house FAIL), pc9 (house FAIL), pc11 (house FAIL), but HEAD's own tests on HEAD's code are not green (SELFTEST FAILED: 65/66 cases passed) - the command is already red (or unreadable) at HEAD - narrow it to the task's cases - SELFTEST FAILED: 63/66 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "Removed duplicated wording only; both caps unchanged. agents/archmap-explorer.md 7796 -> 7377 chars (419 fewer): dropped the listed stack-reference file names (caller names the file; kept the stack- pattern with three examples, model-schema, relation-taxonomy, discovery-generic), a duplicate 'Read the summary (1), then Grep' sentence in Budget, 'The floor is the minimum', the 'orchestrating session must not hold it' rationale, and compressed the floor-parts input bullet, the step 1 and 2 wording, the transcribe/re-list sentence (a8/a10 phrases kept) and the coverage-glob sentence (bare directory / literal / dir/** kept). scripts/pipeline.mjs explorerBrief: the contract was reflowed and its duplicates merged (the entity rule and 'tables the summary lists are made by script' now sit in one bullet, the Reply block lost a duplicate line), the terse rung (last rung) drops the title and the area line (the contract skeleton names the area), the 'read it first' and 'the one file you write' label tails (the work steps say it), and shortens the floor, workspace-app, previous-model and work-step wording; every rule, the section rule (BUG-22) and the stack reference line (BUG-24) keep their meaning, and BRIEF_TRIMS comment updated. Room, before -> after: p29 worst case (200-char work path, --update with a 200-char previous path, the last rung) 21 -> 409 characters under BRIEF_CAP 4000 (non-update last rung 266 -> 650); agent file plus area summary under 12000 (worst fixture area python-api/app) 40 -> 459 (pc9, pc11). Tests: p29 gains two assertions that the last rung keeps >=400 chars of room (non-update and update); pc9 (fixture areas and the 280-route oversized area) and pc11 gain the same >=400 room assertion against 12000. p29 input changed so it still needs every rung: its stack reference line is now the real shape (three stack files, 'all in <references dir>' under a 500-character install path) instead of one short path, because the shorter contract made the old one fit a rung early. Ran: node --test --test-reporter=./tests/audit-reporter.mjs tests/pipeline.test.mjs tests/prescan-core.test.mjs -> ALL PASS 66/66 (exit 0). Also ran tests/agents, skill, readme, commands, evals tests: 69/69 pass. Dependants: pipeline.test.mjs/prescan-core.test.mjs still correct and run green; agents.test.mjs still correct (a3, a4, a5, a7, a8, a10 phrases kept, run green); readme.test.mjs, docs/architecture/*.model.json and archmap.html, CHANGELOG.md, README.md name the agent by path only and need no change; tests/commands.test.mjs, evals.test.mjs, merge.test.mjs, usage.mjs unaffected (ran commands/evals green).",
+    "descriptive": "The explorer brief's worst case and the agent-file-plus-summary budget each regain over 400 characters of room (21 -> 409 and 40 -> 459) with both caps unchanged, and tests now fail if either room drops below 400."
+  },
+  "testsAdded": [
+    "p29: the last-rung brief (non-update and --update with a 200-char previous path) keeps at least 400 characters under BRIEF_CAP",
+    "pc9: agent file plus summary keeps at least 400 characters under 12000 for every fixture area and the oversized area",
+    "pc11: same 400-character room against 12000 per fixture area"
+  ],
+  "casesAdded": [
+    "p29",
+    "pc9",
+    "pc11"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:2391fb110187ebe8b0e73b744a9a098c373391ed6635630c37b898cb55b616a4\",\"dirtyDigest\":\"sha256:2f7b54fb57adf8946d9e492a445c68dafc90340d93d7696fc481bdae1a5ff7e7\",\"dirtyPaths\":{\"agents/archmap-explorer.md\":\"2afb0674de6e3c93\",\"scripts/pipeline.mjs\":\"2da9d4af1d244c52\",\"tests/pipeline.test.mjs\":\"6559c1fc8aefc84d\",\"tests/prescan-core.test.mjs\":\"80ccc03c0afdf811\"},\"head\":\"7e428e7\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"agents/archmap-explorer.md\",\"scripts/pipeline.mjs\",\"tests/pipeline.test.mjs\",\"tests/prescan-core.test.mjs\"],\"scopeDigest\":\"sha256:f4f03b2b3d4707a92986abfdfd8e0daa991878f7374cfcda90882ca6c4379db3\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

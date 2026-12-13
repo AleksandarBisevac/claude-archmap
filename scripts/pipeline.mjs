@@ -454,8 +454,8 @@ function floorLines(cov, room = FLOOR_ROOM, terse = false) {
   // terse leaves the kinds of which there are none out of the parts
   const parts = Object.entries(cov.counts).filter(([, n]) => !terse || n > 0).map(([k, n]) => `${k}=${n}`).join(', ');
   const over = (cov.total ?? 0) > CAPS.nodes
-    ? ` The extract holds ${cov.total}, more than the ${CAPS.nodes}-node cap${terse ? '' : ': map the most structural'}.` : '';
-  const incomplete = terse ? 'A fragment under the floor is incomplete.' : 'A fragment with fewer nodes than this floor is incomplete.';
+    ? ` The extract holds ${cov.total}, ${terse ? 'over cap' :`more than the ${CAPS.nodes}-node cap: map the most structural`}.` : '';
+  const incomplete = terse ? 'Fewer is incomplete.' : 'A fragment with fewer nodes than this floor is incomplete.';
   const head = `- Coverage floor: at least ${cov.floor} nodes (${parts}).${over} ${incomplete}`;
   const groups = [['entry points', 'entry-point groups'], ['routers', 'route groups'], ['stores', 'stores'], ['queues', 'queues'], ['jobs', 'jobs'], ['clients', 'external clients'], ['middleware', 'middleware modules'], ['modules', 'modules']]
     .map(([label, key]) => [label, cov.names[key] ?? []])
@@ -473,7 +473,7 @@ function floorLines(cov, room = FLOOR_ROOM, terse = false) {
 function appLines(apps, short, appShort = false) {
   const all = list(apps);
   if (!all.length) return [];
-  if (appShort) return [`- Workspace apps: ${all.length}, listed in the summary; their app nodes are made by script, write none.`];
+  if (appShort) return [`- Workspace apps: ${all.length}, in the summary; made by script, write none.`];
   const names = all.map((a) => `${code(a.name ?? a.dir)} (${a.dir})`).join(', ');
   const tail = short ? 'made by script, write none.' : 'made by script (merge.mjs), so write none; its parts are your nodes, level 3.';
   return [`- Workspace app${all.length > 1 ? 's' : ''}: ${names}. The level-2 app node of each is ${tail}`];
@@ -493,28 +493,26 @@ export function sectionLine(profile) {
 
 export function explorerBrief({ area, summary, fragment, profile, previous, stackRef, coverage, short = false, globRoom = 600, floorRoom = FLOOR_ROOM, appShort = false, terse = false }) {
   const lines = [
-    `# archmap explorer brief: ${area.id}`,
-    '',
-    // terse: the title, the paths and the contract say what the intro does
+    // terse: the paths and the contract (its skeleton names the area) say what the title, the intro and the area line do
     ...(terse
       ? []
-      : ['You map one area into one JSON fragment. This brief carries the contract, caps and vocabulary; you need no',
-        'reference file.', '']),
-    short
-      ? `- Area: ${code(area.id)}, ${area.files} files.`
-      : `- Area: ${code(area.id)} (${area.title}), ${area.files} files, stacks: ${list(area.stacks).join(', ') || 'none recognised'}.`,
+      : [`# archmap explorer brief: ${area.id}`, '', 'You map one area into one JSON fragment. This brief carries the contract, caps and vocabulary; you need no',
+        'reference file.', '',
+        short
+          ? `- Area: ${code(area.id)}, ${area.files} files.`
+          : `- Area: ${code(area.id)} (${area.title}), ${area.files} files, stacks: ${list(area.stacks).join(', ') || 'none recognised'}.`]),
     `- Globs${terse ? '' : ', your boundary'} (map nothing outside them): ${capGlobs(list(area.globs), globRoom)}.`,
     summary
-      ? `- ${terse ? 'Summary' : 'Summary of prescan\'s extract'}, read it first: ${summary}`
+      ? (terse ? `- Summary: ${summary}` : `- Summary of prescan's extract, read it first: ${summary}`)
       : '- Summary: none (this area is not in the current prescan partition); start from the globs.',
-    `- Fragment, the one file you write: ${fragment}`,
+    `- Fragment${terse ? '' : ', the one file you write'}: ${fragment}`,
     ...floorLines(coverage ?? coverageFloor(null), floorRoom, terse),
     ...appLines(coverage?.apps, short, appShort),
   ];
   // --update: the model the ids come from. The terse rung keeps the path and the ask, not the how
   if (previous) {
     lines.push(terse
-      ? `- Previous model (keep its ids): ${previous}`
+      ? `- Previous model (keep ids): ${previous}`
       : `- Previous model: ${previous}. Reuse the node ids this area already has there (Grep it for your globs) so ids stay stable.`);
   }
   if (stackRef) lines.push(`- Only if the summary leaves a framework question open: ${stackRef}`);
@@ -523,10 +521,8 @@ export function explorerBrief({ area, summary, fragment, profile, previous, stac
     '## Work',
     '',
     ...(terse
-      ? [`1. Read the summary, then make at least 6 and at most ${EXPLORER_TOOL_CALLS} tool calls in all, the Write included:`,
-        '   Grep, then a line-range Read; never a whole tree.',
-        '2. A node per frontend feature directory, backend router, handler or listed module, store, queue, job and',
-        '   external client.']
+      ? [`1. Read the summary; at least 6 and at most ${EXPLORER_TOOL_CALLS} tool calls in all, the Write included: Grep, then a line-range Read; never a whole tree.`,
+        '2. A node per frontend feature directory, backend router, handler or listed module, store, queue, job and external client.']
       : [`1. Read the summary, then make at least 6 and at most ${EXPLORER_TOOL_CALLS} tool calls in all, the Write included.`,
         '   Grep for the next fact, then a line-range Read; never read a whole tree or walk it file by file.',
         '2. One node per feature directory of a frontend, per router, handler or listed module of a backend, plus every',
@@ -537,36 +533,23 @@ export function explorerBrief({ area, summary, fragment, profile, previous, stac
     '',
     `One JSON object: {"area":"${area.id}","nodes":[],"edges":[],"entities":[],"access":[],"coverage":[],"skipped":{"count":0,"reasons":[]}}`,
     '',
-    '- node: `id`, `zone`, `kind`, `title`, `paths` (globs it owns), `level` (1 system, 2 container, 3 component),',
-    '  `evidence`; `role` one sentence. kind: app, module, route-group, service, store, queue, job, external.',
-    '  zone: browser, edge, service, data, external, platform, delivery.',
+    '- node: `id`, `zone`, `kind`, `title`, `paths` (globs it owns), `level` (1 system, 2 container, 3 component), `evidence`; `role` one sentence. kind: app, module, route-group, service, store, queue, job, external. zone: browser, edge, service, data, external, platform, delivery.',
     sectionLine(profile),
-    '- edge: `id`, `from`, `to`, `type`, `desc` (one sentence), `confidence`, `evidence`; `async` optional. type: api,',
-    '  static, auth, pull, sql, cache, persist, call, link, deploy, event, queue. confidence: verified (both ends',
-    '  read), inferred, external (third party). For another area\'s node write `to: "area:<id>"` unless you read its',
-    '  id: merge resolves it to that area\'s main node. Never invent a node id.',
-    '- entity, only what the summary does not list: `id`, `store` (node id), `name`, `kind` (table, view, collection,',
-    '  dataset), `fields` [{`name`, `type`, `provenance`: declared|observed|inferred}], `evidence`.',
+    '- edge: `id`, `from`, `to`, `type`, `desc` one sentence, `confidence`, `evidence`; `async` optional. type: api, static, auth, pull, sql, cache, persist, call, link, deploy, event, queue. confidence: verified (both ends read), inferred, external (third party). For another area\'s node write `to: "area:<id>"` unless you read its id (merge resolves it to that area\'s main node); never invent an id.',
+    '- entity: add entities for tables, datasets or collections the summary does not list: `id`, `store` (node id), `name`, `kind` (table, view, collection, dataset), `fields` [{`name`, `type`, `provenance`: declared|observed|inferred}], `evidence`. Tables the summary lists are made by script: never list tables or their fields.',
     '- access: `node`, `entity`, `ops` (CRUD letters in order, e.g. CR), `evidence`.',
-    '- evidence: [{"path":"<repo-relative>","lines":"12-30"}], the lines you read or the summary names. No citable',
-    '  lines, no element: count it in `skipped`. Cite, never quote source.',
-    '- coverage: globs you actually read; a subtree is `dir/**` (a bare directory matches only itself).',
-    `- Caps: ${CAPS.nodes} nodes, ${CAPS.edges} edges, ${CAPS.entities} entities, ${CAPS.access} access rows; merge keeps the first (most`,
-    '  structural first) and fixes field slips.',
-    '- Entities, relations and queue edges come from merge.mjs, as do cross-area edges, zones and SQL access rows;',
-    '  tables the summary lists are made by script: never list tables or their fields.',
-    '  Add entities for tables, datasets or collections it does not list, each with evidence.',
-    '  Never emit meta, zones, sequences, views, locked or notes.',
+    '- evidence: [{"path":"<repo-relative>","lines":"12-30"}], the lines you read or the summary names; none citable, no element (count it in `skipped`). Cite, never quote.',
+    '- coverage: globs you read; a subtree is `dir/**` (a bare directory matches itself only).',
+    `- Caps: ${CAPS.nodes} nodes, ${CAPS.edges} edges, ${CAPS.entities} entities, ${CAPS.access} access rows; merge keeps the first (most structural first), fixes field slips.`,
+    '- Entities, relations and queue edges, cross-area edges, zones and SQL access rows are made by merge.mjs. Never emit meta, zones, sequences, views, locked or notes.',
     '',
     '## Reply',
     '',
-    'Write the fragment, then reply with exactly three lines (never the JSON):',
+    'Exactly three lines, no JSON (if not written: `fragment: none` first, why third):',
     '',
-    'fragment: <the fragment path above>',
+    'fragment: <fragment path>',
     'counts: nodes=<n> edges=<n> entities=<n> access=<n>',
     'tool calls: <n>',
-    '',
-    'If you could not write it: first line `fragment: none`, third line why.',
     '',
   );
   return lines.join('\n');
@@ -694,14 +677,15 @@ function writeBrief(path, text, cap = BRIEF_CAP) {
 // What an explorer brief gives up, in order, when it would pass the cap: the area line (the area's title and stacks),
 // then the long glob list, then the floor's list of names, then the whole names line (the floor keeps its count and
 // parts), the globs down to 40 characters, the app line down to a count, then the wording: the intro goes, the labels,
-// the floor line (its kinds of none, its cap note), the work steps and the --update previous-model line (to its path
-// and the ask to keep the ids) down to their gist. The stack reference line goes last of all (BUG-24-p5e): it names the
+// the title and area line, the floor line (its kinds of none, its cap note), the work steps and the --update
+// previous-model line (to its path and the ask to keep the ids) down to their gist. The stack reference line goes last of all (BUG-24-p5e): it names the
 // references directory once and the files by name, so it costs one path however many stacks the area has, and it is
 // kept through every rung above, so a long install or work-dir path no longer costs the explorer its references the
 // moment the brief passes the cap. The last two rungs are terminal: what is left is the contract, the paths, the
 // floor's count and fixed text, so a brief ends under BRIEF_CAP even with a 200-character work path and, on --update,
 // a previous-model path as long (tests/pipeline.test.mjs p29); writeBrief's throw is only a guard against a change
-// that breaks that. The contract and the paths are never cut.
+// that breaks that. The contract and the paths are never cut. BUG-33-p5e: the last rung keeps 400 characters of room under
+// BRIEF_CAP in that worst case (p29 asserts it), so the next wording added to the contract is a deliberate decision.
 export const BRIEF_TRIMS = [
   { drop: 'area title and stacks', opts: { short: true } },
   { drop: 'globs beyond 200 characters', opts: { short: true, globRoom: 200 } },

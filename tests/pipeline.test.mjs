@@ -1005,6 +1005,8 @@ test('p29 fitExplorerBrief never throws: an area with 30 globs, an extract over 
   assert.equal(work.length, 200);
   const pad = (i) => String(i).padStart(2, '0');
   const globs = Array.from({ length: 30 }, (_, i) => `packages/widget-${pad(i)}-${'component'.repeat(3)}/**`);
+  // the stack reference line as plan writes it (every reference of the stacks, then the references directory), under a long install path
+  const refsDir = `/${'installed-plugin-directory/'.repeat(20)}`.slice(0, 500) + '/skills/architecture-map/references';
   const extract = {
     entryPoints: Array.from({ length: 37 }, (_, i) => `packages/widget-${pad(i)}-${'component'.repeat(3)}/src/main.ts`),
     routes: Array.from({ length: 12 }, (_, i) => ({ file: `packages/widget-${pad(i)}/src/routes/orders-${pad(i)}.ts` })),
@@ -1020,13 +1022,14 @@ test('p29 fitExplorerBrief never throws: an area with 30 globs, an extract over 
     area, coverage, profile: 'balanced',
     summary: `${work}/extracts/${id}.summary.json`,
     fragment: `${work}/fragments/${id}.json`,
-    stackRef: `${work}/references/stack-node-backend.md`,
+    stackRef: `stack-node-backend.md, stack-python-backend.md, stack-ts-frontend.md, all in ${refsDir}`,
   };
   const full = explorerBrief(input);
   assert.ok(full.length > BRIEF_CAP, `the input is over the cap untrimmed (${full.length})`);
   let fit;
   assert.doesNotThrow(() => { fit = fitExplorerBrief(input, id); });
   assert.ok(fit.text.length <= BRIEF_CAP, `${fit.text.length} characters`);
+  assert.ok(BRIEF_CAP - fit.text.length >= 400, `the worst-case brief keeps 400 characters of room under BRIEF_CAP: ${BRIEF_CAP - fit.text.length}`);
   const rungs = BRIEF_TRIMS.map((t) => t.drop);
   assert.deepEqual(fit.note.dropped, rungs, 'this area needs every rung, in order');
   assert.equal(fit.note.dropped[fit.note.dropped.length - 1], rungs[rungs.length - 1], 'the note names the last rung');
@@ -1047,6 +1050,7 @@ test('p29 fitExplorerBrief never throws: an area with 30 globs, an extract over 
   let upd;
   assert.doesNotThrow(() => { upd = fitExplorerBrief(updating, id); });
   assert.ok(upd.text.length <= BRIEF_CAP, `update mode: ${upd.text.length} characters`);
+  assert.ok(BRIEF_CAP - upd.text.length >= 400, `the worst-case update brief keeps 400 characters of room under BRIEF_CAP: ${BRIEF_CAP - upd.text.length}`);
   assert.ok(upd.text.includes(updating.previous), 'the previous model path is kept');
   assert.equal(contract(upd.text), contract(explorerBrief(updating)), 'the contract section is never cut');
   assert.ok(upd.text.includes(input.summary) && upd.text.includes(input.fragment), 'both file paths stay');

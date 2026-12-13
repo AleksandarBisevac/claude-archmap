@@ -306,6 +306,7 @@ test('pc9 the explorer agent file plus the area summary is under 12 K characters
     for (const a of pre.areas) {
       const size = readFileSync(join(work, 'extracts', `${a.id}.summary.json`), 'utf8').length;
       assert.ok(brief + size < 12000, `${name}/${a.id}: agent file ${brief} + summary ${size} chars`);
+      assert.ok(12000 - (brief + size) >= 400, `${name}/${a.id}: the agent file plus the summary keeps 400 characters of room under 12000: ${12000 - (brief + size)}`);
       assert.equal(slice(a.id).area, a.id);
     }
   }
@@ -322,6 +323,7 @@ test('pc9 the explorer agent file plus the area summary is under 12 K characters
   assert.ok(!(s.truncated && s.truncated.routes > 0), `nothing is trimmed from the full extract: ${JSON.stringify(s.truncated)}`);
   const sum = readJson(join(work, 'extracts', `${id}.summary.json`));
   assert.ok(JSON.stringify(sum).length + brief < 12000, `summary is ${JSON.stringify(sum).length} chars`);
+  assert.ok(12000 - (JSON.stringify(sum).length + brief) >= 400, `the oversized area keeps 400 characters of room under 12000: ${12000 - (JSON.stringify(sum).length + brief)}`);
   assert.equal(sum.counts.routes, 280, 'the summary counts every route');
   assert.ok(sum.routes.length > 0 && sum.routes.length < 280, `the summary carries the first rows only (${sum.routes.length})`);
 });
@@ -359,6 +361,7 @@ test('pc11 prescan writes extracts/<area>.json in full and extracts/<area>.summa
       const full = readJson(join(work, a.extract));
       const text = readFileSync(join(work, a.summary), 'utf8');
       assert.ok(text.length + brief < 12000, `${name}/${a.id}: ${text.length} chars`);
+      assert.ok(12000 - (text.length + brief) >= 400, `${name}/${a.id}: 400 characters of room under 12000: ${12000 - (text.length + brief)}`);
       const sum = JSON.parse(text);
       assert.equal(sum.area, a.id);
       assert.equal(sum.extract, a.extract, 'the summary names the full extract it summarises');
