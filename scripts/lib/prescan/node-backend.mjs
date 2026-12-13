@@ -3,7 +3,7 @@
 // extractNodeBackend(files, read) -> fragment
 //   { scanned, routes[], entities[], openapi[], ormCalls[], queues[], envKeys[], clients[], sqlTables[], skipped{<kind>: n}, truncated{<kind>: n} }
 // Routes (NestJS controllers, Express and Hono routers, with router mounts resolved), ORM entities
-// (Prisma models, TypeORM entities, Drizzle tables, and Knex migration tables nobody else declares) with fields, PK/FK and relations, OpenAPI
+// (Prisma models, TypeORM entities, Drizzle tables, Mongoose models as collections, and Knex migration tables nobody else declares) with fields, PK/FK and relations, OpenAPI
 // documents (YAML or JSON), BullMQ queues with their producers and workers, environment variables read
 // (names only), SDK clients / base URLs, and SQL statements in string and template literals (sqlTables: {table, op,
 // evidence}, a CREATE TABLE with its columns), and ORM query calls (ormCalls: {orm, target, ops, evidence}, the table, model or
@@ -684,6 +684,64 @@ function extractDrizzle(ctx, f, acc, drizzle) {
   }
 }
 
+// Mongoose: `const S = new Schema({...})` (or `new mongoose.Schema({...})`) bound to a name, and `model('Name', S)` /
+// `mongoose.model('Name', S[, 'collection'])` give a collection row. Only files that import or require mongoose are
+// read. Fields are the top-level keys of the schema object: the type is the declared identifier (`String`,
+// `Schema.Types.ObjectId`) written bare or as `{ type: X }`, a `ref: 'Model'` beside it is the foreign key. A nested
+// object, an array or any other type expression is named and its type left null: nested schemas are not expanded.
+// A model bound to a schema this file does not declare is skipped and counted, never guessed.
+const MONGOOSE_RE = /\bfrom\s*['"]mongoose['"]|\brequire\s*\(\s*['"]mongoose['"]\s*\)/;
+const DOTTED_ID_RE = /^[A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*)*$/;
+
+function extractMongoose(ctx, f, acc) {
+  if (!MONGOOSE_RE.test(f.clean)) return;
+  const schemas = new Map();
+  const decl = new RegExp(`\\b(?:const|let|var)\\s+(${ID})\\s*(?::[^=\\n]+)?=\\s*new\\s+(?:mongoose\\s*\\.\\s*)?Schema\\s*(?:<[^>(]*>)?\\s*(?=\\()`, 'g');
+  for (const d of f.masked.matchAll(decl)) {
+    const call = callAt(f, d.index + d[0].length);
+    if (!call || !call.args[0] || f.masked[call.args[0].a] !== '{') continue;
+    const fields = [];
+    for (const p of splitTop(f.masked, call.args[0].a + 1, call.args[0].b - 1)) {
+      const k = /^\s*(?:['"]([\w$-]+)['"]|([\w$]+))\s*:\s*/.exec(f.clean.slice(p.a, p.b));
+      if (!k) continue;
+      const v = { a: p.a + k[0].length, b: p.b };
+      let typeText = null;
+      let ref = null;
+      if (f.masked[v.a] === '{') {
+        const t = objProp(f, v, 'type');
+        if (t) typeText = textOf(f, t);
+        const r = objProp(f, v, 'ref');
+        if (r) ref = strValue(ctx, f, r.a, r.b);
+      } else {
+        typeText = textOf(f, v);
+      }
+      const type = typeText !== null && DOTTED_ID_RE.test(typeText) ? clip(typeText.replace(/\s+/g, '')) : null;
+      fields.push({ name: k[1] ?? k[2], type, pk: false, fk: type !== null && ref ? clip(ref) : null });
+    }
+    schemas.set(d[1], { fields: fields.slice(0, MAX_FIELDS), evidence: evidence(f, d.index, call.close + 1) });
+  }
+  const seen = new Set();
+  for (const m of f.masked.matchAll(/\bmodel\s*(?:<[^>(]*>)?\s*(?=\()/g)) {
+    // a bare model(...) or mongoose.model(...); a method of any other receiver is not read
+    const before = f.masked.slice(Math.max(0, m.index - 20), m.index);
+    if (/\.\s*$/.test(before) && !/\bmongoose\s*\.\s*$/.test(before)) continue;
+    const call = callAt(f, m.index + m[0].length);
+    if (!call || call.args.length < 2) continue;
+    const name = strValue(ctx, f, call.args[0].a, call.args[0].b);
+    const schemaName = textOf(f, call.args[1]);
+    if (name === null || !new RegExp(`^${ID}$`).test(schemaName)) continue;
+    const schema = schemas.get(schemaName);
+    if (!schema) {
+      acc.skipped.entities++;
+      continue;
+    }
+    if (seen.has(name)) continue;
+    seen.add(name);
+    const coll = call.args[2] ? strValue(ctx, f, call.args[2].a, call.args[2].b) : null;
+    acc.entities.push({ orm: 'mongoose', name: clip(name), table: clip(coll ?? name), kind: 'collection', provenance: 'declared', fields: schema.fields, relations: [], evidence: schema.evidence });
+  }
+}
+
 // Knex migrations: `knex.schema.createTable('t', (table) => { table.string('name') ... })` is a table with the fields
 // its callback declares; `alterTable('t', ...)` of a table an earlier migration (path order, so timestamp order)
 // created adds or drops columns. Only the `up` part of a migration is read: the `down` part undoes it. The column
@@ -1319,6 +1377,7 @@ export function extractNodeBackend(files, read) {
     extractNestRoutes(ctx, f, acc, nest);
     extractTypeorm(ctx, f, acc);
     extractDrizzle(ctx, f, acc, drizzle);
+    extractMongoose(ctx, f, acc);
   }
   for (const f of ctx.files) drizzleRelations(ctx, f, drizzle);
   // Knex migrations declare a table where no other ORM does

@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "test": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-13T21:05:56Z",
+    "basis": "`node --test tests/prescan-node-backend.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: a schema no model binds and a schema from another library give no row; a nested object and an array are named but not expanded; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "Added extractMongoose in scripts/lib/prescan/node-backend.mjs (wired into the per-file loop after extractDrizzle). Only files importing/requiring mongoose are read. new Schema({...}) / new mongoose.Schema({...}) bound to a const/let/var, and bare model('Name', S) / mongoose.model('Name', S[, 'coll']) emit entity {orm:'mongoose', name, table (3rd arg literal else name), kind:'collection', provenance:'declared', fields:[{name,type,pk:false,fk}], relations:[], evidence: the schema statement span}. Type is a plain dotted identifier (String, Schema.Types.ObjectId) bare or as {type: X}; ref:'Org' gives fk 'Org'; nested objects and arrays are named with type null (not expanded). A model bound to a schema not declared in the same file is counted in skipped.entities. Updated stack-node-backend.md (Mongoose in the covered list and the entities row) and the module header comment. Added test nb22 to tests/prescan-node-backend.test.mjs. Gate: node --test --test-reporter=./tests/audit-reporter.mjs exit 0, ALL PASS 656/656. Dependants: stacks/node-backend.mjs (import) still correct, it re-exports the plug-in unchanged; prescan-wiring test and pipeline/skill-discovery tests passed in the full run; fixtures node-api README unaffected (no mongoose in the fixture, nb2 entity list unchanged); the md is still referenced by basename in the listed files and its path is unchanged. FINDING (needs a bug id, not filed by me): scripts/prescan.mjs (the tables row) does not pass the entity kind through and scripts/merge.mjs line ~948 hard-codes kind:'table' for every table row, so a Mongoose collection reaches the model as kind table and its fk 'Org' is not turned into a relation; both files are outside BF6.4 files, so the collection kind is carried by the extractor entity only. Also: schemas imported from another file are not resolved (counted as skipped).",
+    "descriptive": "Mongoose models are now extracted by prescan as collection entities with top-level fields, types and ref foreign keys."
+  },
+  "testsAdded": [
+    "nb22: Mongoose schema + model() in memory files gives User and Org collection rows with fields, types, ref fk, declared provenance and evidence; nested/array fields untyped; an unbound schema, a schema from another library and an unresolved model are not rows (unresolved counted skipped)"
+  ],
+  "casesAdded": [
+    "nb22"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:ddfe18ead09c0899a5b2abf612049870633a107d52bb4fce57aa5e536c7dc8c3\",\"dirtyDigest\":\"sha256:893a8164741c9b86c6d89a2e2fa0c29d23201fb72d652dfca6c229b9badce704\",\"dirtyPaths\":{\"scripts/lib/prescan/node-backend.mjs\":\"f0582b89955bca28\",\"skills/architecture-map/references/stack-node-backend.md\":\"67edf22060b5cd5c\",\"tests/prescan-node-backend.test.mjs\":\"e3ed706f52041f97\"},\"head\":\"5899a6c\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/lib/prescan/node-backend.mjs\",\"skills/architecture-map/references/stack-node-backend.md\",\"tests/prescan-node-backend.test.mjs\"],\"scopeDigest\":\"sha256:a4201d2da44234f4c6fc03dac07c12d6614db1678660d2cbb4c06e71af30e862\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

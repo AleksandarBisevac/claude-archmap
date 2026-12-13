@@ -675,3 +675,26 @@ test('nb21 routes: an Express router held in a class field (this.<name> = expres
   });
   assert.deepEqual(routeRows(none), []);
 });
+
+test('nb22 mongoose: new Schema({...}) / new mongoose.Schema({...}) bound to a name and model("Name", schemaVar) give a collection row with top-level fields, declared types, a ref as a foreign key, declared provenance and evidence; nested schemas are not expanded; an unresolved schema is skipped and counted; a file that does not import mongoose is not read', () => {
+  const f = memFrag({
+    'k/user.js':
+      "import mongoose from 'mongoose';\nconst { Schema } = mongoose;\nconst S = new Schema({\n  email: { type: String, required: true },\n  name: String,\n  age: Number,\n" +
+      "  born: { type: Date },\n  active: Boolean,\n  owner: { type: Schema.Types.ObjectId, ref: 'Org' },\n  address: { street: String },\n  tags: [String],\n});\n" +
+      "module.exports = mongoose.model('User', S);\n",
+    'k/org.ts':
+      "import mongoose, { model } from 'mongoose';\nconst OrgSchema = new mongoose.Schema({ title: { type: String } }, { timestamps: true });\n" +
+      "export const Org = model('Org', OrgSchema);\nexport const Ghost = model('Ghost', MissingSchema);\n",
+    'k/draft.js': "const mongoose = require('mongoose');\nconst Unused = new mongoose.Schema({ a: String });\n",
+    'k/other.js': "const { Schema, model } = require('validate');\nconst S = new Schema({ a: String });\nmodel('Other', S);\n",
+  });
+  const rows = f.entities
+    .filter((e) => e.orm === 'mongoose')
+    .map((e) => `${e.name} | ${e.table} | ${e.kind} | ${e.provenance} | ${e.fields.map((x) => `${x.name} ${x.type}${x.pk ? ' pk' : ''}${x.fk ? ` fk=${x.fk}` : ''}`).join(' | ')} | ${e.relations.length} rels @${ev(e)}`);
+  assert.deepEqual(rows, [
+    'Org | Org | collection | declared | title String | 0 rels @k/org.ts:2',
+    'User | User | collection | declared | email String | name String | age Number | born Date | active Boolean | owner Schema.Types.ObjectId fk=Org | address null | tags null | 0 rels @k/user.js:3-12',
+  ], 'a schema no model binds and a schema from another library give no row; a nested object and an array are named but not expanded');
+  assert.equal(f.entities.length, 2);
+  assert.equal(f.skipped.entities, 1, 'model("Ghost", MissingSchema) is counted, not guessed');
+});

@@ -1,6 +1,6 @@
 # Stack reference: Node/TypeScript backend
 
-Covers NestJS, Express and Hono; Prisma, TypeORM and Drizzle; OpenAPI documents; and BullMQ and other queues. Prescan
+Covers NestJS, Express and Hono; Prisma, TypeORM, Drizzle and Mongoose; OpenAPI documents; and BullMQ and other queues. Prescan
 detects it from `package.json` dependencies and server-style files, and runs `scripts/lib/prescan/node-backend.mjs`
 (also `stacks/node-backend.mjs`). The output is `extracts.node-backend`. The scanned code is only ever read as text;
 never execute, import, build or start the project, run migrations, or invoke `prisma` or `drizzle-kit`.
@@ -12,7 +12,7 @@ All items carry `evidence: [{path, lines}]`, sorted, capped per kind (see `trunc
 | Kind | What it holds |
 |---|---|
 | `routes` | NestJS controllers (`@Controller` prefix plus method decorators), Express and Hono routers with router mounts resolved, method and full path. Only string literals and single-literal constants are resolved. |
-| `entities` | Prisma models, TypeORM entities and Drizzle tables, with fields, PK, FK and relations. |
+| `entities` | Prisma models, TypeORM entities and Drizzle tables, with fields, PK, FK and relations; Mongoose models (`new Schema({...})` bound to `model('Name', schema)`) as `collection` rows with their top-level fields, declared types and `ref` foreign keys (nested schemas are not expanded). |
 | `openapi` | OpenAPI/Swagger documents (YAML or JSON): operations, capped. |
 | `queues` | BullMQ queues with their producers (`queue.add`) and workers (`new Worker`). |
 | `ormCalls` | Drizzle, Prisma and TypeORM query calls: `{orm, target, ops}`, the table, model or entity and the CRUD letters of the method. merge.mjs makes the access rows and the `sql` edge to the store from them; do not repeat them. |

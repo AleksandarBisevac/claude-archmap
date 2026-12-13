@@ -15276,7 +15276,7 @@
         {
           "id": "BF6.3",
           "title": "Fix BUG-36: Express routers held in a class field are not detected",
-          "status": "in_progress",
+          "status": "done",
           "description": "Extend router detection to member assignments (this.<name> = express.Router() / Router(), and class field initialisers <name> = express.Router()) and route calls on this.<name>.<verb>(path, ...). Keep the non-literal-path skip counting as today. Mount prefixes (app.use(prefix, x.routes())) only when the existing mount logic can resolve them; never guess.",
           "files": [
             "scripts/lib/prescan/node-backend.mjs",
@@ -15300,26 +15300,39 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "5899a6c64d50",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/lib/prescan/node-backend.mjs: collectRouters now also registers class-held Express routers as receiver 'this.<name>' from (a) this.<name> = express.Router()/Router()/express() anywhere and (b) class field initialisers (optional modifiers and type annotation) located inside a class body. ROUTER_VERBS accepts an optional 'this.' prefix on the receiver (whitespace normalised), so this.<name>.<verb>(path, ...) rows flow through the unchanged handle(): non-literal path still counts in skipped.routes, 'app.get(setting)' style single-arg skipped. Mount logic untouched: app.use(prefix, this.x) is not resolved (identText with a dot is rejected), so nothing is guessed and the router keeps its declared path. Test nb21 added; saw it FAIL first (actual [] vs three expected rows), then green. node --test tests/prescan-node-backend.test.mjs: 21 pass 0 fail; node --test tests/prescan-*.test.mjs: 113 pass. Dependants: stack-node-backend.md, node-api README, stacks/node-backend.mjs, prescan-wiring.test.mjs still correct (fixture output unchanged: nb1/nb6 fixture tallies still pass).",
+            "descriptive": "Express routers held in class fields (this.router = express.Router() or a field initialiser) now yield route rows."
           },
           "startedAt": "2026-12-13T21:00:15Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-13T21:02:54Z",
+          "verifiedBy": [
+            "nb21: class-held Express router via this.x = express.Router(), field initialiser Router() with modifiers/type annotation, non-literal path counted as skipped, lookalike this.cache.get and non-Router members yield no rows"
+          ],
           "bugId": "BUG-36",
           "reviewPerTask": "phase",
           "testEvidence": {
             "runId": "2026-12-13T21:02:52Z.678b61",
             "status": "passed",
             "at": "2026-12-13T21:02:52Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "5899a6c64d50",
+            "at": "2026-12-13T21:02:54Z"
+          },
+          "redFirst": {
+            "at": "2026-12-13T21:01:28Z",
+            "basis": "`node --test tests/prescan-node-backend.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF6.4",
           "title": "Fix BUG-37: Mongoose models are not extracted as collections",
-          "status": "pending",
+          "status": "in_progress",
           "description": "Read Mongoose schemas as text: new Schema({...}) (mongoose.Schema too) bound to a name, and model(\"Name\", schemaVar) / mongoose.model. Emit the same table row shape the other ORMs use, kind collection, top-level field names with their declared type when it is a plain identifier (String, Number, Date, Boolean, Schema.Types.ObjectId with ref -> a foreign key row when the existing shape supports refs). Nested schemas are not expanded. Update stack-node-backend.md to list Mongoose.",
           "files": [
             "scripts/lib/prescan/node-backend.mjs",
@@ -15342,17 +15355,23 @@
           "risk": "med",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-13T21:02:55Z",
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-37"
+          "bugId": "BUG-37",
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-13T21:07:06Z.558bb0",
+            "status": "passed",
+            "at": "2026-12-13T21:07:06Z"
+          }
         },
         {
           "id": "BF6.5",
@@ -17427,7 +17446,7 @@
     {
       "id": "BUG-36",
       "title": "Express routers held in a class field are not detected",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "med",
       "reportedAt": "2026-12-13T20:25:01Z",
       "reportedBy": null,
@@ -17440,7 +17459,7 @@
         "tests/prescan-node-backend.test.mjs"
       ],
       "taskId": "BF6.3",
-      "fixedIn": null,
+      "fixedIn": "5899a6c64d50",
       "notes": null
     },
     {
