@@ -1,0 +1,172 @@
+{
+  "skillsInvoked": [
+    "archmap-review"
+  ],
+  "findings": [
+    {
+      "id": 1,
+      "severity": "med",
+      "file": "scripts/layout.mjs:509-513",
+      "issue": "Crosses a boundary into an untouched file. layoutModel now leaves section nodes out of graph.nodes, but scripts/render.mjs:188-190 unplacedNodes still counts every model node. So every render of a model with sections prints 'render: N node(s) have no position in the layout and are not drawn: <section ids>; re-run layout.mjs' to stderr (render.mjs:257-259), and pipeline.mjs runScript adds that stderr to the step messages. The warning is false (sections are left out on purpose) and its advice, re-running layout, cannot clear it. It fires on every balanced or max build of a repo with a monolith.",
+      "resolution": "In render.mjs unplacedNodes, skip nodes whose `parent` is a string, the same test layout.mjs uses. Add a render test: a model with sections, laid out by layoutModel, gives an empty unplacedNodes list and no stderr line."
+    },
+    {
+      "id": 2,
+      "severity": "med",
+      "file": "scripts/layout.mjs:509-513",
+      "issue": "Crosses a boundary into an untouched file. BF4.20 keeps sections off the graph (layout, buildViews) because 'they would clutter the graph' (task clause 3), but scripts/export.mjs:123-143 viewScope still picks every model node for a whole-model or zone view. So toMermaidFlowchart, toPlantUmlComponent and toMarkdown give each section its own box or row, with no edges: up to 12 extra boxes per monolith. toSvgGraph is the only export that drops them, because it filters by layout boxes (export.mjs:914). The viewer and the text exports now disagree on what the graph holds.",
+      "resolution": "In viewScope, filter out nodes with a string `parent`. If the Markdown summary should keep them, list them under their parent's row instead of as top-level nodes. Add an export test: a model with sections gives Mermaid and PlantUML output with no section box."
+    },
+    {
+      "id": 3,
+      "severity": "low",
+      "file": "scripts/pipeline.mjs:491",
+      "issue": "The brief's section line leaves out the order rule that model-schema.md:107 states for the fragment contract: 'List them after the other nodes (the node cap keeps the first listed)'. The brief says it carries the contract and the explorer 'need[s] no reference file'. merge.mjs:322-326 keeps the first CAPS.nodes (40) nodes. Three monoliths of 12 sections each, listed early, would push real components past the cap. The cut is recorded in a truncation row, and only 'most structural first' hints at the order.",
+      "resolution": "Add 'list them after the other nodes' to sectionLine. BF4.23 left 409 characters of room in the worst-case brief, and p29 will show the new margin."
+    },
+    {
+      "id": 4,
+      "severity": "low",
+      "file": "scripts/merge.mjs:1722",
+      "issue": "withSections (rewritten in BF4.20) still tells the user 'inner structure not mapped, use the deep profile or refactor', and viewer.js:433 says the same. No 'deep' profile exists: pipeline.mjs accepts only max, balanced and economy. Since BF4.20, balanced and max are the profiles that map sections, so the advice points at nothing a user can pass.",
+      "resolution": "Word the unmapped case as 'inner structure not mapped: build with the balanced or max profile, or refactor', in both merge.mjs and viewer.js. Update the m-case and viewer-case strings that pin the old text."
+    },
+    {
+      "id": 5,
+      "severity": "low",
+      "file": "skills/architecture-map/references/model-schema.md:36",
+      "issue": "BF4.22's text for the view normalisation row reads '`replaced` the section ids that became their parent's id, `deduped` the repeated ids dropped after', which describes id lists. merge.mjs writes integers (`replaced` is a filter().length, `deduped` is mapped.length - v.nodes.length), and m45 asserts numbers. A reader of the reference would expect arrays.",
+      "resolution": "Reword to '`replaced` the number of section ids replaced by their parent's id, `deduped` the number of repeated ids dropped after'. Or write the id lists in merge.mjs and test them, but the task asked for counts."
+    },
+    {
+      "id": 6,
+      "severity": "low",
+      "file": "schema/archmap-model.schema.json:67",
+      "issue": "BF4.20 adds the optional node key `parent` to the schema, validate.mjs and model-schema.md, but not to docs/design.md section 5 (lines 104-105: nodes[] ends 'level: 1|2|3, locked?, notes?'). The archmap-review rule 5 asks the schema, validate.mjs and design.md section 5 to agree. relation-taxonomy.md's node-kind list also lacks 'section' (the executor raised this as a side note). Severity is lowered from the rule's med because the gap is documentation only and the code paths agree.",
+      "resolution": "Add `parent?` (section nodes: the id of the node whose one file it is part of) to the design.md section 5 nodes[] line, and 'section' to relation-taxonomy.md's node kinds."
+    },
+    {
+      "id": 7,
+      "severity": "med",
+      "file": "agents/archmap-explorer.md:97",
+      "issue": "contradicts task clause 'Every rule stays' (BF4.23). The failed-write reply rule was 'the third line says why in a few words'. It now reads 'the third line says why', so the length limit is gone. That limit served the token rule that the orchestrating session holds only a short reply, and BF4.23 also dropped that rationale. The executor's claim says only duplicated wording was removed, but this phrase is in neither the brief (pipeline.mjs:548 says 'why third') nor anywhere else in the agent file.",
+      "resolution": "Restore 'in a few words' (14 characters; the agent-plus-summary budget has 459 characters of room) in agents/archmap-explorer.md:97, or add it to the brief's Reply line, which the explorer always gets."
+    },
+    {
+      "id": 8,
+      "severity": "low",
+      "file": "tests/viewer.test.mjs:741",
+      "issue": "assertBrowserRan treats any r.error as a spawn failure. spawnSync's 60 s timeout (launchChrome, line 732) also sets r.error (code ETIMEDOUT) for a browser that started and hung, so a hang is reported as 'browser could not be spawned: ETIMEDOUT'. That sends a reader of a red run looking for a missing binary. A hang is the flaky case BF4.15 dealt with.",
+      "resolution": "Word the failure by cause: 'browser could not be spawned' only when r.pid is unset or the code is ENOENT/EACCES, and 'browser did not finish: <code>' (with the head of r.stderr when set) otherwise. Extend v31 with a timed-out result object."
+    }
+  ],
+  "preExisting": [],
+  "intent": {
+    "answer": "matches",
+    "note": "Phase desiredOutcome: 'Every finding logged after BF3 and the 1.1.1 release is fixed: ... monolith nodes are marked, and the audit red-first proof reads node --test output.' The tasks shown since the first round do this. BF4.17-19 fix review findings R1, R3 and R4 (spec reporter named for the piped child; full failure detail under FAIL lines; mkdtemp-derived missing path). BF4.20 adds section nodes: optional `parent`, a backward-compatible additive schema change (no schemaVersion bump needed, no additionalProperties added). The merge keeps sections deterministic (id order, sections after their parent by start line then id), drops bad sections with dropped-ref, and carries or drops sections with their parent on update; the layout and the viewer leave sections out; the brief rule is balanced/max only. BF4.21 hardens the browser helper. BF4.22 normalises views that name sections. BF4.23 restores brief and agent budget room. Mechanical scan (archmap-review scan.mjs, base 8d0c7f48, head f0832a3): denylist checked (14 terms), 0 hits, so the phase diff carries no private-project names. One lead (2-node18 RegExp v flag at viewer.js:456) is a false positive: that line is string concatenation with no regex. Remaining findings are boundary gaps BF4.20 left (render warning, text exports) and small doc or wording issues.",
+    "missing": [
+      "phase.request (absent, so whether a task chose something the request left open cannot be asked)",
+      "phase.openChoices (absent)",
+      "stamp currency: stamp-verification.py compare not run by this reviewer, so the filed stamps are unverified here"
+    ],
+    "redFirst": "not-attempted",
+    "redFirstBasis": "mode: phase; per-task red-first is answered in each tasks entry (computed by the filing verb for BF4.20-23).",
+    "inheritedTests": "not-asked",
+    "inheritedTestsBasis": "Every task's tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, which names no file and so runs every test file node's default pattern selects (the whole project suite). The question does not reach a whole-project gate."
+  },
+  "verdict": "findings",
+  "tasks": [
+    {
+      "id": "BF4.20-p5e",
+      "commit": "73794c16db9e",
+      "answer": "matches",
+      "note": "Clause 1 'new optional node key `parent`' -> schema/archmap-model.schema.json:67 adds optional parent {string, minLength 1}, and s16 checks an old model stays valid; model-schema.md nodes[] row and contract updated. Clause 2 'under the balanced and max profiles (not economy) ... up to 12 section nodes ... The pipeline brief must tell the explorer the profile' -> pipeline.mjs sectionLine: economy gives '- No section nodes (profile economy).', other profiles give '- section (profile <p>): up to 12 ...', kept through every trim rung; the agent file points at it (finding 3: the order rule is missing from the brief). Clause 3 'a section whose parent is missing, is itself a section, or whose evidence path is not in the parent's paths is dropped with a dropped-ref row (target = parent) ... follow the parent on update ... NOT auto-added to views[] ... sections: <n> ... sort by evidence start line, then id' -> merge.mjs section pass (after the node set is final, sorted, before monolithRows), withSections, nodeList ordering; m44/m44b cover keep, drop, sort, carry and drop-with-parent. Clause 4 -> validate.mjs parent-self, dangling-ref and parent-is-section. Clause 5 'lists its sections ... links back ... note reads inner structure mapped as N sections ... search finds sections. Theme variables only' -> viewer.js sectionsHtml, parentLinkHtml, monolithNoteHtml(row, n), goNode opening the parent's view; searchModel already indexes every model node, and goNode now opens a section hit (no test drives search to a section; the clause does not ask for one); viewer.css uses var(--muted) only. Clause 6 tests, re-render and CHANGELOG are present. The layout change is a declared, orchestrator-approved scope widening, and the claim names it (DEVIATION 2). The claim describes the diff accurately, including the agent-file pointer (DEVIATION 1). Its 'Red first: all new cases ran and FAILED on assertions' carries no command or exit code. Boundary gaps: findings 1 and 2.",
+      "missing": [],
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "tests.gate `node --test --test-reporter=./tests/audit-reporter.mjs` names no file and so runs the whole project suite; the question does not reach a whole-project gate.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/merge.test.mjs tests/validate.test.mjs tests/schema.test.mjs tests/pipeline.test.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF4.20-p5e/20261213T011837Z.executor.json, at 2026-12-13T01:49:21Z)"
+    },
+    {
+      "id": "BF4.21-p5e",
+      "commit": "65590231e9a6",
+      "answer": "matches",
+      "note": "Clause 'when spawnSync fails (r.error set, stderr null), report an assertion naming r.error.code and the browser path, with no r.stderr.slice on null' -> assertBrowserRan (viewer.test.mjs:740-743) calls assert.fail with r.error.code and chrome, then `(r.stderr ?? '').slice`. It replaces the three inline sites (probeInBrowser, v29, v30), and no r.stderr.slice remains in tests/. Clause 'Keep the BF4.15 relaunch rule unchanged' -> launchChrome is untouched. Clause 'Add a case that drives the helper with a nonexistent browser path' -> v31. The claim matches the diff. Wording gap for timeouts: finding 8.",
+      "missing": [],
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "tests.gate `node --test --test-reporter=./tests/audit-reporter.mjs` runs the whole project suite; not asked.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: the run timed out after 169 s and its process group was torn down; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF4.21-p5e/20261213T015130Z.executor.json, at 2026-12-13T02:00:14Z)"
+    },
+    {
+      "id": "BF4.22-p5e",
+      "commit": "7e428e76fb4b",
+      "answer": "matches",
+      "note": "Clause 'after the final node set is known, replace any section node id ... in views[].nodes with its parent id, dedupe while keeping order, and write one normalisation meta.sources row per view naming the area, view and counts' -> merge.mjs runs after the stale-view prune, maps each section to its parent, keeps the first occurrence, and writes {area: synthesizer|previous, view, replaced, deduped, note}, replacing any stale row for the same area and view. Clause 'Document it in model-schema.md beside the section rule' -> done, but the field wording reads as id lists (finding 5). Clause 'Add a merge case' -> m45 and m45b. The claim describes the diff.",
+      "missing": [],
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "tests.gate `node --test --test-reporter=./tests/audit-reporter.mjs` runs the whole project suite; not asked.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/merge.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases m45 (house FAIL), m45b (house FAIL), but none is the task's own (m45 a view naming a section node gets its parent node in that place, deduped with order kept; one meta.sources row per changed view names the area, view and counts; a view naming no section gets no row: the runner locates it in no declared test file; m45b update: a carried view that names a section is normalised too, with a row of area \"previous\": the runner locates it in no declared test file) - a case is the task's only when the runner locates it in a declared test file (tests/merge.test.mjs) whose named class defines it, with no identical def in HEAD's test files - SELFTEST FAILED: 99/101 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF4.22-p5e/20261213T020219Z.executor.json, at 2026-12-13T02:05:17Z)"
+    },
+    {
+      "id": "BF4.23-p5e",
+      "commit": "f0832a3a6802",
+      "answer": "diverges",
+      "note": "Clauses 'Restore at least 400 characters of room ... caps stay unchanged ... Report the before and after room ... Add an assertion that each budget keeps at least 400 characters of room' -> p29 (non-update and update) and pc9/pc11 gain >=400-room assertions. BRIEF_CAP and 12000 are unchanged. The claim reports 21->409 and 40->459, and p29's input was made harder (a real stack line under a 500-character install path). Clause 'Every rule stays' -> I compared rule by rule: the brief at BF4.20, the brief at f0832a3^ and the brief at head, rendered at the full, short and terse rungs plus economy, and agents/archmap-explorer.md at 73794c1^, f0832a3^ and head. Every brief rule survives, sometimes merged: the entity rule, 'tables the summary lists are made by script', reply format, evidence, caps, coverage glob, section line and stack line. The terse rung drops the title and area line; the area id stays in the JSON skeleton. The agent file loses only the stack-file name list (the caller names the file), duplicate Budget and floor sentences, and a rationale. One length rule went: 'the third line says why in a few words' became 'says why' (agents/archmap-explorer.md:97). That diverges from the clause, and from the claim's 'Removed duplicated wording only' (finding 7).",
+      "missing": [],
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "tests.gate `node --test --test-reporter=./tests/audit-reporter.mjs` runs the whole project suite; not asked.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/pipeline.test.mjs tests/prescan-core.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases p29 (house FAIL), pc9 (house FAIL), pc11 (house FAIL), but HEAD's own tests on HEAD's code are not green (SELFTEST FAILED: 65/66 cases passed) - the command is already red (or unreadable) at HEAD - narrow it to the task's cases - SELFTEST FAILED: 63/66 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF4.23-p5e/20261213T020812Z.executor.json, at 2026-12-13T02:25:43Z)"
+    }
+  ],
+  "computedAnswers": {
+    "BF4.20-p5e": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF4.21-p5e": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF4.22-p5e": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF4.23-p5e": [
+      "redFirst",
+      "redFirstBasis"
+    ]
+  },
+  "shown": [
+    {
+      "id": "BF4.17-p5e",
+      "commit": "52f6bb513cbb"
+    },
+    {
+      "id": "BF4.18-p5e",
+      "commit": "c3c98fce992a"
+    },
+    {
+      "id": "BF4.19-p5e",
+      "commit": "030d1d0b449d"
+    },
+    {
+      "id": "BF4.20-p5e",
+      "commit": "73794c16db9e"
+    },
+    {
+      "id": "BF4.21-p5e",
+      "commit": "65590231e9a6"
+    },
+    {
+      "id": "BF4.22-p5e",
+      "commit": "7e428e76fb4b"
+    },
+    {
+      "id": "BF4.23-p5e",
+      "commit": "f0832a3a6802"
+    }
+  ]
+}

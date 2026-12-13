@@ -184,10 +184,16 @@ function checkLayout(layout) {
   return out;
 }
 
-/** Model nodes the layout does not place (a layout older than the model): warned about, not drawn. */
+/**
+ * Model nodes the layout does not place (a layout older than the model): warned about, not drawn. A section node
+ * (`parent` is a string, the test layout.mjs uses) is left out of the layout on purpose, so it is never reported.
+ */
 export function unplacedNodes(model, layout) {
   const placed = isObj(layout?.graph?.nodes) ? layout.graph.nodes : {};
-  return (Array.isArray(model?.nodes) ? model.nodes : []).map((n) => n?.id).filter((id) => !(id in placed));
+  return (Array.isArray(model?.nodes) ? model.nodes : [])
+    .filter((n) => typeof n?.parent !== 'string')
+    .map((n) => n?.id)
+    .filter((id) => !(id in placed));
 }
 
 // ---------------------------------------------------------------------------

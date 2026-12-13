@@ -12373,9 +12373,73 @@
             "file": "scripts/merge.mjs:1685-1704",
             "issue": "BF4.7's clause says to consider per-section sub-nodes with line ranges for balanced/deep profiles. The executor did not do it and wrote 'worth filing' in its outcome; no bug or task carries it, so under the findings rule it exists only in a return.",
             "resolution": "File it (audit bug add) and either decide not-needed with an investigation or turn it into a fix task."
+          },
+          {
+            "id": "BF4-R6",
+            "severity": "med",
+            "file": "scripts/layout.mjs:509-513",
+            "issue": "Crosses a boundary into an untouched file. layoutModel now leaves section nodes out of graph.nodes, but scripts/render.mjs:188-190 unplacedNodes still counts every model node. So every render of a model with sections prints 'render: N node(s) have no position in the layout and are not drawn: <section ids>; re-run layout.mjs' to stderr (render.mjs:257-259), and pipeline.mjs runScript adds that stderr to the step messages. The warning is false (sections are left out on purpose) and its advice, re-running layout, cannot clear it. It fires on every balanced or max build of a repo with a monolith.",
+            "resolution": "In render.mjs unplacedNodes, skip nodes whose `parent` is a string, the same test layout.mjs uses. Add a render test: a model with sections, laid out by layoutModel, gives an empty unplacedNodes list and no stderr line.",
+            "fixTask": "BF4.24-p5e"
+          },
+          {
+            "id": "BF4-R7",
+            "severity": "med",
+            "file": "scripts/layout.mjs:509-513",
+            "issue": "Crosses a boundary into an untouched file. BF4.20 keeps sections off the graph (layout, buildViews) because 'they would clutter the graph' (task clause 3), but scripts/export.mjs:123-143 viewScope still picks every model node for a whole-model or zone view. So toMermaidFlowchart, toPlantUmlComponent and toMarkdown give each section its own box or row, with no edges: up to 12 extra boxes per monolith. toSvgGraph is the only export that drops them, because it filters by layout boxes (export.mjs:914). The viewer and the text exports now disagree on what the graph holds.",
+            "resolution": "In viewScope, filter out nodes with a string `parent`. If the Markdown summary should keep them, list them under their parent's row instead of as top-level nodes. Add an export test: a model with sections gives Mermaid and PlantUML output with no section box.",
+            "fixTask": "BF4.25-p5e"
+          },
+          {
+            "id": "BF4-R8",
+            "severity": "low",
+            "file": "scripts/pipeline.mjs:491",
+            "issue": "The brief's section line leaves out the order rule that model-schema.md:107 states for the fragment contract: 'List them after the other nodes (the node cap keeps the first listed)'. The brief says it carries the contract and the explorer 'need[s] no reference file'. merge.mjs:322-326 keeps the first CAPS.nodes (40) nodes. Three monoliths of 12 sections each, listed early, would push real components past the cap. The cut is recorded in a truncation row, and only 'most structural first' hints at the order.",
+            "resolution": "Add 'list them after the other nodes' to sectionLine. BF4.23 left 409 characters of room in the worst-case brief, and p29 will show the new margin.",
+            "fixTask": "BF4.26-p5e"
+          },
+          {
+            "id": "BF4-R9",
+            "severity": "low",
+            "file": "scripts/merge.mjs:1722",
+            "issue": "withSections (rewritten in BF4.20) still tells the user 'inner structure not mapped, use the deep profile or refactor', and viewer.js:433 says the same. No 'deep' profile exists: pipeline.mjs accepts only max, balanced and economy. Since BF4.20, balanced and max are the profiles that map sections, so the advice points at nothing a user can pass.",
+            "resolution": "Word the unmapped case as 'inner structure not mapped: build with the balanced or max profile, or refactor', in both merge.mjs and viewer.js. Update the m-case and viewer-case strings that pin the old text.",
+            "fixTask": "BF4.27-p5e"
+          },
+          {
+            "id": "BF4-R10",
+            "severity": "low",
+            "file": "skills/architecture-map/references/model-schema.md:36",
+            "issue": "BF4.22's text for the view normalisation row reads '`replaced` the section ids that became their parent's id, `deduped` the repeated ids dropped after', which describes id lists. merge.mjs writes integers (`replaced` is a filter().length, `deduped` is mapped.length - v.nodes.length), and m45 asserts numbers. A reader of the reference would expect arrays.",
+            "resolution": "Reword to '`replaced` the number of section ids replaced by their parent's id, `deduped` the number of repeated ids dropped after'. Or write the id lists in merge.mjs and test them, but the task asked for counts.",
+            "fixTask": "BF4.28-p5e"
+          },
+          {
+            "id": "BF4-R11",
+            "severity": "low",
+            "file": "schema/archmap-model.schema.json:67",
+            "issue": "BF4.20 adds the optional node key `parent` to the schema, validate.mjs and model-schema.md, but not to docs/design.md section 5 (lines 104-105: nodes[] ends 'level: 1|2|3, locked?, notes?'). The archmap-review rule 5 asks the schema, validate.mjs and design.md section 5 to agree. relation-taxonomy.md's node-kind list also lacks 'section' (the executor raised this as a side note). Severity is lowered from the rule's med because the gap is documentation only and the code paths agree.",
+            "resolution": "Add `parent?` (section nodes: the id of the node whose one file it is part of) to the design.md section 5 nodes[] line, and 'section' to relation-taxonomy.md's node kinds.",
+            "fixTask": "BF4.29-p5e"
+          },
+          {
+            "id": "BF4-R12",
+            "severity": "med",
+            "file": "agents/archmap-explorer.md:97",
+            "issue": "contradicts task clause 'Every rule stays' (BF4.23). The failed-write reply rule was 'the third line says why in a few words'. It now reads 'the third line says why', so the length limit is gone. That limit served the token rule that the orchestrating session holds only a short reply, and BF4.23 also dropped that rationale. The executor's claim says only duplicated wording was removed, but this phrase is in neither the brief (pipeline.mjs:548 says 'why third') nor anywhere else in the agent file.",
+            "resolution": "Restore 'in a few words' (14 characters; the agent-plus-summary budget has 459 characters of room) in agents/archmap-explorer.md:97, or add it to the brief's Reply line, which the explorer always gets.",
+            "fixTask": "BF4.30-p5e"
+          },
+          {
+            "id": "BF4-R13",
+            "severity": "low",
+            "file": "tests/viewer.test.mjs:741",
+            "issue": "assertBrowserRan treats any r.error as a spawn failure. spawnSync's 60 s timeout (launchChrome, line 732) also sets r.error (code ETIMEDOUT) for a browser that started and hung, so a hang is reported as 'browser could not be spawned: ETIMEDOUT'. That sends a reader of a red run looking for a missing binary. A hang is the flaky case BF4.15 dealt with.",
+            "resolution": "Word the failure by cause: 'browser could not be spawned' only when r.pid is unset or the code is ENOENT/EACCES, and 'browser did not finish: <code>' (with the head of r.stderr when set) otherwise. Extend v31 with a timed-out result object.",
+            "fixTask": "BF4.31-p5e"
           }
         ],
-        "outcome": "[findings: 5 - 1 high, 2 med, 2 low; 3 with a recorded fix commit]"
+        "outcome": "[findings: 13 - 1 high, 5 med, 7 low; 3 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -13929,7 +13993,7 @@
         {
           "id": "BF4.23-p5e",
           "title": "Fix BUG-33-p5e: Explorer brief and agent prompt are within a few characters of their size caps",
-          "status": "in_progress",
+          "status": "done",
           "description": "Restore at least 400 characters of room under BRIEF_CAP for the worst-case brief (p29) and under the 12000-character cap for agent file plus area summary (pc9/pc11), by removing duplicated or redundant wording. Every rule stays, and the caps stay unchanged. Report the before and after room for both. Add an assertion that each budget keeps at least 400 characters of room, so the next squeeze is a deliberate decision.\nExpected: at least 400 characters of room in both. Actual: 21 and about 6 characters.",
           "files": [
             "agents/archmap-explorer.md",
@@ -13955,14 +14019,18 @@
           ],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "f0832a3a6802",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Removed duplicated wording only; both caps unchanged. agents/archmap-explorer.md 7796 -> 7377 chars (419 fewer): dropped the listed stack-reference file names (caller names the file; kept the stack- pattern with three examples, model-schema, relation-taxonomy, discovery-generic), a duplicate 'Read the summary (1), then Grep' sentence in Budget, 'The floor is the minimum', the 'orchestrating session must not hold it' rationale, and compressed the floor-parts input bullet, the step 1 and 2 wording, the transcribe/re-list sentence (a8/a10 phrases kept) and the coverage-glob sentence (bare directory / literal / dir/** kept). scripts/pipeline.mjs explorerBrief: the contract was reflowed and its duplicates merged (the entity rule and 'tables the summary lists are made by script' now sit in one bullet, the Reply block lost a duplicate line), the terse rung (last rung) drops the title and the area line (the contract skeleton names the area), the 'read it first' and 'the one file you write' label tails (the work steps say it), and shortens the floor, workspace-app, previous-model and work-step wording; every rule, the section rule (BUG-22) and the stack reference line (BUG-24) keep their meaning, and BRIEF_TRIMS comment updated. Room, before -> after: p29 worst case (200-char work path, --update with a 200-char previous path, the last rung) 21 -> 409 characters under BRIEF_CAP 4000 (non-update last rung 266 -> 650); agent file plus area summary under 12000 (worst fixture area python-api/app) 40 -> 459 (pc9, pc11). Tests: p29 gains two assertions that the last rung keeps >=400 chars of room (non-update and update); pc9 (fixture areas and the 280-route oversized area) and pc11 gain the same >=400 room assertion against 12000. p29 input changed so it still needs every rung: its stack reference line is now the real shape (three stack files, 'all in <references dir>' under a 500-character install path) instead of one short path, because the shorter contract made the old one fit a rung early. Ran: node --test --test-reporter=./tests/audit-reporter.mjs tests/pipeline.test.mjs tests/prescan-core.test.mjs -> ALL PASS 66/66 (exit 0). Also ran tests/agents, skill, readme, commands, evals tests: 69/69 pass. Dependants: pipeline.test.mjs/prescan-core.test.mjs still correct and run green; agents.test.mjs still correct (a3, a4, a5, a7, a8, a10 phrases kept, run green); readme.test.mjs, docs/architecture/*.model.json and archmap.html, CHANGELOG.md, README.md name the agent by path only and need no change; tests/commands.test.mjs, evals.test.mjs, merge.test.mjs, usage.mjs unaffected (ran commands/evals green).",
+            "descriptive": "The explorer brief's worst case and the agent-file-plus-summary budget each regain over 400 characters of room (21 -> 409 and 40 -> 459) with both caps unchanged, and tests now fail if either room drops below 400."
           },
           "startedAt": "2026-12-13T02:08:12Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-13T02:28:10Z",
+          "verifiedBy": [
+            "p29: the last-rung brief (non-update and --update with a 200-char previous path) keeps at least 400 characters under BRIEF_CAP",
+            "pc9: agent file plus summary keeps at least 400 characters under 12000 for every fixture area and the oversized area",
+            "pc11: same 400-character room against 12000 per fixture area"
+          ],
           "bugId": "BUG-33-p5e",
           "notes": [
             {
@@ -13976,7 +14044,448 @@
             "runId": "2026-12-13T02:28:07Z.c258d8",
             "status": "passed",
             "at": "2026-12-13T02:28:07Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "f0832a3a6802",
+            "at": "2026-12-13T02:28:10Z"
+          },
+          "redFirst": {
+            "at": "2026-12-13T02:25:43Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/pipeline.test.mjs tests/prescan-core.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases p29 (house FAIL), pc9 (house FAIL), pc11 (house FAIL), but HEAD's own tests on HEAD's code are not green (SELFTEST FAILED: 65/66 cases passed) - the command is already red (or unreadable) at HEAD - narrow it to the task's cases - SELFTEST FAILED: 63/66 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
+        },
+        {
+          "id": "BF4.24-p5e",
+          "title": "fix BF4-R6: Crosses a boundary into an untouched file. layoutModel now leaves...",
+          "status": "in_progress",
+          "description": "Crosses a boundary into an untouched file. layoutModel now leaves section nodes out of graph.nodes, but scripts/render.mjs:188-190 unplacedNodes still counts every model node. So every render of a model with sections prints 'render: N node(s) have no position in the layout and are not drawn: <section ids>; re-run layout.mjs' to stderr (render.mjs:257-259), and pipeline.mjs runScript adds that stderr to the step messages. The warning is false (sections are left out on purpose) and its advice, re-running layout, cannot clear it. It fires on every balanced or max build of a repo with a monolith.\n\nResolution asked: In render.mjs unplacedNodes, skip nodes whose `parent` is a string, the same test layout.mjs uses. Add a render test: a model with sections, laid out by layoutModel, gives an empty unplacedNodes list and no stderr line.",
+          "files": [
+            "scripts/layout.mjs",
+            "tests/layout.test.mjs",
+            "scripts/render.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/layout.test.mjs: In render.mjs unplacedNodes, skip nodes whose `parent` is a string, the same test layout.mjs uses"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 1,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": "2026-12-13T02:34:48Z",
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-13T02:34:46Z",
+              "text": "scope: scripts/layout.mjs, every path the finding(s) BF4-R6 name"
+            },
+            {
+              "at": "2026-12-13T02:34:46Z",
+              "text": "scope: tests/layout.test.mjs, the suite that tests scripts/layout.mjs (the test file that names layout.mjs)"
+            },
+            {
+              "at": "2026-12-13T02:34:46Z",
+              "text": "the resolution of BF4-R6 asks for a test, but names no test file and its directory shows no test convention to place one by; name the case with `scope --tests-mode tdd --tests-add \"<path>: <what it asserts>\"`"
+            },
+            {
+              "at": "2026-12-13T02:34:46Z",
+              "text": "no test runner in this task's gate for the test BF4-R6 asks for: the gate is ['test'], derived as the phase's testGate, wide -- no sibling task in BF4 declares a path-scoped gate entry and meta.phaseGate.derived.spelling records none, so there is no spelling of this project's to read; name the runner with `retarget --gate-set`, or the test will have nothing that runs it"
+            },
+            {
+              "at": "2026-12-13T02:35:55Z",
+              "text": "scripts/render.mjs added: the false warning comes from its unplacedNodes (lines 188-190), the file the resolution names; the review finding anchored on layout.mjs."
+            }
+          ],
+          "fixes": [
+            "BF4-R6"
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-13T02:38:46Z.b4a167",
+            "status": "passed",
+            "at": "2026-12-13T02:38:46Z"
+          }
+        },
+        {
+          "id": "BF4.25-p5e",
+          "title": "fix BF4-R7: Crosses a boundary into an untouched file. BF4.20 keeps sections ...",
+          "status": "pending",
+          "description": "Crosses a boundary into an untouched file. BF4.20 keeps sections off the graph (layout, buildViews) because 'they would clutter the graph' (task clause 3), but scripts/export.mjs:123-143 viewScope still picks every model node for a whole-model or zone view. So toMermaidFlowchart, toPlantUmlComponent and toMarkdown give each section its own box or row, with no edges: up to 12 extra boxes per monolith. toSvgGraph is the only export that drops them, because it filters by layout boxes (export.mjs:914). The viewer and the text exports now disagree on what the graph holds.\n\nResolution asked: In viewScope, filter out nodes with a string `parent`. If the Markdown summary should keep them, list them under their parent's row instead of as top-level nodes. Add an export test: a model with sections gives Mermaid and PlantUML output with no section box.",
+          "files": [
+            "scripts/layout.mjs",
+            "tests/layout.test.mjs",
+            "scripts/export.mjs",
+            "tests/export.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/layout.test.mjs: In viewScope, filter out nodes with a string `parent`"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-13T02:34:46Z",
+              "text": "scope: scripts/layout.mjs, every path the finding(s) BF4-R7 name"
+            },
+            {
+              "at": "2026-12-13T02:34:46Z",
+              "text": "scope: tests/layout.test.mjs, the suite that tests scripts/layout.mjs (the test file that names layout.mjs)"
+            },
+            {
+              "at": "2026-12-13T02:34:46Z",
+              "text": "the resolution of BF4-R7 asks for a test, but names no test file and its directory shows no test convention to place one by; name the case with `scope --tests-mode tdd --tests-add \"<path>: <what it asserts>\"`"
+            },
+            {
+              "at": "2026-12-13T02:34:46Z",
+              "text": "no test runner in this task's gate for the test BF4-R7 asks for: the gate is ['test'], derived as the phase's testGate, wide -- no sibling task in BF4 declares a path-scoped gate entry and meta.phaseGate.derived.spelling records none, so there is no spelling of this project's to read; name the runner with `retarget --gate-set`, or the test will have nothing that runs it"
+            }
+          ],
+          "fixes": [
+            "BF4-R7"
+          ]
+        },
+        {
+          "id": "BF4.26-p5e",
+          "title": "fix BF4-R8: The brief's section line leaves out the order rule that model-sch...",
+          "status": "pending",
+          "description": "The brief's section line leaves out the order rule that model-schema.md:107 states for the fragment contract: 'List them after the other nodes (the node cap keeps the first listed)'. The brief says it carries the contract and the explorer 'need[s] no reference file'. merge.mjs:322-326 keeps the first CAPS.nodes (40) nodes. Three monoliths of 12 sections each, listed early, would push real components past the cap. The cut is recorded in a truncation row, and only 'most structural first' hints at the order.\n\nResolution asked: Add 'list them after the other nodes' to sectionLine. BF4.23 left 409 characters of room in the worst-case brief, and p29 will show the new margin.",
+          "files": [
+            "scripts/pipeline.mjs",
+            "tests/pipeline.test.mjs",
+            "skills/architecture-map/references/model-schema.md"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/pipeline.test.mjs: Add 'list them after the other nodes' to sectionLine"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-13T02:34:46Z",
+              "text": "scope: scripts/pipeline.mjs, every path the finding(s) BF4-R8 name"
+            },
+            {
+              "at": "2026-12-13T02:34:46Z",
+              "text": "scope: tests/pipeline.test.mjs, the suite that tests scripts/pipeline.mjs (the test file that names pipeline.mjs)"
+            }
+          ],
+          "fixes": [
+            "BF4-R8"
+          ]
+        },
+        {
+          "id": "BF4.27-p5e",
+          "title": "fix BF4-R9: withSections (rewritten in BF4.20) still tells the user 'inner st...",
+          "status": "pending",
+          "description": "withSections (rewritten in BF4.20) still tells the user 'inner structure not mapped, use the deep profile or refactor', and viewer.js:433 says the same. No 'deep' profile exists: pipeline.mjs accepts only max, balanced and economy. Since BF4.20, balanced and max are the profiles that map sections, so the advice points at nothing a user can pass.\n\nResolution asked: Word the unmapped case as 'inner structure not mapped: build with the balanced or max profile, or refactor', in both merge.mjs and viewer.js. Update the m-case and viewer-case strings that pin the old text.",
+          "files": [
+            "scripts/merge.mjs",
+            "tests/merge.test.mjs",
+            "assets/viewer/viewer.js",
+            "tests/viewer.test.mjs",
+            "docs/architecture/archmap.html"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/merge.test.mjs: Word the unmapped case as 'inner structure not mapped: build with the balanced or max profile, or refactor', in both merge.mjs and viewer.js"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-13T02:34:46Z",
+              "text": "scope: scripts/merge.mjs, every path the finding(s) BF4-R9 name"
+            },
+            {
+              "at": "2026-12-13T02:34:46Z",
+              "text": "scope: tests/merge.test.mjs, the suite that tests scripts/merge.mjs (the test file that names merge.mjs)"
+            }
+          ],
+          "fixes": [
+            "BF4-R9"
+          ]
+        },
+        {
+          "id": "BF4.28-p5e",
+          "title": "fix BF4-R10: BF4.22's text for the view normalisation row reads '`replaced` t...",
+          "status": "pending",
+          "description": "BF4.22's text for the view normalisation row reads '`replaced` the section ids that became their parent's id, `deduped` the repeated ids dropped after', which describes id lists. merge.mjs writes integers (`replaced` is a filter().length, `deduped` is mapped.length - v.nodes.length), and m45 asserts numbers. A reader of the reference would expect arrays.\n\nResolution asked: Reword to '`replaced` the number of section ids replaced by their parent's id, `deduped` the number of repeated ids dropped after'. Or write the id lists in merge.mjs and test them, but the task asked for counts.",
+          "files": [
+            "skills/architecture-map/references/model-schema.md"
+          ],
+          "tests": {
+            "mode": "gate-only",
+            "add": [],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-13T02:34:46Z",
+              "text": "scope: skills/architecture-map/references/model-schema.md, every path the finding(s) BF4-R10 name"
+            },
+            {
+              "at": "2026-12-13T02:34:46Z",
+              "text": "no suite: skills/architecture-map/references/model-schema.md - a document, so no test of it is inferred; the files that name it, the checks that read it, are scripts/pipeline.mjs, tests/agents.test.mjs, tests/merge.test.mjs, tests/pipeline.test.mjs, tests/skill-references.test.mjs"
+            },
+            {
+              "at": "2026-12-13T02:34:46Z",
+              "text": "gate-only, not tdd: every file BF4-R10 names is a document (skills/architecture-map/references/model-schema.md) with no test of its own, so there is no case to write first and no red to show; the gate the task carries is its check"
+            }
+          ],
+          "fixes": [
+            "BF4-R10"
+          ]
+        },
+        {
+          "id": "BF4.29-p5e",
+          "title": "fix BF4-R11: BF4.20 adds the optional node key `parent` to the schema, valida...",
+          "status": "pending",
+          "description": "BF4.20 adds the optional node key `parent` to the schema, validate.mjs and model-schema.md, but not to docs/design.md section 5 (lines 104-105: nodes[] ends 'level: 1|2|3, locked?, notes?'). The archmap-review rule 5 asks the schema, validate.mjs and design.md section 5 to agree. relation-taxonomy.md's node-kind list also lacks 'section' (the executor raised this as a side note). Severity is lowered from the rule's med because the gap is documentation only and the code paths agree.\n\nResolution asked: Add `parent?` (section nodes: the id of the node whose one file it is part of) to the design.md section 5 nodes[] line, and 'section' to relation-taxonomy.md's node kinds.",
+          "files": [
+            "schema/archmap-model.schema.json",
+            "docs/design.md",
+            "skills/architecture-map/references/relation-taxonomy.md",
+            "skills/architecture-map/references/model-schema.md"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-13T02:34:46Z",
+              "text": "scope: schema/archmap-model.schema.json, every path the finding(s) BF4-R11 name"
+            },
+            {
+              "at": "2026-12-13T02:34:46Z",
+              "text": "no suite: schema/archmap-model.schema.json - 2 test files name it and none is named for it (tests/skill-references.test.mjs, tests/viewer.test.mjs); name the one that tests it with `scope --files`, none was guessed"
+            },
+            {
+              "at": "2026-12-13T02:34:46Z",
+              "text": "no tests.add clause for BF4-R11: no test file is named, placed or mapped for it; name the case with `scope --tests-add \"<path>: <what it asserts>\"`"
+            }
+          ],
+          "fixes": [
+            "BF4-R11"
+          ]
+        },
+        {
+          "id": "BF4.30-p5e",
+          "title": "fix BF4-R12: contradicts task clause 'Every rule stays' (BF4.23). The failed-...",
+          "status": "pending",
+          "description": "contradicts task clause 'Every rule stays' (BF4.23). The failed-write reply rule was 'the third line says why in a few words'. It now reads 'the third line says why', so the length limit is gone. That limit served the token rule that the orchestrating session holds only a short reply, and BF4.23 also dropped that rationale. The executor's claim says only duplicated wording was removed, but this phrase is in neither the brief (pipeline.mjs:548 says 'why third') nor anywhere else in the agent file.\n\nResolution asked: Restore 'in a few words' (14 characters; the agent-plus-summary budget has 459 characters of room) in agents/archmap-explorer.md:97, or add it to the brief's Reply line, which the explorer always gets.",
+          "files": [
+            "agents/archmap-explorer.md"
+          ],
+          "tests": {
+            "mode": "gate-only",
+            "add": [],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-13T02:34:46Z",
+              "text": "scope: agents/archmap-explorer.md, every path the finding(s) BF4-R12 name"
+            },
+            {
+              "at": "2026-12-13T02:34:46Z",
+              "text": "no suite: agents/archmap-explorer.md - a document, so no test of it is inferred; the files that name it, the checks that read it, are tests/agents.test.mjs, tests/pipeline.test.mjs, tests/prescan-core.test.mjs, tests/readme.test.mjs"
+            },
+            {
+              "at": "2026-12-13T02:34:46Z",
+              "text": "gate-only, not tdd: every file BF4-R12 names is a document (agents/archmap-explorer.md) with no test of its own, so there is no case to write first and no red to show; the gate the task carries is its check"
+            }
+          ],
+          "fixes": [
+            "BF4-R12"
+          ]
+        },
+        {
+          "id": "BF4.31-p5e",
+          "title": "fix BF4-R13: assertBrowserRan treats any r.error as a spawn failure. spawnSyn...",
+          "status": "pending",
+          "description": "assertBrowserRan treats any r.error as a spawn failure. spawnSync's 60 s timeout (launchChrome, line 732) also sets r.error (code ETIMEDOUT) for a browser that started and hung, so a hang is reported as 'browser could not be spawned: ETIMEDOUT'. That sends a reader of a red run looking for a missing binary. A hang is the flaky case BF4.15 dealt with.\n\nResolution asked: Word the failure by cause: 'browser could not be spawned' only when r.pid is unset or the code is ENOENT/EACCES, and 'browser did not finish: <code>' (with the head of r.stderr when set) otherwise. Extend v31 with a timed-out result object.",
+          "files": [
+            "tests/viewer.test.mjs"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [
+              "tests/viewer.test.mjs: the case BF4-R13 asks for, locking the behaviour at HEAD"
+            ],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-13T02:34:46Z",
+              "text": "scope: tests/viewer.test.mjs, every path the finding(s) BF4-R13 name"
+            },
+            {
+              "at": "2026-12-13T02:34:46Z",
+              "text": "no test runner in this task's gate for the test BF4-R13 asks for: the gate is ['test'], derived as the phase's testGate, wide -- no sibling task in BF4 declares a path-scoped gate entry and meta.phaseGate.derived.spelling records none, so there is no spelling of this project's to read; name the runner with `retarget --gate-set`, or the test will have nothing that runs it"
+            }
+          ],
+          "fixes": [
+            "BF4-R13"
+          ]
         }
       ],
       "area": "merge",
@@ -13990,7 +14499,8 @@
       "BF1.1",
       "P10.13-6rm",
       "P13.13-exy",
-      "BF4.20-p5e"
+      "BF4.20-p5e",
+      "BF4.29-p5e"
     ],
     "schema/archmap-issues.schema.json": [
       "P1.1"
@@ -14044,10 +14554,14 @@
     ],
     "scripts/layout.mjs": [
       "P2.2",
-      "BF4.20-p5e"
+      "BF4.20-p5e",
+      "BF4.24-p5e",
+      "BF4.25-p5e"
     ],
     "tests/layout.test.mjs": [
-      "P2.2"
+      "P2.2",
+      "BF4.24-p5e",
+      "BF4.25-p5e"
     ],
     "assets/viewer/template.html": [
       "P2.3",
@@ -14080,10 +14594,12 @@
       "BF4.6",
       "BF4.7",
       "BF4.11-p5e",
-      "BF4.20-p5e"
+      "BF4.20-p5e",
+      "BF4.27-p5e"
     ],
     "scripts/render.mjs": [
-      "P2.3"
+      "P2.3",
+      "BF4.24-p5e"
     ],
     "tests/render.test.mjs": [
       "P2.3",
@@ -14106,7 +14622,9 @@
       "BF4.15-p5e",
       "BF4.16-p5e",
       "BF4.20-p5e",
-      "BF4.21-p5e"
+      "BF4.21-p5e",
+      "BF4.31-p5e",
+      "BF4.27-p5e"
     ],
     "tests/visual/screenshots.py": [
       "P2.5",
@@ -14431,11 +14949,15 @@
       "BF4.2",
       "BF4.7",
       "BF4.20-p5e",
-      "BF4.22-p5e"
+      "BF4.22-p5e",
+      "BF4.28-p5e",
+      "BF4.26-p5e",
+      "BF4.29-p5e"
     ],
     "skills/architecture-map/references/relation-taxonomy.md": [
       "P4.1",
-      "P13.5"
+      "P13.5",
+      "BF4.29-p5e"
     ],
     "skills/architecture-map/references/sequences.md": [
       "P4.1",
@@ -14545,7 +15067,8 @@
       "P13.5",
       "BF4.7",
       "BF4.20-p5e",
-      "BF4.23-p5e"
+      "BF4.23-p5e",
+      "BF4.30-p5e"
     ],
     "agents/archmap-synthesizer.md": [
       "P4.5",
@@ -14603,7 +15126,8 @@
       "BF4.5",
       "BF4.7",
       "BF4.20-p5e",
-      "BF4.22-p5e"
+      "BF4.22-p5e",
+      "BF4.27-p5e"
     ],
     "tests/merge.test.mjs": [
       "P5.1",
@@ -14637,7 +15161,8 @@
       "BF4.5",
       "BF4.7",
       "BF4.20-p5e",
-      "BF4.22-p5e"
+      "BF4.22-p5e",
+      "BF4.27-p5e"
     ],
     "tests/fixtures/merge/": [
       "P5.1"
@@ -14739,7 +15264,8 @@
       "P10.4-2xj",
       "P10.5-2xj",
       "P10.19-6rm",
-      "P13.13-exy"
+      "P13.13-exy",
+      "BF4.29-p5e"
     ],
     "scripts/export.mjs": [
       "P7.1",
@@ -14751,7 +15277,8 @@
       "P7.8-5ye",
       "P7.9-5ye",
       "P13.5",
-      "BF4.4"
+      "BF4.4",
+      "BF4.25-p5e"
     ],
     "tests/export.test.mjs": [
       "P7.1",
@@ -14765,7 +15292,8 @@
       "P13.5",
       "P13.17-exy",
       "BF4.3",
-      "BF4.4"
+      "BF4.4",
+      "BF4.25-p5e"
     ],
     "commands/export.md": [
       "P7.6"
@@ -14921,7 +15449,8 @@
       "BF4.9-p5e",
       "BF4.12-p5e",
       "BF4.20-p5e",
-      "BF4.23-p5e"
+      "BF4.23-p5e",
+      "BF4.26-p5e"
     ],
     "tests/pipeline.test.mjs": [
       "P10.4-2xj",
@@ -14949,7 +15478,8 @@
       "BF4.9-p5e",
       "BF4.12-p5e",
       "BF4.20-p5e",
-      "BF4.23-p5e"
+      "BF4.23-p5e",
+      "BF4.26-p5e"
     ],
     "tests/fixtures/e2e": [
       "P10.4-2xj"
@@ -15111,7 +15641,8 @@
       "BF4.7",
       "BF4.11-p5e",
       "BF4.16-p5e",
-      "BF4.20-p5e"
+      "BF4.20-p5e",
+      "BF4.27-p5e"
     ],
     "scripts/lib/prescan/containers.mjs": [
       "P13.1",
@@ -15820,7 +16351,7 @@
     {
       "id": "BUG-33-p5e",
       "title": "Explorer brief and agent prompt are within a few characters of their size caps",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-13T01:49:13Z",
       "reportedBy": null,
@@ -15835,7 +16366,7 @@
         "tests/prescan-core.test.mjs"
       ],
       "taskId": "BF4.23-p5e",
-      "fixedIn": null,
+      "fixedIn": "f0832a3a6802",
       "notes": null
     }
   ],

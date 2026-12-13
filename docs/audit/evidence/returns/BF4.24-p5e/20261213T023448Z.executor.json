@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "own-tests: node --test --test-reporter=./tests/audit-reporter.mjs tests/layout.test.mjs tests/render.test.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-13T02:36:31Z",
+    "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: l9 (house FAIL) (l9 a section node (parent set) left out of the layout is not reported as unplaced, and render prints no warning for it: the runner locates it in no declared test file) - SELFTEST FAILED: 8/9 cases passed; --case l9 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/render.mjs unplacedNodes now skips nodes whose parent is a string (the layout.mjs test), so section nodes are no longer reported as unplaced. render.mjs was added to the task scope by the coordinator after the first submit was refused. grep of scripts/ found no other unplaced/no-position check: pipeline.mjs has none, it only relays render's stderr. Added l9 to tests/layout.test.mjs: a golden clone plus a section node, laid out by layoutModel, gives the section absent from graph.nodes and unplacedNodes === []; a non-section new node is still reported; the render CLI exits 0 with no 'no position' on stderr. Dependants: scripts/layout.mjs and its importers (export, golden, issues-overlay, viewer, render tests) are untouched; layout.mjs was not edited. render.test.mjs passed (r1-r9; 18/18 with layout tests).",
+    "descriptive": "Rendering a model with section nodes no longer prints the false 'N node(s) have no position' warning."
+  },
+  "testsAdded": [
+    "l9: a section node left out of the layout is not reported unplaced; a non-section unplaced node still is; render CLI prints no warning for a sectioned model"
+  ],
+  "casesAdded": [
+    "l9"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:033f1a587959e14ae611e74ddcd08927a58bed585aa5b360747dc25b1389aab8\",\"dirtyDigest\":\"sha256:8c82023d41990e25b4f353a81c76405bc60a5de7b0a86783e865b801b5120d16\",\"dirtyPaths\":{\"scripts/render.mjs\":\"67596e09a5f6a3dc\",\"tests/layout.test.mjs\":\"3908e3813fe9066d\"},\"head\":\"f0832a3\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/layout.mjs\",\"scripts/render.mjs\",\"tests/layout.test.mjs\"],\"scopeDigest\":\"sha256:448c7060dd1418122e1e4284bed92b722e03a1225c625187a2cdd8076799d34c\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

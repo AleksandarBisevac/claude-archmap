@@ -187,3 +187,25 @@ test('l8 CLI: refuses an invalid model (exit 1, nothing written), usage errors e
   assert.equal(pinned.x, 901);
   assert.equal(pinned.y, 33);
 });
+
+test('l9 a section node (parent set) left out of the layout is not reported as unplaced, and render prints no warning for it', async () => {
+  const { layoutModel } = await lazy();
+  const { unplacedNodes } = await import('../scripts/render.mjs');
+  const m = clone(model);
+  const base = m.nodes.find((n) => n.id === 'rating-service');
+  m.nodes.push({ ...clone(base), id: 'rating-service-section', title: 'Rating service section', parent: 'rating-service' });
+  const layout = await layoutModel(m);
+  assert.equal('rating-service-section' in layout.graph.nodes, false, 'a section node must stay out of the layout');
+  assert.deepEqual(unplacedNodes(m, layout), []);
+  // a node that is not a section and has no position is still reported
+  const grown = withNewNode();
+  assert.deepEqual(unplacedNodes(grown, await layoutModel(model)), ['fuel-surcharge-service']);
+  // the CLI prints no "no position" line for the sectioned model
+  const mp = join(tmp, 'sectioned.model.json');
+  const lp = join(tmp, 'sectioned.layout.json');
+  writeFileSync(mp, JSON.stringify(m));
+  writeFileSync(lp, JSON.stringify(layout));
+  const r = spawnSync(process.execPath, [fileURLToPath(new URL('../scripts/render.mjs', import.meta.url)), mp, '--layout', lp, '--out', join(tmp, 'sectioned.html')], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.doesNotMatch(r.stderr, /no position/);
+});
