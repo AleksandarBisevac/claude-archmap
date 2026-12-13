@@ -12335,8 +12335,10 @@
             "severity": "high",
             "file": "tests/e2e.test.mjs:339",
             "issue": "e7 (BF4.3) asserts the child run printed `ℹ tests N`, the spec reporter's summary line. The child is spawned with piped stdio, where Node 18, 20 and 22 default to the tap reporter and print `# tests N`; only Node 24 prints the spec line. CI runs Node 18, 20 and 22 (.github/workflows/ci.yml matrix). I ran `node --test --test-name-pattern='^e7' tests/e2e.test.mjs` once under Node 22.23.2 and it fails with 'the child ran at least one test' (the child output is TAP). The test passes only on the executor's Node 24, so CI goes red on all three supported versions.",
-            "resolution": "Make the child's reporter explicit (`--test-reporter=tap`, or the project's audit reporter and read its `ALL PASS: P/N` line) or match both spellings, e.g. /(?:ℹ |# )tests [1-9]\\d*\\b/. Re-run e7 under Node 18, 20 and 22.",
-            "fixTask": "BF4.17-p5e"
+            "resolution": "fixed in BF4.17-p5e (52f6bb513cbb): Make the child's reporter explicit (`--test-reporter=tap`, or the project's audit reporter and read its `ALL PASS: P/N` line) or match both spellings, e.g. /(?:ℹ |# )tests [1-9]\\d*\\b/. Re-run e7 under Node 18, 20 and 22.",
+            "fixTask": "BF4.17-p5e",
+            "commit": "52f6bb513cbb",
+            "status": "fixed"
           },
           {
             "id": "BF4-R2",
@@ -12369,7 +12371,7 @@
             "resolution": "File it (audit bug add) and either decide not-needed with an investigation or turn it into a fix task."
           }
         ],
-        "outcome": "[findings: 5 - 1 high, 2 med, 2 low; 0 with a recorded fix commit]"
+        "outcome": "[findings: 5 - 1 high, 2 med, 2 low; 1 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -13482,7 +13484,7 @@
         {
           "id": "BF4.17-p5e",
           "title": "fix BF4-R1: e7 (BF4.3) asserts the child run printed `ℹ tests N`, the spec ...",
-          "status": "in_progress",
+          "status": "done",
           "description": "e7 (BF4.3) asserts the child run printed `ℹ tests N`, the spec reporter's summary line. The child is spawned with piped stdio, where Node 18, 20 and 22 default to the tap reporter and print `# tests N`; only Node 24 prints the spec line. CI runs Node 18, 20 and 22 (.github/workflows/ci.yml matrix). I ran `node --test --test-name-pattern='^e7' tests/e2e.test.mjs` once under Node 22.23.2 and it fails with 'the child ran at least one test' (the child output is TAP). The test passes only on the executor's Node 24, so CI goes red on all three supported versions.\n\nResolution asked: Make the child's reporter explicit (`--test-reporter=tap`, or the project's audit reporter and read its `ALL PASS: P/N` line) or match both spellings, e.g. /(?:ℹ |# )tests [1-9]\\d*\\b/. Re-run e7 under Node 18, 20 and 22.",
           "files": [
             "tests/e2e.test.mjs"
@@ -13505,14 +13507,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "52f6bb513cbb",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "runSuiteFiles in tests/e2e.test.mjs now spawns the child with --test-reporter=spec, so the `ℹ tests N` summary e7 asserts no longer depends on the Node major's piped-stdio default (tap on 18/20/22, spec on 24). Added case e7b: a piped child run of issues.test.mjs exits 0, prints the spec summary line and no `# tests` TAP line. Evidence: `node --test --test-name-pattern='^e7' tests/e2e.test.mjs` exit 0 with e7 and e7b passing (2 pass, 0 fail) under Node 18.20.8 (via npx node@18), 20.4.0, 22.23.2 and 24.14.1 (nvm). Full file under 24.14.1 with the audit reporter: ALL PASS 9/9, exit 0. Dependants (architecture.model.json, archmap.html, roadmap.md, skills/architecture-map/evals/README.md): still correct, since the change touches only test-internal spawn arguments and adds one test case; no path, behaviour or documented count they describe changed (not re-read, judged from the diff scope). I did not re-run e7 on HEAD under Node 22 to watch it red; the task's description reports that failure.",
+            "descriptive": "e7 now passes on Node 18, 20, 22 and 24 because its child run names the spec reporter explicitly; e7b locks that."
           },
           "startedAt": "2026-12-13T01:00:16Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-13T01:07:17Z",
+          "verifiedBy": [
+            "e7b: a piped child `node --test` run prints the spec summary line (and no tap summary) and exits 0, on any Node major"
+          ],
           "notes": [
             {
               "at": "2026-12-13T00:59:54Z",
@@ -13536,15 +13540,27 @@
             "runId": "2026-12-13T01:07:12Z.5d01b5",
             "status": "passed",
             "at": "2026-12-13T01:07:12Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "52f6bb513cbb",
+            "at": "2026-12-13T01:07:17Z",
+            "basis": "a fix task for BF4-R1: the phase review raised the finding; the fix's own diff is unreviewed unless sign-off re-reviews it"
+          },
+          "redFirst": {
+            "status": "not-attempted",
+            "basis": "regression task with tests.expectRedFirst false; the fix was made first and the case added to lock it",
+            "at": "n/a"
           }
         },
         {
           "id": "BF4.18-p5e",
           "title": "fix BF4-R3: The reporter keeps only the first line of each failure message (3...",
-          "status": "pending",
+          "status": "in_progress",
           "description": "The reporter keeps only the first line of each failure message (300 chars) and drops the stack, expected/actual and test output, and ci.yml:27 now runs it as the only reporter. A deepEqual failure prints 'Expected values to be strictly deep-equal:' with nothing after it, so a red CI run loses the diagnosis, the same loss BF4.1 was opened to fix. The 'keep CI in step' clause did not ask for that.\n\nResolution asked: Print the full message and error.expected/actual as indented lines after the FAIL line (indented lines cannot be read as PASS/FAIL), or give CI a second reporter (spec to stdout) beside the audit one via repeated --test-reporter with --test-reporter-destination.",
           "files": [
-            "tests/audit-reporter.mjs"
+            "tests/audit-reporter.mjs",
+            "tests/audit-reporter.test.mjs"
           ],
           "tests": {
             "mode": "regression",
@@ -13562,14 +13578,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-13T01:07:36Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -13580,11 +13596,23 @@
             {
               "at": "2026-12-13T00:59:54Z",
               "text": "no test runner in this task's gate for the test BF4-R3 asks for: the gate is ['test'], derived as the phase's testGate, wide -- no sibling task in BF4 declares a path-scoped gate entry and meta.phaseGate.derived.spelling records none, so there is no spelling of this project's to read; name the runner with `retarget --gate-set`, or the test will have nothing that runs it"
+            },
+            {
+              "at": "2026-12-13T01:07:31Z",
+              "reader": "tests/audit-reporter.test.mjs",
+              "reads": "tests/audit-reporter.mjs",
+              "text": "declared to answer a reading: tests/audit-reporter.test.mjs reads tests/audit-reporter.mjs - its own suite"
             }
           ],
           "fixes": [
             "BF4-R3"
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-13T01:13:30Z.5260b6",
+            "status": "passed",
+            "at": "2026-12-13T01:13:30Z"
+          }
         },
         {
           "id": "BF4.19-p5e",
@@ -13698,6 +13726,46 @@
             {
               "at": "2026-12-13T01:01:27Z",
               "text": "Owner decision 2026-12-13 (AskUserQuestion on BUG-22-p5e): \"Do it in BF4 now\". Owner also granted full autonomy until the 1.1.2 release, so this high-risk task proceeds under that grant."
+            }
+          ]
+        },
+        {
+          "id": "BF4.21-p5e",
+          "title": "Fix BUG-31-p5e: probeInBrowser throws a TypeError when the browser cannot be spawned",
+          "status": "pending",
+          "description": "tests/viewer.test.mjs probeInBrowser/launchChrome: when spawnSync fails (r.error set, stderr null), report an assertion naming r.error.code and the browser path, with no r.stderr.slice on null. Keep the BF4.15 relaunch rule unchanged (only exit 2 + CVDisplayLinkCreateWithCGDisplay). Add a case that drives the helper with a nonexistent browser path.\nExpected: a failed spawn gives an assertion that names r.error. Actual: TypeError: Cannot read properties of null.",
+          "files": [
+            "tests/viewer.test.mjs"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-31-p5e",
+          "notes": [
+            {
+              "at": "2026-12-13T01:08:01Z",
+              "text": "regression, not tdd: every file BUG-31-p5e names is a test file (tests/viewer.test.mjs), so the defect is in the test itself and a red-first run at HEAD would pass with the fixed test; the gate proves it by the suite running"
             }
           ]
         }
@@ -13827,7 +13895,8 @@
       "BF4.14-p5e",
       "BF4.15-p5e",
       "BF4.16-p5e",
-      "BF4.20-p5e"
+      "BF4.20-p5e",
+      "BF4.21-p5e"
     ],
     "tests/visual/screenshots.py": [
       "P2.5",
@@ -14931,7 +15000,8 @@
       "BF4.18-p5e"
     ],
     "tests/audit-reporter.test.mjs": [
-      "BF4.8"
+      "BF4.8",
+      "BF4.18-p5e"
     ]
   },
   "bugs": [
@@ -15492,6 +15562,24 @@
       "taskId": null,
       "fixedIn": null,
       "notes": "Investigated in BF4.15-p5e. Every remaining failure was Chromium itself refusing to start (exit 2, CVDisplayLinkCreateWithCGDisplay) or hitting the 60s timeout, and only when the host was saturated (24 burners, or a load average of 80-100). At normal load and under 4 burners the three cases passed 30/30. No flag set avoids the error, so the only change left would be to skip on a launch failure, which would hide a real breakage. Failing with exit 2, the launch count and the error text is the correct behaviour."
+    },
+    {
+      "id": "BUG-31-p5e",
+      "title": "probeInBrowser throws a TypeError when the browser cannot be spawned",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-13T01:07:57Z",
+      "reportedBy": null,
+      "description": "tests/viewer.test.mjs (~line 758) calls r.stderr.slice(...) on the spawnSync result. When the spawn itself fails (ENOENT, EACCES), stderr is null, so the case dies with a TypeError instead of an assertion naming the spawn error. Found as preExisting in the BF4 phase review.",
+      "repro": null,
+      "expected": "a failed spawn gives an assertion that names r.error",
+      "actual": "TypeError: Cannot read properties of null",
+      "files": [
+        "tests/viewer.test.mjs"
+      ],
+      "taskId": "BF4.21-p5e",
+      "fixedIn": null,
+      "notes": null
     }
   ],
   "proposals": [

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, rmSync, existsSync, readdirSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync, readdirSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,7 +20,7 @@ const ev = (type, name, o = {}) => ({
           details: { type: o.suite ? 'suite' : 'test', ...(o.error ? { error: o.error } : {}) } },
 });
 const pass = (n, o) => ev('test:pass', n, o);
-const fail = (n, o) => ev('test:fail', n, { error: new Error('boom ' + n), ...o });
+const fail = (n, o) => ev('test:fail', n, { error: { message: 'boom ' + n }, ...o });
 
 async function run(events) {
   const lines = [];
@@ -82,9 +82,9 @@ test('ar7 files interleaved by the runner keep their own nesting, and other even
   assert.equal(out, 'PASS a-kid\nFAIL b-kid\n  boom b-kid\nSELFTEST FAILED: 1/2 cases passed\n');
 });
 
-test('ar8 a multi-line title or message stays on one line, so no output line starts with PASS/FAIL by accident', async () => {
+test('ar8 a multi-line title stays on one line and a message line that looks like a result is marked, so no output line starts with PASS/FAIL by accident', async () => {
   const out = await run([fail('c1 two\nPASS fake', { error: { message: 'first\nFAIL fake' } })]);
-  assert.equal(out, 'FAIL c1 two PASS fake\n  first\nSELFTEST FAILED: 0/1 cases passed\n');
+  assert.equal(out, 'FAIL c1 two PASS fake\n  first\n  | FAIL fake\nSELFTEST FAILED: 0/1 cases passed\n');
   for (const ln of out.split('\n')) assert.ok(!/^(PASS|FAIL) fake/.test(ln));
 });
 
@@ -166,5 +166,85 @@ test('ar10 the audit reader takes the tally and the failing case id off a real r
     assert.deepEqual(got.cases.map((c) => c.id), ['x38']);
     assert.equal(got.cases[0].assertion, true);
     assert.deepEqual(got.labels, ['x37 passing case', 'x38 failing case']);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// --- BF4-R3: a red run keeps its diagnosis (full message, diff or expected/actual, tests/ frame)
+
+const nodeAssertErr = (fn) => { try { fn(); } catch (e) { return e; } return null; };
+
+test('ar11 a deepEqual failure prints its whole diff as indented lines under the FAIL line, the tally unchanged', async () => {
+  const e = nodeAssertErr(() => assert.deepEqual({ a: 1, b: [1, 2] }, { a: 1, b: [1, 3] }));
+  const out = await run([fail('c1 deep', { error: e })]);
+  const lines = out.split('\n');
+  assert.equal(lines[0], 'FAIL c1 deep');
+  assert.ok(lines[1].startsWith('  Expected values to be strictly deep-equal:'), out);
+  assert.ok(lines.some((l) => /^ {2}\s*[+-] +/.test(l) && l.includes('3')), out);
+  assert.ok(lines.some((l) => /^ {2}\s*[+-] +/.test(l) && l.includes('2')), out);
+  assert.ok(lines.slice(1, -2).every((l) => l.startsWith('  ')), out);
+  assert.equal(lines.at(-2), 'SELFTEST FAILED: 0/1 cases passed');
+});
+
+test('ar12 expected and actual are printed when the message carries no diff, and the first tests/ frame follows', async () => {
+  const e = Object.assign(new Error('seven is not eight'), { expected: 8, actual: 7 });
+  const out = await run([fail('c1 eq', { error: e })]);
+  const lines = out.split('\n');
+  assert.equal(lines[1], '  seven is not eight');
+  assert.equal(lines[2], '  expected: 8');
+  assert.equal(lines[3], '  actual: 7');
+  assert.match(lines[4], /^ {2}at .*tests[\\/]audit-reporter\.test\.mjs:\d+:\d+/);
+  assert.ok(!lines[4].includes(process.cwd()) && !lines[4].includes('file://'), out);
+});
+
+test('ar13 a detail line that reads as a result to a whitespace-tolerant reader is marked, and a huge message is capped', async () => {
+  const msg = ['first', 'FAIL not-a-case', 'PASS nor-this', '  × nor-this', 'ALL PASS: 1/1 cases passed', ...Array.from({ length: 100 }, (_, i) => `row ${i}`)].join('\n');
+  const out = await run([fail('c1 odd', { error: { message: msg } })]);
+  const lines = out.split('\n');
+  assert.ok(lines.includes('  | FAIL not-a-case') && lines.includes('  | PASS nor-this') && lines.includes('  |   × nor-this'), out);
+  for (const l of lines.slice(1, -2)) {
+    assert.ok(l.startsWith('  '), l);
+    assert.ok(!/^\s*(PASS|FAIL|×)/.test(l), l);
+  }
+  assert.ok(lines.includes('  ... 45 more lines'), out);
+  assert.equal(lines.filter((l) => l.startsWith('ALL PASS') || l.startsWith('SELFTEST')).length, 1);
+});
+
+test('ar14 a real run keeps the diff of a deepEqual failure in its stdout and the audit reader still takes the same cases', { skip: skipAudit }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'archmap-reporter-'));
+  try {
+    mkdirSync(join(dir, 'tests'));
+    writeFileSync(join(dir, 'tests', 'a.test.mjs'), [
+      "import { test } from 'node:test';",
+      "import assert from 'node:assert/strict';",
+      "test('x37 passing case', () => {});",
+      "test('x38 deep case', () => { assert.deepEqual({ k: [1, 2] }, { k: [1, 3] }); });",
+      "test('x39 other case', () => { assert.equal(1, 2); });",
+    ].join('\n'));
+    const r = nodeTest(dir, ['tests/a.test.mjs']);
+    assert.equal(r.status, 1);
+    const lines = r.stdout.split('\n');
+    const at = lines.indexOf('FAIL x38 deep case');
+    assert.ok(at >= 0, r.stdout);
+    assert.ok(lines[at + 1].startsWith('  Expected values to be strictly deep-equal:'), r.stdout);
+    assert.ok(lines.slice(at + 1, at + 14).some((l) => /^ {2}\s*[+-] .*3/.test(l)), r.stdout);
+    assert.ok(lines.some((l) => /^ {2}at .*tests[\\/]a\.test\.mjs:\d+:\d+/.test(l)), r.stdout);
+    const script = [
+      'import sys, json',
+      'sys.path.insert(0, sys.argv[1])',
+      'import _runner_output as ro',
+      'text = sys.stdin.read()',
+      't = ro.read_run_tally(text)',
+      'cases = ro.run_failing_cases(text, t["runner"])',
+      'print(json.dumps({"tally": t, "cases": cases, "labels": ro.printed_labels(text)}))',
+    ].join('\n');
+    const p = spawnSync('python3', ['-I', '-c', script, dirname(reader)],
+      { input: r.stdout, encoding: 'utf8' });
+    assert.equal(p.status, 0, p.stderr);
+    const got = JSON.parse(p.stdout);
+    assert.equal(got.tally.runner, 'house');
+    assert.equal(got.tally.collected, 3);
+    assert.equal(got.tally.failed, 2);
+    assert.deepEqual(got.cases.map((c) => c.id), ['x38', 'x39']);
+    assert.deepEqual(got.labels, ['x37 passing case', 'x38 deep case', 'x39 other case']);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

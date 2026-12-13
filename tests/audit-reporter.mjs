@@ -1,7 +1,9 @@
 // A node:test reporter that prints the "house" line format the audit drive reads:
 //
 //   PASS <name>                          one line per passing case
-//   FAIL <name>                          one line per failing case
+//   FAIL <name>                          one line per failing case, then its failure detail
+//                                        (message or diff, expected/actual, first tests/ frame)
+//                                        as indented lines no reader takes for a case
 //   ALL PASS: P/N cases passed           the last line when nothing failed
 //   SELFTEST FAILED: P/N cases passed    the last line when something did
 //
@@ -34,13 +36,52 @@
 //   - Events are tracked per test file, so files running in parallel do not mix
 //     their nesting.
 
+import { inspect } from 'node:util';
+import { sep } from 'node:path';
+
 const oneLine = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 
-// The first line of a failure's message, indented so it never begins with PASS/FAIL.
+// Everything a red run needs to be diagnosed from its log alone, as indented lines
+// under the FAIL line: the full message (a deepEqual's diff is in it), expected and
+// actual when the message carries no diff of its own, and the first stack frame from
+// tests/. Every line is indented, so none can be read as a PASS/FAIL case line or as
+// a tally; a line that would still look like one to a reader that allows leading
+// whitespace (jest's `FAIL`, vitest's `×`) gets a `| ` mark. Capped, so one huge diff
+// cannot drown the log.
+const MAX_LINES = 60;
+const MAX_WIDTH = 400;
+const LOOKS_LIKE_RESULT = /^(?:PASS|FAIL|SKIP|ALL PASS|SELFTEST FAILED|[×✖✔✓✗])/;
+
+function show(v) {
+  try { return oneLine(inspect(v, { depth: 4, breakLength: Infinity })); } catch { return String(v); }
+}
+
+function frame(stack) {
+  const frames = String(stack ?? '').split('\n').map((l) => l.trim()).filter((l) => l.startsWith('at '));
+  const own = frames.find((l) => /[\\/]tests[\\/]/.test(l))
+    ?? frames.find((l) => !/\(?node:/.test(l));
+  if (!own) return '';
+  const cwd = process.cwd() + sep;
+  return own.split(`file://${cwd}`).join('').split(cwd).join('');
+}
+
 function reason(error) {
   const cause = error && (error.cause ?? error);
-  const msg = oneLine(String((cause && cause.message) ?? cause ?? '').split('\n')[0]);
-  return msg ? `  ${msg.slice(0, 300)}\n` : '';
+  if (cause === undefined || cause === null) return '';
+  const obj = typeof cause === 'object';
+  const msg = String((obj ? cause.message : cause) ?? cause).replace(/\r/g, '');
+  const lines = msg.split('\n').map((l) => l.trimEnd()).filter((l) => l.trim());
+  if (obj && 'expected' in cause && 'actual' in cause && lines.length < 2) {
+    lines.push(`expected: ${show(cause.expected)}`, `actual: ${show(cause.actual)}`);
+  }
+  const at = obj ? frame(cause.stack) : '';
+  if (at) lines.push(at);
+  const shown = lines.slice(0, MAX_LINES);
+  if (lines.length > MAX_LINES) shown.push(`... ${lines.length - MAX_LINES} more lines`);
+  return shown.map((l) => {
+    const t = l.length > MAX_WIDTH ? `${l.slice(0, MAX_WIDTH)}...` : l;
+    return `  ${LOOKS_LIKE_RESULT.test(t.trim()) ? '| ' : ''}${t}\n`;
+  }).join('');
 }
 
 export default async function* auditReporter(source) {

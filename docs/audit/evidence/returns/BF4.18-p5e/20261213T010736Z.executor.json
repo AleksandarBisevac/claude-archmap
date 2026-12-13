@@ -1,0 +1,31 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs": "pass"
+  },
+  "redFirst": {
+    "status": "not-attempted",
+    "basis": "regression task with tests.expectRedFirst false: tests lock the corrected behaviour after the fix",
+    "at": "n/a"
+  },
+  "outcome": {
+    "technical": "tests/audit-reporter.mjs: reason() now prints, as indented lines under each FAIL line, the full message (a deepEqual diff included), expected/actual when the message has no diff of its own (single-line message and the error carries both), and the first stack frame from tests/ (fallback: first non-node: frame; cwd and file:// prefix stripped). Capped at 60 lines and 400 chars per line with a '... N more lines' marker; a detail line whose trimmed text starts with PASS/FAIL/SKIP/ALL PASS/SELFTEST FAILED/x-marks gets a '| ' mark so jest/vitest-style whitespace-tolerant readers cannot take it as a case. PASS/FAIL/SKIP lines and the tally line are unchanged. Parser check: _runner_output.py house reader takes only lines starting 'PASS '/'FAIL ' (printed_labels, _house_fail_labels) and a tally anchored '^(ALL PASS|SELFTEST FAILED): N/M cases passed', so indented lines are not read; ar14 proves it against the real _runner_output.py (tally house 3/2 failed, case ids x38,x39, labels). tests/audit-reporter.test.mjs: test helper fail() now uses a stack-free error object (deterministic), ar8 expectation updated for the marked line, added ar11-ar14. Ran: node --test --test-reporter=./tests/audit-reporter.mjs tests/audit-reporter.test.mjs on Node 24.14.1 (14/14, exit 0) and on Node 18.20.8 via npx node@18 (14/14); full gate 'node --test --test-reporter=./tests/audit-reporter.mjs' on Node 24: exit 0, ALL PASS 633/633. Dependants: .github/workflows/ci.yml still correct (same reporter invocation, same lines and exit code, now with diagnosis kept); CHANGELOG.md path mention still correct (not edited; it describes the reporter, whose line format is unchanged); tests/audit-reporter.test.mjs updated here. Note: ar12 builds its error by hand because Node 18 and 24 word assert.equal custom messages differently (24 appends a diff).",
+    "descriptive": "A red CI run now keeps its diagnosis: full failure message or diff, expected/actual and the tests/ frame print as indented lines under each FAIL, with the audit-read PASS/FAIL lines and tally untouched."
+  },
+  "testsAdded": [
+    "ar11 deepEqual failure prints its whole diff indented under FAIL, tally unchanged",
+    "ar12 expected/actual and first tests/ frame printed when message has no diff",
+    "ar13 result-looking detail lines are marked, huge messages capped",
+    "ar14 real node --test run keeps the diff and the audit reader (_runner_output.py) still takes the same tally, cases and labels"
+  ],
+  "casesAdded": [
+    [
+      "ar11",
+      "ar12",
+      "ar13",
+      "ar14"
+    ]
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:58522a4dce3e8bf94e8add00e8dc7f12d315e826c931375a6bb875fbdab63420\",\"dirtyDigest\":\"sha256:8c006f81e0134701f82f125b2cb1bc7f9176324f6983da6df7a9c5e0e4f822b7\",\"dirtyPaths\":{\"tests/audit-reporter.mjs\":\"c4fe1e476aa5afe3\",\"tests/audit-reporter.test.mjs\":\"5c6b3f81406e690d\"},\"head\":\"52f6bb5\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"tests/audit-reporter.mjs\",\"tests/audit-reporter.test.mjs\"],\"scopeDigest\":\"sha256:2fe878fe4952781a1a5c5d9b5d18aa5e92d506729f229f1a3614c4622218ce38\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}
