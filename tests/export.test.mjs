@@ -1066,3 +1066,57 @@ test('x38 svg draws the depends, lineage and artifact edge types in a style of t
   }
   assert.deepEqual([...seen].sort(), [...NEW].sort());
 });
+
+// A model where rating-service is a monolith: two section nodes (parent set) with their own line ranges and an
+// edge touching one of them. Sections are kept off the graph everywhere (layout, viewer, svg), so the text exports agree.
+const sectioned = () => {
+  const m = clone(model);
+  const base = m.nodes.find((n) => n.id === 'rating-service');
+  m.nodes.push(
+    { ...clone(base), id: 'rating-quote-part', title: 'Zeta quote section', parent: 'rating-service', evidence: [{ path: base.paths[0], lines: '10-40' }] },
+    { ...clone(base), id: 'rating-cache-part', title: 'Omega cache section', parent: 'rating-service', evidence: [{ path: base.paths[0], lines: '60-90' }] },
+  );
+  m.edges.push({ id: 'e-section-x', from: 'rating-quote-part', to: 'rating-service', type: 'call', desc: 'inside the monolith', evidence: [{ path: base.paths[0], lines: '10-40' }], confidence: 'verified' });
+  return m;
+};
+
+test('x40 mermaid and plantuml draw no box or edge for a section node, in a whole-model view, a zone view and a node view', () => {
+  const m = sectioned();
+  const views = [undefined, ...m.views.map((v) => v.id)];
+  m.views.push({ id: 'named-section', title: 'Named', nodes: ['rating-service', 'rating-quote-part'] });
+  views.push('named-section');
+  for (const v of views) {
+    for (const [what, out] of [['mermaid', toMermaidFlowchart(m, v)], ['plantuml', toPlantUmlComponent(m, v)]]) {
+      assert.ok(!out.includes('Zeta quote section') && !out.includes('Omega cache section'), `${what} ${v ?? 'whole model'}: no section title`);
+      assert.ok(!out.includes('rating-quote-part') && !out.includes('rating-cache-part'), `${what} ${v ?? 'whole model'}: no section id`);
+      assert.ok(!out.includes('inside the monolith'), `${what} ${v ?? 'whole model'}: no edge of a section`);
+    }
+  }
+  // the parent is still drawn, and a section-free model is unchanged
+  assert.ok(decode(toMermaidFlowchart(m)).includes(model.nodes.find((n) => n.id === 'rating-service').title));
+  assert.equal(toMermaidFlowchart(model), toMermaidFlowchart(clone(model)));
+});
+
+test('x41 the markdown summary lists a parent\'s sections under its row with their line ranges, not as top-level nodes or edges', () => {
+  const m = sectioned();
+  const { text } = mdOf(m);
+  const nodes = section(text, 'Nodes');
+  // never a top-level node row
+  assert.ok(!nodes.some((l) => /^- \*\*rating-(quote|cache)-part\*\*/.test(l)), 'a section is not a top-level node');
+  const i = nodes.findIndex((l) => l.startsWith('- **rating-service**'));
+  assert.ok(i >= 0, 'the parent row is there');
+  const block = [];
+  for (const l of nodes.slice(i + 1)) { if (!l.startsWith('  ')) break; block.push(l); }
+  const sec = block.filter((l) => l.includes('rating-quote-part') || l.includes('rating-cache-part'));
+  assert.equal(sec.length, 2, 'both sections are listed under the parent');
+  assert.ok(sec.find((l) => l.includes('Omega cache section')).includes('60-90'), 'the line range of the section');
+  assert.ok(sec.find((l) => l.includes('Zeta quote section')).includes('10-40'), 'the line range of the section');
+  assert.ok(sec[0].includes('rating-cache-part'), 'ordered by id');
+  // no edge row names a section
+  assert.ok(!section(text, 'Edges').join('\n').includes('rating-quote-part'), 'no edge of a section');
+  // a view without the parent lists no sections
+  const v = mdOf(m, ['--view', 'system-context'], 'system-context.md').text;
+  assert.equal(v.includes('rating-quote-part'), m.views.find((x) => x.id === 'system-context') && viewNodes(m.views.find((x) => x.id === 'system-context')).some((n) => n.id === 'rating-service'));
+  // a model without sections prints no Sections line
+  assert.ok(!mdOf(model).text.includes('Sections'));
+});

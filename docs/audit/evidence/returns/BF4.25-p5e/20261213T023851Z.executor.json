@@ -1,0 +1,28 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs tests/export.test.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-13T02:42:52Z",
+    "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/export.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases x40 (house FAIL), x41 (house FAIL), but none is the task's own (x40 mermaid and plantuml draw no box or edge for a section node, in a whole-model view, a zone view and a node view: the runner locates it in no declared test file; x41 the markdown summary lists a parent's sections under its row with their line ranges, not as top-level nodes or edges: the runner locates it in no declared test file) - a case is the task's only when the runner locates it in a declared test file (tests/layout.test.mjs, tests/export.test.mjs) whose named class defines it, with no identical def in HEAD's test files - SELFTEST FAILED: 41/43 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/export.mjs: viewScope now filters out nodes with a string `parent`, so sections and the edges touching them leave the Mermaid flowchart, PlantUML component and Markdown exports. toMarkdown lists a parent's sections under its row as '  - Sections:' with id, title and path:lines from evidence, ordered by id. Added x40 (mermaid and plantuml draw no section box or edge in whole-model, zone and node views) and x41 (markdown lists sections under the parent with line ranges, no top-level row or edge row, no Sections line for a model without sections) to tests/export.test.mjs. The tests.add entry names tests/layout.test.mjs, but the cases live in tests/export.test.mjs, as the task text asked. export.test.mjs: 43/43 pass. tests/viewer.test.mjs, tests/commands.test.mjs and tests/skill.test.mjs: 58 pass, 0 fail. Dependants still correct: docs/architecture/architecture.model.json has no section nodes, so output is unchanged.",
+    "descriptive": "Text exports (Mermaid, PlantUML, Markdown) now agree with the viewer and SVG: sections are no longer drawn as boxes or rows, and Markdown lists them under their parent with line ranges."
+  },
+  "testsAdded": [
+    "x40: mermaid and plantuml output has no section box, id or edge for any view",
+    "x41: markdown lists a parent's sections under its row with line ranges, no top-level or edge rows for sections"
+  ],
+  "casesAdded": [
+    [
+      "x40",
+      "x41"
+    ]
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:da4ef889e93d18721b207262ea1e3320ac58935df1f41971aa5a5e587daa124c\",\"dirtyDigest\":\"sha256:9cf643e35723e6d06c5ae2086e075700c355b83514dbb1068594d7f48d649bda\",\"dirtyPaths\":{\"scripts/export.mjs\":\"c5f8a0b800ad3970\",\"tests/export.test.mjs\":\"2cd9a55e0fe335a2\"},\"head\":\"5911899\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/export.mjs\",\"scripts/layout.mjs\",\"tests/export.test.mjs\",\"tests/layout.test.mjs\"],\"scopeDigest\":\"sha256:8285b2b297b114d8d9791e9fdfab97bb35435b5625a434bbc1cbe166445449ba\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

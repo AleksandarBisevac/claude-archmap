@@ -122,7 +122,8 @@ function zoneChain(zones, id) {
 /** The nodes, zones and edges a view shows (the viewer's reading: explicit nodes, else the zones, else all). */
 function viewScope(model, view) {
   const zones = zoneIndex(model);
-  const nodes = list(model.nodes);
+  // A section node (a string `parent`) is a logical part of one file, kept off the graph like the layout and the viewer do.
+  const nodes = list(model.nodes).filter((n) => typeof n.parent !== 'string');
   let picked;
   if (view && Array.isArray(view.nodes)) {
     const s = new Set(view.nodes);
@@ -615,6 +616,14 @@ export function toMarkdown(model, viewId) {
       if (n.role) out.push(`  - Role: ${prose(n.role)}`);
       for (const f of list(n.facts)) out.push(`  - ${prose(f)}`);
       if (list(n.evidence).length) out.push(`  - Evidence: ${evidenceList(meta, n.evidence)}`);
+      const parts = sortedById(list(model.nodes).filter((s) => s.parent === n.id));
+      if (parts.length) {
+        out.push('  - Sections:');
+        for (const s of parts) {
+          const where = list(s.evidence).map((e) => `${prose(e.path)}:${prose(e.lines)}`).join(', ');
+          out.push(`    - **${prose(s.id)}** - ${prose(s.title)}${where ? ` (${where})` : ''}`);
+        }
+      }
     }
     out.push('');
   }
