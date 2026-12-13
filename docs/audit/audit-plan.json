@@ -12419,8 +12419,10 @@
             "severity": "low",
             "file": "skills/architecture-map/references/model-schema.md:36",
             "issue": "BF4.22's text for the view normalisation row reads '`replaced` the section ids that became their parent's id, `deduped` the repeated ids dropped after', which describes id lists. merge.mjs writes integers (`replaced` is a filter().length, `deduped` is mapped.length - v.nodes.length), and m45 asserts numbers. A reader of the reference would expect arrays.",
-            "resolution": "Reword to '`replaced` the number of section ids replaced by their parent's id, `deduped` the number of repeated ids dropped after'. Or write the id lists in merge.mjs and test them, but the task asked for counts.",
-            "fixTask": "BF4.28-p5e"
+            "resolution": "fixed in BF4.28-p5e (1b5e9febcbb7): Reword to '`replaced` the number of section ids replaced by their parent's id, `deduped` the number of repeated ids dropped after'. Or write the id lists in merge.mjs and test them, but the task asked for counts.",
+            "fixTask": "BF4.28-p5e",
+            "commit": "1b5e9febcbb7",
+            "status": "fixed"
           },
           {
             "id": "BF4-R11",
@@ -12447,7 +12449,7 @@
             "fixTask": "BF4.31-p5e"
           }
         ],
-        "outcome": "[findings: 13 - 1 high, 5 med, 7 low; 7 with a recorded fix commit]"
+        "outcome": "[findings: 13 - 1 high, 5 med, 7 low; 8 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -14383,7 +14385,7 @@
         {
           "id": "BF4.28-p5e",
           "title": "fix BF4-R10: BF4.22's text for the view normalisation row reads '`replaced` t...",
-          "status": "in_progress",
+          "status": "done",
           "description": "BF4.22's text for the view normalisation row reads '`replaced` the section ids that became their parent's id, `deduped` the repeated ids dropped after', which describes id lists. merge.mjs writes integers (`replaced` is a filter().length, `deduped` is mapped.length - v.nodes.length), and m45 asserts numbers. A reader of the reference would expect arrays.\n\nResolution asked: Reword to '`replaced` the number of section ids replaced by their parent's id, `deduped` the number of repeated ids dropped after'. Or write the id lists in merge.mjs and test them, but the task asked for counts.",
           "files": [
             "skills/architecture-map/references/model-schema.md"
@@ -14404,13 +14406,13 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "1b5e9febcbb7",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Read scripts/merge.mjs lines 2475-2485: `replaced` is `v.nodes.filter((n) => parentOf(n) !== null).length` and `deduped` is `mapped.length - v.nodes.length`, so both are integers; tests/merge.test.mjs m45 (lines 2747-2765) asserts numbers. Edited only skills/architecture-map/references/model-schema.md line 36 (sources row): `replaced` the number of section ids replaced by their parent's id, `deduped` the number of repeated ids dropped after; both are integers, not id lists. Ran `node --test --test-reporter=./tests/audit-reporter.mjs tests/skill-references.test.mjs tests/merge.test.mjs` from the project dir: ALL PASS 107/107 (the pipe to tail hid the exit code; the pass rests on the summary line). Dependants: scripts/merge.mjs still correct (writes counts, untouched); tests/merge.test.mjs still correct (m45 asserts numbers, doc now matches); tests/skill-references.test.mjs still correct (r1-r6 pass, none reads this wording); tests/agents.test.mjs, tests/pipeline.test.mjs, tests/skill.test.mjs, scripts/pipeline.mjs, agents/archmap-explorer.md not edited or opened; the rewording touches no id, key or schema field they could depend on, so still correct on that basis, not by reading them. Side finding: none.",
+            "descriptive": "The model-schema.md normalisation row now says `replaced` and `deduped` are counts, matching what merge.mjs writes and m45 asserts."
           },
           "startedAt": "2026-12-13T03:21:05Z",
-          "completedAt": null,
+          "completedAt": "2026-12-13T03:24:26Z",
           "verifiedBy": [],
           "notes": [
             {
@@ -14434,12 +14436,24 @@
             "runId": "2026-12-13T03:24:25Z.52e3b2",
             "status": "passed",
             "at": "2026-12-13T03:24:25Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "1b5e9febcbb7",
+            "at": "2026-12-13T03:24:26Z",
+            "basis": "a fix task for BF4-R10, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "status": "could-not-prove",
+            "at": "2026-12-13T03:22:05Z",
+            "basis": "BF4.28-p5e declares no test file in `files` or `tests.add`, so no red could be run; the helper said: ERROR: task BF4.28-p5e declares no test file, so a throwaway at HEAD would prove nothing about this task's test",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF4.29-p5e",
           "title": "fix BF4-R11: BF4.20 adds the optional node key `parent` to the schema, valida...",
-          "status": "pending",
+          "status": "in_progress",
           "description": "BF4.20 adds the optional node key `parent` to the schema, validate.mjs and model-schema.md, but not to docs/design.md section 5 (lines 104-105: nodes[] ends 'level: 1|2|3, locked?, notes?'). The archmap-review rule 5 asks the schema, validate.mjs and design.md section 5 to agree. relation-taxonomy.md's node-kind list also lacks 'section' (the executor raised this as a side note). Severity is lowered from the rule's med because the gap is documentation only and the code paths agree.\n\nResolution asked: Add `parent?` (section nodes: the id of the node whose one file it is part of) to the design.md section 5 nodes[] line, and 'section' to relation-taxonomy.md's node kinds.",
           "files": [
             "schema/archmap-model.schema.json",
@@ -14461,14 +14475,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-13T03:24:36Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -14483,11 +14497,22 @@
             {
               "at": "2026-12-13T02:34:46Z",
               "text": "no tests.add clause for BF4-R11: no test file is named, placed or mapped for it; name the case with `scope --tests-add \"<path>: <what it asserts>\"`"
+            },
+            {
+              "at": "2026-12-13T03:24:34Z",
+              "text": "generated snapshot that quotes text captured at its last render; this task adds the parent key and section kind to the docs, not the 'SessionStart hook' text",
+              "waives": "docs/architecture/archmap.html"
             }
           ],
           "fixes": [
             "BF4-R11"
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-13T03:27:03Z.8b6195",
+            "status": "passed",
+            "at": "2026-12-13T03:27:03Z"
+          }
         },
         {
           "id": "BF4.30-p5e",

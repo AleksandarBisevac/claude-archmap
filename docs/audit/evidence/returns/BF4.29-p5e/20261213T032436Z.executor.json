@@ -1,0 +1,18 @@
+{
+  "gates": {
+    "doc-tests": "pass"
+  },
+  "redFirst": {
+    "status": "not-attempted",
+    "basis": "tests.expectRedFirst is false on this tdd task: it names no case to prove a red by, so no red-first proof is owed",
+    "at": "2026-12-13T03:25:56Z"
+  },
+  "outcome": {
+    "technical": "docs/design.md section 5: nodes[] kind list gains `section`, key list gains `parent?` placed before locked?, plus a sentence saying parent? marks a section node (id of the node whose one file it is part of; listed in parent's detail panel, never drawn or named in views[]). relation-taxonomy.md: new `section` row in the Node kinds table. Schema and model-schema.md untouched (schema already has the node `parent` description at line 67). Ran `node --test --test-reporter=./tests/audit-reporter.mjs tests/schema.test.mjs tests/skill-references.test.mjs tests/agents.test.mjs tests/commands.test.mjs tests/pipeline.test.mjs tests/skill-issues-catalog.test.mjs tests/evals.test.mjs tests/denylist.test.mjs` -> exit 0, 120 PASS lines, no FAIL (output in scratchpad out.txt). schema.test.mjs s3 reads design's node kind list and checks each is in the taxonomy table, so the two edits are checked to agree. Dependants: design.md and relation-taxonomy.md dependants are readers/tests that only consume the lists - still correct, tests above green; schema.json and model-schema.md unchanged so their dependants are unaffected.",
+    "descriptive": "design.md section 5 and relation-taxonomy.md now list the section node kind and the optional node key parent, matching the schema and model-schema.md."
+  },
+  "testsAdded": [],
+  "stamp": "audit-stamp: {\"content\":\"sha256:0be25792e3fd43e5429066e96857b54992f459783103dc31c7e77611b953a03f\",\"dirtyDigest\":\"sha256:f9914e839ea797471edba6c3d324f0164ba00c5bf81b5261fb88c9d513cc7c63\",\"dirtyPaths\":{\"docs/design.md\":\"77c84906b83aac17\",\"skills/architecture-map/references/relation-taxonomy.md\":\"1b3df2e9e5960625\"},\"head\":\"1b5e9fe\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"docs/design.md\",\"schema/archmap-model.schema.json\",\"skills/architecture-map/references/model-schema.md\",\"skills/architecture-map/references/relation-taxonomy.md\"],\"scopeDigest\":\"sha256:433221439285bcba9729b2dc22f46573ddc89e05710be9e89c2bcdc76e2340e6\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

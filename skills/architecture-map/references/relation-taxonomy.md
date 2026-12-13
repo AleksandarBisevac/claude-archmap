@@ -73,6 +73,7 @@ kind only when none fits.
 | `resource` | One infrastructure resource: a Terraform `resource` or `data` block, a Bicep `resource`. A Terraform module is a `module` node whose `paths` are the directory it points at. Made by the merge from the iac extract. |
 | `model` | A dbt model (one `.sql` file), with its materialization in `role`. Made by the merge from the data-platform extract. |
 | `source` | A dbt source table (`source.table`), the border of the project. Made by the merge from the data-platform extract. |
+| `section` | One logical part (a function, class, screen, route group) of the one file a node stands for, when that file is too large to read in full. Carries `parent`, the id of that node; level 3, the parent's zone and paths. The viewer lists it in the parent's detail panel and never draws it. See `parent` in model-schema.md. |
 
 A compose service is a `service` node (a `store` or `queue` node when it only runs a database or broker image, in a
 `data` zone); the merge makes these from the containers extract too.
