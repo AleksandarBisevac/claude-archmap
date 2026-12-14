@@ -163,17 +163,22 @@ test('mf10 P15-R1 every id in tests/manifest.test.mjs is carried by one test, an
   assert.deepEqual(duplicated(testIds("test('a1 x', () => {});\ntest('b2 y', () => {});\ntest('a1 z', () => {});\n")), ['a1'], 'a repeated id is found');
 });
 
-test('mf11 P17.1 plugin.json is at 1.3.0 and the CHANGELOG has a dated ## [1.3.0] - 2026-12-14 entry below an empty ## [Unreleased], naming every BF6 bug, above the 1.2.0 record', () => {
+// The Unreleased heading sits above the given release heading; says nothing about what lies between them (mf9 owns the shape).
+const unreleasedAbove = (changelog, releaseHeading) => {
+  const unreleased = changelog.indexOf('## [Unreleased]');
+  const release = changelog.indexOf(releaseHeading);
+  return unreleased >= 0 && release >= 0 && unreleased < release;
+};
+
+test('mf11 P17.1 plugin.json is at 1.3.0 and the CHANGELOG has a dated ## [1.3.0] - 2026-12-14 entry below the ## [Unreleased] heading, naming every BF6 bug, above the 1.2.0 record', () => {
   assert.equal(read('.claude-plugin/plugin.json').version, '1.3.0', 'plugin.json carries 1.3.0');
   const changelog = text('CHANGELOG.md');
   const [newest, previous, older] = versionHeadings(changelog);
   assert.deepEqual(newest, { version: '1.3.0', date: '2026-12-14' }, 'the newest CHANGELOG entry is 1.3.0, dated 2026-12-14');
   assert.deepEqual(previous, { version: '1.2.0', date: '2026-12-13' }, '1.2.0 is the entry below it, its date unchanged');
   assert.equal(older.version, '1.1.1', '1.1.1 is the entry below 1.2.0');
-  // after the release the Unreleased section is empty: nothing but blanks between its heading and the 1.3.0 heading (mf9 checks its shape)
-  const unreleased = changelog.indexOf('## [Unreleased]');
-  assert.ok(unreleased >= 0 && unreleased < changelog.indexOf('## [1.3.0]'), 'the Unreleased section sits above the 1.3.0 entry');
-  assert.equal(changelog.slice(unreleased + '## [Unreleased]'.length, changelog.indexOf('## [1.3.0]')).trim(), '', 'the Unreleased section is empty right after the release');
+  // only the order is pinned: the Unreleased section collects later entries, so its content and emptiness are not (mf9 checks its shape)
+  assert.ok(unreleasedAbove(changelog, '## [1.3.0]'), 'the Unreleased heading sits above the 1.3.0 entry');
   const section = (heading) => {
     const at = changelog.indexOf(heading);
     return changelog.slice(at, changelog.indexOf('\n## [', at + 1));
@@ -190,4 +195,16 @@ test('mf11 P17.1 plugin.json is at 1.3.0 and the CHANGELOG has a dated ## [1.3.0
   assert.match(sectionBullet, /normalisation/, 'the section-nodes bullet says a view naming a section is normalised, with a `normalisation` row (BUG-32-p5e)');
   assert.match(sectionBullet, /parent/i, 'the section-nodes bullet says the view gets the parent instead');
   assert.ok(!/no node field and no schema change/.test(changelog), 'no entry claims "no node field and no schema change", which section nodes made untrue');
+});
+
+test('mf12 P17-R1 the 1.3.0 order check does not pin an empty Unreleased section: entries under it pass, a missing or misplaced heading does not', () => {
+  const doc = (body) => `# Changelog\n\n## [Unreleased]\n${body}\n## [1.3.0] - 2026-12-14\n\n### Added\n- x\n`;
+  assert.ok(unreleasedAbove(doc(''), '## [1.3.0]'), 'an empty Unreleased section passes');
+  assert.ok(unreleasedAbove(doc('\n### Fixed\n- a later fix entry\n'), '## [1.3.0]'), 'an Unreleased section with entries passes');
+  assert.ok(!unreleasedAbove('# Changelog\n\n## [1.3.0] - 2026-12-14\n', '## [1.3.0]'), 'a changelog with no Unreleased heading fails');
+  assert.ok(!unreleasedAbove('# Changelog\n\n## [1.3.0] - 2026-12-14\n\n## [Unreleased]\n', '## [1.3.0]'), 'an Unreleased heading below the release fails');
+  // the committed changelog passes whatever the Unreleased section holds, and mf11 carries no emptiness assertion
+  assert.ok(unreleasedAbove(text('CHANGELOG.md'), '## [1.3.0]'), 'the committed CHANGELOG has Unreleased above 1.3.0');
+  const mf11 = text('tests/manifest.test.mjs').split("test('mf11 ")[1].split("test('mf12 ")[0];
+  assert.ok(!/is empty|\.trim\(\), ''/.test(mf11), 'mf11 no longer asserts the Unreleased section is empty');
 });

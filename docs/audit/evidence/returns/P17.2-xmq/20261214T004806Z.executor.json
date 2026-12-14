@@ -1,0 +1,23 @@
+{
+  "gates": {
+    "test": "pass"
+  },
+  "redFirst": {
+    "status": "not-attempted",
+    "basis": "regression task with tests.expectRedFirst false: no red owed; the fix is a removal of an over-strict assertion and mf12 locks the corrected behaviour",
+    "at": "n/a"
+  },
+  "outcome": {
+    "technical": "tests/manifest.test.mjs: removed mf11's assertion that the text between '## [Unreleased]' and '## [1.3.0]' is empty; kept the Unreleased-above-1.3.0 order check, now via a new helper unreleasedAbove(changelog, releaseHeading); retitled mf11. Added mf12, which checks the helper accepts an empty Unreleased section and one with entries, rejects a missing Unreleased heading and one placed below the release, passes on the committed CHANGELOG, and that mf11's source carries no emptiness assertion. Gate: node --test --test-reporter=./tests/audit-reporter.mjs -> 'ALL PASS: 670/670 cases passed'; mf9, mf11 and mf12 print PASS. No files outside tests/manifest.test.mjs touched.",
+    "descriptive": "mf11 no longer turns the gate red when a later fix adds an Unreleased CHANGELOG entry; mf9 alone owns the section's shape."
+  },
+  "testsAdded": [
+    "mf12: the 1.3.0 order check does not pin an empty Unreleased section (entries pass; missing or misplaced heading fails); mf11 holds no emptiness assertion"
+  ],
+  "casesAdded": [
+    "mf12"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:bee7f272647f52de47eab58d7bf1cc490312f3554858428335c2d5737344292b\",\"dirtyDigest\":\"sha256:83864db1d522752ac038594d8751d07d3a1379e52f9f31eaa1a1df831c2e318d\",\"dirtyPaths\":{\"tests/manifest.test.mjs\":\"86076f444e6aebdd\"},\"head\":\"4ac838a\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"tests/manifest.test.mjs\"],\"scopeDigest\":\"sha256:6dc7f701b08458069284eaf473cbc8fd6af2ecffd0a0227639f70b7de21a6a2e\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

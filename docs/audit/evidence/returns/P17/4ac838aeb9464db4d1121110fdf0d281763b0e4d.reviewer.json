@@ -1,0 +1,57 @@
+{
+  "skillsInvoked": [
+    "archmap-review"
+  ],
+  "findings": [
+    {
+      "id": 1,
+      "severity": "med",
+      "file": "tests/manifest.test.mjs:173-176",
+      "issue": "mf11 asserts that the text between '## [Unreleased]' and '## [1.3.0]' is empty. That pins emptiness permanently, so the first change that adds an Unreleased entry after this release (any fix task or review fix, which the repo's finding rules require) turns the gate red. Its own comment says mf9 owns the Unreleased shape, and mf9 says it pins 'never its content or emptiness'. The 1.2.0 version of mf11 did not pin emptiness for this reason.",
+      "resolution": "Drop the emptiness assertion, or replace it with a check that no entry sits between the Unreleased heading and the 1.3.0 heading only by way of a release-time check that does not live in the always-run suite. Keep the order check (Unreleased above 1.3.0) and let mf9's shape check cover the section."
+    },
+    {
+      "id": 2,
+      "severity": "low",
+      "file": "CHANGELOG.md:26",
+      "issue": "The 1.3.0 entry says the viewer docs/architecture/archmap.html 'is re-rendered with the BF6 changes'. BF6 changed no render, viewer or architecture file (git diff e7f3fa0..4ac838a over assets, scripts/render.mjs and docs/architecture is empty), and archmap.html was last committed in BF4. The sentence was copied from the 1.2.0 wording with BF4 changed to BF6, and the task said the committed map is unchanged.",
+      "resolution": "Say the viewer is unchanged, or keep the 1.2.0 wording naming BF4, so the entry does not claim a re-render that did not happen."
+    }
+  ],
+  "preExisting": [],
+  "intent": {
+    "answer": "matches",
+    "note": "The diff sets plugin.json to 1.3.0 and the README status to 1.3.0. It moves the Unreleased BUG-41 entry under '## [1.3.0] - 2026-12-14' above 1.2.0, leaves an empty Unreleased, adds generic lines for BUG-35..45 (all present), and reuses the committed-map counts sentence (51/41/1/4/6) that mf9 checks. mf11 pins 1.3.0 and its date and keeps the 1.2.0 content checks. The task named only manifest.test.mjs, but pc27 in prescan-core.test.mjs read the Unreleased section and had to follow the entry, so that change is needed and the executor's outcome says so. The claim describes the diff, with two exceptions: the 'BF6 re-render' wording (finding 2) and the permanent emptiness pin (finding 1). The archmap-review scan found no leads: the denylist was checked, and no new external URL, import or nondeterminism source was added. The desired outcome is met.",
+    "missing": [],
+    "redFirst": "not-attempted",
+    "redFirstBasis": "Phase mode: the brief gives intent.redFirst as not-attempted. The per-task red-first answer is computed by the filing verb (could-not-prove: the runner located mf11 in no declared test file, and SELFTEST FAILED), so it is not put to a human here.",
+    "inheritedTests": "not-asked",
+    "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, which has no file selector and runs every tests/*.test.mjs, so it is the whole project. The question is not asked."
+  },
+  "verdict": "findings",
+  "tasks": [
+    {
+      "id": "P17.1",
+      "commit": "4ac838aeb946",
+      "answer": "matches",
+      "note": "Version, CHANGELOG, README and mf11 do what the description asked. The pc27 edit follows from the entry moving out of Unreleased. The executor's outcome matches the diff, but the 1.3.0 entry's re-render sentence is inaccurate (CHANGELOG.md:26) and mf11 pins an empty Unreleased permanently (tests/manifest.test.mjs:176).",
+      "missing": [],
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "The gate `node --test --test-reporter=./tests/audit-reporter.mjs` runs the whole project, so the question is not asked.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/manifest.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: mf11 (house FAIL) (mf11 P17.1 plugin.json is at 1.3.0 and the CHANGELOG has a dated ## [1.3.0] - 2026-12-14 entry below an empty ## [Unreleased], naming every BF6 bug, above the 1.2.0 record: the runner locates it in no declared test file) - SELFTEST FAILED: 10/11 cases passed; --case mf11 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/P17.1/20261214T004031Z.executor.json, at 2026-12-14T00:45:51Z)"
+    }
+  ],
+  "computedAnswers": {
+    "P17.1": [
+      "redFirst",
+      "redFirstBasis"
+    ]
+  },
+  "shown": [
+    {
+      "id": "P17.1",
+      "commit": "4ac838aeb946"
+    }
+  ]
+}

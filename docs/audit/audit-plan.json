@@ -16188,14 +16188,32 @@
         "tool": null,
         "model": "sonnet",
         "status": "pending",
-        "findings": []
+        "findings": [
+          {
+            "id": "P17-R1",
+            "severity": "med",
+            "file": "tests/manifest.test.mjs:173-176",
+            "issue": "mf11 asserts that the text between '## [Unreleased]' and '## [1.3.0]' is empty. That pins emptiness permanently, so the first change that adds an Unreleased entry after this release (any fix task or review fix, which the repo's finding rules require) turns the gate red. Its own comment says mf9 owns the Unreleased shape, and mf9 says it pins 'never its content or emptiness'. The 1.2.0 version of mf11 did not pin emptiness for this reason.",
+            "resolution": "Drop the emptiness assertion, or replace it with a check that no entry sits between the Unreleased heading and the 1.3.0 heading only by way of a release-time check that does not live in the always-run suite. Keep the order check (Unreleased above 1.3.0) and let mf9's shape check cover the section.",
+            "fixTask": "P17.2-xmq"
+          },
+          {
+            "id": "P17-R2",
+            "severity": "low",
+            "file": "CHANGELOG.md:26",
+            "issue": "The 1.3.0 entry says the viewer docs/architecture/archmap.html 'is re-rendered with the BF6 changes'. BF6 changed no render, viewer or architecture file (git diff e7f3fa0..4ac838a over assets, scripts/render.mjs and docs/architecture is empty), and archmap.html was last committed in BF4. The sentence was copied from the 1.2.0 wording with BF4 changed to BF6, and the task said the committed map is unchanged.",
+            "resolution": "Say the viewer is unchanged, or keep the 1.2.0 wording naming BF4, so the entry does not claim a re-render that did not happen.",
+            "fixTask": "P17.3-xmq"
+          }
+        ],
+        "outcome": "[findings: 2 - 0 high, 1 med, 1 low; 0 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
         {
           "id": "P17.1",
           "title": "Version 1.3.0: plugin.json, the CHANGELOG entry and the README status",
-          "status": "in_progress",
+          "status": "done",
           "description": "Release 1.3.0 (minor: Mongoose collections and class-field Express routes are new extraction; the partition change alters area ids, documented).\n- .claude-plugin/plugin.json version 1.3.0.\n- CHANGELOG: move every Unreleased entry under a new \"## [1.3.0] - 2026-12-14\" heading; leave an empty \"## [Unreleased]\" above it. The newest entry must still state the committed map counts sentence mf9 checks (\"N nodes, N edges, N entity, N sequences and N views\" equal to docs/architecture/architecture.model.json and the evals README committed-map row) - reuse the 1.2.0 entry wording for that sentence (the committed map is unchanged). Make sure every BF6 bug (BUG-35..45) has a line; add missing ones in the existing style, generic wording only (public repo, no client or project names).\n- README status line: 1.3.0.\n- tests/manifest.test.mjs: mf11 pins 1.3.0 / 2026-12-14 instead of 1.2.0 (keep its other checks that still apply; drop 1.2.0-only ones with a note).\nGate: node --test --test-reporter=./tests/audit-reporter.mjs. Edit files only with Edit/Write, never via Bash scripts.",
           "files": [
             ".claude-plugin/plugin.json",
@@ -16222,14 +16240,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "4ac838aeb946",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "plugin.json version 1.3.0; README status line 1.3.0; CHANGELOG: Unreleased now empty above a new '## [1.3.0] - 2026-12-14' entry holding the former Unreleased BUG-41 entry plus new generic lines for BUG-35, 36, 37, 38, 39, 40, 42, 43, 44, 45 and the committed-map counts sentence reused from 1.2.0 (51 nodes, 41 edges, 1 entity, 4 sequences and 6 views; mf9 passes). tests/manifest.test.mjs mf11 now pins plugin 1.3.0, newest heading 1.3.0 dated 2026-12-14, 1.2.0 below it, empty Unreleased, a line for each of BUG-35..45, the area-id-change note; 1.2.0 content checks kept against the 1.2.0 record; the 1.2.0-is-newest checks dropped with a comment. tests/prescan-core.test.mjs (scope now widened by the coordinator): pc27 read the Unreleased section for the 'fewer than 30 ... by design' sentence; it now reads the 1.3.0 entry. Full gate: node --test --test-reporter=./tests/audit-reporter.mjs -> ALL PASS: 669/669. Dependants: plugin.json readers (manifest.test.mjs mf3/mf9/mf11, readme.test.mjs) read the version dynamically or were updated and pass; CHANGELOG readers (mf3, mf8, mf9, pc27, readme.test.mjs) pass; README status checked by readme.test.mjs against plugin.json and passes; architecture.model.json, archmap.html, design.md, CANDIDATES.md unchanged and still correct since the map is unchanged and no version string was touched there.",
+            "descriptive": "Release 1.3.0: version, CHANGELOG entry with every BF6 bug and README status updated, suite pins the version."
           },
           "startedAt": "2026-12-14T00:40:31Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-14T00:47:11Z",
+          "verifiedBy": [
+            "mf11 updated to pin plugin.json 1.3.0 and a dated ## [1.3.0] - 2026-12-14 entry below an empty ## [Unreleased], with a line for each of BUG-35..45"
+          ],
           "notes": [
             {
               "at": "2026-12-14T00:40:20Z",
@@ -16251,7 +16271,129 @@
             "runId": "2026-12-14T00:47:10Z.ea8f19",
             "status": "passed",
             "at": "2026-12-14T00:47:10Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "4ac838aeb946",
+            "at": "2026-12-14T00:47:11Z"
+          },
+          "redFirst": {
+            "at": "2026-12-14T00:45:51Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/manifest.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: mf11 (house FAIL) (mf11 P17.1 plugin.json is at 1.3.0 and the CHANGELOG has a dated ## [1.3.0] - 2026-12-14 entry below an empty ## [Unreleased], naming every BF6 bug, above the 1.2.0 record: the runner locates it in no declared test file) - SELFTEST FAILED: 10/11 cases passed; --case mf11 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
+        },
+        {
+          "id": "P17.2-xmq",
+          "title": "fix P17-R1: mf11 asserts that the text between '## [Unreleased]' and '## [1.3...",
+          "status": "in_progress",
+          "description": "mf11 asserts that the text between '## [Unreleased]' and '## [1.3.0]' is empty. That pins emptiness permanently, so the first change that adds an Unreleased entry after this release (any fix task or review fix, which the repo's finding rules require) turns the gate red. Its own comment says mf9 owns the Unreleased shape, and mf9 says it pins 'never its content or emptiness'. The 1.2.0 version of mf11 did not pin emptiness for this reason.\n\nResolution asked: Drop the emptiness assertion, or replace it with a check that no entry sits between the Unreleased heading and the 1.3.0 heading only by way of a release-time check that does not live in the always-run suite. Keep the order check (Unreleased above 1.3.0) and let mf9's shape check cover the section.",
+          "files": [
+            "tests/manifest.test.mjs"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [
+              "tests/manifest.test.mjs: the case P17-R1 asks for, locking the behaviour at HEAD"
+            ],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 1,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": "2026-12-14T00:48:06Z",
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-14T00:48:05Z",
+              "text": "scope: tests/manifest.test.mjs, every path the finding(s) P17-R1 name"
+            },
+            {
+              "at": "2026-12-14T00:48:05Z",
+              "text": "no test runner in this task's gate for the test P17-R1 asks for: the gate is ['test'], derived as the phase's testGate, wide -- no sibling task in P17 declares a path-scoped gate entry and meta.phaseGate.derived.spelling records none, so there is no spelling of this project's to read; name the runner with `retarget --gate-set`, or the test will have nothing that runs it"
+            }
+          ],
+          "fixes": [
+            "P17-R1"
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-14T00:51:49Z.a7a09d",
+            "status": "passed",
+            "at": "2026-12-14T00:51:49Z"
+          }
+        },
+        {
+          "id": "P17.3-xmq",
+          "title": "fix P17-R2: The 1.3.0 entry says the viewer docs/architecture/archmap.html 'i...",
+          "status": "pending",
+          "description": "The 1.3.0 entry says the viewer docs/architecture/archmap.html 'is re-rendered with the BF6 changes'. BF6 changed no render, viewer or architecture file (git diff e7f3fa0..4ac838a over assets, scripts/render.mjs and docs/architecture is empty), and archmap.html was last committed in BF4. The sentence was copied from the 1.2.0 wording with BF4 changed to BF6, and the task said the committed map is unchanged.\n\nResolution asked: Say the viewer is unchanged, or keep the 1.2.0 wording naming BF4, so the entry does not claim a re-render that did not happen.",
+          "files": [
+            "CHANGELOG.md",
+            "tests/manifest.test.mjs"
+          ],
+          "tests": {
+            "mode": "gate-only",
+            "add": [],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-14T00:48:05Z",
+              "text": "scope: CHANGELOG.md, every path the finding(s) P17-R2 name"
+            },
+            {
+              "at": "2026-12-14T00:48:05Z",
+              "text": "no suite: CHANGELOG.md - a document, so no test of it is inferred; the files that name it, the checks that read it, are tests/manifest.test.mjs, tests/prescan-core.test.mjs"
+            },
+            {
+              "at": "2026-12-14T00:48:05Z",
+              "text": "gate-only, not tdd: every file P17-R2 names is a document (CHANGELOG.md) with no test of its own, so there is no case to write first and no red to show; the gate the task carries is its check"
+            },
+            {
+              "at": "2026-12-14T00:48:10Z",
+              "reader": "tests/manifest.test.mjs",
+              "reads": "CHANGELOG.md",
+              "text": "declared to answer a reading: tests/manifest.test.mjs reads CHANGELOG.md - quotes its text beside its path: '## [Unreleased]'"
+            }
+          ],
+          "fixes": [
+            "P17-R2"
+          ]
         }
       ],
       "reviewPerTask": "phase",
@@ -17146,7 +17288,8 @@
       "P16.2-jsy",
       "BF6.1",
       "BF6.12-446",
-      "P17.1"
+      "P17.1",
+      "P17.3-xmq"
     ],
     "skills/architecture-map/evals/evals.json": [
       "P8.1",
@@ -17378,7 +17521,9 @@
       "P16.1",
       "P16.2-jsy",
       "BF6.1",
-      "P17.1"
+      "P17.1",
+      "P17.2-xmq",
+      "P17.3-xmq"
     ],
     ".claude-plugin/plugin.json": [
       "P9.3",
