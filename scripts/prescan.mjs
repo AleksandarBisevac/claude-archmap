@@ -78,9 +78,12 @@ const STACK_FILE = { 'node-backend': JS_EXT, 'ts-frontend': JS_EXT, python: /\.p
  * The code stacks of one area: what its own files detect, plus (when the area holds no manifest of its own) the stacks of
  * the nearest manifest above each of its files, for the stacks whose language the area holds. A root `package.json`
  * naming express thereby reaches every src-* area of a single-app repo, and not a tooling area of shell or python scripts.
+ * A support area (the partition's `support` flag: only dot-directories, docs and test directories) inherits nothing.
  */
-function areaCodeStacks(paths, allFiles, read) {
+function areaCodeStacks(paths, allFiles, read, support = false) {
   const own = detectStacks(paths, read);
+  // A support (tooling / docs) area adds no repo stack, so it takes none from a manifest above it either.
+  if (support) return own;
   if (paths.some((p) => MANIFEST_BASE.test(p.slice(p.lastIndexOf('/') + 1)))) return own;
   const manifests = allFiles.filter((f) => MANIFEST_BASE.test(f.slice(f.lastIndexOf('/') + 1)));
   const above = new Set();
@@ -161,7 +164,7 @@ export async function prescan(repoDir, { scope = '', extractors } = {}) {
     title: a.title,
     globs: a.globs.map((g) => pre + g),
     files: a.paths.length,
-    stacks: [...areaCodeStacks(a.paths, relFiles, relRead), ...platformStacksIn(plugins, a.paths, relRead)],
+    stacks: [...areaCodeStacks(a.paths, relFiles, relRead, a.support), ...platformStacksIn(plugins, a.paths, relRead)],
     extract: `extracts/${a.id}.json`,
     summary: `extracts/${a.id}.summary.json`,
   }));

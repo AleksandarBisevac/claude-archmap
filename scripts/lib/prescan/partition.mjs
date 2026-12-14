@@ -179,5 +179,5 @@ export function partition(paths, { containers = [], apps = [], maxAreas = MAX_AR
       areas = [...areas.filter((a) => a !== head && a !== free[0]), fold(head, free[0])];
     } else break;
   }
-  return areas.map(({ id, title, globs, paths }) => ({ id, title, globs, paths })).sort((a, b) => byCodeUnit(a.id, b.id));
+  return areas.map(({ id, title, globs, paths, support }) => ({ id, title, globs, paths, support: !!support })).sort((a, b) => byCodeUnit(a.id, b.id));
 }

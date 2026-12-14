@@ -954,3 +954,39 @@ test('pc27 a dominant src/ of 20 files stays one area by design, a 30-file one i
   const unreleased = log.slice(log.indexOf('Unreleased'), log.indexOf('\n## ', log.indexOf('Unreleased') + 1));
   assert.match(unreleased, /fewer than 30[^.]*(one area|monolith)[^.]*by design|by design[^.]*fewer than 30/i, 'the Unreleased entry states it');
 });
+
+// BF6.13 (BF6-R2): a support (tooling / docs) area adds no repo stack, so it does not inherit one from the root manifest either.
+test('pc28 a tooling area of .claude/*.mjs beside a root express manifest inherits no code stack, while a code area and a mixed misc bucket holding real code still inherit', () => {
+  const byId = (out, f) => {
+    const hit = out.areas.filter((a) => a.globs.map(globRe).some((r) => r.test(f)));
+    assert.equal(hit.length, 1, `${f} matched by ${JSON.stringify(hit.map((a) => a.id))}`);
+    return hit[0];
+  };
+  const repo = makeRepo({
+    'package.json': JSON.stringify({ dependencies: { express: '4.0.0' } }),
+    'src/index.ts': 'export const a = 1;\n',
+    'src/routes/users.ts': 'export const u = 1;\n',
+    'src/routes/orders.ts': 'export const o = 1;\n',
+    'src/lib/util.ts': 'export const l = 1;\n',
+    '.claude/hooks/guard.mjs': 'export const g = 1;\n',
+    '.claude/hooks/log.mjs': 'export const l = 1;\n',
+    '.claude/hooks/size.mjs': 'export const s = 1;\n',
+  });
+  const out = scan(repo);
+  assert.ok(byId(out, 'src/index.ts').stacks.includes('node-backend'), 'the code area inherits the root stack');
+  assert.ok(!byId(out, '.claude/hooks/guard.mjs').stacks.includes('node-backend'), `a tooling area adds no stack: ${JSON.stringify(byId(out, '.claude/hooks/guard.mjs'))}`);
+
+  // a misc bucket that holds real code (non-support directories) still inherits
+  const misc = makeRepo({
+    'package.json': JSON.stringify({ dependencies: { express: '4.0.0' } }),
+    'src/index.ts': 'export const a = 1;\n',
+    'src/routes/users.ts': 'export const u = 1;\n',
+    'src/routes/orders.ts': 'export const o = 1;\n',
+    'src/lib/util.ts': 'export const l = 1;\n',
+    'bin/run.js': 'x = 1;\n',
+    'jobs/j1.js': 'x = 1;\n',
+    '.claude/hooks/guard.mjs': 'export const g = 1;\n',
+  });
+  const m = scan(misc);
+  assert.ok(byId(m, 'bin/run.js').stacks.includes('node-backend'), `a bucket with real code inherits: ${JSON.stringify(byId(m, 'bin/run.js'))}`);
+});

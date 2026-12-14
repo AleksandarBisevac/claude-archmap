@@ -1,0 +1,23 @@
+{
+  "gates": {
+    "test": "pass"
+  },
+  "redFirst": {
+    "status": "not-attempted",
+    "basis": "tests.expectRedFirst is false on this tdd task: it names no case to prove a red by, so no red-first proof is owed",
+    "at": "2026-12-14T00:31:49Z"
+  },
+  "outcome": {
+    "technical": "Drafted pc28 first in tests/prescan-core.test.mjs and watched it fail. Then scripts/lib/prescan/partition.mjs: the final area map now carries support (boolean) through. scripts/prescan.mjs: areaCodeStacks takes a support argument and returns the area's own detection only, with no manifest inheritance, for a support area. The area map passes a.support. pc28 covers a .claude/hooks/*.mjs tooling bucket beside a root express manifest (no node-backend), the src code area (still inherits) and a misc bucket holding bin/ and jobs/ code (still inherits). Gate: node --test --test-reporter=./tests/audit-reporter.mjs exit 0, ALL PASS 669/669 including pc23 and pc28. Scope was widened by the orchestrator to include partition.mjs and tests/prescan-core.test.mjs. Dependants: scripts/pipeline.mjs, tests/merge.test.mjs and tests/pipeline.test.mjs only consume prescan's area objects, which are unchanged in shape (id, title, globs, files, stacks, extract, summary), so they are still correct. The docs model, archmap.html and discovery-generic.md are untouched, and the stacks of an area with real code are unchanged. containers.mjs and data-platform.mjs do not read area stacks. The partition output gains a support key, which only prescan.mjs reads.",
+    "descriptive": "A tooling or docs area no longer inherits the root manifest's code stacks, so a .claude/*.mjs bucket beside an express root no longer lists node-backend."
+  },
+  "testsAdded": [
+    "pc28: tooling .claude/*.mjs bucket beside a root express manifest inherits no stack; code area and a misc bucket with real code still inherit"
+  ],
+  "casesAdded": [
+    "pc28"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:dc7c59f76a406a4fb40922f3536747915315601b170f3b3d75aefd44499e6d06\",\"dirtyDigest\":\"sha256:d17b7d1fc5205ddaee47eefafc1ae440545096c97f4152e214b7c9918857b981\",\"dirtyPaths\":{\"scripts/lib/prescan/partition.mjs\":\"5f8f6d6d44be5fd3\",\"scripts/prescan.mjs\":\"de4b2e9594125e4f\",\"tests/prescan-core.test.mjs\":\"6e595dac5050d8cb\"},\"head\":\"d9d7cee\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/lib/prescan/partition.mjs\",\"scripts/prescan.mjs\",\"tests/prescan-core.test.mjs\"],\"scopeDigest\":\"sha256:f6963e9557e21b6293a07fbcb20c63423410c5c43af3dc65d97357189f06fa75\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

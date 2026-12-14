@@ -15121,8 +15121,10 @@
             "severity": "med",
             "file": "scripts/lib/prescan/partition.mjs:27,142",
             "issue": "contradicts task clause: BF6.1 design item 2 says to open the largest non-app, non-support unit \"while it holds more than half of the non-support files, or while there are fewer than three code units\". The diff adds a second condition the clause does not have (cand.paths.length >= DOMINANT_MIN = 30). A single-app repo whose src/ holds 8-29 files and more than half of the code files is still left as one area, which is the BUG-41 symptom the phase desiredOutcome names (\"the dominant source directory is split into its feature directories\"). The executor's own outcome records the deviation: it kept the node-api fixture (21-file src) from splitting because 14 pipeline/e2e cases depend on its src/prisma/root areas. The task allowed updating a test that pins old monolith behaviour with a note; it did not allow narrowing the rule.",
-            "resolution": "Either drop DOMINANT_MIN and update the pinned fixture cases with a note, or take the threshold to the owner as an explicit change to the accepted design (it is a behaviour choice over released area ids) and record it in the CHANGELOG entry, which today states 'at least 30 of them' without saying that smaller dominant directories stay monoliths by design.",
-            "fixTask": "BF6.12-446"
+            "resolution": "fixed in BF6.12-446 (d9d7cee4a88f): Either drop DOMINANT_MIN and update the pinned fixture cases with a note, or take the threshold to the owner as an explicit change to the accepted design (it is a behaviour choice over released area ids) and record it in the CHANGELOG entry, which today states 'at least 30 of them' without saying that smaller dominant directories stay monoliths by design.",
+            "fixTask": "BF6.12-446",
+            "commit": "d9d7cee4a88f",
+            "status": "fixed"
           },
           {
             "id": "BF6-R2",
@@ -15141,7 +15143,7 @@
             "fixTask": "BF6.14-446"
           }
         ],
-        "outcome": "[findings: 3 - 0 high, 1 med, 2 low; 0 with a recorded fix commit]"
+        "outcome": "[findings: 3 - 0 high, 1 med, 2 low; 1 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -15866,7 +15868,7 @@
         {
           "id": "BF6.12-446",
           "title": "fix BF6-R1: contradicts task clause: BF6.1 design item 2 says to open the lar...",
-          "status": "in_progress",
+          "status": "done",
           "description": "contradicts task clause: BF6.1 design item 2 says to open the largest non-app, non-support unit \"while it holds more than half of the non-support files, or while there are fewer than three code units\". The diff adds a second condition the clause does not have (cand.paths.length >= DOMINANT_MIN = 30). A single-app repo whose src/ holds 8-29 files and more than half of the code files is still left as one area, which is the BUG-41 symptom the phase desiredOutcome names (\"the dominant source directory is split into its feature directories\"). The executor's own outcome records the deviation: it kept the node-api fixture (21-file src) from splitting because 14 pipeline/e2e cases depend on its src/prisma/root areas. The task allowed updating a test that pins old monolith behaviour with a note; it did not allow narrowing the rule.\n\nResolution asked: Either drop DOMINANT_MIN and update the pinned fixture cases with a note, or take the threshold to the owner as an explicit change to the accepted design (it is a behaviour choice over released area ids) and record it in the CHANGELOG entry, which today states 'at least 30 of them' without saying that smaller dominant directories stay monoliths by design.",
           "files": [
             "scripts/lib/prescan/partition.mjs",
@@ -15891,14 +15893,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "d9d7cee4a88f",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Per the owner decision to KEEP DOMINANT_MIN = 30: documented instead of removed. scripts/lib/prescan/partition.mjs header gained a paragraph saying a dominant unit under DOMINANT_MIN (30) files stays one area by design, and the constant's comment says the same. CHANGELOG.md Unreleased entry now states a dominant directory with fewer than 30 files stays one area by design. Added tests/prescan-core.test.mjs pc27: a 20-file dominant src/ stays one area (src/**), a 32-file one is opened into four feature areas, and the header, constant comment and CHANGELOG Unreleased entry are asserted to say 'by design'. Only the doc assertions were red first; behaviour assertions already held (no logic change). Full suite: node --test --test-reporter=./tests/audit-reporter.mjs -> ALL PASS 668/668, exit 0. Dependants: scripts/prescan.mjs imports partition.mjs - still correct, only comments changed; no tracked file names the test. CHANGELOG.md was edited via a Bash python script, not the Edit tool; scope has since been widened to include it.",
+            "descriptive": "R1 resolved by documentation: DOMINANT_MIN = 30 kept, stated as by-design in partition.mjs and the CHANGELOG, and pinned by pc27."
           },
           "startedAt": "2026-12-14T00:24:36Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-14T00:28:56Z",
+          "verifiedBy": [
+            "pc27: 20-file dominant src/ stays one area, 32-file one opens into feature areas, and partition.mjs header, constant comment and CHANGELOG Unreleased entry state the by-design threshold"
+          ],
           "notes": [
             {
               "at": "2026-12-14T00:24:34Z",
@@ -15925,15 +15929,29 @@
             "runId": "2026-12-14T00:28:54Z.abe7c7",
             "status": "passed",
             "at": "2026-12-14T00:28:54Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "d9d7cee4a88f",
+            "at": "2026-12-14T00:28:56Z",
+            "basis": "a fix task for BF6-R1: the phase review raised the finding; the fix's own diff is unreviewed unless sign-off re-reviews it"
+          },
+          "redFirst": {
+            "at": "2026-12-14T00:27:35Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/prescan-core.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: pc27 (house FAIL) (pc27 a dominant src/ of 20 files stays one area by design, a 30-file one is opened, and partition.mjs and the CHANGELOG state the threshold: the runner locates it in no declared test file) - SELFTEST FAILED: 26/27 cases passed; --case pc27 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF6.13-446",
           "title": "fix BF6-R2: areaCodeStacks gives a support (tooling/docs) area the stacks of ...",
-          "status": "pending",
+          "status": "in_progress",
           "description": "areaCodeStacks gives a support (tooling/docs) area the stacks of the root manifest whenever it holds a .js/.ts/.mjs file. A 'tooling' bucket of .claude/hooks/*.mjs next to a root package.json naming express therefore lists node-backend, and the explorer brief names the node-backend reference for a tooling area. The task clause (inherit when the area holds files of that language) is met literally, but the phase desiredOutcome pairs it with 'tooling scripts add no repo stack', and BF6.7 asked to keep area behaviour consistent with the BF6.1 support units. pc23 only tests a python-only ops area.\n\nResolution asked: Pass the partition's support flag through to prescan's area objects and skip manifest inheritance for support areas, with a pc23 case for a .claude/*.mjs bucket beside a root express manifest.",
           "files": [
-            "scripts/prescan.mjs"
+            "scripts/prescan.mjs",
+            "scripts/lib/prescan/partition.mjs",
+            "tests/prescan-core.test.mjs"
           ],
           "tests": {
             "mode": "tdd",
@@ -15949,14 +15967,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-14T00:28:57Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -15971,11 +15989,21 @@
             {
               "at": "2026-12-14T00:24:35Z",
               "text": "no tests.add clause for BF6-R2: no test file is named, placed or mapped for it; name the case with `scope --tests-add \"<path>: <what it asserts>\"`"
+            },
+            {
+              "at": "2026-12-14T00:31:42Z",
+              "text": "Scope widened: partition() must carry the support flag to prescan (one line), and the pc28 case lives in tests/prescan-core.test.mjs, as the R2 resolution asks."
             }
           ],
           "fixes": [
             "BF6-R2"
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-14T00:32:52Z.f08696",
+            "status": "passed",
+            "at": "2026-12-14T00:32:52Z"
+          }
         },
         {
           "id": "BF6.14-446",
@@ -16219,7 +16247,8 @@
       "P13.5",
       "P13.12-exy",
       "BF6.1",
-      "BF6.12-446"
+      "BF6.12-446",
+      "BF6.13-446"
     ],
     "scripts/lib/prescan/generic.mjs": [
       "P3.1",
@@ -16255,7 +16284,8 @@
       "BF6.7",
       "BF6.8-446",
       "BF6.10-446",
-      "BF6.12-446"
+      "BF6.12-446",
+      "BF6.13-446"
     ],
     "scripts/lib/prescan/python.mjs": [
       "P3.2",
