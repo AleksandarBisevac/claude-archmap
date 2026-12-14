@@ -16174,7 +16174,7 @@
     {
       "id": "P17",
       "title": "Release 1.3.0",
-      "status": "in_progress",
+      "status": "done",
       "description": "",
       "desiredOutcome": "plugin.json, CHANGELOG and README carry 1.3.0 with the BF6 changes dated 2026-12-14; the suite pins the version.",
       "testGate": [
@@ -16183,7 +16183,7 @@
       "blockedBy": [],
       "baseRef": "9f68b2d6cab371b0e71adc184645e97ce151e084",
       "branch": "audit/p17-release-1-3-0",
-      "mergedAt": null,
+      "mergedAt": "2026-12-14T00:58:08Z",
       "review": {
         "tool": null,
         "model": "sonnet",
@@ -16447,7 +16447,8 @@
         "runId": "2026-12-14T00:58:04Z.44dc70",
         "status": "passed",
         "at": "2026-12-14T00:58:04Z"
-      }
+      },
+      "mergedHead": "0430df416e41e3bb468136fda916b58f70d5e774"
     }
   ],
   "fileIndex": {
