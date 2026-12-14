@@ -15114,7 +15114,7 @@
       "review": {
         "tool": null,
         "model": "sonnet",
-        "status": "pending",
+        "status": "passed",
         "findings": [
           {
             "id": "BF6-R1",
@@ -15141,13 +15141,25 @@
             "severity": "low",
             "file": "scripts/lib/prescan/inventory.mjs:122-129",
             "issue": "BF6.2 leaves docs/audit/** out of the inventory, but the DB-file branch (if (kind)) runs before the isAuditPath check, so a database file under docs/audit is still pushed to sources with status 'found'. Audit records are meant to be neither mapped nor read. pc21 uses only json/jsonl/md files.",
-            "resolution": "Treat an audit path in the sources branch like skipDir (status 'skipped' with the audit reason) and add a .sqlite file under docs/audit to pc21.",
-            "fixTask": "BF6.14-446"
+            "resolution": "fixed in BF6.14-446 (56211b665e42): Treat an audit path in the sources branch like skipDir (status 'skipped' with the audit reason) and add a .sqlite file under docs/audit to pc21.",
+            "fixTask": "BF6.14-446",
+            "commit": "56211b665e42",
+            "status": "fixed"
           }
         ],
-        "outcome": "[findings: 3 - 0 high, 1 med, 2 low; 2 with a recorded fix commit]"
+        "outcome": "phase review filed at head 56211b665e42 [findings: 3 - 0 high, 1 med, 2 low; 3 with a recorded fix commit]",
+        "readReturns": [
+          {
+            "return": "returns/BF6/56211b665e425edd5685be0cbac33f982ce53797.reviewer.json",
+            "sha256": "815fcf8b56f6dc6d7c9ee12bf000f6edb776630a673e06196cac5bb50e8b90d5"
+          },
+          {
+            "return": "returns/BF6/c70fed3e20c0140a1a875634982951f6abee22ca.reviewer.json",
+            "sha256": "7ce9d66c6f2ce06573378840f652517e4dd0de879c0758ca159942696195b5ff"
+          }
+        ]
       },
-      "summary": null,
+      "summary": "BF6 fixes the gaps found running plan on two real single-app repos: the dominant src/ splits into feature areas (30-file floor by owner decision) with tooling/docs in one bucket and no stack inheritance for it, docs/audit leaves the inventory (DB files too), Express class-field routers and Mongoose models (imported schemas, collection kind, refs as relations, untyped fields) are extracted, URL asset/loopback constants are not clients, area stacks inherit from the root manifest, tooling scripts add no repo stack. Re-review clean; full suite green; private-name scan clean (deps leads are fixture strings). Reviewer answers accepted: Owner (AskUserQuestion, 2026-12-14): Zadrzi prag 30 (Recommended) - a src/ under 30 files stays one area by design; document the threshold in CHANGELOG and the code comment.",
       "tasks": [
         {
           "id": "BF6.1",
@@ -15225,9 +15237,14 @@
             "at": "2026-12-13T20:53:51Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "801560d08a2e",
-            "at": "2026-12-13T20:53:53Z"
+            "at": "2026-12-14T00:39:52Z",
+            "return": "returns/BF6/c70fed3e20c0140a1a875634982951f6abee22ca.reviewer.json",
+            "answer": "diverges",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/prescan-core.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: pc20 (house FAIL) (pc20 partition opens a dominant src/ (and src/features/) into feature areas, keeps tooling, docs and test directories out of the monolith count, and merges them into one bucket before any code unit merges: the runner locates it in no declared test file) - SELFTEST FAILED: 19/20 cases passed; --case pc20 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF6.1/20261213T203654Z.executor.json, at 2026-12-13T20:52:48Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "gate `node --test --test-reporter=./tests/audit-reporter.mjs` runs the whole project, so no bounded set of selected tests to read."
           },
           "redFirst": {
             "at": "2026-12-13T20:52:48Z",
@@ -15292,9 +15309,14 @@
             "at": "2026-12-13T21:00:12Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "cf0aed4dbe06",
-            "at": "2026-12-13T21:00:14Z"
+            "at": "2026-12-14T00:39:52Z",
+            "return": "returns/BF6/c70fed3e20c0140a1a875634982951f6abee22ca.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test --test-name-pattern=pc21 tests/prescan-core.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: other docs files, and a docs/auditing.md sibling, stay inventoried; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF6.2/20261213T205404Z.executor.json, at 2026-12-13T20:58:51Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "gate runs the whole project; not asked."
           },
           "redFirst": {
             "at": "2026-12-13T20:58:51Z",
@@ -15348,9 +15370,14 @@
             "at": "2026-12-13T21:02:52Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "5899a6c64d50",
-            "at": "2026-12-13T21:02:54Z"
+            "at": "2026-12-14T00:39:52Z",
+            "return": "returns/BF6/c70fed3e20c0140a1a875634982951f6abee22ca.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test tests/prescan-node-backend.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF6.3/20261213T210015Z.executor.json, at 2026-12-13T21:01:28Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "gate runs the whole project; not asked."
           },
           "redFirst": {
             "at": "2026-12-13T21:01:28Z",
@@ -15405,9 +15432,14 @@
             "at": "2026-12-13T21:07:06Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "3377b2c055f8",
-            "at": "2026-12-13T21:07:07Z"
+            "at": "2026-12-14T00:39:52Z",
+            "return": "returns/BF6/c70fed3e20c0140a1a875634982951f6abee22ca.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test tests/prescan-node-backend.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: a schema no model binds and a schema from another library give no row; a nested object and an array are named but not expanded; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF6.4/20261213T210255Z.executor.json, at 2026-12-13T21:05:56Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "gate runs the whole project; not asked."
           },
           "redFirst": {
             "at": "2026-12-13T21:05:56Z",
@@ -15471,9 +15503,14 @@
             "at": "2026-12-13T21:13:05Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "3d61782b7f8d",
-            "at": "2026-12-13T21:13:07Z"
+            "at": "2026-12-14T00:39:52Z",
+            "return": "returns/BF6/c70fed3e20c0140a1a875634982951f6abee22ca.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test tests/prescan-core.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: [{\"client\":\"image_url\",\"kind\":\"baseUrl\",\"target\":\"https://x/logo.png\",\"evidence\":[{\"path\":\"src/a.ts\",\"lines\":\"1\"}]},{\"client\":\"API_URL\",\"kind\":\"baseUrl\",\"target\":\"https://api.example.invalid/v1\",\"evidence\":[{\"path\":\"src/a.ts\",\"lines\":\"2\"}]},{\"client\":\"image_url\",\"kind\":\"baseUrl\",\"target\":\"https://x/logo.png\",\"evidence\":[{\"path\":\"src/b.ts\",\"lines\":\"1\"}]},{\"client\":\"image_url\",\"kind\":\"baseUrl\",\"target\":\"https://x/logo.png\",\"evidence\":[{\"path\":\"src/c.ts\",\"lines\":\"1\"}]},{\"client\":\"font_url\",\"kind\":\"baseUrl\",\"target\":\"https://x/f.woff2\",\"evidence\":[{\"path\":\"src/c.ts\",\"lines\":\"2\"}]},{\"client\":\"css_uri\",\"kind\":\"baseUrl\",\"target\":\"https://x/site.css\",\"evidence\":[{\"path\":\"src/c.ts\",\"lines\":\"3\"}]},{\"client\":\"video_url\",\"kind\":\"baseUrl\",\"target\":\"https://x/clip.mp4\",\"evidence\":[{\"path\":\"src/c.ts\",\"lines\":\"4\"}]},{\"client\":\"url\",\"kind\":\"baseUrl\",\"target\":\"http://localhost:3000\",\"evidence\":[{\"path\":\"src/d.ts\",\"lines\":\"1\"}]},{\"client\":\"host\",\"kind\":\"baseUrl\",\"target\":\"http://127.0.0.1:8080/api\",\"evidence\":[{\"path\":\"src/d.ts\",\"lines\":\"2\"}]},{\"client\":\"base\",\"kind\":\"baseUrl\",\"target\":\"http://0.0.0.0:9000\",\"evidence\":[{\"path\":\"src/d.ts\",\"lines\":\"3\"}]}]; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF6.5/20261213T210749Z.executor.json, at 2026-12-13T21:11:42Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "gate runs the whole project; not asked."
           },
           "redFirst": {
             "at": "2026-12-13T21:11:42Z",
@@ -15534,9 +15571,14 @@
             "at": "2026-12-13T21:21:32Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "7d03af8a8253",
-            "at": "2026-12-13T21:21:34Z"
+            "at": "2026-12-14T00:39:52Z",
+            "return": "returns/BF6/c70fed3e20c0140a1a875634982951f6abee22ca.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/prescan-core.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: pc23 (house FAIL) (pc23 an area with no manifest of its own inherits the code stacks of the nearest manifest above it when it holds files of that language; an area with its own manifest keeps its own detection: the runner locates it in no declared test file) - SELFTEST FAILED: 22/23 cases passed; --case pc23 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF6.6/20261213T211308Z.executor.json, at 2026-12-13T21:19:53Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "gate runs the whole project; not asked."
           },
           "redFirst": {
             "at": "2026-12-13T21:19:53Z",
@@ -15598,9 +15640,14 @@
             "at": "2026-12-13T21:29:16Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "517782aba13e",
-            "at": "2026-12-13T21:29:17Z"
+            "at": "2026-12-14T00:39:52Z",
+            "return": "returns/BF6/c70fed3e20c0140a1a875634982951f6abee22ca.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/prescan-core.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: pc24 (house FAIL) (pc24 a python file under a top-level dot-directory adds no python stack to the repo; .github keeps its pipelines stack; a dot-directory file does not hide a real python tree: the runner locates it in no declared test file) - SELFTEST FAILED: 23/24 cases passed; --case pc24 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF6.7/20261213T212136Z.executor.json, at 2026-12-13T21:27:52Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "gate runs the whole project; not asked."
           },
           "redFirst": {
             "at": "2026-12-13T21:27:52Z",
@@ -15664,9 +15711,14 @@
             "at": "2026-12-13T21:34:42Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "01a82f5ee5d1",
-            "at": "2026-12-13T21:34:44Z"
+            "at": "2026-12-14T00:39:52Z",
+            "return": "returns/BF6/c70fed3e20c0140a1a875634982951f6abee22ca.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/merge.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: m46 (house FAIL) (m46 a prescan tables row of kind collection yields an entity of kind collection, and an fk naming a model makes a declared relation with the schema statement as evidence: the runner locates it in no declared test file) - SELFTEST FAILED: 101/102 cases passed; --case m46 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF6.8-446/20261213T212918Z.executor.json, at 2026-12-13T21:33:20Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "gate runs the whole project; not asked."
           },
           "redFirst": {
             "at": "2026-12-13T21:33:20Z",
@@ -15720,9 +15772,14 @@
             "at": "2026-12-13T21:37:36Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "19e4695bec27",
-            "at": "2026-12-13T21:37:38Z"
+            "at": "2026-12-14T00:39:52Z",
+            "return": "returns/BF6/c70fed3e20c0140a1a875634982951f6abee22ca.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/prescan-node-backend.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: nb23 (house FAIL) (nb23 mongoose imported schema: model(\"Name\", S) whose S is a relative named import of an exported new Schema binding gives the collection row with evidence in the schema file; an unexported binding, a bare-package import, a missing file and a default import stay skipped and counted: the runner locates it in no declared test file) - SELFTEST FAILED: 22/23 cases passed; --case nb23 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF6.9-446/20261213T213445Z.executor.json, at 2026-12-13T21:36:34Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "gate runs the whole project; not asked."
           },
           "redFirst": {
             "at": "2026-12-13T21:36:34Z",
@@ -15792,9 +15849,14 @@
             "at": "2026-12-13T21:44:28Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "432cd50e972b",
-            "at": "2026-12-13T21:44:30Z"
+            "at": "2026-12-14T00:39:52Z",
+            "return": "returns/BF6/c70fed3e20c0140a1a875634982951f6abee22ca.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test tests/prescan-core.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: [\"email String\",\"note null\",\"org mongoose.Schema.Types.ObjectId fk=Org\"]; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF6.10-446/20261213T213747Z.executor.json, at 2026-12-13T21:42:46Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "gate runs the whole project; not asked."
           },
           "redFirst": {
             "at": "2026-12-13T21:42:46Z",
@@ -15856,9 +15918,14 @@
             "at": "2026-12-13T21:48:12Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "c70fed3e20c0",
-            "at": "2026-12-13T21:48:14Z"
+            "at": "2026-12-14T00:39:52Z",
+            "return": "returns/BF6/c70fed3e20c0140a1a875634982951f6abee22ca.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/merge.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases m48 (house FAIL), m48b (house FAIL), but none is the task's own (m48 a mongoose row merged into an explorer entity of kind table makes it a collection with an _id key, and the ref relation to it is kept: the runner locates it in no declared test file; m48b a declared row with no kind leaves an explorer entity kind alone, and a pk the explorer gave a collection is not doubled: the runner locates it in no declared test file) - a case is the task's only when the runner locates it in a declared test file (tests/merge.test.mjs) whose named class defines it, with no identical def in HEAD's test files - SELFTEST FAILED: 103/105 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF6.11-446/20261213T214431Z.executor.json, at 2026-12-13T21:46:41Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "gate runs the whole project; not asked."
           },
           "redFirst": {
             "at": "2026-12-13T21:46:41Z",
@@ -16023,7 +16090,7 @@
         {
           "id": "BF6.14-446",
           "title": "fix BF6-R3: BF6.2 leaves docs/audit/** out of the inventory, but the DB-file ...",
-          "status": "in_progress",
+          "status": "done",
           "description": "BF6.2 leaves docs/audit/** out of the inventory, but the DB-file branch (if (kind)) runs before the isAuditPath check, so a database file under docs/audit is still pushed to sources with status 'found'. Audit records are meant to be neither mapped nor read. pc21 uses only json/jsonl/md files.\n\nResolution asked: Treat an audit path in the sources branch like skipDir (status 'skipped' with the audit reason) and add a .sqlite file under docs/audit to pc21.",
           "files": [
             "scripts/lib/prescan/inventory.mjs",
@@ -16045,14 +16112,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "56211b665e42",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/lib/prescan/inventory.mjs: in buildInventory the DB-file branch now yields {kind, path, status:'skipped', reason: AUDIT_REASON} when isAuditPath(rel), placed after the skipDir case and before dataDir, so an audit database file is no longer 'found'. tests/prescan-core.test.mjs (scope widened by the coordinator): pc21 now also writes docs/audit/cache/audit.sqlite and asserts it is listed in inv.sources with status 'skipped' and a reason matching /audit records/, and that no audit path is a 'found' source (isAuditPath imported from inventory.mjs); existing asserts unchanged and still hold. Gate: node --test --test-reporter=./tests/audit-reporter.mjs -> ALL PASS: 669/669. Dependants (prescan.mjs, diffmap.mjs, prescan/containers, data-platform, generic, iac, node-backend, partition, pipelines import inventory.mjs): still correct, because files, skipped and the exported isAuditPath are unchanged; only the sources row of an audit-path DB file changes from found to skipped, and the only consumer of sources (prescan.mjs area slicing ~line 443) places it by areaOf(path), which gives no area for docs/audit, as for the existing skipDir/testData skipped rows.",
+            "descriptive": "A database file under docs/audit is now reported as a skipped source with the audit reason instead of a found one, so audit records are neither mapped nor read."
           },
           "startedAt": "2026-12-14T00:32:56Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-14T00:37:17Z",
+          "verifiedBy": [
+            "pc21 extended: a .sqlite file under docs/audit is a skipped source with the audit reason and never a found source"
+          ],
           "notes": [
             {
               "at": "2026-12-14T00:24:35Z",
@@ -16079,11 +16148,27 @@
             "runId": "2026-12-14T00:37:16Z.9f001b",
             "status": "passed",
             "at": "2026-12-14T00:37:16Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "56211b665e42",
+            "at": "2026-12-14T00:37:17Z",
+            "basis": "a fix task for BF6-R3, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "status": "not-attempted",
+            "basis": "tests.expectRedFirst is false on this tdd task: it names no case to prove a red by, so no red-first proof is owed",
+            "at": "2026-12-14T00:35:37Z"
           }
         }
       ],
       "reviewPerTask": "phase",
-      "startedAt": "2026-12-13T20:36:54Z"
+      "startedAt": "2026-12-13T20:36:54Z",
+      "testEvidence": {
+        "runId": "2026-12-14T00:39:49Z.2707f5",
+        "status": "passed",
+        "at": "2026-12-14T00:39:49Z"
+      }
     }
   ],
   "fileIndex": {
