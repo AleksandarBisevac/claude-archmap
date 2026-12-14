@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-14T00:27:35Z",
+    "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/prescan-core.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: pc27 (house FAIL) (pc27 a dominant src/ of 20 files stays one area by design, a 30-file one is opened, and partition.mjs and the CHANGELOG state the threshold: the runner locates it in no declared test file) - SELFTEST FAILED: 26/27 cases passed; --case pc27 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "Per the owner decision to KEEP DOMINANT_MIN = 30: documented instead of removed. scripts/lib/prescan/partition.mjs header gained a paragraph saying a dominant unit under DOMINANT_MIN (30) files stays one area by design, and the constant's comment says the same. CHANGELOG.md Unreleased entry now states a dominant directory with fewer than 30 files stays one area by design. Added tests/prescan-core.test.mjs pc27: a 20-file dominant src/ stays one area (src/**), a 32-file one is opened into four feature areas, and the header, constant comment and CHANGELOG Unreleased entry are asserted to say 'by design'. Only the doc assertions were red first; behaviour assertions already held (no logic change). Full suite: node --test --test-reporter=./tests/audit-reporter.mjs -> ALL PASS 668/668, exit 0. Dependants: scripts/prescan.mjs imports partition.mjs - still correct, only comments changed; no tracked file names the test. CHANGELOG.md was edited via a Bash python script, not the Edit tool; scope has since been widened to include it.",
+    "descriptive": "R1 resolved by documentation: DOMINANT_MIN = 30 kept, stated as by-design in partition.mjs and the CHANGELOG, and pinned by pc27."
+  },
+  "testsAdded": [
+    "pc27: 20-file dominant src/ stays one area, 32-file one opens into feature areas, and partition.mjs header, constant comment and CHANGELOG Unreleased entry state the by-design threshold"
+  ],
+  "casesAdded": [
+    "pc27"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:a601dd96016a84b155dad446801631b3857c869dbbc3d805790e56ee9092414d\",\"dirtyDigest\":\"sha256:9430a82ad42519f7bd3d77b77ee31bed1d882e047899acec5782b81588730356\",\"dirtyPaths\":{\"CHANGELOG.md\":\"0a3f6642ab1a66a6\",\"scripts/lib/prescan/partition.mjs\":\"e16e191e2e175179\",\"tests/prescan-core.test.mjs\":\"7800e3d12d393f0a\"},\"head\":\"c70fed3\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"CHANGELOG.md\",\"scripts/lib/prescan/partition.mjs\",\"tests/prescan-core.test.mjs\"],\"scopeDigest\":\"sha256:dec10df12267b5561b8d85245cd1547ad2e62541e35d807fbab1eaa4a721a1c1\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

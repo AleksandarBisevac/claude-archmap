@@ -925,3 +925,32 @@ test('pc26 a Mongoose field with no type is written as its bare name, not with t
   assert.ok(user.fields.includes('email String'), JSON.stringify(user.fields));
   assert.ok(user.fields.includes('org mongoose.Schema.Types.ObjectId fk=Org'), JSON.stringify(user.fields));
 });
+
+// BF6.12 (BF6-R1): the owner kept DOMINANT_MIN = 30. A dominant unit under that size stays one area by design, and the
+// header, the constant's comment and the CHANGELOG entry say so.
+test('pc27 a dominant src/ of 20 files stays one area by design, a 30-file one is opened, and partition.mjs and the CHANGELOG state the threshold', async () => {
+  const { partition } = await import(pathToFileURL(join(ROOT, 'scripts', 'lib', 'prescan', 'partition.mjs')).href);
+  const files = (dir, n, ext = 'ts') => Array.from({ length: n }, (_, i) => `${dir}/f${i}.${ext}`);
+  const feats = ['auth', 'billing', 'orders', 'search'];
+  const repo = (perFeature) => [
+    'package.json',
+    ...feats.flatMap((f) => files(`src/${f}`, perFeature)),
+    ...files('scripts', 4, 'mjs'),
+    ...files('docs', 3, 'md'),
+  ];
+  const small = partition(repo(5), {}); // 20 files under src/, over half of the 24 code files
+  assert.ok(small.some((a) => a.globs.includes('src/**')), `a 20-file src/ is one area: ${small.map((a) => a.globs)}`);
+  assert.ok(!small.some((a) => a.globs.some((g) => g.startsWith('src/') && g !== 'src/**')), 'no feature area under a 20-file src/');
+  const big = partition(repo(8), {}); // 32 files under src/
+  assert.ok(!big.some((a) => a.globs.includes('src/**')), `a 32-file src/ is opened: ${big.map((a) => a.globs)}`);
+  for (const f of feats) assert.ok(big.some((a) => a.globs.includes(`src/${f}/**`)), `src/${f} is an area`);
+
+  const src = readFileSync(join(ROOT, 'scripts', 'lib', 'prescan', 'partition.mjs'), 'utf8');
+  const header = src.slice(0, src.indexOf('import '));
+  assert.match(header, /under DOMINANT_MIN[^\n]*\n?[^\n]*by design|by design[^\n]*DOMINANT_MIN/i, 'the header says a dominant unit under DOMINANT_MIN stays one area by design');
+  const constLine = src.split('\n').find((l) => l.startsWith('const DOMINANT_MIN'));
+  assert.match(constLine, /by design/, 'the constant comment says so');
+  const log = readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf8');
+  const unreleased = log.slice(log.indexOf('Unreleased'), log.indexOf('\n## ', log.indexOf('Unreleased') + 1));
+  assert.match(unreleased, /fewer than 30[^.]*(one area|monolith)[^.]*by design|by design[^.]*fewer than 30/i, 'the Unreleased entry states it');
+});

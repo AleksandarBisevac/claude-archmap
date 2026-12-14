@@ -15,6 +15,8 @@
 // they merge into one bucket before any two code units merge. The dominant source directory is opened (src/, then
 // src/features/, ...) while the largest code unit holds more than half of the code files (and at least DOMINANT_MIN
 // of them: a smaller one is a single explorer's work), or while there are fewer than three code units, so a single-app repo is split into its feature directories instead of one src/ area.
+// A dominant unit under DOMINANT_MIN (30) files is not opened and stays one area by design (owner decision, 2026-12-14):
+// a single explorer covers that much, and opening it would change the area ids of every smaller single-app repo.
 // Deterministic: code-unit sorted throughout.
 // Node >= 18, zero dependencies.
 
@@ -24,7 +26,7 @@ export const MAX_AREAS = 8;
 export const SMALL = 3; // fewer files than this is a "small leftover"
 export const LEFTOVER_AREAS = 3; // leftover areas the cap never merges below (the apps take the rest of the cap)
 const SPLIT_MIN = 8; // a monolith unit is only opened when it has at least this many files
-const DOMINANT_MIN = 30; // a unit that merely dominates (over half of the code files) is opened only from this many files: fewer is one explorer's work
+const DOMINANT_MIN = 30; // a unit that merely dominates (over half of the code files) is opened only from this many files: fewer stays one area by design (owner decision: a single explorer covers it, and smaller repos keep their area ids)
 const DEFAULT_CONTAINERS = new Set([
   'apps', 'packages', 'services', 'libs', 'modules', 'projects', 'workspaces', 'plugins', 'crates',
 ]);
