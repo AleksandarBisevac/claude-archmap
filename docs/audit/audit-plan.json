@@ -16194,8 +16194,10 @@
             "severity": "med",
             "file": "tests/manifest.test.mjs:173-176",
             "issue": "mf11 asserts that the text between '## [Unreleased]' and '## [1.3.0]' is empty. That pins emptiness permanently, so the first change that adds an Unreleased entry after this release (any fix task or review fix, which the repo's finding rules require) turns the gate red. Its own comment says mf9 owns the Unreleased shape, and mf9 says it pins 'never its content or emptiness'. The 1.2.0 version of mf11 did not pin emptiness for this reason.",
-            "resolution": "Drop the emptiness assertion, or replace it with a check that no entry sits between the Unreleased heading and the 1.3.0 heading only by way of a release-time check that does not live in the always-run suite. Keep the order check (Unreleased above 1.3.0) and let mf9's shape check cover the section.",
-            "fixTask": "P17.2-xmq"
+            "resolution": "fixed in P17.2-xmq (f03afeae3d29): Drop the emptiness assertion, or replace it with a check that no entry sits between the Unreleased heading and the 1.3.0 heading only by way of a release-time check that does not live in the always-run suite. Keep the order check (Unreleased above 1.3.0) and let mf9's shape check cover the section.",
+            "fixTask": "P17.2-xmq",
+            "commit": "f03afeae3d29",
+            "status": "fixed"
           },
           {
             "id": "P17-R2",
@@ -16206,7 +16208,7 @@
             "fixTask": "P17.3-xmq"
           }
         ],
-        "outcome": "[findings: 2 - 0 high, 1 med, 1 low; 0 with a recorded fix commit]"
+        "outcome": "[findings: 2 - 0 high, 1 med, 1 low; 1 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -16287,7 +16289,7 @@
         {
           "id": "P17.2-xmq",
           "title": "fix P17-R1: mf11 asserts that the text between '## [Unreleased]' and '## [1.3...",
-          "status": "in_progress",
+          "status": "done",
           "description": "mf11 asserts that the text between '## [Unreleased]' and '## [1.3.0]' is empty. That pins emptiness permanently, so the first change that adds an Unreleased entry after this release (any fix task or review fix, which the repo's finding rules require) turns the gate red. Its own comment says mf9 owns the Unreleased shape, and mf9 says it pins 'never its content or emptiness'. The 1.2.0 version of mf11 did not pin emptiness for this reason.\n\nResolution asked: Drop the emptiness assertion, or replace it with a check that no entry sits between the Unreleased heading and the 1.3.0 heading only by way of a release-time check that does not live in the always-run suite. Keep the order check (Unreleased above 1.3.0) and let mf9's shape check cover the section.",
           "files": [
             "tests/manifest.test.mjs"
@@ -16310,14 +16312,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "f03afeae3d29",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "tests/manifest.test.mjs: removed mf11's assertion that the text between '## [Unreleased]' and '## [1.3.0]' is empty; kept the Unreleased-above-1.3.0 order check, now via a new helper unreleasedAbove(changelog, releaseHeading); retitled mf11. Added mf12, which checks the helper accepts an empty Unreleased section and one with entries, rejects a missing Unreleased heading and one placed below the release, passes on the committed CHANGELOG, and that mf11's source carries no emptiness assertion. Gate: node --test --test-reporter=./tests/audit-reporter.mjs -> 'ALL PASS: 670/670 cases passed'; mf9, mf11 and mf12 print PASS. No files outside tests/manifest.test.mjs touched.",
+            "descriptive": "mf11 no longer turns the gate red when a later fix adds an Unreleased CHANGELOG entry; mf9 alone owns the section's shape."
           },
           "startedAt": "2026-12-14T00:48:06Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-14T00:51:51Z",
+          "verifiedBy": [
+            "mf12: the 1.3.0 order check does not pin an empty Unreleased section (entries pass; missing or misplaced heading fails); mf11 holds no emptiness assertion"
+          ],
           "notes": [
             {
               "at": "2026-12-14T00:48:05Z",
@@ -16336,12 +16340,23 @@
             "runId": "2026-12-14T00:51:49Z.a7a09d",
             "status": "passed",
             "at": "2026-12-14T00:51:49Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "f03afeae3d29",
+            "at": "2026-12-14T00:51:51Z",
+            "basis": "a fix task for P17-R1: the phase review raised the finding; the fix's own diff is unreviewed unless sign-off re-reviews it"
+          },
+          "redFirst": {
+            "status": "not-attempted",
+            "basis": "regression task with tests.expectRedFirst false: no red owed; the fix is a removal of an over-strict assertion and mf12 locks the corrected behaviour",
+            "at": "n/a"
           }
         },
         {
           "id": "P17.3-xmq",
           "title": "fix P17-R2: The 1.3.0 entry says the viewer docs/architecture/archmap.html 'i...",
-          "status": "pending",
+          "status": "in_progress",
           "description": "The 1.3.0 entry says the viewer docs/architecture/archmap.html 'is re-rendered with the BF6 changes'. BF6 changed no render, viewer or architecture file (git diff e7f3fa0..4ac838a over assets, scripts/render.mjs and docs/architecture is empty), and archmap.html was last committed in BF4. The sentence was copied from the 1.2.0 wording with BF4 changed to BF6, and the task said the committed map is unchanged.\n\nResolution asked: Say the viewer is unchanged, or keep the 1.2.0 wording naming BF4, so the entry does not claim a re-render that did not happen.",
           "files": [
             "CHANGELOG.md",
@@ -16361,14 +16376,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-14T00:51:53Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -16393,7 +16408,13 @@
           ],
           "fixes": [
             "P17-R2"
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-14T00:56:22Z.c35540",
+            "status": "passed",
+            "at": "2026-12-14T00:56:22Z"
+          }
         }
       ],
       "reviewPerTask": "phase",

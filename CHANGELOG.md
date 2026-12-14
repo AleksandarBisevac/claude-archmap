@@ -23,7 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - A static asset URL (an image file extension) and a self URL (`localhost`) held in a constant are no longer reported as external clients, and a client name found in several files is listed once in the brief (BUG-38).
-- The committed map is the one updated at the 1.1.0 head with `/archmap:update`, unchanged: 51 nodes, 41 edges, 1 entity, 4 sequences and 6 views; its viewer, `docs/architecture/archmap.html`, is re-rendered with the BF6 changes.
+- The committed map is the one updated at the 1.1.0 head with `/archmap:update`, unchanged: 51 nodes, 41 edges, 1 entity, 4 sequences and 6 views; the map and its viewer, `docs/architecture/archmap.html`, are unchanged from 1.2.0.
 
 ## [1.2.0] - 2026-12-13
 
