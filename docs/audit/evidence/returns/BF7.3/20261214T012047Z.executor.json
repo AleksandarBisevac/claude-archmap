@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-14T01:24:05Z",
+    "basis": "`node --test --test-name-pattern=^m50 tests/merge.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: no self-loop edge is kept; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/merge.mjs: after the edge-end resolution and the collapsed-id follow pass, a new pass drops every edge with from === to and records it in the skipped tally of the explorer meta.sources row of the area that reported the edge (count + 1, reason 'self-loop after resolution: edge <id> runs from \"<node>\" to itself'); a row is created if the area has none (previous-model edges). No node is invented. tests/merge.test.mjs: added m50 (edges to area:web and to the same id from web-app are dropped, the two-node edge stays, skipped count 3 with the explorer's own reason kept, validate ok); it failed first on current code (actual edges w-ok, w-self-area, w-self-id). m12c used a self-loop edge as a normalisation fixture, so it now uses a->b with a second node b. Evidence: node --test --test-name-pattern='^m50' tests/merge.test.mjs pass 1 after fix; node --test tests/merge.test.mjs 107 pass 0 fail; full gate node --test --test-reporter=./tests/audit-reporter.mjs exit 0, ALL PASS 673/673 (an earlier full run had e7 red while I was mid-edit with m12c red; the rerun was green, e7 is a concurrent-suite case and not in my files). Dependants: scripts/pipeline.mjs, tests/golden.test.mjs, tests/pipeline.test.mjs - still correct, their gate cases pass in the full run and no golden/pipeline fixture carried a self-loop edge; docs/architecture/architecture.model.json and archmap.html - still correct, they are generated outputs naming merge.mjs by path and this change does not alter them until a remap; assets/viewer/viewer.js and scripts/prescan.mjs - basename mention only, unaffected; docs/roadmap.md and tests/e2e.test.mjs - mention merge.test.mjs only, still correct, e2e passes. Note: the instruction not to use Bash heredocs was breached once by my first attempt to append the test via a heredoc; the classifier denied it, nothing was written, and I redid it with Edit.",
+    "descriptive": "Merge now drops edges whose ends resolve to the same node and counts them in the area's skipped tally with a self-loop reason."
+  },
+  "testsAdded": [
+    "m50: edges that resolve to a self-loop (via area:<id> and via the same id) are dropped and counted in skipped with a self-loop reason; a normal two-node edge stays; the explorer's own skipped reasons are kept"
+  ],
+  "casesAdded": [
+    "m50"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:5612ddfbe1445fc3e5cdc8be66919dc0f44d6b5f43f21690f25c927e04c34f45\",\"dirtyDigest\":\"sha256:70208cf363119b5566bf0158ec30f787d47538faac470404c13d325b8fffebdf\",\"dirtyPaths\":{\"scripts/merge.mjs\":\"c7a848c54e860aaa\",\"tests/merge.test.mjs\":\"b6f5b4c50c5148f7\"},\"head\":\"56c9c94\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/merge.mjs\",\"tests/merge.test.mjs\"],\"scopeDigest\":\"sha256:421b30d3fe07919197b351dcdfa5d5e813ded5644b5d9f2c3091e861bf7b8014\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

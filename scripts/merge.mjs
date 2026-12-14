@@ -2260,6 +2260,22 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
       addAccess(access, { ...a, node });
     }
   }
+  // --- an edge whose ends resolved (area:<id>, a renamed id, a collapsed duplicate) to one node is not a relation
+  // between two nodes: dropped, and counted in the skipped tally of the area that reported it with a reason. No node
+  // is invented for a third party the explorer meant by it.
+  for (const [id, e] of [...edges].sort((a, b) => cmp(a[0], b[0]))) {
+    if (e.from !== e.to) continue;
+    edges.delete(id);
+    const area = areaOf(origin.edges, id);
+    const reason = `self-loop after resolution: edge ${id} runs from "${e.from}" to itself`;
+    let row = sources.find((s) => isObj(s) && s.type === 'explorer' && s.area === area && isObj(s.skipped));
+    if (row === undefined) {
+      row = { area, type: 'explorer', skipped: { count: 0, reasons: [] } };
+      sources.push(row);
+    }
+    row.skipped.count += 1;
+    row.skipped.reasons.push(reason);
+  }
 
   // --- user-authored fields of the nodes the affected areas owned
   for (const p of nodePart.gone) {

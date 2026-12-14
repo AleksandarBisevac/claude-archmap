@@ -16537,7 +16537,7 @@
         {
           "id": "BF7.2",
           "title": "Fix BUG-48: The final report calls docs/audit files test data",
-          "status": "in_progress",
+          "status": "done",
           "description": "The report line built near pipeline.mjs:905 (and the plan testData output if it shares the wording) names rows whose dir is docs/audit as audit records, separate from test data rows. Keep the existing line byte-identical when there is no audit row.",
           "files": [
             "scripts/pipeline.mjs",
@@ -16561,14 +16561,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "56c9c94bf5a2",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/pipeline.mjs: added isAuditDir (dir docs/audit or under it) and auditRecordsLine; testDataLine now excludes audit rows from its count and directory list (returns null when only audit rows remain), and the render report puts 'audit records: N files left out of the map under docs/audit (N)' beside the test data line. With no audit row testDataLine's output is byte-identical (same count, same dirs). The plan testData output ({count, dirs}) carries no wording and is unchanged. tests/pipeline.test.mjs: added p51. Full suite exit 0, 672/672 cases passed. Dependants (docs/architecture model/html, usage.mjs, commands/evals/merge/readme tests): still correct, none read the skipped-line wording for audit rows; the full suite is green. Caveat: the audit file count is summed from the capped dirs list (SKIPPED_CAP), so audit rows cut by the cap would not be subtracted from the count.",
+            "descriptive": "The final report names docs/audit files as audit records, separate from test data."
           },
           "startedAt": "2026-12-14T01:17:16Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-14T01:20:46Z",
+          "verifiedBy": [
+            "p51: repo with docs/audit (2 files) and e2e/fixtures (1 file) reports audit records 2 under their own wording and test data counting only the fixtures; a repo with no audit row keeps the unchanged test-data-only line"
+          ],
           "bugId": "BUG-48",
           "notes": [
             {
@@ -16582,12 +16584,23 @@
             "runId": "2026-12-14T01:20:44Z.6cfd59",
             "status": "passed",
             "at": "2026-12-14T01:20:44Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "56c9c94bf5a2",
+            "at": "2026-12-14T01:20:46Z"
+          },
+          "redFirst": {
+            "at": "2026-12-14T01:19:21Z",
+            "basis": "`node --test --test-name-pattern=^p51 tests/pipeline.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the line names the audit records: Skipped or not checked: test data: 3 files left out of the map under docs/audit (2), e2e/fixtures (1); run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF7.3",
           "title": "Fix BUG-49: A fragment edge whose ends resolve to the same node is kept as a self-loop",
-          "status": "pending",
+          "status": "in_progress",
           "description": "After merge resolves edge ends (area:<id>, external ids, renamed ids), drop any edge with from === to and record it in skipped with the reason \"self-loop after resolution\". Where the explorer meant an external target (desc names a third party), do not invent a node; just skip.",
           "files": [
             "scripts/merge.mjs",
@@ -16609,14 +16622,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-14T01:20:47Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-49",
@@ -16626,7 +16639,13 @@
               "text": "generated snapshot of this repo map; it quotes viewer text, not merge behaviour",
               "waives": "docs/architecture/archmap.html"
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-14T01:25:16Z.c9d697",
+            "status": "passed",
+            "at": "2026-12-14T01:25:16Z"
+          }
         },
         {
           "id": "BF7.4-2fl",
@@ -18898,7 +18917,7 @@
     {
       "id": "BUG-48",
       "title": "The final report calls docs/audit files test data",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-14T01:10:59Z",
       "reportedBy": null,
@@ -18911,7 +18930,7 @@
         "tests/pipeline.test.mjs"
       ],
       "taskId": "BF7.2",
-      "fixedIn": null,
+      "fixedIn": "56c9c94bf5a2",
       "notes": null
     },
     {

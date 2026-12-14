@@ -494,8 +494,11 @@ test('m12b a fragment missing every optional field (coverage, skipped, edges, en
 test('m12c the usual explorer slips (numeric lines, string level, no paths, no confidence, lowercase ops) are normalised and counted', () => {
   const messy = {
     area: 'messy',
-    nodes: [{ id: 'a', zone: 'z', kind: 'service', title: 'A', level: '2', evidence: [{ path: 'x/a.js', lines: 7 }] }],
-    edges: [{ id: 'e1', from: 'a', to: 'a', type: 'call', desc: 'self', evidence: [{ path: 'x/a.js', lines: 'L3-L5' }] }],
+    nodes: [
+      { id: 'a', zone: 'z', kind: 'service', title: 'A', level: '2', evidence: [{ path: 'x/a.js', lines: 7 }] },
+      { id: 'b', zone: 'z', kind: 'service', title: 'B', level: 2, paths: ['x/b.js'], evidence: [{ path: 'x/b.js', lines: '1-2' }] },
+    ],
+    edges: [{ id: 'e1', from: 'a', to: 'b', type: 'call', desc: 'other', evidence: [{ path: 'x/a.js', lines: 'L3-L5' }] }],
     entities: [{ id: 't', store: 'a', name: 't', kind: 'table', fields: [{ name: 'id', type: 'int', pk: true, provenance: 'declared' }] }],
     access: [{ node: 'a', entity: 't', ops: 'ur', evidence: { path: 'x/a.js', lines: '9' } }],
     coverage: ['x/**'],
@@ -2869,4 +2872,27 @@ test('m49 an import into a store node in zone browser is typed call, one into a 
   const from = model.edges.filter((e) => e.from === 'web-app').map((e) => `${e.type}>${e.to}`).sort();
   assert.deepEqual(from, ['call>local-store', 'sql>orders-db']);
   rmSync(repo, { recursive: true, force: true });
+});
+
+test('m50 an edge whose ends resolve to the same node is dropped after resolution and counted in its area\'s skipped with a self-loop reason; edges between two nodes stay', () => {
+  const frags = [
+    frag('web', {
+      nodes: [node('web-app', { zone: 'z', kind: 'app', paths: ['web/**'] }), node('web-lib', { zone: 'z', kind: 'service', level: 3, paths: ['web/lib/**'] })],
+      edges: [
+        { id: 'w-self-area', from: 'web-app', to: 'area:web', type: 'call', desc: 'third party named in desc', evidence: ev('x/web.js', '1-2'), confidence: 'inferred' },
+        { id: 'w-self-id', from: 'web-app', to: 'web-app', type: 'call', desc: 'same id', evidence: ev('x/web.js', '3-4'), confidence: 'inferred' },
+        { id: 'w-ok', from: 'web-app', to: 'web-lib', type: 'call', desc: 'two nodes', evidence: ev('x/web.js', '5-6'), confidence: 'verified' },
+      ],
+      skipped: { count: 1, reasons: ['generated client'] },
+    }),
+  ];
+  const { model } = merge({ fragments: frags, meta: META });
+  assert.deepEqual(ids(model.edges), ['w-ok'], 'no self-loop edge is kept');
+  assert.equal(model.edges.some((e) => e.from === e.to), false);
+  assert.equal(validate(model).ok, true, JSON.stringify(validate(model).findings));
+  const row = model.meta.sources.find((s) => s.area === 'web' && s.skipped);
+  assert.equal(row.skipped.count, 3, JSON.stringify(row.skipped));
+  assert.ok(row.skipped.reasons.includes('generated client'), 'the explorer\'s own reasons stay');
+  assert.ok(row.skipped.reasons.some((r) => /self-loop after resolution/.test(r)), JSON.stringify(row.skipped));
+  assert.ok(row.skipped.reasons.some((r) => /w-self-area/.test(r)) && row.skipped.reasons.some((r) => /w-self-id/.test(r)), JSON.stringify(row.skipped));
 });
