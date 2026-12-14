@@ -958,8 +958,9 @@ test('pc27 a dominant src/ of 20 files stays one area by design, a 30-file one i
   const constLine = src.split('\n').find((l) => l.startsWith('const DOMINANT_MIN'));
   assert.match(constLine, /by design/, 'the constant comment says so');
   const log = readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf8');
-  const unreleased = log.slice(log.indexOf('Unreleased'), log.indexOf('\n## ', log.indexOf('Unreleased') + 1));
-  assert.match(unreleased, /fewer than 30[^.]*(one area|monolith)[^.]*by design|by design[^.]*fewer than 30/i, 'the Unreleased entry states it');
+  // P17.1: the entry moved from Unreleased into the 1.3.0 release, so read that entry
+  const released = log.slice(log.indexOf('## [1.3.0]'), log.indexOf('\n## [', log.indexOf('## [1.3.0]') + 1));
+  assert.match(released, /fewer than 30[^.]*(one area|monolith)[^.]*by design|by design[^.]*fewer than 30/i, 'the 1.3.0 entry states it');
 });
 
 // BF6.13 (BF6-R2): a support (tooling / docs) area adds no repo stack, so it does not inherit one from the root manifest either.

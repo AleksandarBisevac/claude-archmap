@@ -6,9 +6,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-14
+
+### Added
+
+- Mongoose collections: the node-backend extractor reads `new Schema({...})` bound to `model(Name, schema)` and writes one collection entity per model with its declared top-level fields and evidence. A schema exported from one file and bound in another file's `model(...)` call is read too, and a field whose type is not known by design (nested and array fields) is written with no type. A `ref` to another model makes a relation, and a collection row that merges into an explorer entity of the same name takes the declared kind `collection` and an implicit `_id` key, so the relation is kept (BUG-37, BUG-42, BUG-43, BUG-44, BUG-45).
+- Express routers held in a class field: `this.router = express.Router()` with `this.router.<verb>(path, ...)` calls gives one route row per call, with method, path and evidence, like the `const router` form (BUG-36).
+
 ### Changed
 
 - The area partition opens the dominant source directory: while the largest code unit holds more than half of the code files (and at least 30 of them), it is split into its subdirectories (a dominant directory with fewer than 30 files stays one area by design: one explorer covers it, and the area ids of smaller single-app repos do not change), so `src/` and then `src/features/` give one area per feature directory instead of one monolith area. Tooling and docs directories (a top-level dot-directory such as `.claude`, `.github` or `.husky`, `docs` or `doc`, and `tests`, `test`, `__tests__` or `e2e` at any level the partition opens) never count toward that check and share one `tooling` bucket, which is merged first when the area count is over the cap, before any two code areas merge. **Area ids of an existing map change** (for example `src` becomes `src-auth`, `src-billing`, ...). `plan --update` on a model built with the old partition briefs every area once, reports it under `partitionChanged` and in its findings, and rebuilds over `--previous` without `--areas`, so no node is dropped and `locked`, `notes` and layout `pinned` survive (BUG-41).
+- The prescan inventory leaves the audit plugin state under `docs/audit/**` out and lists it under `skipped` with its reason, as `diffmap` already does, so a docs area of several hundred journal and evidence files no longer takes an explorer slot (BUG-35).
+- An area carries the stacks detected from the root manifest, not only those of its own files, so the area that holds the code of a single-app repo gets its stack reference in its brief instead of `stacks: none recognised` (BUG-39).
+- A tooling dot-directory (such as `.claude` or `.github`) no longer adds a stack to the repository: one helper script in it does not list `python` for a TypeScript frontend (BUG-40).
+
+### Fixed
+
+- A static asset URL (an image file extension) and a self URL (`localhost`) held in a constant are no longer reported as external clients, and a client name found in several files is listed once in the brief (BUG-38).
+- The committed map is the one updated at the 1.1.0 head with `/archmap:update`, unchanged: 51 nodes, 41 edges, 1 entity, 4 sequences and 6 views; its viewer, `docs/architecture/archmap.html`, is re-rendered with the BF6 changes.
 
 ## [1.2.0] - 2026-12-13
 

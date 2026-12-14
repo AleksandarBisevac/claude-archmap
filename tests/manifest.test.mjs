@@ -163,16 +163,26 @@ test('mf10 P15-R1 every id in tests/manifest.test.mjs is carried by one test, an
   assert.deepEqual(duplicated(testIds("test('a1 x', () => {});\ntest('b2 y', () => {});\ntest('a1 z', () => {});\n")), ['a1'], 'a repeated id is found');
 });
 
-test('mf11 P16.1 plugin.json is at 1.2.0 and the CHANGELOG has a dated ## [1.2.0] entry below an empty ## [Unreleased], with the BUG-17 marker line no longer denying a node key', () => {
-  assert.equal(read('.claude-plugin/plugin.json').version, '1.2.0', 'plugin.json carries 1.2.0');
+test('mf11 P17.1 plugin.json is at 1.3.0 and the CHANGELOG has a dated ## [1.3.0] - 2026-12-14 entry below an empty ## [Unreleased], naming every BF6 bug, above the 1.2.0 record', () => {
+  assert.equal(read('.claude-plugin/plugin.json').version, '1.3.0', 'plugin.json carries 1.3.0');
   const changelog = text('CHANGELOG.md');
-  const [newest, previous] = versionHeadings(changelog);
-  assert.deepEqual(newest, { version: '1.2.0', date: '2026-12-13' }, 'the newest CHANGELOG entry is 1.2.0, dated 2026-12-13');
-  assert.equal(previous.version, '1.1.1', '1.1.1 is the entry below it');
-  // BF6.1: the Unreleased section holds the next release's entries from here on; its shape is mf9's to check
-  assert.ok(changelog.indexOf('## [Unreleased]') >= 0 && changelog.indexOf('## [Unreleased]') < changelog.indexOf('## [1.2.0]'), 'the Unreleased section sits above the 1.2.0 entry');
-  const start = changelog.indexOf('## [1.2.0]');
-  const body = changelog.slice(start, changelog.indexOf('\n## [', start + 1));
+  const [newest, previous, older] = versionHeadings(changelog);
+  assert.deepEqual(newest, { version: '1.3.0', date: '2026-12-14' }, 'the newest CHANGELOG entry is 1.3.0, dated 2026-12-14');
+  assert.deepEqual(previous, { version: '1.2.0', date: '2026-12-13' }, '1.2.0 is the entry below it, its date unchanged');
+  assert.equal(older.version, '1.1.1', '1.1.1 is the entry below 1.2.0');
+  // after the release the Unreleased section is empty: nothing but blanks between its heading and the 1.3.0 heading (mf9 checks its shape)
+  const unreleased = changelog.indexOf('## [Unreleased]');
+  assert.ok(unreleased >= 0 && unreleased < changelog.indexOf('## [1.3.0]'), 'the Unreleased section sits above the 1.3.0 entry');
+  assert.equal(changelog.slice(unreleased + '## [Unreleased]'.length, changelog.indexOf('## [1.3.0]')).trim(), '', 'the Unreleased section is empty right after the release');
+  const section = (heading) => {
+    const at = changelog.indexOf(heading);
+    return changelog.slice(at, changelog.indexOf('\n## [', at + 1));
+  };
+  const released = section('## [1.3.0]');
+  for (let n = 35; n <= 45; n += 1) assert.match(released, new RegExp(`\\bBUG-${n}\\b`), `the 1.3.0 entry has a line for BUG-${n}`);
+  assert.match(released, /Area ids of an existing map change/, 'the 1.3.0 entry documents that the partition change alters area ids');
+  // 1.2.0 is now a released record: its content checks stay, the "1.2.0 is the newest entry" checks of P16.1 are dropped (1.3.0 replaced them)
+  const body = section('## [1.2.0]');
   assert.match(body, /monolith/i, 'the 1.2.0 entry holds the monolith marker');
   assert.match(body, /finish-error\.json/, 'the 1.2.0 entry holds the finish-error record');
   assert.match(body, /audit-reporter\.mjs/, 'the 1.2.0 entry holds the house test reporter');

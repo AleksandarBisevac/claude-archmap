@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "test": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-14T00:45:51Z",
+    "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/manifest.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: mf11 (house FAIL) (mf11 P17.1 plugin.json is at 1.3.0 and the CHANGELOG has a dated ## [1.3.0] - 2026-12-14 entry below an empty ## [Unreleased], naming every BF6 bug, above the 1.2.0 record: the runner locates it in no declared test file) - SELFTEST FAILED: 10/11 cases passed; --case mf11 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "plugin.json version 1.3.0; README status line 1.3.0; CHANGELOG: Unreleased now empty above a new '## [1.3.0] - 2026-12-14' entry holding the former Unreleased BUG-41 entry plus new generic lines for BUG-35, 36, 37, 38, 39, 40, 42, 43, 44, 45 and the committed-map counts sentence reused from 1.2.0 (51 nodes, 41 edges, 1 entity, 4 sequences and 6 views; mf9 passes). tests/manifest.test.mjs mf11 now pins plugin 1.3.0, newest heading 1.3.0 dated 2026-12-14, 1.2.0 below it, empty Unreleased, a line for each of BUG-35..45, the area-id-change note; 1.2.0 content checks kept against the 1.2.0 record; the 1.2.0-is-newest checks dropped with a comment. tests/prescan-core.test.mjs (scope now widened by the coordinator): pc27 read the Unreleased section for the 'fewer than 30 ... by design' sentence; it now reads the 1.3.0 entry. Full gate: node --test --test-reporter=./tests/audit-reporter.mjs -> ALL PASS: 669/669. Dependants: plugin.json readers (manifest.test.mjs mf3/mf9/mf11, readme.test.mjs) read the version dynamically or were updated and pass; CHANGELOG readers (mf3, mf8, mf9, pc27, readme.test.mjs) pass; README status checked by readme.test.mjs against plugin.json and passes; architecture.model.json, archmap.html, design.md, CANDIDATES.md unchanged and still correct since the map is unchanged and no version string was touched there.",
+    "descriptive": "Release 1.3.0: version, CHANGELOG entry with every BF6 bug and README status updated, suite pins the version."
+  },
+  "testsAdded": [
+    "mf11 updated to pin plugin.json 1.3.0 and a dated ## [1.3.0] - 2026-12-14 entry below an empty ## [Unreleased], with a line for each of BUG-35..45"
+  ],
+  "casesAdded": [
+    "mf11"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:a60057b9eed288410cf474e79861a6657544e75a26b5ad54fff3664476feaa9a\",\"dirtyDigest\":\"sha256:c1ff0a5671e14bff09f87f4fd6572868e2ad23e081d5414b9734ccde8a200b81\",\"dirtyPaths\":{\".claude-plugin/plugin.json\":\"4b6ddf897aae4257\",\"CHANGELOG.md\":\"bbd34ab21c285631\",\"README.md\":\"6ed275903a660703\",\"tests/manifest.test.mjs\":\"46ff07925da2f449\",\"tests/prescan-core.test.mjs\":\"a4fc94f5a93851f6\"},\"head\":\"9f68b2d\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\".claude-plugin/plugin.json\",\"CHANGELOG.md\",\"README.md\",\"tests/manifest.test.mjs\",\"tests/prescan-core.test.mjs\"],\"scopeDigest\":\"sha256:993bfe8add26f0a960d44854b91673826624dba867a80483c60b1d2ad971a455\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

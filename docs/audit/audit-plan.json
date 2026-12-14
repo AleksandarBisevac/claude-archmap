@@ -16170,6 +16170,92 @@
         "at": "2026-12-14T00:39:49Z"
       },
       "mergedHead": "6fd67de184a0049464abbdce099845ac7f55dd34"
+    },
+    {
+      "id": "P17",
+      "title": "Release 1.3.0",
+      "status": "in_progress",
+      "description": "",
+      "desiredOutcome": "plugin.json, CHANGELOG and README carry 1.3.0 with the BF6 changes dated 2026-12-14; the suite pins the version.",
+      "testGate": [
+        "test"
+      ],
+      "blockedBy": [],
+      "baseRef": "9f68b2d6cab371b0e71adc184645e97ce151e084",
+      "branch": "audit/p17-release-1-3-0",
+      "mergedAt": null,
+      "review": {
+        "tool": null,
+        "model": "sonnet",
+        "status": "pending",
+        "findings": []
+      },
+      "summary": null,
+      "tasks": [
+        {
+          "id": "P17.1",
+          "title": "Version 1.3.0: plugin.json, the CHANGELOG entry and the README status",
+          "status": "in_progress",
+          "description": "Release 1.3.0 (minor: Mongoose collections and class-field Express routes are new extraction; the partition change alters area ids, documented).\n- .claude-plugin/plugin.json version 1.3.0.\n- CHANGELOG: move every Unreleased entry under a new \"## [1.3.0] - 2026-12-14\" heading; leave an empty \"## [Unreleased]\" above it. The newest entry must still state the committed map counts sentence mf9 checks (\"N nodes, N edges, N entity, N sequences and N views\" equal to docs/architecture/architecture.model.json and the evals README committed-map row) - reuse the 1.2.0 entry wording for that sentence (the committed map is unchanged). Make sure every BF6 bug (BUG-35..45) has a line; add missing ones in the existing style, generic wording only (public repo, no client or project names).\n- README status line: 1.3.0.\n- tests/manifest.test.mjs: mf11 pins 1.3.0 / 2026-12-14 instead of 1.2.0 (keep its other checks that still apply; drop 1.2.0-only ones with a note).\nGate: node --test --test-reporter=./tests/audit-reporter.mjs. Edit files only with Edit/Write, never via Bash scripts.",
+          "files": [
+            ".claude-plugin/plugin.json",
+            "CHANGELOG.md",
+            "README.md",
+            "tests/manifest.test.mjs",
+            "tests/prescan-core.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/manifest.test.mjs: mf11 updated to pin plugin.json 1.3.0 and a dated ## [1.3.0] - 2026-12-14 entry below an empty ## [Unreleased]"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 1,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": "2026-12-14T00:40:31Z",
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-14T00:40:20Z",
+              "text": "generated snapshot of this repo map; it quotes viewer text, not the version or changelog",
+              "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-14T00:40:30Z",
+              "text": "quotes README section headings; the task only changes the status version",
+              "waives": "tests/readme.test.mjs"
+            },
+            {
+              "at": "2026-12-14T00:45:42Z",
+              "text": "Scope widened: pc27 read the CHANGELOG Unreleased section for the 30-file sentence; the release moves it under 1.3.0, so pc27 now reads the 1.3.0 entry (same assertion)."
+            }
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-14T00:47:10Z.ea8f19",
+            "status": "passed",
+            "at": "2026-12-14T00:47:10Z"
+          }
+        }
+      ],
+      "reviewPerTask": "phase",
+      "startedAt": "2026-12-14T00:40:31Z"
     }
   ],
   "fileIndex": {
@@ -16398,7 +16484,8 @@
       "BF6.10-446",
       "BF6.12-446",
       "BF6.13-446",
-      "BF6.14-446"
+      "BF6.14-446",
+      "P17.1"
     ],
     "scripts/lib/prescan/python.mjs": [
       "P3.2",
@@ -17036,7 +17123,8 @@
       "P14.3-la3",
       "BF3.6",
       "P15.1",
-      "P16.1"
+      "P16.1",
+      "P17.1"
     ],
     "CHANGELOG.md": [
       "P7.6",
@@ -17057,7 +17145,8 @@
       "P16.1",
       "P16.2-jsy",
       "BF6.1",
-      "BF6.12-446"
+      "BF6.12-446",
+      "P17.1"
     ],
     "skills/architecture-map/evals/evals.json": [
       "P8.1",
@@ -17288,14 +17377,16 @@
       "BF4.13-p5e",
       "P16.1",
       "P16.2-jsy",
-      "BF6.1"
+      "BF6.1",
+      "P17.1"
     ],
     ".claude-plugin/plugin.json": [
       "P9.3",
       "P9.2",
       "P14.1",
       "P15.1",
-      "P16.1"
+      "P16.1",
+      "P17.1"
     ],
     "docs/roadmap.md": [
       "P9.4",
