@@ -170,11 +170,14 @@ const unreleasedAbove = (changelog, releaseHeading) => {
   return unreleased >= 0 && release >= 0 && unreleased < release;
 };
 
-test('mf11 P17.1 plugin.json is at 1.3.0 and the CHANGELOG has a dated ## [1.3.0] - 2026-12-14 entry below the ## [Unreleased] heading, naming every BF6 bug, above the 1.2.0 record', () => {
-  assert.equal(read('.claude-plugin/plugin.json').version, '1.3.0', 'plugin.json carries 1.3.0');
+test('mf11 P17.1 the CHANGELOG keeps a dated ## [1.3.0] - 2026-12-14 record below the ## [Unreleased] heading, naming every BF6 bug, above the 1.2.0 record', () => {
   const changelog = text('CHANGELOG.md');
-  const [newest, previous, older] = versionHeadings(changelog);
-  assert.deepEqual(newest, { version: '1.3.0', date: '2026-12-14' }, 'the newest CHANGELOG entry is 1.3.0, dated 2026-12-14');
+  // 1.3.0 is a released record: it is no longer the newest entry, and plugin.json is no longer pinned to it (mf13 pins the current release)
+  const headings = versionHeadings(changelog);
+  const at = headings.findIndex((h) => h.version === '1.3.0');
+  assert.ok(at >= 0, 'the CHANGELOG keeps a 1.3.0 entry');
+  const [released130, previous, older] = headings.slice(at);
+  assert.deepEqual(released130, { version: '1.3.0', date: '2026-12-14' }, 'the 1.3.0 entry is dated 2026-12-14');
   assert.deepEqual(previous, { version: '1.2.0', date: '2026-12-13' }, '1.2.0 is the entry below it, its date unchanged');
   assert.equal(older.version, '1.1.1', '1.1.1 is the entry below 1.2.0');
   // only the order is pinned: the Unreleased section collects later entries, so its content and emptiness are not (mf9 checks its shape)
@@ -207,4 +210,18 @@ test('mf12 P17-R1 the 1.3.0 order check does not pin an empty Unreleased section
   assert.ok(unreleasedAbove(text('CHANGELOG.md'), '## [1.3.0]'), 'the committed CHANGELOG has Unreleased above 1.3.0');
   const mf11 = text('tests/manifest.test.mjs').split("test('mf11 ")[1].split("test('mf12 ")[0];
   assert.ok(!/is empty|\.trim\(\), ''/.test(mf11), 'mf11 no longer asserts the Unreleased section is empty');
+});
+
+test('mf13 P18.1 plugin.json is at 1.3.1 and the CHANGELOG has a dated ## [1.3.1] - 2026-12-14 entry below the ## [Unreleased] heading, naming BUG-47 to BUG-50, above the 1.3.0 record', () => {
+  assert.equal(read('.claude-plugin/plugin.json').version, '1.3.1', 'plugin.json carries 1.3.1');
+  const changelog = text('CHANGELOG.md');
+  const [newest, previous] = versionHeadings(changelog);
+  assert.deepEqual(newest, { version: '1.3.1', date: '2026-12-14' }, 'the newest CHANGELOG entry is 1.3.1, dated 2026-12-14');
+  assert.deepEqual(previous, { version: '1.3.0', date: '2026-12-14' }, '1.3.0 is the entry below it, its date unchanged');
+  // only the order is pinned: the Unreleased section collects later entries, so its content and emptiness are not (mf9 checks its shape)
+  assert.ok(unreleasedAbove(changelog, '## [1.3.1]'), 'the Unreleased heading sits above the 1.3.1 entry');
+  const at = changelog.indexOf('## [1.3.1]');
+  const released = changelog.slice(at, changelog.indexOf('\n## [', at + 1));
+  for (let n = 47; n <= 50; n += 1) assert.match(released, new RegExp(`\\bBUG-${n}\\b`), `the 1.3.1 entry has a line for BUG-${n}`);
+  assert.match(text('README.md'), /version 1\.3\.1\b/, 'the README status line names version 1.3.1');
 });

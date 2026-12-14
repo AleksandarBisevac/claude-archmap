@@ -6,6 +6,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-14
+
+### Fixed
+
+- An import edge into a browser-side store node (an RTK Query cache, a redux slice or browser storage) is typed `call`, not `sql`: the computed import typing gives `sql` only to a store in the data zone, or one with no zone, so existing backend output is unchanged (BUG-47).
+- The final report no longer calls the audit records under `docs/audit` test data: they are named as audit records on their own line, and the test data line counts only the other left-out files (BUG-48).
+- A fragment edge whose two ends resolve to the same node is dropped instead of kept as a self-loop, and counted in `skipped` with the reason (BUG-49).
+- The audit record count and the test data count of the report come from uncapped totals that prescan records, so they add up to the skipped file count when the capped directory list cuts rows (BUG-50).
+- The committed map is the one updated at the 1.1.0 head with `/archmap:update`, unchanged: 51 nodes, 41 edges, 1 entity, 4 sequences and 6 views; the map and its viewer, `docs/architecture/archmap.html`, are unchanged from 1.3.0.
+
 ## [1.3.0] - 2026-12-14
 
 ### Added

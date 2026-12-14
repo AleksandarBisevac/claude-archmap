@@ -16842,6 +16842,88 @@
         "at": "2026-12-14T01:40:02Z"
       },
       "mergedHead": "d26676d3209f09d8cf9d52d90e3549ab6dde7ef4"
+    },
+    {
+      "id": "P18",
+      "title": "Release 1.3.1",
+      "status": "in_progress",
+      "description": "",
+      "desiredOutcome": "plugin.json, CHANGELOG and README carry 1.3.1 with the BF7 fixes dated 2026-12-14; the suite pins the version.",
+      "testGate": [
+        "test"
+      ],
+      "blockedBy": [],
+      "baseRef": "ab3385e3f6abdc6fe6f4a379f35a752d5e94e54d",
+      "branch": "audit/p18-release-1-3-1",
+      "mergedAt": null,
+      "review": {
+        "tool": null,
+        "model": "sonnet",
+        "status": "pending",
+        "findings": []
+      },
+      "summary": null,
+      "tasks": [
+        {
+          "id": "P18.1",
+          "title": "Version 1.3.1: plugin.json, the CHANGELOG entry and the README status",
+          "status": "in_progress",
+          "description": "Release 1.3.1 (patch: BF7 fixes only).\n- .claude-plugin/plugin.json version 1.3.1; README status line 1.3.1.\n- CHANGELOG: new \"## [1.3.1] - 2026-12-14\" below \"## [Unreleased]\", moving any Unreleased entries into it and adding a Fixed line for each of BUG-47, BUG-48, BUG-49 and BUG-50 (generic wording, public repo: no client or project names). The newest entry must carry the committed-map counts sentence mf9 checks; reuse the 1.3.0 wording (\"the map and its viewer are unchanged\").\n- tests/manifest.test.mjs: mf11 keeps checking the 1.3.0 record but no longer requires 1.3.0 to be the newest entry or plugin.json to be 1.3.0; add mf12 for 1.3.1. Pin only heading order for Unreleased, never its emptiness.\n- tests/prescan-core.test.mjs: pc27 reads the 1.3.0 entry; keep it pointing at 1.3.0.\nGate: node --test --test-reporter=./tests/audit-reporter.mjs. Edit files only with Edit/Write.",
+          "files": [
+            ".claude-plugin/plugin.json",
+            "CHANGELOG.md",
+            "README.md",
+            "tests/manifest.test.mjs",
+            "tests/prescan-core.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/manifest.test.mjs: mf12 pins plugin.json 1.3.1 and a dated ## [1.3.1] - 2026-12-14 entry naming BUG-47..50 above the 1.3.0 entry"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 1,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": "2026-12-14T01:40:21Z",
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-14T01:40:20Z",
+              "text": "generated snapshot of this repo map; it quotes viewer text, not the version or changelog",
+              "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-14T01:40:20Z",
+              "text": "quotes README section headings; the task only changes the status version",
+              "waives": "tests/readme.test.mjs"
+            }
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-14T01:43:32Z.51df34",
+            "status": "passed",
+            "at": "2026-12-14T01:43:32Z"
+          }
+        }
+      ],
+      "reviewPerTask": "phase",
+      "startedAt": "2026-12-14T01:40:21Z"
     }
   ],
   "fileIndex": {
@@ -17073,7 +17155,8 @@
       "BF6.13-446",
       "BF6.14-446",
       "P17.1",
-      "BF7.4-2fl"
+      "BF7.4-2fl",
+      "P18.1"
     ],
     "scripts/lib/prescan/python.mjs": [
       "P3.2",
@@ -17718,7 +17801,8 @@
       "BF3.6",
       "P15.1",
       "P16.1",
-      "P17.1"
+      "P17.1",
+      "P18.1"
     ],
     "CHANGELOG.md": [
       "P7.6",
@@ -17741,7 +17825,8 @@
       "BF6.1",
       "BF6.12-446",
       "P17.1",
-      "P17.3-xmq"
+      "P17.3-xmq",
+      "P18.1"
     ],
     "skills/architecture-map/evals/evals.json": [
       "P8.1",
@@ -17979,7 +18064,8 @@
       "BF6.1",
       "P17.1",
       "P17.2-xmq",
-      "P17.3-xmq"
+      "P17.3-xmq",
+      "P18.1"
     ],
     ".claude-plugin/plugin.json": [
       "P9.3",
@@ -17987,7 +18073,8 @@
       "P14.1",
       "P15.1",
       "P16.1",
-      "P17.1"
+      "P17.1",
+      "P18.1"
     ],
     "docs/roadmap.md": [
       "P9.4",
