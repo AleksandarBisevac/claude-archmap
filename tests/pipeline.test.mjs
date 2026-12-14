@@ -1814,3 +1814,44 @@ test('p51 a skipped block with a docs/audit row and an e2e/fixtures row reports 
   assert.ok(!/audit records/.test(line1), line1);
   assert.match(line1, /^Skipped or not checked: test data: \d+ files left out of the map under /);
 });
+
+// BF7.4-2fl (BUG-50-2fl): the audit record count was summed from the per-directory rows, which are capped at
+// SKIPPED_CAP in path order, so docs/audit rows past the cap were counted as test data. The count now comes from
+// prescan's uncapped skipped.audit, and the two numbers add up to the skipped total.
+test('p52 with more skipped directories than SKIPPED_CAP and the docs/audit rows past the cap, the report\'s audit records and test data counts add up to the skipped total', async () => {
+  const { SKIPPED_CAP } = await import('../scripts/prescan.mjs');
+  const r0 = fixtureRepo('node-api-auditcap');
+  const extra = SKIPPED_CAP + 7;
+  const base = step(['plan', r0, '--work', join(tmp, 'work-ac-base'), '--out', join(tmp, 'out-ac-base'), '--project', 'node-api', '--generated-at', GENERATED_AT]).json.testData;
+  for (let i = 0; i < extra; i++) {
+    const d = `a${String(i).padStart(3, '0')}/fixtures`;
+    mkdirSync(join(r0, d), { recursive: true });
+    writeFileSync(join(r0, d, 'case.json'), '{}\n');
+  }
+  mkdirSync(join(r0, 'docs/audit/journal'), { recursive: true });
+  writeFileSync(join(r0, 'docs/audit/audit-plan.json'), '{}\n');
+  writeFileSync(join(r0, 'docs/audit/journal/2026-01.jsonl'), '{}\n');
+  writeFileSync(join(r0, 'docs/audit/journal/2026-02.jsonl'), '{}\n');
+  git(r0, 'add', '-A');
+  git(r0, 'commit', '-q', '-m', 'many fixtures and audit records');
+  const w = join(tmp, 'work-ac');
+  const plan = step(['plan', r0, '--work', w, '--out', join(tmp, 'out-ac'), '--project', 'node-api', '--generated-at', GENERATED_AT]);
+  assert.equal(plan.status, 0, plan.stdout);
+  const td = plan.json.testData;
+  assert.equal(td.count, base.count + extra + 3, 'the skipped total is every file left out');
+  assert.equal(td.dirs.length, SKIPPED_CAP, 'the dirs list is capped');
+  assert.ok(!td.dirs.some((d) => d.dir.startsWith('docs/audit')), 'the docs/audit rows are past the cap');
+  cannedInto(w);
+  assert.equal(step(['finish', '--work', w]).status, 0);
+  cpSync(SYNTH, join(w, 'synth.json'));
+  const r = step(['render', '--work', w]);
+  assert.equal(r.status, 0, r.stdout);
+  const line = r.json.report.split('\n').find((l) => l.startsWith('Skipped or not checked: '));
+  const audit = /audit records: (\d+) files/.exec(line);
+  assert.ok(audit, `the line names the audit records: ${line}`);
+  const data = /test data: (\d+) files left out/.exec(line);
+  assert.ok(data, line);
+  assert.equal(Number(audit[1]), 3, 'audit records are counted past the directory cap');
+  assert.equal(Number(data[1]), base.count + extra, 'test data excludes the audit records');
+  assert.equal(Number(audit[1]) + Number(data[1]), td.count, 'the two counts add up to the skipped total');
+});

@@ -1,0 +1,25 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-14T01:30:55Z",
+    "basis": "`node --test --test-name-pattern=p52 tests/pipeline.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the line names the audit records: Skipped or not checked: test data: 60 files left out of the map under a000/fixtures (1), a001/fixtures (1), a002/fixtures (1), a003/fixtures (1), a004/fixtures (1), a005/fixtures (1), a006/fixtures (1), a007/fixtures (1) and 42 more; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/prescan.mjs: skippedBlock now adds skipped.audit (count of rows whose path isAuditPath, uncapped) only when > 0, so outputs without audit records stay byte-identical; imports isAuditPath from inventory.mjs; header comment updated. scripts/pipeline.mjs: testDataOf carries audit into testData only when it is a positive integer; new auditCountOf(testData) uses testData.audit and falls back to summing the capped audit dir rows when absent (older work dirs); testDataLine uses count - auditCountOf; auditRecordsLine uses auditCountOf and names docs/audit when no audit dir row survived the cap. Tests: p52 in tests/pipeline.test.mjs (SKIPPED_CAP+7 fixture dirs sorting before docs/audit, 3 audit files: audit=3, test data=base+extra, sum equals testData.count) and pc29 in tests/prescan-core.test.mjs (skipped.audit=3 present; key absent without audit records). Full suite: node --test --test-reporter=./tests/audit-reporter.mjs exit 0, 675/675 cases passed. Dependants: tests/pipeline.test.mjs, merge.test.mjs, prescan.mjs consumers and docs/architecture model/html still correct - the only output change is an added optional skipped.audit / testData.audit key present only when audit files exist, and the report line text is unchanged except counts; scripts/lib/prescan/* and skills/references/discovery-generic.md do not read skipped.audit and stay correct; tests/prescan-core.test.mjs has no dependants. Note: edited under existing plan gate with no refusal.",
+    "descriptive": "The report's audit records and test data counts now add up to the skipped total even when docs/audit rows fall past the directory cap."
+  },
+  "testsAdded": [
+    "p52: more skipped dirs than SKIPPED_CAP with docs/audit rows past the cap, audit and test data counts add up to the skipped total",
+    "pc29: prescan records skipped.audit only when audit files exist"
+  ],
+  "casesAdded": [
+    "p52"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:577e6afe70be882614c59ad4193511d13c599050e25bb062c20468f6735c6d45\",\"dirtyDigest\":\"sha256:6a3ceea09b71468372add847c15d3bdb7fd2e162bb40f382791b406ec925f251\",\"dirtyPaths\":{\"scripts/pipeline.mjs\":\"4365e0e8519799e9\",\"scripts/prescan.mjs\":\"c4554a72f9b6896e\",\"tests/pipeline.test.mjs\":\"b876c5b3ac858dec\",\"tests/prescan-core.test.mjs\":\"b2f73fee3c993f0d\"},\"head\":\"a59ade4\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/pipeline.mjs\",\"scripts/prescan.mjs\",\"tests/pipeline.test.mjs\",\"tests/prescan-core.test.mjs\"],\"scopeDigest\":\"sha256:363105fdf7f50b809544edfb9d43bd448433badf0220e87124e1f1cf5e17b0e8\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

@@ -998,3 +998,26 @@ test('pc28 a tooling area of .claude/*.mjs beside a root express manifest inheri
   const m = scan(misc);
   assert.ok(byId(m, 'bin/run.js').stacks.includes('node-backend'), `a bucket with real code inherits: ${JSON.stringify(byId(m, 'bin/run.js'))}`);
 });
+
+// BF7.4-2fl (BUG-50-2fl): the audit record count is kept uncapped in skipped.audit, present only when above zero.
+test('pc29 prescan output records skipped.audit as the count of docs/audit files among the skipped, only when there are some, so a repository without audit records keeps its skipped block unchanged', () => {
+  const product = {
+    'package.json': JSON.stringify({ name: 'relay', main: 'src/server.js', dependencies: { express: '4.19.0' } }),
+    'src/server.js': 'const express = require("express");\n',
+  };
+  const repo = makeRepo({
+    ...product,
+    'tests/fixtures/a.json': '{}\n',
+    'docs/audit/audit-plan.json': '{}\n',
+    'docs/audit/journal/2026-01.jsonl': '{}\n',
+    'docs/audit/journal/2026-02.jsonl': '{}\n',
+  });
+  const out = scan(repo);
+  assert.equal(out.skipped.count, 4, JSON.stringify(out.skipped));
+  assert.equal(out.skipped.audit, 3, `the audit records are counted: ${JSON.stringify(out.skipped)}`);
+  assert.equal(scan(repo).skipped.audit, 3, 'stable across runs');
+
+  const none = scan(makeRepo({ ...product, 'tests/fixtures/a.json': '{}\n' }));
+  assert.equal(none.skipped.count, 1);
+  assert.ok(!('audit' in none.skipped), `no audit key without audit records: ${JSON.stringify(none.skipped)}`);
+});

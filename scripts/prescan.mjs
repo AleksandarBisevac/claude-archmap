@@ -6,10 +6,10 @@
 // Prints (or writes to --out) JSON:
 //   { schemaVersion, repo, commit, stacks[], areas[{id,title,globs[],files,stacks[],extract,summary}],
 //     workspaceApps[{name,dir,manifest}], sources[{kind,path,status,reason?}],
-//     skipped{count, files[{path,reason}], dirs[{dir,reason,files}]}, extracts{<stackId>: fragment} }
+//     skipped{count, audit?, files[{path,reason}], dirs[{dir,reason,files}]}, extracts{<stackId>: fragment} }
 // skipped is what the inventory left out as test data (a fixtures, __fixtures__ or testdata directory, or an examples
 // or samples one below a tests directory) or as the audit plugin's records (docs/audit/**): every such file counted, the first SKIPPED_CAP in path order listed with
-// their reason, and one row per test data directory with its file count, so nothing is dropped from the map silently.
+// their reason (audit, only when above zero, is how many of the count are audit records), and one row per test data directory with its file count, so nothing is dropped from the map silently.
 // workspaceApps are the members of a declared workspace (pnpm-workspace.yaml, package.json workspaces or a turbo.json)
 // that sit under an apps/ directory: the partition keeps each as its own area or the head of its area, merge.mjs makes
 // a level-2 app node for each the explorers did not, and the explorer brief of its area names it.
@@ -34,7 +34,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { buildInventory, byCodeUnit, joinMiddleware, middlewareModules, workspaceApps } from './lib/prescan/inventory.mjs';
+import { buildInventory, byCodeUnit, isAuditPath, joinMiddleware, middlewareModules, workspaceApps } from './lib/prescan/inventory.mjs';
 import { detectStacks, genericRecipe, importEdges, repoStackFiles, workspaceContainers } from './lib/prescan/generic.mjs';
 import { matchAny } from './lib/glob.mjs';
 import { partition } from './lib/prescan/partition.mjs';
@@ -206,8 +206,11 @@ export function skippedBlock(skipped, cap = SKIPPED_CAP) {
     d.files++;
     dirs.set(s.dir, d);
   }
+  // the audit records among them, counted over every row (not the capped lists); present only when there are some
+  const audit = rows.filter((s) => isAuditPath(s.path)).length;
   return {
     count: rows.length,
+    ...(audit > 0 ? { audit } : {}),
     files: rows.slice(0, cap).map(({ path, reason }) => ({ path, reason })),
     dirs: [...dirs.values()].sort((a, b) => byCodeUnit(a.dir, b.dir)),
   };

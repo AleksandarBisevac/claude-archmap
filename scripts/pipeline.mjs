@@ -893,7 +893,15 @@ function testDataOf(pre) {
   const s = isObj(pre.skipped) ? pre.skipped : {};
   const dirs = list(s.dirs).filter((d) => isObj(d) && typeof d.dir === 'string').slice(0, SKIPPED_CAP)
     .map(({ dir, reason, files }) => ({ dir, reason, files }));
-  return { count: Number.isInteger(s.count) ? s.count : 0, dirs };
+  // audit: the uncapped audit record count prescan keeps in skipped; absent in an older work dir and when there are none
+  return { count: Number.isInteger(s.count) ? s.count : 0, ...(Number.isInteger(s.audit) && s.audit > 0 ? { audit: s.audit } : {}), dirs };
+}
+
+/** The audit record count of a testData value: prescan's uncapped field when present, else the sum of the (capped) audit rows. */
+function auditCountOf(testData) {
+  if (!isObj(testData)) return 0;
+  if (Number.isInteger(testData.audit) && testData.audit > 0) return testData.audit;
+  return list(testData.dirs).filter(isAuditDir).reduce((n, d) => n + (Number.isInteger(d.files) ? d.files : 0), 0);
 }
 
 /** True for a skipped row that holds the repository's audit records (docs/audit and below), which are not test data. */
@@ -909,7 +917,7 @@ function testDataLine(testData, max = 8) {
   const all = list(testData.dirs);
   const audit = all.filter(isAuditDir);
   const dirs = all.filter((d) => !isAuditDir(d));
-  const count = testData.count - audit.reduce((n, d) => n + (Number.isInteger(d.files) ? d.files : 0), 0);
+  const count = testData.count - auditCountOf(testData);
   if (!count) return null;
   const named = dirs.slice(0, max).map((d) => `${d.dir} (${d.files})`).join(', ');
   const more = dirs.length > max ? ` and ${dirs.length - max} more` : '';
@@ -919,9 +927,10 @@ function testDataLine(testData, max = 8) {
 /** The report line for the audit records (docs/audit) a build left out of the map; null when there were none. */
 function auditRecordsLine(testData, max = 8) {
   const audit = list(isObj(testData) ? testData.dirs : []).filter(isAuditDir);
-  if (!audit.length) return null;
-  const count = audit.reduce((n, d) => n + (Number.isInteger(d.files) ? d.files : 0), 0);
-  const named = audit.slice(0, max).map((d) => `${d.dir} (${d.files})`).join(', ');
+  const count = auditCountOf(testData);
+  if (!count) return null;
+  // the rows are capped in path order, so none may be listed when the count says there are records: they sit under docs/audit
+  const named = audit.length ? audit.slice(0, max).map((d) => `${d.dir} (${d.files})`).join(', ') : 'docs/audit';
   return `audit records: ${count} files left out of the map under ${named}`;
 }
 
