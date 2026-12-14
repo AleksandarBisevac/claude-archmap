@@ -2845,3 +2845,28 @@ test('m48b a declared row with no kind leaves an explorer entity kind alone, and
   assert.equal(docs.kind, 'collection');
   assert.deepEqual(docs.fields.filter((f) => f.pk).map((f) => f.name), ['key'], JSON.stringify(docs.fields));
 });
+
+test('m49 an import into a store node in zone browser is typed call, one into a store in zone data stays sql', () => {
+  const repo = tmp();
+  mkdirSync(join(repo, 'web'), { recursive: true });
+  writeFileSync(
+    join(repo, 'web', 'app.ts'),
+    "import { cache } from './local-store';\nimport { db } from '../db/client';\nexport const x = 1;\n",
+  );
+  const frags = [
+    frag('web', {
+      nodes: [
+        node('web-app', { zone: 'browser', kind: 'app', paths: ['web/app.ts'], evidence: ev('web/app.ts') }),
+        node('local-store', { zone: 'browser', kind: 'store', paths: ['web/local-store.ts'], evidence: ev('web/local-store.ts') }),
+      ],
+    }),
+    frag('db', { nodes: [node('orders-db', { zone: 'data', kind: 'store', paths: ['db/**'], evidence: ev('db/client.ts') })] }),
+  ];
+  const imp = (to, other) => ({ kind: 'import', dir: 'out', from: 'web/app.ts', to, other });
+  const extracts = [{ area: 'web', stacks: ['react'], queues: [], links: [imp('web/local-store.ts', 'web'), imp('db/client.ts', 'db')] }];
+  const { model } = merge({ fragments: frags, extracts, repo, meta: META });
+  assert.equal(validate(model).ok, true, JSON.stringify(validate(model).findings));
+  const from = model.edges.filter((e) => e.from === 'web-app').map((e) => `${e.type}>${e.to}`).sort();
+  assert.deepEqual(from, ['call>local-store', 'sql>orders-db']);
+  rmSync(repo, { recursive: true, force: true });
+});

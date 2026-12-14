@@ -1164,8 +1164,12 @@ function deriveLayer({ nodes, edges, entities, access, relations, slices, repo, 
       const guess = found.exact ? null : `the import line names ${basename(b.path).replace(/\.[^.]+$/, '')} by its file name only`;
       // typed by the node the import reaches: a store is sql, a queue is queue, anything else a call. Never `link`:
       // that stays for the navigational links an explorer writes.
-      const reach = kindOf(nodes.get(to));
-      const type = SQL_TARGETS.has(reach) ? 'sql' : reach === 'queue' ? 'queue' : 'call';
+      // A store in the data zone (or with no zone) is reached over sql; a store in the browser zone (localStorage, an
+      // IndexedDB wrapper, a client cache) is no database, so importing it is a call.
+      const target = nodes.get(to);
+      const reach = kindOf(target);
+      const zone = String(target?.zone ?? '').trim().toLowerCase();
+      const type = SQL_TARGETS.has(reach) ? (zone === '' || zone === 'data' ? 'sql' : 'call') : reach === 'queue' ? 'queue' : 'call';
       add(from, type, to, [{ path: a.path, lines: found.line }], b.path, {}, guess, 'import');
     } else skipped.push(`${what}: unknown link kind`);
   }

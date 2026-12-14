@@ -16449,6 +16449,169 @@
         "at": "2026-12-14T00:58:04Z"
       },
       "mergedHead": "0430df416e41e3bb468136fda916b58f70d5e774"
+    },
+    {
+      "id": "BF7",
+      "title": "Bugfix batch 7",
+      "status": "in_progress",
+      "description": "",
+      "desiredOutcome": "Findings from mapping two real repos with 1.3.0 are fixed: browser-side store imports are calls, not sql, and the report names audit records separately from test data.",
+      "testGate": [
+        "test"
+      ],
+      "blockedBy": [],
+      "baseRef": "1861a7a36eabffe48736cb7918db282edac321a3",
+      "branch": "audit/bf7-bugfix-batch-7",
+      "mergedAt": null,
+      "review": {
+        "tool": null,
+        "model": "sonnet",
+        "status": "pending",
+        "findings": []
+      },
+      "summary": null,
+      "tasks": [
+        {
+          "id": "BF7.1",
+          "title": "Fix BUG-47: An import into a browser-side store node is typed sql",
+          "status": "in_progress",
+          "description": "In the computed import edge typing (merge.mjs, SQL_TARGETS use near the import branch), type sql only when the reached store node is in the data zone (or has no zone, to keep existing backend output); a store in the browser zone gets call. Fixture and golden outputs must stay byte-identical unless a fixture has a browser store; then update with a note.",
+          "files": [
+            "scripts/merge.mjs",
+            "tests/merge.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/merge.test.mjs: repro that FAILS on current code - an import into a store node in zone browser is typed call, one into a store in zone data stays sql, vs today both sql"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 1,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": "2026-12-14T01:12:36Z",
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-47",
+          "notes": [
+            {
+              "at": "2026-12-14T01:11:15Z",
+              "text": "generated snapshot of this repo map; it quotes viewer text, not merge or report behaviour",
+              "waives": "docs/architecture/archmap.html"
+            }
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-14T01:17:14Z.9acdf9",
+            "status": "passed",
+            "at": "2026-12-14T01:17:14Z"
+          }
+        },
+        {
+          "id": "BF7.2",
+          "title": "Fix BUG-48: The final report calls docs/audit files test data",
+          "status": "pending",
+          "description": "The report line built near pipeline.mjs:905 (and the plan testData output if it shares the wording) names rows whose dir is docs/audit as audit records, separate from test data rows. Keep the existing line byte-identical when there is no audit row.",
+          "files": [
+            "scripts/pipeline.mjs",
+            "tests/pipeline.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/pipeline.test.mjs: repro that FAILS on current code - a skipped block with a docs/audit row and an e2e/fixtures row renders the audit records under their own wording and only fixtures as test data, vs today all as test data"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-48",
+          "notes": [
+            {
+              "at": "2026-12-14T01:11:15Z",
+              "text": "generated snapshot of this repo map; it quotes viewer text, not merge or report behaviour",
+              "waives": "docs/architecture/archmap.html"
+            }
+          ]
+        },
+        {
+          "id": "BF7.3",
+          "title": "Fix BUG-49: A fragment edge whose ends resolve to the same node is kept as a self-loop",
+          "status": "pending",
+          "description": "After merge resolves edge ends (area:<id>, external ids, renamed ids), drop any edge with from === to and record it in skipped with the reason \"self-loop after resolution\". Where the explorer meant an external target (desc names a third party), do not invent a node; just skip.",
+          "files": [
+            "scripts/merge.mjs",
+            "tests/merge.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/merge.test.mjs: repro that FAILS on current code - a fragment edge whose to resolves to its own from node is dropped and counted in skipped with a self-loop reason, vs today kept"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-49",
+          "notes": [
+            {
+              "at": "2026-12-14T01:12:35Z",
+              "text": "generated snapshot of this repo map; it quotes viewer text, not merge behaviour",
+              "waives": "docs/architecture/archmap.html"
+            }
+          ]
+        }
+      ],
+      "reviewPerTask": "phase",
+      "startedAt": "2026-12-14T01:12:36Z"
     }
   ],
   "fileIndex": {
@@ -17121,7 +17284,9 @@
       "BF4.27-p5e",
       "BF6.8-446",
       "BF6.10-446",
-      "BF6.11-446"
+      "BF6.11-446",
+      "BF7.1",
+      "BF7.3"
     ],
     "tests/merge.test.mjs": [
       "P5.1",
@@ -17159,7 +17324,9 @@
       "BF4.27-p5e",
       "BF6.8-446",
       "BF6.11-446",
-      "BF6.10-446"
+      "BF6.10-446",
+      "BF7.1",
+      "BF7.3"
     ],
     "tests/fixtures/merge/": [
       "P5.1"
@@ -17461,7 +17628,8 @@
       "BF4.23-p5e",
       "BF4.26-p5e",
       "BF6.1",
-      "BF6.5"
+      "BF6.5",
+      "BF7.2"
     ],
     "tests/pipeline.test.mjs": [
       "P10.4-2xj",
@@ -17493,7 +17661,8 @@
       "BF4.26-p5e",
       "BF5.1",
       "BF6.1",
-      "BF6.5"
+      "BF6.5",
+      "BF7.2"
     ],
     "tests/fixtures/e2e": [
       "P10.4-2xj"
@@ -18635,6 +18804,63 @@
       "actual": "Submit refuses tests/x.test.mjs as outside the task files.",
       "files": [],
       "taskId": null,
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-47",
+      "title": "An import into a browser-side store node is typed sql",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-14T01:10:59Z",
+      "reportedBy": null,
+      "description": "merge types every computed cross-area import edge by the kind of the node it reaches: any store is sql. In a frontend, stores are RTK Query caches, redux slices or browser storage (zone browser), so a real React app gets 19 sql edges that are plain imports.",
+      "repro": "A frontend model where a component area imports src/feature-x/data/xApi.ts, which an explorer mapped as kind store, zone browser; run finish.",
+      "expected": "Type sql only when the store is in the data zone (a database); an import into a browser store is a call.",
+      "actual": "sql edges from components to clientsApi (RTK Query) and browser draft storage.",
+      "files": [
+        "scripts/merge.mjs",
+        "tests/merge.test.mjs"
+      ],
+      "taskId": "BF7.1",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-48",
+      "title": "The final report calls docs/audit files test data",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-14T01:10:59Z",
+      "reportedBy": null,
+      "description": "Since docs/audit/** is left out of the inventory, its rows share the skipped block with test data, and the report line reads \"test data: 416 files left out of the map under docs/audit (403), e2e/fixtures (13)\", calling audit records test data.",
+      "repro": "A repo with docs/audit/** and a fixtures directory; run a build to render and read the report.",
+      "expected": "Separate wording: audit records are named as such (for example \"left out: docs/audit (403, audit records); test data: e2e/fixtures (13)\").",
+      "actual": "All 416 files are called test data.",
+      "files": [
+        "scripts/pipeline.mjs",
+        "tests/pipeline.test.mjs"
+      ],
+      "taskId": "BF7.2",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-49",
+      "title": "A fragment edge whose ends resolve to the same node is kept as a self-loop",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-14T01:12:25Z",
+      "reportedBy": null,
+      "description": "When an explorer edge to area:<id> or to an external id resolves to the edge own source node, merge keeps it as an edge from a node to itself; it renders as a loop and says nothing.",
+      "repro": "A fragment edge from shared-s3-client to an id that merge resolves back to shared-s3-client; run finish.",
+      "expected": "The edge is dropped and counted in skipped with the reason (self-loop after resolution).",
+      "actual": "Edge e-shared-s3-external from shared-s3-client to shared-s3-client in the model.",
+      "files": [
+        "scripts/merge.mjs",
+        "tests/merge.test.mjs"
+      ],
+      "taskId": "BF7.3",
       "fixedIn": null,
       "notes": null
     }

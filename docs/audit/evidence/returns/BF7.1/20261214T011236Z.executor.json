@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "test": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-14T01:15:47Z",
+    "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/merge.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: m49 (house FAIL) (m49 an import into a store node in zone browser is typed call, one into a store in zone data stays sql: the runner locates it in no declared test file) - SELFTEST FAILED: 105/106 cases passed; --case m49 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/merge.mjs import branch of deriveLayer: an import into a store-kind node is typed sql only when the node's zone is empty or 'data' (trimmed, lowercased); any other zone (browser) gives call. Queue and other targets unchanged. Added m49 to tests/merge.test.mjs (browser store import -> call, data store import -> sql). Full suite node --test --test-reporter=./tests/audit-reporter.mjs: ALL PASS 671/671, so fixtures and goldens stayed byte-identical (no fixture has a browser store). Dependants (pipeline.mjs, golden.test.mjs, merge.test.mjs, architecture.model.json, archmap.html, pipeline.test.mjs, viewer.js, prescan.mjs, docs/roadmap.md, e2e.test.mjs): still correct, golden/pipeline/e2e tests pass unchanged; the committed docs/architecture model and html were not regenerated (no change needed by the gate). Note: the rule follows the task text literally, so a store in a non-data, non-browser zone (e.g. a service zone) now also gets call on import.",
+    "descriptive": "Importing a browser-side store node now yields a call edge instead of sql; data-zone stores keep sql."
+  },
+  "testsAdded": [
+    "m49: import into a browser-zone store is call, into a data-zone store stays sql"
+  ],
+  "casesAdded": [
+    "m49"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:39654de6b39e9b6d57a53e5e1eb680ec6a4a7ecd57c45acc4e41be11ce44569b\",\"dirtyDigest\":\"sha256:70208cf363119b5566bf0158ec30f787d47538faac470404c13d325b8fffebdf\",\"dirtyPaths\":{\"scripts/merge.mjs\":\"3d6823b797078fbe\",\"tests/merge.test.mjs\":\"37643cba2730d911\"},\"head\":\"1861a7a\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/merge.mjs\",\"tests/merge.test.mjs\"],\"scopeDigest\":\"sha256:6e5bee72215e183e9fbbe7fd002de665351b6e08e53de0b2424e28f6eb618091\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}
