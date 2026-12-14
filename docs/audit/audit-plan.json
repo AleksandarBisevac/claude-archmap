@@ -15101,7 +15101,7 @@
     {
       "id": "BF6",
       "title": "Bugfix batch 6",
-      "status": "in_progress",
+      "status": "done",
       "description": "",
       "desiredOutcome": "archmap plan on real single-app repos gives a useful partition and extract: the dominant source directory is split into its feature directories, tooling and docs directories share one bucket, docs/audit is not mapped, Express class-field routers and Mongoose models are extracted, URL constants are not clients, area stacks follow the root manifest and tooling scripts add no repo stack.",
       "testGate": [
@@ -15110,7 +15110,7 @@
       "blockedBy": [],
       "baseRef": "d7f4fac5765ea4302c80df8295f2a8ae1aad640a",
       "branch": "audit/bf6-bugfix-batch-6",
-      "mergedAt": null,
+      "mergedAt": "2026-12-14T00:39:56Z",
       "review": {
         "tool": null,
         "model": "sonnet",
@@ -16168,7 +16168,8 @@
         "runId": "2026-12-14T00:39:49Z.2707f5",
         "status": "passed",
         "at": "2026-12-14T00:39:49Z"
-      }
+      },
+      "mergedHead": "6fd67de184a0049464abbdce099845ac7f55dd34"
     }
   ],
   "fileIndex": {
