@@ -2874,6 +2874,39 @@ test('m49 an import into a store node in zone browser is typed call, one into a 
   rmSync(repo, { recursive: true, force: true });
 });
 
+test('m49b the import typing reads the target zone\'s kind, not its id: a data-kind zone with a custom id stays sql, a browser-kind zone with a custom id gives call', () => {
+  const repo = tmp();
+  mkdirSync(join(repo, 'web'), { recursive: true });
+  writeFileSync(
+    join(repo, 'web', 'app.ts'),
+    "import { cache } from './local-store';\nimport { db } from '../db/client';\nimport { svc } from '../svc/store';\nexport const x = 1;\n",
+  );
+  const frags = [
+    frag('web', {
+      nodes: [
+        node('web-app', { zone: 'zd-ui', kind: 'app', paths: ['web/app.ts'], evidence: ev('web/app.ts') }),
+        node('local-store', { zone: 'zd-ui', kind: 'store', paths: ['web/local-store.ts'], evidence: ev('web/local-store.ts') }),
+      ],
+      zones: [{ id: 'zd-ui', kind: 'browser', label: 'UI' }],
+    }),
+    frag('db', {
+      nodes: [node('orders-db', { zone: 'zd-stores', kind: 'store', paths: ['db/**'], evidence: ev('db/client.ts') })],
+      zones: [{ id: 'zd-stores', kind: 'data', label: 'Stores' }],
+    }),
+    frag('svc', {
+      nodes: [node('svc-store', { zone: 'service', kind: 'store', paths: ['svc/**'], evidence: ev('svc/store.ts') })],
+      zones: [{ id: 'service', kind: 'service', label: 'Service' }],
+    }),
+  ];
+  const imp = (to, other) => ({ kind: 'import', dir: 'out', from: 'web/app.ts', to, other });
+  const extracts = [{ area: 'web', stacks: ['react'], queues: [], links: [imp('web/local-store.ts', 'web'), imp('db/client.ts', 'db'), imp('svc/store.ts', 'svc')] }];
+  const { model } = merge({ fragments: frags, extracts, repo, meta: META });
+  assert.equal(validate(model).ok, true, JSON.stringify(validate(model).findings));
+  const from = model.edges.filter((e) => e.from === 'web-app').map((e) => `${e.type}>${e.to}`).sort();
+  assert.deepEqual(from, ['call>local-store', 'sql>orders-db', 'sql>svc-store']);
+  rmSync(repo, { recursive: true, force: true });
+});
+
 test('m50 an edge whose ends resolve to the same node is dropped after resolution and counted in its area\'s skipped with a self-loop reason; edges between two nodes stay', () => {
   const frags = [
     frag('web', {

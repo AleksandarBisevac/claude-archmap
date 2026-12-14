@@ -1037,7 +1037,7 @@ function generateFromExtracts({ nodes, entities, slices, placed, zoneId, carried
  * Add the derived edges, access rows and relations to the maps in place. Returns the meta.sources row and the
  * flows (http and queue hops, and scheduled entries, with their node ends) the sequence drafts are built from.
  */
-function deriveLayer({ nodes, edges, entities, access, relations, slices, repo, queues = [], platform = null, made = null, carried = null }) {
+function deriveLayer({ nodes, edges, entities, access, relations, slices, repo, queues = [], platform = null, made = null, carried = null, zones = new Map() }) {
   const owner = nodeResolver(nodes);
   const skipped = [];
   const count = { edges: 0, access: 0, relations: 0 };
@@ -1164,12 +1164,14 @@ function deriveLayer({ nodes, edges, entities, access, relations, slices, repo, 
       const guess = found.exact ? null : `the import line names ${basename(b.path).replace(/\.[^.]+$/, '')} by its file name only`;
       // typed by the node the import reaches: a store is sql, a queue is queue, anything else a call. Never `link`:
       // that stays for the navigational links an explorer writes.
-      // A store in the data zone (or with no zone) is reached over sql; a store in the browser zone (localStorage, an
-      // IndexedDB wrapper, a client cache) is no database, so importing it is a call.
+      // A store in a browser-kind zone (localStorage, an IndexedDB wrapper, a client cache) is no database, so importing
+      // it is a call. Zone ids are free-form: the zone's declared kind decides, and only a zone nobody declared falls
+      // back to its id. A store in any other zone is reached over sql.
       const target = nodes.get(to);
       const reach = kindOf(target);
-      const zone = String(target?.zone ?? '').trim().toLowerCase();
-      const type = SQL_TARGETS.has(reach) ? (zone === '' || zone === 'data' ? 'sql' : 'call') : reach === 'queue' ? 'queue' : 'call';
+      const targetZone = String(target?.zone ?? '').trim();
+      const zoneKind = String(zones.get(targetZone)?.kind ?? targetZone).trim().toLowerCase();
+      const type = SQL_TARGETS.has(reach) ? (zoneKind === 'browser' ? 'call' : 'sql') : reach === 'queue' ? 'queue' : 'call';
       add(from, type, to, [{ path: a.path, lines: found.line }], b.path, {}, guess, 'import');
     } else skipped.push(`${what}: unknown link kind`);
   }
@@ -2366,7 +2368,7 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
     unconfirmed: unconfirmed.length,
     total: carried.nodes.size + carried.edges.size + carried.entities.size, changed: changedFiles.size,
   };
-  const derived = deriveLayer({ nodes, edges, entities, access, relations, slices, repo, queues: gen.queues, platform: gen.platform, made: gen.made, carried: carriedCount });
+  const derived = deriveLayer({ nodes, edges, entities, access, relations, slices, repo, queues: gen.queues, platform: gen.platform, made: gen.made, carried: carriedCount, zones });
   // an access row names its entity by id, else by table name (as a relation or a foreign key does), checked now that the
   // entities are final: the row is rewritten to the entity id, and dropped, with a row, only when nothing resolves.
   // Two spellings of one row merge into one.

@@ -1,0 +1,107 @@
+{
+  "skillsInvoked": [
+    "archmap-review"
+  ],
+  "findings": [
+    {
+      "id": 1,
+      "severity": "med",
+      "file": "scripts/merge.mjs:1172",
+      "issue": "The import typing compares the target node's zone ID to the literal 'data'. Zone ids are free-form; the zone's kind carries the meaning. The golden fixture declares the zone id 'zd-stores' with kind 'data' (tests/fixtures/golden/architecture.model.json:28, stores at :235 and :243), and fixtures also use ids such as 'service' and 'api'. An import into a real database store in any zone not literally named 'data' (or empty) is now typed call instead of sql. That reaches past the phase outcome, which asks only that browser-side store imports become calls. The gate stays green because the fixtures and goldens have no import edge into such a store, and m49 only covers the ids 'browser' and 'data'. The executor's own outcome note concedes that a service-zone store now gets call.",
+      "resolution": "Resolve the target's zone through the merged zones map and type call only when the zone kind (or, for an undeclared zone, the id) is browser. Keep sql for every other zone. Add an m49 case with a store in a zone whose id differs from 'data' but whose kind is data (like 'zd-stores') and assert sql."
+    }
+  ],
+  "preExisting": [],
+  "intent": {
+    "answer": "matches",
+    "note": "Phase outcome: browser-side store imports are calls, and the report names audit records apart from test data. BF7.1 types an import into a browser-zone store as call and keeps sql for the 'data' zone and for no zone, as the task text says literally (the zone-id breadth is finding 1). BF7.2 splits docs/audit rows out of the test data line into 'audit records: N files...', and the line is unchanged without an audit row. BF7.3 drops edges with from === to after resolution and counts them in the reporting area's skipped tally with a 'self-loop after resolution' reason. BF7.4-2fl adds the uncapped skipped.audit to prescan and has the report use it, falling back to the capped sum when it is absent. The scan lead on tests/prescan-core.test.mjs:1006 (express) is a fixture string, not an import. The remaining outcome claims describe the diffs.",
+    "missing": [],
+    "redFirst": "not-attempted",
+    "redFirstBasis": "Phase level: no red-first is owed for the phase diff. Each task's redFirst is computed by the filing verb (could-not-prove: the runner could not tell an assertion failure from a crash or locate the case). The cited outputs do show assertion text from the tasks' own cases on the unfixed tree (p51, m50, p52), but I am not overriding the computed word.",
+    "inheritedTests": "not-asked",
+    "inheritedTestsBasis": "Every task's tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project with no file selection, so the question is not asked."
+  },
+  "verdict": "findings",
+  "tasks": [
+    {
+      "id": "BF7.1",
+      "commit": "1c5fba509fcd",
+      "answer": "matches",
+      "note": "Clause: 'type sql only when the reached store node is in the data zone (or has no zone); a store in the browser zone gets call'. The diff at scripts/merge.mjs:1172 does exactly that, so the diff and the executor's claim agree. The claim itself notes that non-data, non-browser zones now get call. Finding 1 charges that breadth, because the check is on the zone id and not the zone kind. m49 covers only the ids 'browser' and 'data'.",
+      "missing": [],
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, the whole project with no file selection.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/merge.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: m49 (house FAIL) (m49 an import into a store node in zone browser is typed call, one into a store in zone data stays sql: the runner locates it in no declared test file) - SELFTEST FAILED: 105/106 cases passed; --case m49 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF7.1/20261214T011236Z.executor.json, at 2026-12-14T01:15:47Z)"
+    },
+    {
+      "id": "BF7.2",
+      "commit": "56c9c94bf5a2",
+      "answer": "matches",
+      "note": "Clause: name rows whose dir is docs/audit as audit records, separate from test data, and keep the existing line byte-identical without an audit row. pipeline.mjs adds isAuditDir and auditRecordsLine and subtracts the audit rows from the test data count and dir list. With no audit row the count and dirs are unchanged. The claim's own caveat (count summed from the capped dirs) is the gap the next task fixes. p51 covers both the with-audit and the no-audit line.",
+      "missing": [],
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, the whole project with no file selection.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-name-pattern=^p51 tests/pipeline.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the line names the audit records: Skipped or not checked: test data: 3 files left out of the map under docs/audit (2), e2e/fixtures (1); run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF7.2/20261214T011716Z.executor.json, at 2026-12-14T01:19:21Z)"
+    },
+    {
+      "id": "BF7.3",
+      "commit": "a59ade4cb636",
+      "answer": "matches",
+      "note": "Clause: after resolution drop any edge with from === to, record it in skipped with the reason 'self-loop after resolution', and invent no node. The new pass at scripts/merge.mjs:2263-2278 deletes such edges, increments the area's explorer skipped row (creating one when none exists) with that reason, and adds no node. m12c used a self-loop as a normalisation fixture and was changed to an a->b edge; that is legitimate given the new behaviour. m50 covers the area:web and same-id loops, an edge that stays, and the explorer's own reasons being kept. The claim matches the diff.",
+      "missing": [],
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, the whole project with no file selection.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-name-pattern=^m50 tests/merge.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: no self-loop edge is kept; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF7.3/20261214T012047Z.executor.json, at 2026-12-14T01:24:05Z)"
+    },
+    {
+      "id": "BF7.4-2fl",
+      "commit": "462d60ed1559",
+      "answer": "matches",
+      "note": "Clause: prescan records the uncapped audit count in skipped.audit only when above zero, the report lines use it (test data = count - audit), and the old behaviour applies when the field is absent. prescan.mjs skippedBlock adds the audit key conditionally using the existing isAuditPath. pipeline.mjs testDataOf carries it, and auditCountOf falls back to the capped row sum. auditRecordsLine names 'docs/audit' when no row survived the cap. p52 and pc29 cover the cap case and the absent key. The claim matches the diff.",
+      "missing": [],
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, the whole project with no file selection.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-name-pattern=p52 tests/pipeline.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the line names the audit records: Skipped or not checked: test data: 60 files left out of the map under a000/fixtures (1), a001/fixtures (1), a002/fixtures (1), a003/fixtures (1), a004/fixtures (1), a005/fixtures (1), a006/fixtures (1), a007/fixtures (1) and 42 more; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF7.4-2fl/20261214T012519Z.executor.json, at 2026-12-14T01:30:55Z)"
+    }
+  ],
+  "computedAnswers": {
+    "BF7.1": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF7.2": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF7.3": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF7.4-2fl": [
+      "redFirst",
+      "redFirstBasis"
+    ]
+  },
+  "shown": [
+    {
+      "id": "BF7.1",
+      "commit": "1c5fba509fcd"
+    },
+    {
+      "id": "BF7.2",
+      "commit": "56c9c94bf5a2"
+    },
+    {
+      "id": "BF7.3",
+      "commit": "a59ade4cb636"
+    },
+    {
+      "id": "BF7.4-2fl",
+      "commit": "462d60ed1559"
+    }
+  ]
+}

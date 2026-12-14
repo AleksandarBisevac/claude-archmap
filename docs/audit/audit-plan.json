@@ -16467,7 +16467,17 @@
         "tool": null,
         "model": "sonnet",
         "status": "pending",
-        "findings": []
+        "findings": [
+          {
+            "id": "BF7-R1",
+            "severity": "med",
+            "file": "scripts/merge.mjs:1172",
+            "issue": "The import typing compares the target node's zone ID to the literal 'data'. Zone ids are free-form; the zone's kind carries the meaning. The golden fixture declares the zone id 'zd-stores' with kind 'data' (tests/fixtures/golden/architecture.model.json:28, stores at :235 and :243), and fixtures also use ids such as 'service' and 'api'. An import into a real database store in any zone not literally named 'data' (or empty) is now typed call instead of sql. That reaches past the phase outcome, which asks only that browser-side store imports become calls. The gate stays green because the fixtures and goldens have no import edge into such a store, and m49 only covers the ids 'browser' and 'data'. The executor's own outcome note concedes that a service-zone store now gets call.",
+            "resolution": "Resolve the target's zone through the merged zones map and type call only when the zone kind (or, for an undeclared zone, the id) is browser. Keep sql for every other zone. Add an m49 case with a store in a zone whose id differs from 'data' but whose kind is data (like 'zd-stores') and assert sql.",
+            "fixTask": "BF7.5-2fl"
+          }
+        ],
+        "outcome": "[findings: 1 - 0 high, 1 med, 0 low; 0 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -16663,7 +16673,7 @@
         {
           "id": "BF7.4-2fl",
           "title": "Fix BUG-50-2fl: Audit record count is summed from a capped directory list",
-          "status": "in_progress",
+          "status": "done",
           "description": "Have prescan record the uncapped audit file count in the skipped block (for example skipped.audit = N, only present when N > 0 so existing outputs stay byte-identical), and make the report lines use it (test data = count - audit). Fall back to today behaviour when the field is absent (older work dirs).",
           "files": [
             "scripts/pipeline.mjs",
@@ -16689,14 +16699,17 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "462d60ed1559",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/prescan.mjs: skippedBlock now adds skipped.audit (count of rows whose path isAuditPath, uncapped) only when > 0, so outputs without audit records stay byte-identical; imports isAuditPath from inventory.mjs; header comment updated. scripts/pipeline.mjs: testDataOf carries audit into testData only when it is a positive integer; new auditCountOf(testData) uses testData.audit and falls back to summing the capped audit dir rows when absent (older work dirs); testDataLine uses count - auditCountOf; auditRecordsLine uses auditCountOf and names docs/audit when no audit dir row survived the cap. Tests: p52 in tests/pipeline.test.mjs (SKIPPED_CAP+7 fixture dirs sorting before docs/audit, 3 audit files: audit=3, test data=base+extra, sum equals testData.count) and pc29 in tests/prescan-core.test.mjs (skipped.audit=3 present; key absent without audit records). Full suite: node --test --test-reporter=./tests/audit-reporter.mjs exit 0, 675/675 cases passed. Dependants: tests/pipeline.test.mjs, merge.test.mjs, prescan.mjs consumers and docs/architecture model/html still correct - the only output change is an added optional skipped.audit / testData.audit key present only when audit files exist, and the report line text is unchanged except counts; scripts/lib/prescan/* and skills/references/discovery-generic.md do not read skipped.audit and stay correct; tests/prescan-core.test.mjs has no dependants. Note: edited under existing plan gate with no refusal.",
+            "descriptive": "The report's audit records and test data counts now add up to the skipped total even when docs/audit rows fall past the directory cap."
           },
           "startedAt": "2026-12-14T01:25:19Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-14T01:32:03Z",
+          "verifiedBy": [
+            "p52: more skipped dirs than SKIPPED_CAP with docs/audit rows past the cap, audit and test data counts add up to the skipped total",
+            "pc29: prescan records skipped.audit only when audit files exist"
+          ],
           "bugId": "BUG-50-2fl",
           "notes": [
             {
@@ -16710,6 +16723,72 @@
             "runId": "2026-12-14T01:32:02Z.f9db70",
             "status": "passed",
             "at": "2026-12-14T01:32:02Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "462d60ed1559",
+            "at": "2026-12-14T01:32:03Z"
+          },
+          "redFirst": {
+            "at": "2026-12-14T01:30:55Z",
+            "basis": "`node --test --test-name-pattern=p52 tests/pipeline.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the line names the audit records: Skipped or not checked: test data: 60 files left out of the map under a000/fixtures (1), a001/fixtures (1), a002/fixtures (1), a003/fixtures (1), a004/fixtures (1), a005/fixtures (1), a006/fixtures (1), a007/fixtures (1) and 42 more; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
+          }
+        },
+        {
+          "id": "BF7.5-2fl",
+          "title": "fix BF7-R1: The import typing compares the target node's zone ID to the liter...",
+          "status": "in_progress",
+          "description": "The import typing compares the target node's zone ID to the literal 'data'. Zone ids are free-form; the zone's kind carries the meaning. The golden fixture declares the zone id 'zd-stores' with kind 'data' (tests/fixtures/golden/architecture.model.json:28, stores at :235 and :243), and fixtures also use ids such as 'service' and 'api'. An import into a real database store in any zone not literally named 'data' (or empty) is now typed call instead of sql. That reaches past the phase outcome, which asks only that browser-side store imports become calls. The gate stays green because the fixtures and goldens have no import edge into such a store, and m49 only covers the ids 'browser' and 'data'. The executor's own outcome note concedes that a service-zone store now gets call.\n\nResolution asked: Resolve the target's zone through the merged zones map and type call only when the zone kind (or, for an undeclared zone, the id) is browser. Keep sql for every other zone. Add an m49 case with a store in a zone whose id differs from 'data' but whose kind is data (like 'zd-stores') and assert sql.",
+          "files": [
+            "scripts/merge.mjs",
+            "tests/merge.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/merge.test.mjs: Resolve the target's zone through the merged zones map and type call only when the zone kind (or, for an undeclared zone, the id) is browser"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 1,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": "2026-12-14T01:33:16Z",
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-14T01:33:15Z",
+              "text": "scope: scripts/merge.mjs, every path the finding(s) BF7-R1 name"
+            },
+            {
+              "at": "2026-12-14T01:33:15Z",
+              "text": "scope: tests/merge.test.mjs, the suite that tests scripts/merge.mjs (the test file that names merge.mjs)"
+            }
+          ],
+          "fixes": [
+            "BF7-R1"
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-14T01:38:19Z.35792d",
+            "status": "passed",
+            "at": "2026-12-14T01:38:19Z"
           }
         }
       ],
@@ -17391,7 +17470,8 @@
       "BF6.10-446",
       "BF6.11-446",
       "BF7.1",
-      "BF7.3"
+      "BF7.3",
+      "BF7.5-2fl"
     ],
     "tests/merge.test.mjs": [
       "P5.1",
@@ -17431,7 +17511,8 @@
       "BF6.11-446",
       "BF6.10-446",
       "BF7.1",
-      "BF7.3"
+      "BF7.3",
+      "BF7.5-2fl"
     ],
     "tests/fixtures/merge/": [
       "P5.1"
@@ -18974,7 +19055,7 @@
     {
       "id": "BUG-50-2fl",
       "title": "Audit record count in the report is summed from a capped directory list",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-14T01:19:38Z",
       "reportedBy": null,
@@ -18988,7 +19069,7 @@
         "tests/pipeline.test.mjs"
       ],
       "taskId": "BF7.4-2fl",
-      "fixedIn": null,
+      "fixedIn": "462d60ed1559",
       "notes": null
     }
   ],

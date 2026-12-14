@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-14T01:36:22Z",
+    "basis": "`node --test tests/merge.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/merge.mjs: deriveLayer takes the merged zones map (passed at its call site); the import-into-store typing resolves the target node's zone through it and types the edge call only when the zone kind is browser (an undeclared zone falls back to its id), sql otherwise. tests/merge.test.mjs: added m49b (zd-ui browser-kind custom id -> call; zd-stores data-kind -> sql; service-zone store -> sql). Full suite: 676/676 pass, exit 0. Dependants (pipeline.mjs, golden/pipeline tests, docs model, viewer, prescan) still correct: the change only alters the type of import edges into non-browser stores whose zone id was not 'data'; fixtures/goldens have no such edge and the full suite incl. golden is green. Note: orchestrator asked to extend m49; I added the sibling case m49b instead so it carries its own printed id.",
+    "descriptive": "Import-into-store edges are typed by the target zone's kind, so stores in any non-browser zone stay sql."
+  },
+  "testsAdded": [
+    "m49b: a data-kind zone with a custom id and a service-zone store stay sql, a browser-kind zone with a custom id gives call"
+  ],
+  "casesAdded": [
+    "m49b"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:ae419728de7e8ea54b583f210fa97e2beb2adab5defad126ff0b8cc4ce2f6919\",\"dirtyDigest\":\"sha256:70208cf363119b5566bf0158ec30f787d47538faac470404c13d325b8fffebdf\",\"dirtyPaths\":{\"scripts/merge.mjs\":\"0296e6dd438853b2\",\"tests/merge.test.mjs\":\"763dcb246d4005fc\"},\"head\":\"462d60e\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/merge.mjs\",\"tests/merge.test.mjs\"],\"scopeDigest\":\"sha256:4f9424bd318dcbeb8fc3b4b20a54282cb73977573d3a253fc5369877e6893f19\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}
