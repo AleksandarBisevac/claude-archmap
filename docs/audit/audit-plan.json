@@ -15131,8 +15131,10 @@
             "severity": "low",
             "file": "scripts/prescan.mjs:82-110,164",
             "issue": "areaCodeStacks gives a support (tooling/docs) area the stacks of the root manifest whenever it holds a .js/.ts/.mjs file. A 'tooling' bucket of .claude/hooks/*.mjs next to a root package.json naming express therefore lists node-backend, and the explorer brief names the node-backend reference for a tooling area. The task clause (inherit when the area holds files of that language) is met literally, but the phase desiredOutcome pairs it with 'tooling scripts add no repo stack', and BF6.7 asked to keep area behaviour consistent with the BF6.1 support units. pc23 only tests a python-only ops area.",
-            "resolution": "Pass the partition's support flag through to prescan's area objects and skip manifest inheritance for support areas, with a pc23 case for a .claude/*.mjs bucket beside a root express manifest.",
-            "fixTask": "BF6.13-446"
+            "resolution": "fixed in BF6.13-446 (3f42ab988596): Pass the partition's support flag through to prescan's area objects and skip manifest inheritance for support areas, with a pc23 case for a .claude/*.mjs bucket beside a root express manifest.",
+            "fixTask": "BF6.13-446",
+            "commit": "3f42ab988596",
+            "status": "fixed"
           },
           {
             "id": "BF6-R3",
@@ -15143,7 +15145,7 @@
             "fixTask": "BF6.14-446"
           }
         ],
-        "outcome": "[findings: 3 - 0 high, 1 med, 2 low; 1 with a recorded fix commit]"
+        "outcome": "[findings: 3 - 0 high, 1 med, 2 low; 2 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -15946,7 +15948,7 @@
         {
           "id": "BF6.13-446",
           "title": "fix BF6-R2: areaCodeStacks gives a support (tooling/docs) area the stacks of ...",
-          "status": "in_progress",
+          "status": "done",
           "description": "areaCodeStacks gives a support (tooling/docs) area the stacks of the root manifest whenever it holds a .js/.ts/.mjs file. A 'tooling' bucket of .claude/hooks/*.mjs next to a root package.json naming express therefore lists node-backend, and the explorer brief names the node-backend reference for a tooling area. The task clause (inherit when the area holds files of that language) is met literally, but the phase desiredOutcome pairs it with 'tooling scripts add no repo stack', and BF6.7 asked to keep area behaviour consistent with the BF6.1 support units. pc23 only tests a python-only ops area.\n\nResolution asked: Pass the partition's support flag through to prescan's area objects and skip manifest inheritance for support areas, with a pc23 case for a .claude/*.mjs bucket beside a root express manifest.",
           "files": [
             "scripts/prescan.mjs",
@@ -15969,14 +15971,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "3f42ab988596",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Drafted pc28 first in tests/prescan-core.test.mjs and watched it fail. Then scripts/lib/prescan/partition.mjs: the final area map now carries support (boolean) through. scripts/prescan.mjs: areaCodeStacks takes a support argument and returns the area's own detection only, with no manifest inheritance, for a support area. The area map passes a.support. pc28 covers a .claude/hooks/*.mjs tooling bucket beside a root express manifest (no node-backend), the src code area (still inherits) and a misc bucket holding bin/ and jobs/ code (still inherits). Gate: node --test --test-reporter=./tests/audit-reporter.mjs exit 0, ALL PASS 669/669 including pc23 and pc28. Scope was widened by the orchestrator to include partition.mjs and tests/prescan-core.test.mjs. Dependants: scripts/pipeline.mjs, tests/merge.test.mjs and tests/pipeline.test.mjs only consume prescan's area objects, which are unchanged in shape (id, title, globs, files, stacks, extract, summary), so they are still correct. The docs model, archmap.html and discovery-generic.md are untouched, and the stacks of an area with real code are unchanged. containers.mjs and data-platform.mjs do not read area stacks. The partition output gains a support key, which only prescan.mjs reads.",
+            "descriptive": "A tooling or docs area no longer inherits the root manifest's code stacks, so a .claude/*.mjs bucket beside an express root no longer lists node-backend."
           },
           "startedAt": "2026-12-14T00:28:57Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-14T00:32:55Z",
+          "verifiedBy": [
+            "pc28: tooling .claude/*.mjs bucket beside a root express manifest inherits no stack; code area and a misc bucket with real code still inherit"
+          ],
           "notes": [
             {
               "at": "2026-12-14T00:24:35Z",
@@ -16003,15 +16007,27 @@
             "runId": "2026-12-14T00:32:52Z.f08696",
             "status": "passed",
             "at": "2026-12-14T00:32:52Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "3f42ab988596",
+            "at": "2026-12-14T00:32:55Z",
+            "basis": "a fix task for BF6-R2, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "status": "not-attempted",
+            "basis": "tests.expectRedFirst is false on this tdd task: it names no case to prove a red by, so no red-first proof is owed",
+            "at": "2026-12-14T00:31:49Z"
           }
         },
         {
           "id": "BF6.14-446",
           "title": "fix BF6-R3: BF6.2 leaves docs/audit/** out of the inventory, but the DB-file ...",
-          "status": "pending",
+          "status": "in_progress",
           "description": "BF6.2 leaves docs/audit/** out of the inventory, but the DB-file branch (if (kind)) runs before the isAuditPath check, so a database file under docs/audit is still pushed to sources with status 'found'. Audit records are meant to be neither mapped nor read. pc21 uses only json/jsonl/md files.\n\nResolution asked: Treat an audit path in the sources branch like skipDir (status 'skipped' with the audit reason) and add a .sqlite file under docs/audit to pc21.",
           "files": [
-            "scripts/lib/prescan/inventory.mjs"
+            "scripts/lib/prescan/inventory.mjs",
+            "tests/prescan-core.test.mjs"
           ],
           "tests": {
             "mode": "tdd",
@@ -16027,14 +16043,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-14T00:32:56Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -16049,11 +16065,21 @@
             {
               "at": "2026-12-14T00:24:35Z",
               "text": "no tests.add clause for BF6-R3: no test file is named, placed or mapped for it; name the case with `scope --tests-add \"<path>: <what it asserts>\"`"
+            },
+            {
+              "at": "2026-12-14T00:35:29Z",
+              "text": "Scope widened: the R3 resolution adds a .sqlite under docs/audit to pc21, which lives in tests/prescan-core.test.mjs."
             }
           ],
           "fixes": [
             "BF6-R3"
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-14T00:37:16Z.9f001b",
+            "status": "passed",
+            "at": "2026-12-14T00:37:16Z"
+          }
         }
       ],
       "reviewPerTask": "phase",
@@ -16285,7 +16311,8 @@
       "BF6.8-446",
       "BF6.10-446",
       "BF6.12-446",
-      "BF6.13-446"
+      "BF6.13-446",
+      "BF6.14-446"
     ],
     "scripts/lib/prescan/python.mjs": [
       "P3.2",
@@ -18220,6 +18247,22 @@
       ],
       "taskId": "BF6.11-446",
       "fixedIn": "c70fed3e20c0",
+      "notes": null
+    },
+    {
+      "id": "BUG-46-446",
+      "title": "Review fix tasks are created without the test file their resolution names",
+      "status": "open",
+      "severity": "low",
+      "reportedAt": "2026-12-14T00:35:30Z",
+      "reportedBy": null,
+      "description": "Audit plugin side: --answer fix creates a fix task whose files are only the path the finding cites, although the resolution names a test case in another file. Every such executor then hits the out-of-scope submit refusal and needs a scope widening (BF6.13, BF6.14 in this phase).",
+      "repro": "A review finding citing scripts/x.mjs whose resolution says add a case to tests/x.test.mjs; answer fix; run the executor.",
+      "expected": "The fix task declares the test file its resolution names (or the tdd test path the drive picks).",
+      "actual": "Submit refuses tests/x.test.mjs as outside the task files.",
+      "files": [],
+      "taskId": null,
+      "fixedIn": null,
       "notes": null
     }
   ],

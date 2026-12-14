@@ -123,9 +123,11 @@ export function buildInventory(root, { scope = '', maxBytes = MAX_FILE_BYTES } =
       sources.push(
         skipDir
           ? { kind, path: rel, status: 'skipped', reason: `inside vendored or generated directory ${skipDir}` }
-          : dataDir
-            ? { kind, path: rel, status: 'skipped', reason: testDataReason(dataDir) }
-            : { kind, path: rel, status: 'found' },
+          : isAuditPath(rel)
+            ? { kind, path: rel, status: 'skipped', reason: AUDIT_REASON }
+            : dataDir
+              ? { kind, path: rel, status: 'skipped', reason: testDataReason(dataDir) }
+              : { kind, path: rel, status: 'found' },
       );
       continue;
     }

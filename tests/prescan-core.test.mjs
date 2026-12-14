@@ -775,12 +775,14 @@ test('pc20 partition opens a dominant src/ (and src/features/) into feature area
 
 // BF6.2: the audit plugin's records (docs/audit/**) are not architecture: diffmap ignores them and so does the prescan.
 test('pc21 files under docs/audit are inventoried as skipped with a reason naming the audit records and fall in no area, while other docs files stay mapped; the output counts them under skipped', async () => {
-  const { buildInventory } = await import(pathToFileURL(join(ROOT, 'scripts', 'lib', 'prescan', 'inventory.mjs')).href);
+  const { buildInventory, isAuditPath } = await import(pathToFileURL(join(ROOT, 'scripts', 'lib', 'prescan', 'inventory.mjs')).href);
   const auditFiles = {
     'docs/audit/audit-plan.json': '{"v":1}\n',
     'docs/audit/journal/2026-12.shard.jsonl': '{}\n',
     'docs/audit/evidence/P1.1.json': '{}\n',
   };
+  // a database file under docs/audit is an audit record too (BF6.14): listed as a skipped source, never as found
+  const auditDb = 'docs/audit/cache/audit.sqlite';
   const product = {
     'package.json': JSON.stringify({ name: 'relay', main: 'src/server.js', dependencies: { express: '4.19.0' } }),
     'src/server.js': 'const express = require("express");\n',
@@ -788,8 +790,13 @@ test('pc21 files under docs/audit are inventoried as skipped with a reason namin
     'docs/architecture/overview.md': '# overview\n',
     'docs/auditing.md': '# not the audit directory\n',
   };
-  const repo = makeRepo({ ...product, ...auditFiles });
+  const repo = makeRepo({ ...product, ...auditFiles, [auditDb]: 'SQLite format 3\n' });
   const inv = buildInventory(repo);
+  const dbRow = inv.sources.find((s) => s.path === auditDb);
+  assert.ok(dbRow, 'the audit database file is listed among the sources');
+  assert.equal(dbRow.status, 'skipped', 'an audit database file is skipped, not found');
+  assert.match(dbRow.reason, /audit records/);
+  assert.ok(!inv.sources.some((s) => s.status === 'found' && isAuditPath(s.path)), 'no audit path is a found source');
   assert.deepEqual(inv.files, Object.keys(product).sort(), 'other docs files, and a docs/auditing.md sibling, stay inventoried');
   assert.deepEqual(inv.skipped.map((s) => s.path), Object.keys(auditFiles).sort(), 'every audit record is listed as skipped');
   for (const s of inv.skipped) assert.match(s.reason, /audit records/, s.path);

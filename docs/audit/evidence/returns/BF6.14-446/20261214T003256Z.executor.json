@@ -1,0 +1,20 @@
+{
+  "gates": {
+    "test": "pass"
+  },
+  "redFirst": {
+    "status": "not-attempted",
+    "basis": "tests.expectRedFirst is false on this tdd task: it names no case to prove a red by, so no red-first proof is owed",
+    "at": "2026-12-14T00:35:37Z"
+  },
+  "outcome": {
+    "technical": "scripts/lib/prescan/inventory.mjs: in buildInventory the DB-file branch now yields {kind, path, status:'skipped', reason: AUDIT_REASON} when isAuditPath(rel), placed after the skipDir case and before dataDir, so an audit database file is no longer 'found'. tests/prescan-core.test.mjs (scope widened by the coordinator): pc21 now also writes docs/audit/cache/audit.sqlite and asserts it is listed in inv.sources with status 'skipped' and a reason matching /audit records/, and that no audit path is a 'found' source (isAuditPath imported from inventory.mjs); existing asserts unchanged and still hold. Gate: node --test --test-reporter=./tests/audit-reporter.mjs -> ALL PASS: 669/669. Dependants (prescan.mjs, diffmap.mjs, prescan/containers, data-platform, generic, iac, node-backend, partition, pipelines import inventory.mjs): still correct, because files, skipped and the exported isAuditPath are unchanged; only the sources row of an audit-path DB file changes from found to skipped, and the only consumer of sources (prescan.mjs area slicing ~line 443) places it by areaOf(path), which gives no area for docs/audit, as for the existing skipDir/testData skipped rows.",
+    "descriptive": "A database file under docs/audit is now reported as a skipped source with the audit reason instead of a found one, so audit records are neither mapped nor read."
+  },
+  "testsAdded": [
+    "pc21 extended: a .sqlite file under docs/audit is a skipped source with the audit reason and never a found source"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:d850cfab3880932c4d734d136ce8820cbcc30afa0760e5c5f976736ee0be0526\",\"dirtyDigest\":\"sha256:f84eda0f3b7d92256f022a9bf3aded4880b178a0a7840ad1ee5ff90198c9ea16\",\"dirtyPaths\":{\"scripts/lib/prescan/inventory.mjs\":\"8f43982e9150d8b5\",\"tests/prescan-core.test.mjs\":\"81fc28e5c024c79e\"},\"head\":\"3f42ab9\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/lib/prescan/inventory.mjs\",\"tests/prescan-core.test.mjs\"],\"scopeDigest\":\"sha256:bcd2673cdb37e9c30e2bacdfdc4a435ad8318ea9a974dac52433737a70d13761\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}
