@@ -16859,15 +16859,22 @@
       "review": {
         "tool": null,
         "model": "sonnet",
-        "status": "pending",
-        "findings": []
+        "status": "passed",
+        "findings": [],
+        "outcome": "phase review filed at head e5ecc334a177",
+        "readReturns": [
+          {
+            "return": "returns/P18/e5ecc334a17701e4314791f07a6fb5c355ecf2ec.reviewer.json",
+            "sha256": "5136a1ab64f282733ae85b64ff2a41d273a76f13c862bb1fa80e28578ac48b60"
+          }
+        ]
       },
-      "summary": null,
+      "summary": "Release 1.3.1: plugin.json, README and a dated CHANGELOG entry naming BUG-47..50 carry 1.3.1, pinned by mf13; mf11 keeps the 1.3.0 record. Review clean, full suite green.",
       "tasks": [
         {
           "id": "P18.1",
           "title": "Version 1.3.1: plugin.json, the CHANGELOG entry and the README status",
-          "status": "in_progress",
+          "status": "done",
           "description": "Release 1.3.1 (patch: BF7 fixes only).\n- .claude-plugin/plugin.json version 1.3.1; README status line 1.3.1.\n- CHANGELOG: new \"## [1.3.1] - 2026-12-14\" below \"## [Unreleased]\", moving any Unreleased entries into it and adding a Fixed line for each of BUG-47, BUG-48, BUG-49 and BUG-50 (generic wording, public repo: no client or project names). The newest entry must carry the committed-map counts sentence mf9 checks; reuse the 1.3.0 wording (\"the map and its viewer are unchanged\").\n- tests/manifest.test.mjs: mf11 keeps checking the 1.3.0 record but no longer requires 1.3.0 to be the newest entry or plugin.json to be 1.3.0; add mf12 for 1.3.1. Pin only heading order for Unreleased, never its emptiness.\n- tests/prescan-core.test.mjs: pc27 reads the 1.3.0 entry; keep it pointing at 1.3.0.\nGate: node --test --test-reporter=./tests/audit-reporter.mjs. Edit files only with Edit/Write.",
           "files": [
             ".claude-plugin/plugin.json",
@@ -16894,14 +16901,17 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "e5ecc334a177",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "plugin.json 1.3.1; README status line 1.3.1; CHANGELOG gained '## [1.3.1] - 2026-12-14' below the empty Unreleased with Fixed lines for BUG-47..50 and the committed-map counts sentence (51 nodes, 41 edges, 1 entity, 4 sequences and 6 views; map and viewer unchanged). tests/manifest.test.mjs: mf11 now locates the 1.3.0 entry among the headings (no longer newest, no plugin.json pin), still checks its record; new test pins 1.3.1 (plugin.json, dated newest entry, 1.3.0 below it, Unreleased above 1.3.1 by order only, BUG-47..50 lines, README status). Deviation: the id mf12 was already carried by an existing test (P17-R1), and mf10 forbids duplicate ids, so the new case is mf13. tests/prescan-core.test.mjs: pc27 already reads the 1.3.0 entry; no edit needed. Full suite: ALL PASS 677/677. Dependants: plugin.json dependants (model, viewer, design.md, readme.test) still correct - version string only; CHANGELOG/README dependants (readme.test, mf9 counts, audit.config) still correct since the counts sentence matches the committed model; mf9 passes.",
+            "descriptive": "Release 1.3.1 version, changelog and README status in place, pinned by mf13."
           },
           "startedAt": "2026-12-14T01:40:21Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-14T01:43:34Z",
+          "verifiedBy": [
+            "mf13: plugin.json 1.3.1, dated newest 1.3.1 entry above 1.3.0, Unreleased above by order only, BUG-47..50 named, README status 1.3.1",
+            "mf11 reworked to keep the 1.3.0 record without requiring it newest"
+          ],
           "notes": [
             {
               "at": "2026-12-14T01:40:20Z",
@@ -16919,11 +16929,32 @@
             "runId": "2026-12-14T01:43:32Z.51df34",
             "status": "passed",
             "at": "2026-12-14T01:43:32Z"
+          },
+          "intentCheck": {
+            "commit": "e5ecc334a177",
+            "at": "2026-12-14T01:45:25Z",
+            "return": "returns/P18/e5ecc334a17701e4314791f07a6fb5c355ecf2ec.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Executor's helper basis echoed: exit 1 at HEAD but mf13 named no case failing an assertion; runner located it in no declared test file.",
+            "inheritedTests": "none-found",
+            "inheritedTestsBasis": "Whole-project gate; mf3, mf9, mf11, mf13 would fail if the version bump or entry were deleted."
+          },
+          "redFirst": {
+            "at": "2026-12-14T01:42:26Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/manifest.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: mf13 (house FAIL) (mf13 P18.1 plugin.json is at 1.3.1 and the CHANGELOG has a dated ## [1.3.1] - 2026-12-14 entry below the ## [Unreleased] heading, naming BUG-47 to BUG-50, above the 1.3.0 record: the runner locates it in no declared test file) - SELFTEST FAILED: 12/13 cases passed; --case mf13 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         }
       ],
       "reviewPerTask": "phase",
-      "startedAt": "2026-12-14T01:40:21Z"
+      "startedAt": "2026-12-14T01:40:21Z",
+      "testEvidence": {
+        "runId": "2026-12-14T01:45:24Z.39894c",
+        "status": "passed",
+        "at": "2026-12-14T01:45:24Z"
+      }
     }
   ],
   "fileIndex": {
