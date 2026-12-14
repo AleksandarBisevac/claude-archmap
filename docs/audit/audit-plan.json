@@ -16474,7 +16474,7 @@
         {
           "id": "BF7.1",
           "title": "Fix BUG-47: An import into a browser-side store node is typed sql",
-          "status": "in_progress",
+          "status": "done",
           "description": "In the computed import edge typing (merge.mjs, SQL_TARGETS use near the import branch), type sql only when the reached store node is in the data zone (or has no zone, to keep existing backend output); a store in the browser zone gets call. Fixture and golden outputs must stay byte-identical unless a fixture has a browser store; then update with a note.",
           "files": [
             "scripts/merge.mjs",
@@ -16498,14 +16498,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "1c5fba509fcd",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/merge.mjs import branch of deriveLayer: an import into a store-kind node is typed sql only when the node's zone is empty or 'data' (trimmed, lowercased); any other zone (browser) gives call. Queue and other targets unchanged. Added m49 to tests/merge.test.mjs (browser store import -> call, data store import -> sql). Full suite node --test --test-reporter=./tests/audit-reporter.mjs: ALL PASS 671/671, so fixtures and goldens stayed byte-identical (no fixture has a browser store). Dependants (pipeline.mjs, golden.test.mjs, merge.test.mjs, architecture.model.json, archmap.html, pipeline.test.mjs, viewer.js, prescan.mjs, docs/roadmap.md, e2e.test.mjs): still correct, golden/pipeline/e2e tests pass unchanged; the committed docs/architecture model and html were not regenerated (no change needed by the gate). Note: the rule follows the task text literally, so a store in a non-data, non-browser zone (e.g. a service zone) now also gets call on import.",
+            "descriptive": "Importing a browser-side store node now yields a call edge instead of sql; data-zone stores keep sql."
           },
           "startedAt": "2026-12-14T01:12:36Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-14T01:17:15Z",
+          "verifiedBy": [
+            "m49: import into a browser-zone store is call, into a data-zone store stays sql"
+          ],
           "bugId": "BUG-47",
           "notes": [
             {
@@ -16519,12 +16521,23 @@
             "runId": "2026-12-14T01:17:14Z.9acdf9",
             "status": "passed",
             "at": "2026-12-14T01:17:14Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "1c5fba509fcd",
+            "at": "2026-12-14T01:17:15Z"
+          },
+          "redFirst": {
+            "at": "2026-12-14T01:15:47Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/merge.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: m49 (house FAIL) (m49 an import into a store node in zone browser is typed call, one into a store in zone data stays sql: the runner locates it in no declared test file) - SELFTEST FAILED: 105/106 cases passed; --case m49 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF7.2",
           "title": "Fix BUG-48: The final report calls docs/audit files test data",
-          "status": "pending",
+          "status": "in_progress",
           "description": "The report line built near pipeline.mjs:905 (and the plan testData output if it shares the wording) names rows whose dir is docs/audit as audit records, separate from test data rows. Keep the existing line byte-identical when there is no audit row.",
           "files": [
             "scripts/pipeline.mjs",
@@ -16546,14 +16559,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-14T01:17:16Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-48",
@@ -16563,7 +16576,13 @@
               "text": "generated snapshot of this repo map; it quotes viewer text, not merge or report behaviour",
               "waives": "docs/architecture/archmap.html"
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-14T01:20:44Z.6cfd59",
+            "status": "passed",
+            "at": "2026-12-14T01:20:44Z"
+          }
         },
         {
           "id": "BF7.3",
@@ -16605,6 +16624,52 @@
             {
               "at": "2026-12-14T01:12:35Z",
               "text": "generated snapshot of this repo map; it quotes viewer text, not merge behaviour",
+              "waives": "docs/architecture/archmap.html"
+            }
+          ]
+        },
+        {
+          "id": "BF7.4-2fl",
+          "title": "Fix BUG-50-2fl: Audit record count is summed from a capped directory list",
+          "status": "pending",
+          "description": "Have prescan record the uncapped audit file count in the skipped block (for example skipped.audit = N, only present when N > 0 so existing outputs stay byte-identical), and make the report lines use it (test data = count - audit). Fall back to today behaviour when the field is absent (older work dirs).",
+          "files": [
+            "scripts/pipeline.mjs",
+            "scripts/prescan.mjs",
+            "tests/pipeline.test.mjs",
+            "tests/prescan-core.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/pipeline.test.mjs: repro that FAILS on current code - with more skipped directory rows than SKIPPED_CAP and docs/audit rows past the cap, the audit and test data counts add up to the skipped total, vs today audit files counted as test data"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-50-2fl",
+          "notes": [
+            {
+              "at": "2026-12-14T01:19:47Z",
+              "text": "generated snapshot of this repo map; it quotes viewer text, not the report lines",
               "waives": "docs/architecture/archmap.html"
             }
           ]
@@ -16779,7 +16844,8 @@
       "BF6.7",
       "BF6.8-446",
       "BF6.10-446",
-      "BF6.13-446"
+      "BF6.13-446",
+      "BF7.4-2fl"
     ],
     "scripts/lib/prescan/inventory.mjs": [
       "P3.1",
@@ -16841,7 +16907,8 @@
       "BF6.12-446",
       "BF6.13-446",
       "BF6.14-446",
-      "P17.1"
+      "P17.1",
+      "BF7.4-2fl"
     ],
     "scripts/lib/prescan/python.mjs": [
       "P3.2",
@@ -17629,7 +17696,8 @@
       "BF4.26-p5e",
       "BF6.1",
       "BF6.5",
-      "BF7.2"
+      "BF7.2",
+      "BF7.4-2fl"
     ],
     "tests/pipeline.test.mjs": [
       "P10.4-2xj",
@@ -17662,7 +17730,8 @@
       "BF5.1",
       "BF6.1",
       "BF6.5",
-      "BF7.2"
+      "BF7.2",
+      "BF7.4-2fl"
     ],
     "tests/fixtures/e2e": [
       "P10.4-2xj"
@@ -18810,7 +18879,7 @@
     {
       "id": "BUG-47",
       "title": "An import into a browser-side store node is typed sql",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-14T01:10:59Z",
       "reportedBy": null,
@@ -18823,7 +18892,7 @@
         "tests/merge.test.mjs"
       ],
       "taskId": "BF7.1",
-      "fixedIn": null,
+      "fixedIn": "1c5fba509fcd",
       "notes": null
     },
     {
@@ -18861,6 +18930,26 @@
         "tests/merge.test.mjs"
       ],
       "taskId": "BF7.3",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-50-2fl",
+      "title": "Audit record count in the report is summed from a capped directory list",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-14T01:19:38Z",
+      "reportedBy": null,
+      "description": "auditRecordsLine and the test data line split the skipped files by summing the per-directory rows, but that list is capped (SKIPPED_CAP); when the cap cuts audit rows, audit files stay counted as test data and the audit count is low.",
+      "repro": "A repo whose skipped directory rows exceed SKIPPED_CAP with docs/audit rows past the cap; render and read the report.",
+      "expected": "Both counts come from uncapped totals (prescan records the audit file count separately), so they add up to the skipped count.",
+      "actual": "Audit files past the cap are counted as test data.",
+      "files": [
+        "scripts/pipeline.mjs",
+        "scripts/prescan.mjs",
+        "tests/pipeline.test.mjs"
+      ],
+      "taskId": "BF7.4-2fl",
       "fixedIn": null,
       "notes": null
     }

@@ -896,13 +896,33 @@ function testDataOf(pre) {
   return { count: Number.isInteger(s.count) ? s.count : 0, dirs };
 }
 
-/** The report line for the test data a build left out, naming the first directories; null when there was none. */
+/** True for a skipped row that holds the repository's audit records (docs/audit and below), which are not test data. */
+const isAuditDir = (d) => d.dir === 'docs/audit' || d.dir.startsWith('docs/audit/');
+
+/**
+ * The report line for the test data a build left out, naming the first directories; null when there was none. Rows
+ * under docs/audit are audit records, named by auditRecordsLine and not counted here. With no such row the line is
+ * what it has always been.
+ */
 function testDataLine(testData, max = 8) {
   if (!isObj(testData) || !testData.count) return null;
-  const dirs = list(testData.dirs);
+  const all = list(testData.dirs);
+  const audit = all.filter(isAuditDir);
+  const dirs = all.filter((d) => !isAuditDir(d));
+  const count = testData.count - audit.reduce((n, d) => n + (Number.isInteger(d.files) ? d.files : 0), 0);
+  if (!count) return null;
   const named = dirs.slice(0, max).map((d) => `${d.dir} (${d.files})`).join(', ');
   const more = dirs.length > max ? ` and ${dirs.length - max} more` : '';
-  return `test data: ${testData.count} files left out of the map under ${named}${more}`;
+  return `test data: ${count} files left out of the map under ${named}${more}`;
+}
+
+/** The report line for the audit records (docs/audit) a build left out of the map; null when there were none. */
+function auditRecordsLine(testData, max = 8) {
+  const audit = list(isObj(testData) ? testData.dirs : []).filter(isAuditDir);
+  if (!audit.length) return null;
+  const count = audit.reduce((n, d) => n + (Number.isInteger(d.files) ? d.files : 0), 0);
+  const named = audit.slice(0, max).map((d) => `${d.dir} (${d.files})`).join(', ');
+  return `audit records: ${count} files left out of the map under ${named}`;
 }
 
 /**
@@ -1277,6 +1297,8 @@ function render(o, ctx) {
   };
   const skipped = list(model.meta?.sources).filter((s) => isObj(s) && (s.status === 'skipped' || (s.type === 'truncation'))).map((s) =>
     [s.area, s.kind ?? s.type, s.path, s.reason ?? (s.dropped ? JSON.stringify(s.dropped) : '')].filter(Boolean).join(' '));
+  const auditRecords = auditRecordsLine(state.testData);
+  if (auditRecords) skipped.unshift(auditRecords);
   const testData = testDataLine(state.testData);
   if (testData) skipped.unshift(testData);
   skipped.splice(MAX_MESSAGES);

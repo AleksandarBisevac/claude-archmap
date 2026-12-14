@@ -1764,3 +1764,53 @@ test('p50 the explorer brief names each external client once: the same client na
   const brief = explorerBrief({ area, summary: '/w/extracts/src.summary.json', fragment: '/w/fragments/src.json', profile: 'balanced', coverage: cov });
   assert.match(brief, /external clients=3/);
 });
+
+// BF7.2 (BUG-48): a repository that keeps its audit records under docs/audit had them reported as test data. The
+// skipped line and the plan's testData name them apart: audit records under their own wording, fixtures as test data.
+test('p51 a skipped block with a docs/audit row and an e2e/fixtures row reports the audit records under their own wording and only the fixtures as test data, and leaves the line unchanged when there is no audit row', () => {
+  const r0 = fixtureRepo('node-api-auditrecs');
+  const base = step(['plan', r0, '--work', join(tmp, 'work-ar-base'), '--out', join(tmp, 'out-ar-base'), '--project', 'node-api', '--generated-at', GENERATED_AT]).json.testData;
+  assert.ok(!base.dirs.some((d) => d.dir === 'docs/audit'), 'the fixture repo has no audit rows');
+  mkdirSync(join(r0, 'docs/audit'), { recursive: true });
+  writeFileSync(join(r0, 'docs/audit/audit-plan.json'), '{}\n');
+  writeFileSync(join(r0, 'docs/audit/notes.json'), '{}\n');
+  mkdirSync(join(r0, 'e2e/fixtures'), { recursive: true });
+  writeFileSync(join(r0, 'e2e/fixtures/case.json'), '{}\n');
+  git(r0, 'add', '-A');
+  git(r0, 'commit', '-q', '-m', 'audit records and fixtures');
+  const w = join(tmp, 'work-ar');
+  const plan = step(['plan', r0, '--work', w, '--out', join(tmp, 'out-ar'), '--project', 'node-api', '--generated-at', GENERATED_AT]);
+  assert.equal(plan.status, 0, plan.stdout);
+  assert.ok(plan.json.testData.dirs.some((d) => d.dir === 'docs/audit'), JSON.stringify(plan.json.testData));
+  cannedInto(w);
+  assert.equal(step(['finish', '--work', w]).status, 0);
+  cpSync(SYNTH, join(w, 'synth.json'));
+  const r = step(['render', '--work', w]);
+  assert.equal(r.status, 0, r.stdout);
+  const line = r.json.report.split('\n').find((l) => l.startsWith('Skipped or not checked: '));
+  assert.ok(line, 'the report has a skipped line');
+  const audit = /audit records: (\d+) files/.exec(line);
+  assert.ok(audit, `the line names the audit records: ${line}`);
+  assert.equal(Number(audit[1]), 2);
+  const td = /test data: (\d+) files left out of the map under ([^;]*)/.exec(line);
+  assert.ok(td, line);
+  assert.equal(Number(td[1]), base.count + 1, 'test data counts the fixtures only');
+  assert.ok(!td[2].includes('docs/audit'), `docs/audit is not listed under test data: ${line}`);
+  assert.ok(td[2].includes('e2e/fixtures'), line);
+
+  // no audit row: the line is the one a repository without audit records has always had
+  const r1 = fixtureRepo('node-api-noaudit');
+  mkdirSync(join(r1, 'e2e/fixtures'), { recursive: true });
+  writeFileSync(join(r1, 'e2e/fixtures/case.json'), '{}\n');
+  git(r1, 'add', '-A');
+  git(r1, 'commit', '-q', '-m', 'fixtures');
+  const w1 = join(tmp, 'work-ar-none');
+  assert.equal(step(['plan', r1, '--work', w1, '--out', join(tmp, 'out-ar-none'), '--project', 'node-api', '--generated-at', GENERATED_AT]).status, 0);
+  cannedInto(w1);
+  assert.equal(step(['finish', '--work', w1]).status, 0);
+  cpSync(SYNTH, join(w1, 'synth.json'));
+  const r2 = step(['render', '--work', w1]);
+  const line1 = r2.json.report.split('\n').find((l) => l.startsWith('Skipped or not checked: '));
+  assert.ok(!/audit records/.test(line1), line1);
+  assert.match(line1, /^Skipped or not checked: test data: \d+ files left out of the map under /);
+});
