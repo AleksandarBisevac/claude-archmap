@@ -16453,7 +16453,7 @@
     {
       "id": "BF7",
       "title": "Bugfix batch 7",
-      "status": "in_progress",
+      "status": "done",
       "description": "",
       "desiredOutcome": "Findings from mapping two real repos with 1.3.0 are fixed: browser-side store imports are calls, not sql, and the report names audit records separately from test data.",
       "testGate": [
@@ -16462,7 +16462,7 @@
       "blockedBy": [],
       "baseRef": "1861a7a36eabffe48736cb7918db282edac321a3",
       "branch": "audit/bf7-bugfix-batch-7",
-      "mergedAt": null,
+      "mergedAt": "2026-12-14T01:40:07Z",
       "review": {
         "tool": null,
         "model": "sonnet",
@@ -16840,7 +16840,8 @@
         "runId": "2026-12-14T01:40:02Z.d59656",
         "status": "passed",
         "at": "2026-12-14T01:40:02Z"
-      }
+      },
+      "mergedHead": "d26676d3209f09d8cf9d52d90e3549ab6dde7ef4"
     }
   ],
   "fileIndex": {
