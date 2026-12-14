@@ -16187,7 +16187,7 @@
       "review": {
         "tool": null,
         "model": "sonnet",
-        "status": "pending",
+        "status": "passed",
         "findings": [
           {
             "id": "P17-R1",
@@ -16204,13 +16204,21 @@
             "severity": "low",
             "file": "CHANGELOG.md:26",
             "issue": "The 1.3.0 entry says the viewer docs/architecture/archmap.html 'is re-rendered with the BF6 changes'. BF6 changed no render, viewer or architecture file (git diff e7f3fa0..4ac838a over assets, scripts/render.mjs and docs/architecture is empty), and archmap.html was last committed in BF4. The sentence was copied from the 1.2.0 wording with BF4 changed to BF6, and the task said the committed map is unchanged.",
-            "resolution": "Say the viewer is unchanged, or keep the 1.2.0 wording naming BF4, so the entry does not claim a re-render that did not happen.",
-            "fixTask": "P17.3-xmq"
+            "resolution": "fixed in P17.3-xmq (78b67c92a698): Say the viewer is unchanged, or keep the 1.2.0 wording naming BF4, so the entry does not claim a re-render that did not happen.",
+            "fixTask": "P17.3-xmq",
+            "commit": "78b67c92a698",
+            "status": "fixed"
           }
         ],
-        "outcome": "[findings: 2 - 0 high, 1 med, 1 low; 1 with a recorded fix commit]"
+        "outcome": "phase review filed at head 4ac838aeb946 [findings: 2 - 0 high, 1 med, 1 low; 2 with a recorded fix commit]",
+        "readReturns": [
+          {
+            "return": "returns/P17/4ac838aeb9464db4d1121110fdf0d281763b0e4d.reviewer.json",
+            "sha256": "82c77a2c102bc9c81610e3ad66e57efff7f34fbbd437a74497714b2cc05a50d4"
+          }
+        ]
       },
-      "summary": null,
+      "summary": "Release 1.3.0: plugin.json, CHANGELOG (dated 2026-12-14, a line per BUG-35..45) and README carry 1.3.0, pinned by mf11. Review R1 (Unreleased emptiness pin) and R2 (false re-render claim) fixed; both fix diffs read by the orchestrator: mf11 now pins only the heading order, the CHANGELOG line says the map and viewer are unchanged. Full suite green. Fix task(s) P17.2-xmq signed off with their diff unreviewed.",
       "tasks": [
         {
           "id": "P17.1",
@@ -16275,9 +16283,14 @@
             "at": "2026-12-14T00:47:10Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "4ac838aeb946",
-            "at": "2026-12-14T00:47:11Z"
+            "at": "2026-12-14T00:58:06Z",
+            "return": "returns/P17/4ac838aeb9464db4d1121110fdf0d281763b0e4d.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/manifest.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: mf11 (house FAIL) (mf11 P17.1 plugin.json is at 1.3.0 and the CHANGELOG has a dated ## [1.3.0] - 2026-12-14 entry below an empty ## [Unreleased], naming every BF6 bug, above the 1.2.0 record: the runner locates it in no declared test file) - SELFTEST FAILED: 10/11 cases passed; --case mf11 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/P17.1/20261214T004031Z.executor.json, at 2026-12-14T00:45:51Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate `node --test --test-reporter=./tests/audit-reporter.mjs` runs the whole project, so the question is not asked."
           },
           "redFirst": {
             "at": "2026-12-14T00:45:51Z",
@@ -16356,7 +16369,7 @@
         {
           "id": "P17.3-xmq",
           "title": "fix P17-R2: The 1.3.0 entry says the viewer docs/architecture/archmap.html 'i...",
-          "status": "in_progress",
+          "status": "done",
           "description": "The 1.3.0 entry says the viewer docs/architecture/archmap.html 'is re-rendered with the BF6 changes'. BF6 changed no render, viewer or architecture file (git diff e7f3fa0..4ac838a over assets, scripts/render.mjs and docs/architecture is empty), and archmap.html was last committed in BF4. The sentence was copied from the 1.2.0 wording with BF4 changed to BF6, and the task said the committed map is unchanged.\n\nResolution asked: Say the viewer is unchanged, or keep the 1.2.0 wording naming BF4, so the entry does not claim a re-render that did not happen.",
           "files": [
             "CHANGELOG.md",
@@ -16378,13 +16391,13 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "78b67c92a698",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "CHANGELOG.md line 26: replaced 'its viewer ... is re-rendered with the BF6 changes' with 'the map and its viewer, docs/architecture/archmap.html, are unchanged from 1.2.0'; counts sentence kept. tests/manifest.test.mjs needed no change (no assertion quotes the old wording). Full suite node --test --test-reporter=./tests/audit-reporter.mjs: ALL PASS 670/670.",
+            "descriptive": "The 1.3.0 CHANGELOG entry no longer claims a viewer re-render that did not happen (P17-R2)."
           },
           "startedAt": "2026-12-14T00:51:53Z",
-          "completedAt": null,
+          "completedAt": "2026-12-14T00:56:23Z",
           "verifiedBy": [],
           "notes": [
             {
@@ -16414,11 +16427,27 @@
             "runId": "2026-12-14T00:56:22Z.c35540",
             "status": "passed",
             "at": "2026-12-14T00:56:22Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "78b67c92a698",
+            "at": "2026-12-14T00:56:23Z",
+            "basis": "a fix task for P17-R2, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "status": "not-attempted",
+            "basis": "gate-only task, expectRedFirst false, no tests added",
+            "at": "n/a"
           }
         }
       ],
       "reviewPerTask": "phase",
-      "startedAt": "2026-12-14T00:40:31Z"
+      "startedAt": "2026-12-14T00:40:31Z",
+      "testEvidence": {
+        "runId": "2026-12-14T00:58:04Z.44dc70",
+        "status": "passed",
+        "at": "2026-12-14T00:58:04Z"
+      }
     }
   ],
   "fileIndex": {
