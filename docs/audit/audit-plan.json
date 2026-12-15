@@ -17883,7 +17883,7 @@
         {
           "id": "BF8.15-v3w",
           "title": "Fix BUG-66-v3w: readable grouped overview",
-          "status": "in_progress",
+          "status": "done",
           "description": "Measured after BF8.11 on the real 81-node frontend: 15 groups, 74 aggregate lines (mostly count 1), orthogonal bus routing across the figure, canvas 2832x1444 opening at the floor with sideways scroll and a clipped left label. Options to weigh and decide (document the choice): compact group placement in layout.mjs (smaller spacing, layered or grid for collapsed groups), direct or spline routing for aggregate lines between group boxes instead of orthogonal buses, default threshold hiding single-relation lines behind a visible 'show all relations' toggle with the hidden count stated, and opening scroll start that never clips a node. Keep confidence styling honest and everything deterministic and offline.",
           "files": [
             "assets/viewer/viewer.js",
@@ -17927,14 +17927,19 @@
           ],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "36e6a92340fb",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/layout.mjs: a group state (collapsed and each one-open state) is no longer laid out by ELK layered with orthogonal routes. layoutGroupState now packs every container (root, zone, open-group frame) in balanced rows no wider than PACK_W=1460 (exported), children in flow order (flowOrder: rank along the lines between children, Kahn with cycle break at the most-outgoing child, id within rank), zone gap 44x56, box gap 28x60, zones never narrower than their label. Lines are direct: lineSides picks facing sides, else both top or both bottom sides, whichever clears the other boxes and zone labels; ends on one side of one box are spread along it in the order of their other ends; bowLine picks the smallest bow of [0,24,48,80,120] (left of travel, or away from top/bottom) that clears, else the fewest crossings; each route is one section with start/end on the box sides and at most one bendPoint (the curve's midpoint). Deterministic, zero deps. assets/viewer/viewer.js: new pure linesShown(lines, keep) with LINE_WEIGHT_MIN=2 and LINE_SHOW_MAX=20 (a view with <=20 lines is not thinned; otherwise kept lines first - open-group lines, trust-boundary crossings on a trust view - then the heaviest with count>=2, cap 20, ties by from/to/type); curveGeom(ends, mid, off, sign, along) draws a grouped line straight or as a quadratic through the layout's midpoint, offsets parallels across the line by pair-id order and badges along it; sceneRoute replaces sceneLinePoints/shiftPoints (an older orthogonal route falls back to straight side-to-side). renderGraph marks thinned lines rel-hide; edgeVisibility hides rel-hide like agg-hide unless pinned (search, path finder), flow-hot or hl (hover). makePane adds a native <button class=\"btn allrel\" aria-pressed> in the figure's .fig-scale bar: 'Show all N relations (M hidden)' / 'Show the main relations only', per view, hidden when the view is not crowded; the caption states shown/hidden. figureStart now snaps to a component edge: if the densest start cuts a box it moves just past the cut boxes when that keeps as many components in view, else steps left until clear. Exports linesShown, LINE_WEIGHT_MIN, LINE_SHOW_MAX, curveGeom. assets/viewer/viewer.css: .fig-scale .allrel{margin-right:auto}. tests/viewer.test.mjs: spreadModel(cross) fixture (12 long-named web folders + API + 2 store folders = 15 folder keys; cross=3 tangled ~67 lines mostly count 1, cross=0 flat/wide), StubEl.setAttribute now mirrors data-* into dataset (as a DOM does), new cases v42-v45. Regenerated docs/architecture/architecture.layout.json (byte-identical: that model has no grouped view) and docs/architecture/archmap.html (new viewer embedded). Commands: full gate `TMPDIR=<outside-repo> node --test --test-reporter=./tests/audit-reporter.mjs` exit 0, 'ALL PASS: 702/702 cases passed' on the final tree; `node --test tests/viewer.test.mjs tests/layout.test.mjs` 55/55. Measured on the fixtures (collapsed): spread 1366x430 (was 1200x1430 tangled, 2025x830 flat with long labels before), folderModel 1290x376 (was 1096x760). Real browser at 2000px: both grouped views open in 'fit', no sideways scroll, no box or label cut, <=20 lines by default. Dependants: scripts/export.mjs, tests/export.test.mjs, tests/golden.test.mjs, tests/issues-overlay.test.mjs, tests/layout.test.mjs, tests/render.test.mjs, tests/viewer.test.mjs (import layout.mjs) - still correct: layoutModel/folderGroups signatures and the layout file shape unchanged, only grouped-state coordinates and routes differ; all pass in the gate. docs/architecture/architecture.model.json (path) - unchanged. viewer.js dependants (archmap.html regenerated; tests/readme.test.mjs, viewer.test.mjs, viewer.css, export.mjs, render.mjs, export.test.mjs) - still correct, gate green. viewer.css dependants (export.mjs, export.test.mjs, viewer.test.mjs, viewer.js, archmap.html, render.mjs, CHANGELOG.md, docs/design.md) - one added rule, no rename; CHANGELOG/design.md not updated (out of scope). archmap.html and architecture.layout.json dependants (README, commands/*.md, SKILL.md, evals, model-schema.md, tests/commands.test.mjs) - reference by path only, still correct. Notes for the orchestrator to log if wanted: (1) inside one zone the lines into hub folders (shared, core) still run as a band through the row gap; readable at 20 lines but a hub-central placement could improve it; (2) when no side/bow clears, a line keeps the fewest crossings and may pass over a box; (3) I did not re-render the private real map - re-measure it there; (4) CHANGELOG.md / docs/design.md do not yet describe the packing, thinning and Show all button.",
+            "descriptive": "Grouped overviews now pack into a 1568px panel, draw direct curved lines, show only the 20 heaviest relations behind a 'Show all N relations (M hidden)' button, and never open with a cut box."
           },
           "startedAt": "2026-12-15T10:55:44Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-15T11:19:55Z",
+          "verifiedBy": [
+            "v42: spread grouped fixture (tangled and flat) - system and trust views fit 1568px at or above the floor in every group state, routes are one direct section box-side to box-side, at most LINE_SHOW_MAX lines by default, a Show all button (native button, aria-pressed) states the total and hidden count and reveals every line and back, confidence classes stay honest, the flow-lit line is displayed, hovering a box brings out its hidden line, deterministic",
+            "v43: figureStart never starts inside a component, including a wide box of another row",
+            "v44: real browser at 2000px - grouped system and trust views of both spread shapes open fitted, no sideways scroll, no box or label cut by the scroll area, lines <= LINE_SHOW_MAX, Show all draws exactly the stated number",
+            "v45: real browser parity probe - every hover-styled control (#qres li, .btn, .ent, .evchip, .fld, .ilink, .lnk, .node, .opb, .tab, nav.sections .navtab, a) plus .grp and .btn.allrel change their own computed style on hover; .ent, .node and .grp on focus"
+          ],
           "bugId": "BUG-66-v3w",
           "notes": [
             {
@@ -17948,7 +17953,119 @@
             "runId": "2026-12-15T11:19:53Z.23e9b2",
             "status": "passed",
             "at": "2026-12-15T11:19:53Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "36e6a92340fb",
+            "at": "2026-12-15T11:19:55Z"
+          },
+          "redFirst": {
+            "at": "2026-12-15T11:17:42Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
+        },
+        {
+          "id": "BF8.16-v3w",
+          "title": "Fix BUG-67-v3w: overview lines clear of boxes, fanned into hubs",
+          "status": "in_progress",
+          "description": "",
+          "files": [
+            "assets/viewer/viewer.js",
+            "scripts/layout.mjs",
+            "tests/viewer.test.mjs",
+            "docs/architecture/archmap.html",
+            "docs/architecture/architecture.layout.json",
+            "assets/viewer/viewer.css",
+            "tests/layout.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/viewer.test.mjs: in the grouped overview of the dense fixture no drawn line intersects a box other than its endpoints, and lines into one group end at distinct points"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "opus",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 1,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": "2026-12-15T11:20:18Z",
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-67-v3w",
+          "notes": [
+            {
+              "at": "2026-12-15T11:20:08Z",
+              "text": "it only quotes the existing 'Play on graph' label, which this task does not rename",
+              "waives": "tests/readme.test.mjs"
+            },
+            {
+              "at": "2026-12-15T11:20:17Z",
+              "reader": "tests/layout.test.mjs",
+              "reads": "scripts/layout.mjs",
+              "text": "declared to answer a reading: tests/layout.test.mjs reads scripts/layout.mjs - its own suite"
+            }
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-15T11:43:39Z.ef0324",
+            "status": "passed",
+            "at": "2026-12-15T11:43:39Z"
+          }
+        },
+        {
+          "id": "BF8.17-v3w",
+          "title": "Fix BUG-68-v3w: describe the grouped overview in the design notes",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "docs/design.md",
+            "CHANGELOG.md",
+            "tests/readme.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/readme.test.mjs: docs/design.md describes per-view layout, edge aggregation, folder grouping and the Show all control, and CHANGELOG Unreleased lists the BF8 fixes"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [
+            "BF8.16-v3w"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-68-v3w"
         }
       ],
       "area": "viewer",
@@ -18023,7 +18140,8 @@
       "BF8.3",
       "BF8.4",
       "BF8.11-v3w",
-      "BF8.15-v3w"
+      "BF8.15-v3w",
+      "BF8.16-v3w"
     ],
     "tests/layout.test.mjs": [
       "P2.2",
@@ -18032,7 +18150,8 @@
       "BF8.3",
       "BF8.4",
       "BF8.11-v3w",
-      "BF8.15-v3w"
+      "BF8.15-v3w",
+      "BF8.16-v3w"
     ],
     "assets/viewer/template.html": [
       "P2.3",
@@ -18052,7 +18171,8 @@
       "BF8.7",
       "BF8.8",
       "BF8.11-v3w",
-      "BF8.15-v3w"
+      "BF8.15-v3w",
+      "BF8.16-v3w"
     ],
     "assets/viewer/viewer.js": [
       "P2.3",
@@ -18078,7 +18198,8 @@
       "BF8.7",
       "BF8.8",
       "BF8.11-v3w",
-      "BF8.15-v3w"
+      "BF8.15-v3w",
+      "BF8.16-v3w"
     ],
     "scripts/render.mjs": [
       "P2.3",
@@ -18114,7 +18235,8 @@
       "BF8.7",
       "BF8.8",
       "BF8.11-v3w",
-      "BF8.15-v3w"
+      "BF8.15-v3w",
+      "BF8.16-v3w"
     ],
     "tests/visual/screenshots.py": [
       "P2.5",
@@ -18826,7 +18948,8 @@
       "P10.5-2xj",
       "P10.19-6rm",
       "P13.13-exy",
-      "BF4.29-p5e"
+      "BF4.29-p5e",
+      "BF8.17-v3w"
     ],
     "scripts/export.mjs": [
       "P7.1",
@@ -18905,7 +19028,8 @@
       "BF6.12-446",
       "P17.1",
       "P17.3-xmq",
-      "P18.1"
+      "P18.1",
+      "BF8.17-v3w"
     ],
     "skills/architecture-map/evals/evals.json": [
       "P8.1",
@@ -19117,7 +19241,8 @@
       "P14.3-la3",
       "BF3.6",
       "P15.1",
-      "P16.1"
+      "P16.1",
+      "BF8.17-v3w"
     ],
     "docs/architecture": [
       "P11.6",
@@ -19227,7 +19352,8 @@
       "BF2.2-8q4",
       "BF8.3",
       "BF8.11-v3w",
-      "BF8.15-v3w"
+      "BF8.15-v3w",
+      "BF8.16-v3w"
     ],
     "docs/architecture/archmap.html": [
       "BF2.2-8q4",
@@ -19246,7 +19372,8 @@
       "BF8.7",
       "BF8.8",
       "BF8.11-v3w",
-      "BF8.15-v3w"
+      "BF8.15-v3w",
+      "BF8.16-v3w"
     ],
     "scripts/lib/prescan/containers.mjs": [
       "P13.1",
@@ -20585,7 +20712,7 @@
     {
       "id": "BUG-66-v3w",
       "title": "Grouped trust view is still too dense to read at first sight",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "med",
       "reportedAt": "2026-12-15T10:46:09Z",
       "reportedBy": null,
@@ -20601,13 +20728,13 @@
         "tests/layout.test.mjs"
       ],
       "taskId": "BF8.15-v3w",
-      "fixedIn": null,
+      "fixedIn": "36e6a92340fb",
       "notes": null
     },
     {
       "id": "BUG-67-v3w",
       "title": "Grouped overview lines can cross boxes and bunch into hub groups",
-      "status": "open",
+      "status": "in_progress",
       "severity": "low",
       "reportedAt": "2026-12-15T11:18:17Z",
       "reportedBy": null,
@@ -20619,14 +20746,14 @@
         "assets/viewer/viewer.js",
         "scripts/layout.mjs"
       ],
-      "taskId": null,
+      "taskId": "BF8.16-v3w",
       "fixedIn": null,
       "notes": null
     },
     {
       "id": "BUG-68-v3w",
       "title": "Design notes do not describe the grouped overview",
-      "status": "open",
+      "status": "in_progress",
       "severity": "low",
       "reportedAt": "2026-12-15T11:18:18Z",
       "reportedBy": null,
@@ -20638,7 +20765,7 @@
         "docs/design.md",
         "CHANGELOG.md"
       ],
-      "taskId": null,
+      "taskId": "BF8.17-v3w",
       "fixedIn": null,
       "notes": null
     }

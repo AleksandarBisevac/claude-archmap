@@ -722,6 +722,9 @@ function aggWidth(ty, count){ return num(ty.w + Math.min(6, 1.5 * Math.log2(Math
    Returns the kept lines in their input order. */
 const LINE_WEIGHT_MIN = 2;
 const LINE_SHOW_MAX = 20;
+// how far apart the lines of different types between the same two ends of a grouped view are drawn (layout.mjs PEER_GAP keeps
+// that much more room around them, BUG-67)
+const PEER_GAP = 9;
 function linesShown(lines, keep){
   const all = (lines || []).slice();
   if (all.length <= LINE_SHOW_MAX) return all;
@@ -747,6 +750,37 @@ function curveGeom(ends, mid, off, sign, along){
   const at = [u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]];
   const P = v => num(v[0]) + "," + num(v[1]);
   return {d:"M" + P(a) + (mid ? " Q" + P(c) + " " : " L") + P(b), mid:[num(at[0]), num(at[1])], pts:[a, m, b]};
+}
+/* A group-state line's drawing (pure, BUG-67). route is sceneRoute's: {ends, mid} a direct line (straight, or bowed through mid),
+   or {pts} a detour the layout routed around the boxes in its way (layout.mjs routeDetour), drawn as the rounded polyline through
+   its points. `off` sets apart the lines of other types between the same two ends: a detour's every stretch moves `off` to its
+   left; a direct line's ends slide `off` along the sides of their boxes (ra, rb) - so they stay on them, never inside - and its
+   bow moves `off` to the left with them. `along` (-0.5..0.5) moves the count badge along the line. */
+function routeGeom(route, off, along, ra, rb){
+  off = off || 0; along = along || 0;
+  if (route.pts){
+    const P = route.pts, n = P.length, nrm = [];
+    for (let i = 0; i < n - 1; i++){ const dx = P[i+1][0] - P[i][0], dy = P[i+1][1] - P[i][1], L = Math.hypot(dx, dy) || 1; nrm.push([-dy / L, dx / L]); }
+    const pts = P.map((p, i) => {
+      const a = nrm[Math.max(0, i - 1)], b = nrm[Math.min(n - 2, i)];
+      if (i === 0 || i === n - 1 || Math.abs(a[0] * b[1] - a[1] * b[0]) < 1e-6) return [num(p[0] + a[0] * off), num(p[1] + a[1] * off)];
+      return [num(p[0] + (a[0] + b[0]) * off), num(p[1] + (a[1] + b[1]) * off)]; // a square corner: both stretches moved
+    });
+    let bi = 0, best = -1;
+    for (let i = 0; i < n - 1; i++){ const L = Math.hypot(pts[i+1][0] - pts[i][0], pts[i+1][1] - pts[i][1]); if (L > best){ best = L; bi = i; } }
+    const t = 0.5 + Math.max(-0.4, Math.min(0.4, along)), u = 1 - t;
+    return {d:roundedPath(pts, 7), mid:[num(u * pts[bi][0] + t * pts[bi+1][0]), num(u * pts[bi][1] + t * pts[bi+1][1])], pts:pts};
+  }
+  const p = route.ends[0], q = route.ends[1];
+  if (!off) return curveGeom(route.ends, route.mid, 0, 1, along);
+  const L = Math.max(1, Math.hypot(q[0] - p[0], q[1] - p[1])), nx = -(q[1] - p[1]) / L, ny = (q[0] - p[0]) / L;
+  const slide = (e, r) => {
+    if (!r) return [e[0] + nx * off, e[1] + ny * off];
+    const vertical = Math.min(Math.abs(e[0] - r.x), Math.abs(e[0] - r.x - r.w)) <= Math.min(Math.abs(e[1] - r.y), Math.abs(e[1] - r.y - r.h));
+    const s = (vertical ? ny : nx) < 0 ? -off : off;
+    return vertical ? [e[0], Math.max(r.y, Math.min(r.y + r.h, e[1] + s))] : [Math.max(r.x, Math.min(r.x + r.w, e[0] + s)), e[1]];
+  };
+  return curveGeom([slide(p, ra), slide(q, rb)], route.mid ? [route.mid[0] + nx * off, route.mid[1] + ny * off] : null, 0, 1, along);
 }
 /* The detail panel of an aggregate: every member relation with its endpoints, confidence, description and evidence, each one a
    data-edge button that brings out that relation on the drawing. */
@@ -1276,7 +1310,7 @@ if (typeof document === "undefined"){
       flowFrames:flowFrames, flowMarks:flowMarks, flowMove:flowMove, flowKeyAction:flowKeyAction, flowTick:flowTick, flowStepHtml:flowStepHtml, FLOW_TICK_MS:FLOW_TICK_MS,
       REL:REL, relOf:relOf, edgeDash:edgeDash, edgeMarkerId:edgeMarkerId,
       aggregateEdges:aggregateEdges, aggregateDetailHtml:aggregateDetailHtml, aggDash:aggDash, aggWidth:aggWidth, EDGE_DENSE_MIN:EDGE_DENSE_MIN, MIXED_DASH:MIXED_DASH,
-      linesShown:linesShown, LINE_WEIGHT_MIN:LINE_WEIGHT_MIN, LINE_SHOW_MAX:LINE_SHOW_MAX, curveGeom:curveGeom,
+      linesShown:linesShown, LINE_WEIGHT_MIN:LINE_WEIGHT_MIN, LINE_SHOW_MAX:LINE_SHOW_MAX, curveGeom:curveGeom, routeGeom:routeGeom, sceneRoute:sceneRoute, PEER_GAP:PEER_GAP,
       drawnAs:drawnAs, groupToOpen:groupToOpen, viewGroups:viewGroups};
   }
   return;
@@ -1447,18 +1481,21 @@ function sceneBox(sc, extra){
   const pad = 16 + (extra || 0);
   return {x:x0 - pad, y:y0 - pad, w:(x1 - x0) + 2*pad, h:(y1 - y0) + 2*pad};
 }
-// a group-state line (BUG-66): the direct line the layout chose for the pair (one section: its two ends on the boxes' sides and
-// at most one bend point, the midpoint of its bow); a pair the layout lacks, or an older layout's orthogonal route (more bends),
-// runs straight between the facing sides: a grouped view's lines are always direct.
+// a group-state line (BUG-66, BUG-67): the route the layout chose for the pair, one section from the side of one box to the side
+// of the other - with one bend point a direct line bowed through that midpoint ({ends, mid}), with two or more a detour around
+// the boxes in its way, drawn through its points ({pts}). A pair the layout lacks runs straight between the facing sides
+// (fallback: the two directions of a pair then share the anchors, and are set apart by routeGeom's offset).
 function sceneRoute(a, pos){
   const ra = pos.n[a.from], rb = pos.n[a.to];
   if (!ra || !rb) return null;
   const r = pos.e[a.from + ">" + a.to], secs = (r && r.sections) || [], sec = secs.length === 1 ? secs[0] : null;
   const ok = p => !!p && isFinite(p.x) && isFinite(p.y), bends = (sec && sec.bendPoints) || [];
-  if (sec && ok(sec.startPoint) && ok(sec.endPoint) && bends.length <= 1 && bends.every(ok))
+  if (sec && ok(sec.startPoint) && ok(sec.endPoint) && bends.every(ok)){
+    if (bends.length >= 2) return {pts:[sec.startPoint].concat(bends, [sec.endPoint]).map(p => [p.x, p.y])};
     return {ends:[[sec.startPoint.x, sec.startPoint.y], [sec.endPoint.x, sec.endPoint.y]], mid:bends.length ? [bends[0].x, bends[0].y] : null};
+  }
   const s = sidesFor(ra, rb);
-  return {ends:[anchor(ra, s[0]), anchor(rb, s[1])], mid:null};
+  return {ends:[anchor(ra, s[0]), anchor(rb, s[1])], mid:null, fallback:true};
 }
 // The drawing box of a view; trust views leave room for the enclosures around their zones.
 function viewBox(view, extra){
@@ -1666,15 +1703,16 @@ function renderGraph(svg, view, opt){
     aggEls.push(g);
   };
   if (sc){
-    // the lines of the group state, direct from box side to box side (straight, or bowed through the layout's midpoint, BUG-66);
-    // the lines of other types and of the other direction between the same two ends are set apart across the line, their badges
-    // along it. A line that is one relation between two shown nodes is that relation, drawn as itself; the rest are aggregates with
+    // the lines of the group state, from box side to box side: direct (straight, or bowed through the layout's midpoint, BUG-66) or
+    // around the boxes in their way (BUG-67), each direction of a pair on its own ports; the lines of other types between the same
+    // two ends are set apart across the line (PEER_GAP), their badges along it. A line that is one relation between two shown
+    // nodes is that relation, drawn as itself; the rest are aggregates with
     // a count. A crowded view draws its heaviest lines (linesShown), keeping every line of the open group and, on a trust view,
     // every line that crosses a boundary; the rest are drawn hidden (rel-hide) until "Show all" (opt.allRel), a hover, a pin or
     // the flow player brings them out (edgeVisibility).
     const slots = {}, idx = {};
     view.edges.forEach((e, i) => { idx[e.id] = i; });
-    sc.lines.forEach(a => { const key = [a.from, a.to].sort().join("\u0000"); (slots[key] = slots[key] || []).push(a); });
+    sc.lines.forEach(a => { const key = a.from + "\u0000" + a.to; (slots[key] = slots[key] || []).push(a); });
     const inOpen = sc.open && G[sc.open] ? new Set(G[sc.open].nodes) : null;
     const keepLine = a => (!!inOpen && (inOpen.has(a.from) || inOpen.has(a.to))) || (!!opt.trust && crossesTrust(endZone(a.from), endZone(a.to), ZONE));
     const shown = opt.allRel ? null : new Set(linesShown(sc.lines, keepLine));
@@ -1682,8 +1720,8 @@ function renderGraph(svg, view, opt){
       a.j = j; a.members = [];
       const route = sceneRoute(a, pos);
       if (!route) return;
-      const peers = slots[[a.from, a.to].sort().join("\u0000")], slot = peers.indexOf(a) - (peers.length - 1) / 2;
-      const geo = curveGeom(route.ends, route.mid, slot * 9, a.from < a.to ? 1 : -1, Math.max(-0.3, Math.min(0.3, slot * 0.16)));
+      const peers = slots[a.from + "\u0000" + a.to], slot = peers.indexOf(a) - (peers.length - 1) / 2;
+      const geo = routeGeom(route, slot * PEER_GAP + (route.fallback ? PEER_GAP / 2 : 0), Math.max(-0.3, Math.min(0.3, slot * 0.16)), pos.n[a.from], pos.n[a.to]);
       thinCls = shown && !shown.has(a) ? " rel-hide" : "";
       if (thinCls) thinN++;
       if (a.count === 1 && !G[a.from] && !G[a.to] && NODE[a.from] && NODE[a.to]) drawEdge(view.edges[idx[a.ids[0]]], idx[a.ids[0]], geo);

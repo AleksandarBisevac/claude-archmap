@@ -1848,14 +1848,24 @@ test('v42 a spread grouped map (15 folder keys, most relations a single import):
         const box = boxOfLay(c), fs = V.figureScale(box.w, 1568);
         assert.ok(fs.fitted && fs.scale >= V.FIG_MIN_SCALE, `cross ${cross} ${vid} ${state}: the canvas ${Math.round(box.w)}x${Math.round(box.h)} does not fit 1568px at or above the floor`);
       }
-      // the lines are direct, not orthogonal buses: one section from a side of one box to a side of the other, at most one bend
-      // (the midpoint of a bow)
+      // the lines are not orthogonal buses: one section from a side of one box to a side of the other, either direct (at most one
+      // bend, the midpoint of a bow) or, where no direct line keeps off the boxes between (BUG-67, v46), a detour of square
+      // stretches that leaves and enters its boxes square to their sides; the lines that can be direct are
       const onSide = (p, r) => (Math.abs(p.x - r.x) < 0.02 || Math.abs(p.x - r.x - r.w) < 0.02 || Math.abs(p.y - r.y) < 0.02 || Math.abs(p.y - r.y - r.h) < 0.02) && p.x >= r.x - 0.02 && p.x <= r.x + r.w + 0.02 && p.y >= r.y - 0.02 && p.y <= r.y + r.h + 0.02;
+      const square = (p, q) => Math.abs(p.x - q.x) < 0.02 || Math.abs(p.y - q.y) < 0.02;
+      const across = (p, q, r) => (Math.abs(p.x - r.x) < 0.02 || Math.abs(p.x - r.x - r.w) < 0.02 ? Math.abs(p.y - q.y) < 0.02 : Math.abs(p.x - q.x) < 0.02);
+      let detours = 0;
       for (const [k, route] of Object.entries(g.collapsed.edges)) {
-        const [a, b] = k.split('>'), s = route.sections;
-        assert.ok(s.length === 1 && (s[0].bendPoints ?? []).length <= 1, `cross ${cross} ${vid} ${k}: not one direct section (${JSON.stringify(s)})`);
+        const [a, b] = k.split('>'), s = route.sections, bends = s[0].bendPoints ?? [];
+        assert.equal(s.length, 1, `cross ${cross} ${vid} ${k}: not one section (${JSON.stringify(s)})`);
         assert.ok(onSide(s[0].startPoint, g.collapsed.nodes[a]) && onSide(s[0].endPoint, g.collapsed.nodes[b]), `cross ${cross} ${vid} ${k}: the line does not run from box side to box side`);
+        if (bends.length <= 1) continue;
+        detours++;
+        const pts = [s[0].startPoint, ...bends, s[0].endPoint];
+        assert.ok(pts.every((p, i) => i === 0 || square(pts[i - 1], p)), `cross ${cross} ${vid} ${k}: a detour stretch is not square (${JSON.stringify(pts)})`);
+        assert.ok(across(pts[0], pts[1], g.collapsed.nodes[a]) && across(pts.at(-1), pts.at(-2), g.collapsed.nodes[b]), `cross ${cross} ${vid} ${k}: the detour does not leave and enter square to the sides`);
       }
+      assert.ok(detours < Object.keys(g.collapsed.edges).length, `cross ${cross} ${vid}: every one of the ${detours} lines takes a detour`);
       const box = boxOfLay(g.collapsed);
       assert.ok(box.h <= 1000, `cross ${cross} ${vid}: the collapsed canvas is ${Math.round(box.w)}x${Math.round(box.h)}, taller than a screen`);
       const viewIds = Object.keys(vl.nodes);
@@ -1912,6 +1922,112 @@ test('v42 a spread grouped map (15 folder keys, most relations a single import):
   box.dispatch('mouseleave', { target: box });
   assert.equal(thin.style.display, 'none', 'the hidden line stays out after the hover');
   assert.equal(renderHtml({ model: m, layout: await layoutModel(spreadModel()), mode: 'clean' }), html, 'the drawing is deterministic');
+});
+
+// BF8.16 (BUG-67): after BF8.15 the grouped overview of a real 81-node map still drew lines into its hub groups (shared and
+// core, eleven nodes each) bunched in one band through the gap between rows, all ending on one point of the hub's side, and a
+// line no side or bow kept clear took the route crossing the fewest boxes - over unrelated boxes. Every route of the collapsed
+// state (each line, shown or behind Show all) must clear every box but its own two, never run through its own boxes, and the
+// lines at one box must meet it at distinct points (fan-in ports).
+const PORT_GAP = 4;
+// the part of segment p-q inside rectangle r shrunk by `inset` (Liang-Barsky); true when any of it is left
+const segHitsRect = (p, q, r, inset = 1) => {
+  const x0 = r.x + inset, y0 = r.y + inset, x1 = r.x + r.w - inset, y1 = r.y + r.h - inset;
+  if (x1 <= x0 || y1 <= y0) return false;
+  const dx = q.x - p.x, dy = q.y - p.y;
+  let t0 = 0, t1 = 1;
+  for (const [pp, qq] of [[-dx, p.x - x0], [dx, x1 - p.x], [-dy, p.y - y0], [dy, y1 - p.y]]) {
+    if (pp === 0) { if (qq < 0) return false; continue; }
+    const t = qq / pp;
+    if (pp < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; }
+  }
+  return t1 - t0 > 1e-9;
+};
+// the points a group-state route is drawn through: a section with one bend point is the quadratic whose midpoint that is
+// (sampled finely), any other is the polyline through its points
+const routePoints = (route) => route.sections.flatMap((s) => {
+  const b = s.bendPoints ?? [], p = s.startPoint, q = s.endPoint;
+  if (b.length !== 1) return [p, ...b, q];
+  const c = { x: 2 * b[0].x - (p.x + q.x) / 2, y: 2 * b[0].y - (p.y + q.y) / 2 };
+  return Array.from({ length: 65 }, (_, i) => { const t = i / 64, u = 1 - t; return { x: u * u * p.x + 2 * u * t * c.x + t * t * q.x, y: u * u * p.y + 2 * u * t * c.y + t * t * q.y }; });
+});
+// the points of a drawn path (absolute M, L and Q commands, as the viewer writes them), each Q sampled finely
+const drawnPoints = (d) => {
+  const pts = [];
+  for (const [, cmd, args] of d.matchAll(/([MLQ])\s*([^MLQ]*)/g)) {
+    const n = args.trim().split(/[\s,]+/).map(Number);
+    if (cmd === 'Q') {
+      const p = pts[pts.length - 1], c = { x: n[0], y: n[1] }, q = { x: n[2], y: n[3] };
+      for (let i = 1; i <= 16; i++) { const t = i / 16, u = 1 - t; pts.push({ x: u * u * p.x + 2 * u * t * c.x + t * t * q.x, y: u * u * p.y + 2 * u * t * c.y + t * t * q.y }); }
+    } else pts.push({ x: n[0], y: n[1] });
+  }
+  return pts;
+};
+// lines: [{key, a, b, pts}] from box a to box b; boxes: {id: rect}
+const lineDefects = (boxes, lines) => {
+  const crossings = [], bunched = [];
+  const ends = new Map();
+  for (const { key: k, a, b, pts } of lines) {
+    for (const [id, r] of Object.entries(boxes)) {
+      for (let i = 0; i + 1 < pts.length; i++) {
+        if (segHitsRect(pts[i], pts[i + 1], r)) { crossings.push(`${k} ${id === a || id === b ? 'runs through its own box' : 'crosses'} ${id}`); break; }
+      }
+    }
+    for (const [id, p] of [[a, pts[0]], [b, pts[pts.length - 1]]]) {
+      if (!ends.has(id)) ends.set(id, []);
+      ends.get(id).push([k, p]);
+    }
+  }
+  for (const [id, list] of ends) {
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      const [ka, p] = list[i], [kb, q] = list[j];
+      if (Math.hypot(p.x - q.x, p.y - q.y) < PORT_GAP) bunched.push(`${ka} and ${kb} meet ${id} at the same point (${Math.round(p.x)},${Math.round(p.y)})`);
+    }
+  }
+  return { crossings, bunched };
+};
+const overviewDefects = (c) => lineDefects(c.nodes, Object.entries(c.edges).map(([key, route]) => { const [a, b] = key.split('>'); return { key, a, b, pts: routePoints(route) }; }));
+
+test('v46 in the grouped overview of the dense fixtures no route of a line intersects a box other than its two endpoints (nor runs through its own), and the lines at one box end at distinct points along its sides', async () => {
+  // the checker itself: a segment over a box is caught, one touching its side or passing beside it is not
+  const R = { x: 100, y: 100, w: 100, h: 50 };
+  assert.equal(segHitsRect({ x: 0, y: 125 }, { x: 300, y: 125 }, R), true);
+  assert.equal(segHitsRect({ x: 0, y: 100 }, { x: 300, y: 100 }, R), false, 'running along a side is not a crossing');
+  assert.equal(segHitsRect({ x: 150, y: 150 }, { x: 150, y: 300 }, R), false, 'leaving from a side is not a crossing');
+  assert.equal(segHitsRect({ x: 0, y: 0 }, { x: 90, y: 300 }, R), false);
+  assert.deepEqual(overviewDefects({ nodes: { a: { x: 0, y: 0, w: 50, h: 50 }, b: { x: 200, y: 0, w: 50, h: 50 }, c: { x: 100, y: 0, w: 50, h: 50 } }, edges: { 'a>b': { sections: [{ startPoint: { x: 50, y: 25 }, endPoint: { x: 200, y: 25 } }] }, 'c>b': { sections: [{ startPoint: { x: 125, y: 50 }, bendPoints: [{ x: 150, y: 80 }], endPoint: { x: 200, y: 25 } }] } } }),
+    { crossings: ['a>b crosses c'], bunched: ['a>b and c>b meet b at the same point (200,25)'] }, 'the defect finder finds a crossing and a shared end point');
+
+  const fixtures = [['folder', folderModel(), ['system', 'release', 'trust']], ['spread 3', spreadModel(3), ['system', 'trust']], ['spread 0', spreadModel(0), ['system', 'trust']]];
+  for (const [name, m, views] of fixtures) {
+    const lay = await layoutModel(m);
+    for (const vid of views) {
+      const g = lay.views[vid].groups;
+      assert.ok(g && Object.keys(g.collapsed.edges).length > 0, `${name} ${vid}: no grouped overview to check`);
+      const { crossings, bunched } = overviewDefects(g.collapsed);
+      assert.deepEqual(crossings, [], `${name} ${vid}: ${crossings.length} lines cross a box`);
+      assert.deepEqual(bunched, [], `${name} ${vid}: ${bunched.length} pairs of lines share an end point`);
+    }
+    // what the viewer draws: every line of the collapsed system view (shown or behind Show all), read from its drawn path, against
+    // the drawn boxes - the per-type offsets and the detours' rounded corners included
+    const html = renderHtml({ model: m, layout: lay, mode: 'clean' });
+    const r = flowRig(viewerScriptOf(html), html);
+    const all = treeOf(r.svg);
+    const nodes = {};
+    for (const e of all.filter((x) => isCls('grp')(x) || isCls('node')(x))) {
+      const rc = e.children.find((c) => c.tagName === 'RECT');
+      nodes[e.attrs['data-group'] ?? e.attrs['data-id']] = { x: +rc.attrs.x, y: +rc.attrs.y, w: +rc.attrs.width, h: +rc.attrs.height };
+    }
+    const lineEls = all.filter((x) => isCls('edge')(x) && !clsOf(x).includes('agg-hide'));
+    assert.ok(lineEls.length >= Object.keys(lay.views.system.groups.collapsed.edges).length, `${name}: ${lineEls.length} lines drawn`);
+    const lines = lineEls.map((e) => {
+      const a = e.attrs['data-f'], b = e.attrs['data-t'];
+      return { key: `${a}>${b}:${e.attrs['data-k']}`, a, b, pts: drawnPoints(e.children.find((c) => clsOf(c).includes('ln')).attrs.d) };
+    });
+    const { crossings, bunched } = lineDefects(nodes, lines);
+    assert.deepEqual(crossings, [], `${name}: ${crossings.length} drawn lines cross a box`);
+    assert.deepEqual(bunched, [], `${name}: ${bunched.length} pairs of drawn lines share an end point`);
+  }
 });
 
 // BF8.2's figureStart picks the densest window; a start that falls inside a component cuts its label at the left edge
