@@ -17260,7 +17260,7 @@
         {
           "id": "BF8.5",
           "title": "Fix BUG-54: edge evidence at the caller use site",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "scripts/merge.mjs",
@@ -17288,26 +17288,40 @@
           ],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "64a08ecb97c8",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/merge.mjs: new exported commentOnly(text,start,end) and a downgrade block after the self-loop step: for edges brought by this run's fragments (origin.edges) with confidence verified, not foundBy static/introspection, from-node (section -> parent) having paths, if no evidence cite is in a file owned by the from-node (lib/owner.mjs nodeResolver) or all cites are comment-only (read via the evidence reader, needs --repo and meta.commit) the edge becomes inferred, evidence kept, one reason + count in the area's explorer skipped row ('downgraded to inferred: edge X ...'). skipReason helper extracted from the self-loop code and reused. Header doc added. agents/archmap-explorer.md step 4: edge evidence is the caller's use site, never callee definition or a comment, merge downgrades to inferred; trimmed some prose elsewhere in that file so pc9/pc11 (agent file + summary under 12000 with 400 room) stay green. tests/merge.test.mjs: m52 (ownership cases: to-only, caller, mixed, static, already inferred; determinism; comment cases with a real git repo: block, line, code, trailing comment, mixed) and fixed m50 fixture (its verified edge cited a file no node owns, x/web.js, now web/app.js). tests/agents.test.mjs: a11. Full gate with TMPDIR=/tmp: ALL PASS 687/687, exit 0; goldens unchanged. Dependants: scripts/pipeline.mjs, tests/golden.test.mjs, tests/pipeline.test.mjs, e2e - still correct, full suite green with no golden change; docs/architecture model/html are generated outputs not regenerated here; README/CHANGELOG/readme.test reference the explorer agent and still pass. Not touched (out of scope): skills/architecture-map/references/model-schema.md could mention the downgrade.",
+            "descriptive": "Explorer call edges whose evidence is only in the callee's file or on comments are kept but downgraded to inferred and counted in skipped; the explorer brief now requires use-site evidence."
           },
           "startedAt": "2026-12-15T08:26:07Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-15T08:33:54Z",
+          "verifiedBy": [
+            "m52: ownership and comment-only downgrade, static/mixed/inferred unchanged, counted with reason, deterministic",
+            "a11: explorer agent text requires caller use-site evidence"
+          ],
           "bugId": "BUG-54",
           "reviewPerTask": "phase",
           "testEvidence": {
             "runId": "2026-12-15T08:33:53Z.83f855",
             "status": "passed",
             "at": "2026-12-15T08:33:53Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "64a08ecb97c8",
+            "at": "2026-12-15T08:33:54Z"
+          },
+          "redFirst": {
+            "at": "2026-12-15T08:32:37Z",
+            "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/merge.test.mjs tests/agents.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases a11 (house FAIL), m52 (house FAIL), but none is the task's own (a11 the explorer cites an edge at the caller's use site, not at the callee's definition or a comment, and says merge downgrades it: the runner locates it in no declared test file; m52 a verified edge whose evidence lies only in the to-node files, or only on a comment, is downgraded to inferred and counted; evidence of the caller keeps it verified: the runner locates it in no declared test file) - a case is the task's only when the runner locates it in a declared test file (tests/merge.test.mjs, tests/agents.test.mjs) whose named class defines it, with no identical def in HEAD's test files - SELFTEST FAILED: 120/122 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF8.6",
           "title": "Fix BUG-59: resolve tsconfig path aliases",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "scripts/lib/prescan/generic.mjs",
@@ -17332,17 +17346,23 @@
           "dependsOn": [
             "BF8.4"
           ],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-15T08:33:55Z",
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-59"
+          "bugId": "BUG-59",
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-15T08:38:50Z.6e9df9",
+            "status": "passed",
+            "at": "2026-12-15T08:38:50Z"
+          }
         },
         {
           "id": "BF8.7",
@@ -19997,7 +20017,7 @@
     {
       "id": "BUG-54",
       "title": "Agent-found edges cite the callee definition instead of the caller use site",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-14T22:15:55Z",
       "reportedBy": null,
@@ -20010,7 +20030,7 @@
         "scripts/merge.mjs"
       ],
       "taskId": "BF8.5",
-      "fixedIn": null,
+      "fixedIn": "64a08ecb97c8",
       "notes": null
     },
     {

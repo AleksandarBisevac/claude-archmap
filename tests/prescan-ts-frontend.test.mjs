@@ -234,3 +234,62 @@ test('ts8 nothing is executed or imported from the scanned repo; the plug-in run
     throw e;
   }
 });
+
+// ---- alias imports: tsconfig.json / jsconfig.json compilerOptions.baseUrl + paths (BUG-59) ----
+const { importEdges } = await import(pathToFileURL(join(ROOT, 'scripts', 'lib', 'prescan', 'generic.mjs')).href);
+const edgesOf = (files) => importEdges(Object.keys(files).sort(), (p) => files[p] ?? null);
+const stub = 'export const x = 1;\n';
+
+test('ts9 imports through compilerOptions.paths wildcards and baseUrl produce edges; targets are tried in order, with extension and index resolution', () => {
+  const files = {
+    'tsconfig.json':
+      '{\n  // comments and trailing commas are fine\n  /* block */\n  "compilerOptions": {\n    "baseUrl": ".",\n    "paths": {\n' +
+      '      "@/*": ["src/*"],\n      "@ui/*": ["src/missing/*", "src/ui/*",],\n      "@config": ["src/config/index.ts"],\n      "~lib/*": ["lib/*"], // url-like "http://x" stays a string\n    },\n  },\n}\n',
+    'src/main.ts':
+      "import { a } from '@/services/api';\nimport Button from '@ui/Button';\nimport cfg from '@config';\nimport { h } from '~lib/helpers';\n" +
+      "import { u } from 'src/util';\nimport r from 'react';\nexport * from '@/nothing/here';\n",
+    'src/services/api.ts': stub,
+    'src/ui/Button.tsx': stub,
+    'src/config/index.ts': stub,
+    'lib/helpers.js': stub,
+    'src/util/index.ts': stub,
+    'src/other.ts': "import { b } from '@/services/api';\n",
+  };
+  assert.deepEqual(edgesOf(files), [
+    'src/main.ts > lib/helpers.js',
+    'src/main.ts > src/config/index.ts',
+    'src/main.ts > src/services/api.ts',
+    'src/main.ts > src/ui/Button.tsx',
+    'src/main.ts > src/util/index.ts',
+    'src/other.ts > src/services/api.ts',
+  ]);
+});
+
+test('ts10 each file uses the nearest tsconfig/jsconfig; baseUrl and paths resolve against the config that sets them; extends follows local files only', () => {
+  const files = {
+    'tsconfig.base.json': '{"compilerOptions":{"baseUrl":".","paths":{"@shared/*":["packages/shared/src/*"]}}}',
+    'tsconfig.json': '{"extends":"./tsconfig.base","compilerOptions":{"strict":true}}',
+    'packages/shared/src/money.ts': stub,
+    'apps/api/tsconfig.json': '{"extends":"../../tsconfig.base.json","compilerOptions":{"baseUrl":"src","paths":{"@/*":["*"]}}}',
+    // the child's own `paths` replaces the inherited one (as tsc does), so @shared/* is not visible here
+    'apps/api/src/server.ts': "import { db } from '@/db/client';\nimport { fmt } from '@shared/money';\nimport { svc } from 'services/user';\n",
+    'apps/api/src/db/client.ts': stub,
+    'apps/api/src/services/user.ts': stub,
+    'apps/web/jsconfig.json': '﻿{"compilerOptions":{"paths":{"#c/*":["./components/*"]}}}',
+    'apps/web/app.js': "import B from '#c/Button';\nimport S from '@shared/money';\n",
+    'apps/web/components/Button.jsx': stub,
+    'apps/web/tsconfig.json': 'not json at all',
+    'root.ts': "import { fmt } from '@shared/money';\n",
+    'ext/tsconfig.json': '{"extends":"@tsconfig/node18/tsconfig.json","compilerOptions":{"paths":{"@e/*":["src/*"]}}}',
+    'ext/src/a.ts': "import e from '@e/b';\n",
+    'ext/src/b.ts': stub,
+  };
+  assert.deepEqual(edgesOf(files), [
+    'apps/api/src/server.ts > apps/api/src/db/client.ts',
+    'apps/api/src/server.ts > apps/api/src/services/user.ts',
+    'apps/web/app.js > apps/web/components/Button.jsx',
+    'ext/src/a.ts > ext/src/b.ts',
+    'root.ts > packages/shared/src/money.ts',
+  ]);
+  assert.equal(JSON.stringify(edgesOf(files)), JSON.stringify(edgesOf(files)), 'deterministic');
+});

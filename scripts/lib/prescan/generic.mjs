@@ -742,8 +742,162 @@ function jsFileFor(set, base) {
   return tries.find((t) => set.has(t)) ?? null;
 }
 
-function resolveJs(set, packages, from, spec) {
+// --- tsconfig / jsconfig aliases: compilerOptions.baseUrl and paths, read as data and never executed -------
+
+/** JSON with comments and trailing commas parsed to an object; null when it is not one. */
+function parseJsonc(text) {
+  if (typeof text !== 'string') return null;
+  const src = text.replace(/^﻿/, '');
+  const n = src.length;
+  const skipString = (s, i) => {
+    let j = i + 1;
+    while (j < s.length && s[j] !== '"') j += s[j] === '\\' ? 2 : 1;
+    return j + 1;
+  };
+  let bare = '';
+  for (let i = 0; i < n; ) {
+    const c = src[i];
+    if (c === '"') {
+      const j = skipString(src, i);
+      bare += src.slice(i, j);
+      i = j;
+    } else if (c === '/' && src[i + 1] === '/') {
+      while (i < n && src[i] !== '\n') i++;
+    } else if (c === '/' && src[i + 1] === '*') {
+      const e = src.indexOf('*/', i + 2);
+      i = e < 0 ? n : e + 2;
+      bare += ' ';
+    } else {
+      bare += c;
+      i++;
+    }
+  }
+  let out = '';
+  for (let i = 0; i < bare.length; ) {
+    const c = bare[i];
+    if (c === '"') {
+      const j = skipString(bare, i);
+      out += bare.slice(i, j);
+      i = j;
+    } else if (c === ',') {
+      let k = i + 1;
+      while (k < bare.length && /\s/.test(bare[k])) k++;
+      if (bare[k] !== '}' && bare[k] !== ']') out += c;
+      i++;
+    } else {
+      out += c;
+      i++;
+    }
+  }
+  try {
+    const v = JSON.parse(out);
+    return v !== null && typeof v === 'object' && !Array.isArray(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The alias settings of one tsconfig/jsconfig: {baseUrl, paths, pathsDir}. baseUrl is a repo path or null; paths is
+ * [[pattern, targets]] in file order or null. `extends` is followed to local relative files that are in the repo,
+ * two hops at most; a child's baseUrl and paths replace the inherited ones, as they do in tsc. null when unreadable.
+ */
+function readAliasConfig(read, set, path, hops = 0) {
+  const raw = parseJsonc(read(path));
+  if (!raw) return null;
+  const cfg = { baseUrl: null, paths: null, pathsDir: dirOf(path) };
+  if (hops < 2) {
+    for (const e of Array.isArray(raw.extends) ? raw.extends : [raw.extends]) {
+      if (typeof e !== 'string' || !e.startsWith('.')) continue;
+      const target = joinPath(dirOf(path), e);
+      if (target.split('/').includes('node_modules')) continue;
+      const cand = (/\.json$/.test(target) ? [target] : [`${target}.json`, `${target}/tsconfig.json`]).find((c) => set.has(c));
+      const parent = cand ? readAliasConfig(read, set, cand, hops + 1) : null;
+      if (!parent) continue;
+      if (parent.baseUrl !== null) cfg.baseUrl = parent.baseUrl;
+      if (parent.paths) {
+        cfg.paths = parent.paths;
+        cfg.pathsDir = parent.pathsDir;
+      }
+    }
+  }
+  const co = raw.compilerOptions;
+  if (co && typeof co === 'object') {
+    if (typeof co.baseUrl === 'string') cfg.baseUrl = joinPath(dirOf(path), co.baseUrl);
+    if (co.paths && typeof co.paths === 'object' && !Array.isArray(co.paths)) {
+      cfg.paths = Object.entries(co.paths)
+        .filter(([, t]) => Array.isArray(t))
+        .map(([k, t]) => [k, t.filter((x) => typeof x === 'string')]);
+      cfg.pathsDir = dirOf(path);
+    }
+  }
+  return cfg;
+}
+
+/** Resolve a non-relative specifier through the config's paths (best pattern, targets in order), then its baseUrl. */
+function resolveAlias(set, cfg, spec) {
+  if (cfg.paths) {
+    let best = null;
+    for (const [pat, targets] of cfg.paths) {
+      const star = pat.indexOf('*');
+      let cap = '';
+      let rank = Infinity;
+      if (star < 0) {
+        if (pat !== spec) continue;
+      } else {
+        const pre = pat.slice(0, star);
+        const suf = pat.slice(star + 1);
+        if (spec.length < pre.length + suf.length || !spec.startsWith(pre) || !spec.endsWith(suf)) continue;
+        cap = spec.slice(pre.length, spec.length - suf.length);
+        rank = pre.length;
+      }
+      if (!best || rank > best.rank) best = { rank, cap, targets };
+    }
+    if (best) {
+      const base = cfg.baseUrl ?? cfg.pathsDir;
+      for (const t of best.targets) {
+        const hit = jsFileFor(set, joinPath(base, t.replace('*', best.cap)));
+        if (hit) return hit;
+      }
+    }
+  }
+  return cfg.baseUrl === null ? null : jsFileFor(set, joinPath(cfg.baseUrl, spec));
+}
+
+/** `aliasOf(from, spec)`: the file `spec` names through the nearest tsconfig.json/jsconfig.json above `from`, or null. */
+function aliasResolver(set, files, read) {
+  if (!files.some((f) => baseOf(f) === 'tsconfig.json' || baseOf(f) === 'jsconfig.json')) return () => null;
+  const configs = new Map();
+  const load = (path) => {
+    if (!configs.has(path)) configs.set(path, readAliasConfig(read, set, path));
+    return configs.get(path);
+  };
+  const nearest = new Map();
+  const configFor = (dir) => {
+    if (!nearest.has(dir)) {
+      let found = null;
+      for (const a of ancestors(`${dir}/x`)) {
+        for (const name of ['tsconfig.json', 'jsconfig.json']) {
+          const p = joinPath(a, name);
+          if (set.has(p)) found = load(p);
+          if (found) break;
+        }
+        if (found) break;
+      }
+      nearest.set(dir, found);
+    }
+    return nearest.get(dir);
+  };
+  return (from, spec) => {
+    const cfg = configFor(dirOf(from));
+    return cfg ? resolveAlias(set, cfg, spec) : null;
+  };
+}
+
+function resolveJs(set, packages, from, spec, aliasOf = () => null) {
   if (spec.startsWith('.')) return jsFileFor(set, joinPath(dirOf(from), spec));
+  const aliased = aliasOf(from, spec);
+  if (aliased) return aliased;
   if (/^[@~]\//.test(spec)) {
     const rest = spec.slice(2);
     for (const a of ancestors(from)) {
@@ -800,6 +954,7 @@ export function importEdges(files, read) {
     if (pkg && typeof pkg.name === 'string') packages.set(pkg.name, { dir: dirOf(f), main: typeof pkg.main === 'string' ? pkg.main : null });
   }
   const index = pyIndex(files);
+  const aliasOf = aliasResolver(set, files, read);
 
   for (const from of files) {
     if (NOT_RUNTIME.test(from) && !PY_FILE.test(from)) continue;
@@ -812,7 +967,7 @@ export function importEdges(files, read) {
       for (const re of [/\bfrom\s+['"]([^'"\n]+)['"]/g, /\bimport\s+['"]([^'"\n]+)['"]/g, /\b(?:require|import)\s*\(\s*['"]([^'"\n]+)['"]\s*\)/g]) {
         for (const m of src.matchAll(re)) specs.add(m[1]);
       }
-      for (const spec of specs) add(from, resolveJs(set, packages, from, spec));
+      for (const spec of specs) add(from, resolveJs(set, packages, from, spec, aliasOf));
       continue;
     }
     for (const m of src.matchAll(/^[ \t]*from[ \t]+(\.*)([\w.]*)[ \t]+import[ \t]+(\([^)]*\)|[^\n]*)/gm)) {
