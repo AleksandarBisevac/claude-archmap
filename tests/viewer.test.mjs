@@ -419,11 +419,13 @@ class StubEl {
     this.hidden = false; this.disabled = false; this.textContent = ''; this.innerHTML = ''; this.id = '';
     this.parentNode = null; this.picked = new Map(); this.style = { setProperty() {}, removeProperty() {} }; this.clientWidth = 1000; this.value = '';
     const me = this;
-    this.classList = { add: (...c) => c.forEach((x) => me.cls.add(x)), remove: (...c) => c.forEach((x) => me.cls.delete(x)), contains: (c) => me.cls.has(c), toggle: (c, on) => ((on ?? !me.cls.has(c)) ? me.cls.add(c) : me.cls.delete(c)) };
+    // the class attribute and classList are one list, as in a DOM: a class set by setAttribute is seen by classList and back
+    const sync = () => { if ('class' in me.attrs || me.cls.size) me.attrs.class = [...me.cls].join(' '); };
+    this.classList = { add: (...c) => { c.forEach((x) => me.cls.add(x)); sync(); }, remove: (...c) => { c.forEach((x) => me.cls.delete(x)); sync(); }, contains: (c) => me.cls.has(c), toggle: (c, on) => { ((on ?? !me.cls.has(c)) ? me.cls.add(c) : me.cls.delete(c)); sync(); } };
   }
   get className() { return [...this.cls].join(' '); }
   set className(v) { this.cls = new Set(String(v).split(/\s+/).filter(Boolean)); }
-  setAttribute(k, v) { this.attrs[k] = String(v); }
+  setAttribute(k, v) { this.attrs[k] = String(v); if (k === 'class') this.className = v; }
   getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; }
   removeAttribute(k) { delete this.attrs[k]; }
   addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
@@ -1284,4 +1286,134 @@ test('v35 a view draws from its own layout when the layout file has one that pla
   assert.equal(mine.nodes, v.nodes.length, 'the view draws all of its nodes');
   assert.equal(older.nodes, v.nodes.length, 'a layout without views still draws every node of the view');
   assert.ok(area(mine) < 0.6 * area(older), `the own-layout box ${mine.w}x${mine.h} is not smaller than the global-graph box ${older.w}x${older.h}`);
+});
+
+// BUG-52: a dense view (a real frontend map: 218 of 248 edges are static imports between 71 modules) draws one line per group pair
+// and relation type, with a count, instead of every edge. aggregateEdges(edges, groupOf) is the one shared helper; groupOf is
+// pluggable (node, area/zone, folder) because the Explorer file tree reuses it for folder-level dependencies.
+test('v36 aggregateEdges groups edges by a pluggable groupOf into one entry per group pair and relation type, with a count, the member ids and an honest confidence, in a deterministic order', () => {
+  assert.equal(typeof V.aggregateEdges, 'function', 'the viewer exports aggregateEdges(edges, groupOf)');
+  const E = (id, from, to, type = 'call', confidence = 'verified') => ({ id, from, to, type, confidence });
+  const edges = [
+    E('e5', 'b/y', 'a/x'), E('e1', 'a/x', 'b/y'), E('e2', 'a/z', 'b/y'), E('e3', 'a/x', 'b/w', 'call', 'inferred'),
+    E('e4', 'a/x', 'b/y', 'api'), E('e6', 'a/z', 'a/x'), E('e7', 'c/q', 'b/y', 'call', 'inferred'), E('e8', 'c/r', 'b/y', 'call', 'inferred'),
+    E('e9', 'a/x', 'zz'), E('e10', 'a/x', 'b/y', 'call', 'inferred'),
+  ];
+  const before = JSON.stringify(edges);
+  const row = (a) => [a.from, a.to, a.type, a.count, a.ids, a.confidence, a.inferred];
+  // by folder: an endpoint with no group (zz) leaves its edge out; different relation types are never merged into one line
+  const folder = (id) => (id.includes('/') ? id.split('/')[0] : null);
+  const byFolder = V.aggregateEdges(edges, folder);
+  assert.deepEqual(byFolder.map(row), [
+    ['a', 'a', 'call', 1, ['e6'], 'verified', 0],
+    ['a', 'b', 'api', 1, ['e4'], 'verified', 0],
+    ['a', 'b', 'call', 4, ['e1', 'e10', 'e2', 'e3'], 'mixed', 2],
+    ['b', 'a', 'call', 1, ['e5'], 'verified', 0],
+    ['c', 'b', 'call', 2, ['e7', 'e8'], 'inferred', 2],
+  ]);
+  assert.equal(JSON.stringify(edges), before, 'the input edges are not changed');
+  // deterministic: the order of the input does not change the output
+  for (const order of [[...edges].reverse(), [...edges].sort((p, q) => (p.to + p.id < q.to + q.id ? -1 : 1))]) {
+    assert.deepEqual(V.aggregateEdges(order, folder), byFolder, 'a reordered input gives another result');
+  }
+  // by node: only true parallel edges (the same two nodes, the same type) share a line
+  const byNode = V.aggregateEdges(edges, (id) => id);
+  assert.deepEqual(byNode.filter((a) => a.count > 1).map(row), [['a/x', 'b/y', 'call', 2, ['e1', 'e10'], 'mixed', 1]]);
+  assert.equal(byNode.reduce((s, a) => s + a.count, 0), edges.length, 'every edge is in exactly one entry when every node has a group');
+  // by an area/zone map
+  const area = { 'a/x': 'front', 'a/z': 'front', 'b/y': 'back', 'b/w': 'back', 'c/q': 'front', 'c/r': 'front' };
+  const byArea = V.aggregateEdges(edges, (id) => area[id]);
+  assert.deepEqual(byArea.map((a) => [a.from, a.to, a.type, a.count]), [['back', 'front', 'call', 1], ['front', 'back', 'api', 1], ['front', 'back', 'call', 6], ['front', 'front', 'call', 1]]);
+  assert.deepEqual(V.aggregateEdges([], folder), []);
+});
+
+// a dense copy of the golden map: every web component calls every api component (statically found, a few only inferred), and the
+// web components reach the api over three api edges as well
+const denseModel = () => {
+  const m = JSON.parse(JSON.stringify(model));
+  const zoneOf = Object.fromEntries(m.nodes.map((n) => [n.id, n.zone]));
+  const web = m.nodes.filter((n) => n.zone === 'zb-web' && !n.parent), api = m.nodes.filter((n) => n.zone === 'zs-api' && !n.parent);
+  let k = 0;
+  for (const a of web) for (const b of api) {
+    m.edges.push({ id: `e-dense-${++k}`, from: a.id, to: b.id, type: 'call', desc: 'static import', evidence: [{ path: `frontend/src/dense${k}.ts`, lines: '1' }], confidence: k % 7 === 0 ? 'inferred' : 'verified', foundBy: 'static' });
+  }
+  for (let i = 0; i < 3; i++) m.edges.push({ id: `e-dense-api-${i}`, from: web[i].id, to: api[i].id, type: 'api', desc: 'fetch', evidence: [{ path: `frontend/src/api${i}.ts`, lines: '2' }], confidence: 'inferred', foundBy: 'static' });
+  return { m, zoneOf };
+};
+
+test('v37 a dense view draws parallel edges between the same groups once, with a count badge and a thicker line, keeps mixed confidence visible, and expands its members on demand', async () => {
+  assert.equal(typeof V.EDGE_DENSE_MIN, 'number', 'the viewer exports the density threshold EDGE_DENSE_MIN');
+  const isG = (cls) => (e) => e.tagName === 'G' && (e.attrs.class ?? '').split(' ').includes(cls);
+  // the golden map is not dense: every edge is drawn on its own and nothing is aggregated
+  assert.ok(model.edges.length <= V.EDGE_DENSE_MIN, `the golden map (${model.edges.length} edges) is under the threshold`);
+  assert.equal(drawnGraph().filter(isG('agg')).length, 0, 'the golden map draws an aggregate');
+
+  const { m, zoneOf } = denseModel();
+  assert.ok(m.edges.length > V.EDGE_DENSE_MIN, `the dense map (${m.edges.length} edges) is over the threshold`);
+  const html = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  const r = flowRig(viewerScriptOf(html), html);
+  const all = (el) => [el, ...el.children.flatMap(all)];
+  const els = all(r.svg);
+  const aggs = els.filter(isG('agg'));
+  assert.ok(aggs.length > 0, 'the dense view draws no aggregate');
+  // one aggregate per group pair and type, carrying its count and members; the counts are the model's own
+  const seen = new Set();
+  for (const g of aggs) {
+    const ids = g.attrs['data-ids'].split(' ');
+    assert.equal(Number(g.attrs['data-count']), ids.length, 'data-count is the number of members');
+    assert.ok(ids.length >= 2, 'an aggregate has at least two members');
+    const key = `${g.attrs['data-from']}>${g.attrs['data-to']}:${g.attrs['data-k']}`;
+    assert.ok(!seen.has(key), `${key} is drawn twice`); seen.add(key);
+    const members = ids.map((id) => m.edges.find((e) => e.id === id));
+    for (const e of members) {
+      assert.ok(e, 'a member id is a model edge');
+      assert.equal(V.relOf(e.type), g.attrs['data-k'], `${e.id}: a ${e.type} edge is merged into a ${g.attrs['data-k']} line`);
+      assert.equal(zoneOf[e.from], g.attrs['data-from']); assert.equal(zoneOf[e.to], g.attrs['data-to']);
+    }
+    const badge = all(g).find((c) => (c.attrs.class ?? '').split(' ').includes('agg-n'));
+    assert.ok(badge && String(badge.textContent) === String(ids.length), `${key}: no count badge reading ${ids.length}`);
+    // confidence stays honest: all verified looks verified, all inferred looks inferred, a mix looks like a mix
+    const inf = members.filter((e) => e.confidence === 'inferred').length;
+    const cls = g.attrs.class.split(' ');
+    assert.equal(cls.includes('inferred'), inf === ids.length, `${key}: the inferred class`);
+    assert.equal(cls.includes('mixed'), inf > 0 && inf < ids.length, `${key}: the mixed class`);
+    const ln = all(g).find((c) => (c.attrs.class ?? '').split(' ').includes('ln'));
+    const ty = V.REL[g.attrs['data-k']];
+    if (inf > 0) assert.ok(ln.attrs['stroke-dasharray'] && ln.attrs['stroke-dasharray'] !== ty.dash, `${key}: an aggregate with inferred members is drawn like a verified line`);
+    if (inf > 0 && inf < ids.length) assert.notEqual(ln.attrs['stroke-dasharray'], V.edgeDash(ty, true), `${key}: a mixed aggregate looks all-inferred`);
+    assert.ok(Number(ln.attrs['stroke-width']) > ty.w, `${key}: the aggregate line is not thicker than one edge`);
+  }
+  // the web-to-api imports are one call line, the api fetches another: types are not merged
+  const callIds = m.edges.filter((e) => e.type === 'call' && zoneOf[e.from] === 'zb-web' && zoneOf[e.to] === 'zs-api').map((e) => e.id).sort();
+  const calls = aggs.find((g) => g.attrs['data-from'] === 'zb-web' && g.attrs['data-to'] === 'zs-api' && g.attrs['data-k'] === 'call');
+  assert.ok(calls, 'the web-to-api imports are not one aggregate');
+  assert.deepEqual(calls.attrs['data-ids'].split(' ').sort(), callIds);
+  assert.ok(calls.attrs.class.split(' ').includes('mixed'), 'the web-to-api calls mix verified and inferred');
+  assert.ok(aggs.some((g) => g.attrs['data-from'] === 'zb-web' && g.attrs['data-to'] === 'zs-api' && g.attrs['data-k'] === 'api'), 'the api fetches lost their own line');
+  // fewer lines than edges: every member's own edge is drawn but hidden until the aggregate is opened
+  const edgeEls = els.filter(isG('edge'));
+  const members = new Set(aggs.flatMap((g) => g.attrs['data-ids'].split(' ')));
+  const shown = edgeEls.filter((g) => !(g.attrs.class ?? '').split(' ').includes('agg-hide'));
+  assert.ok(shown.length + aggs.length < edgeEls.length / 2, `the dense view still draws ${shown.length} edges and ${aggs.length} aggregates`);
+  for (const id of members) {
+    const own = edgeEls.find((g) => g.attrs['data-id'] === id);
+    assert.ok(own, `${id}: the member edge is not drawn at all, its details are lost`);
+    assert.ok(own.attrs.class.split(' ').includes('agg-hide'), `${id}: a member is drawn on top of its aggregate`);
+  }
+  // on demand: a click opens the aggregate (its members drawn, the detail panel lists each member with its evidence), a second closes it
+  const hidden = () => edgeEls.filter((g) => calls.attrs['data-ids'].split(' ').includes(g.attrs['data-id']) && g.attrs.class.split(' ').includes('agg-hide')).length;
+  const ev = { target: calls, stopPropagation() {}, preventDefault() {} };
+  calls.dispatch('click', ev);
+  assert.equal(hidden(), 0, 'a click does not draw the members of the aggregate');
+  assert.ok(calls.attrs.class.split(' ').includes('open'), 'the opened aggregate is not marked open');
+  const panel = r.doc.byId.get('arch-detail');
+  for (const id of callIds) {
+    const e = m.edges.find((x) => x.id === id);
+    assert.ok(panel.innerHTML.includes(`data-edge="${id}"`), `${id}: the detail panel does not list the member`);
+    assert.ok(panel.innerHTML.includes(e.evidence[0].path), `${id}: the member's evidence is not reachable from the panel`);
+  }
+  calls.dispatch('click', ev);
+  assert.equal(hidden(), callIds.length, 'a second click does not close the aggregate');
+  // the drawing is deterministic
+  assert.equal(renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' }), html);
 });
