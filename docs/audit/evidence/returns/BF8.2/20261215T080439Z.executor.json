@@ -1,0 +1,38 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs (full)": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-15T08:06:05Z",
+    "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "Retry: kept the attempt-1 change (viewer.css grid + max(1280px,80vw) figure panel, viewer.js figureStart/placeFigure, tests v32-v34). Re-rendered the committed example viewer with `node scripts/render.mjs docs/architecture/architecture.model.json --layout docs/architecture/architecture.layout.json --out docs/architecture/archmap.html` (exit 0, 169007 bytes, 'clean render'). Full gate `TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs` exit 0: ALL PASS 681/681, including r10 and v32, v33, v34. Dependants: docs/architecture/archmap.html changed (re-rendered, embeds the new viewer.js/css); tests/readme.test.mjs r10 still correct and now green; scripts/render.mjs, scripts/export.mjs, tests/export.test.mjs unchanged and green; CHANGELOG.md, README.md, commands/render.md, SKILL.md, evals unchanged (no wording about panel width depends on this). Known limit from attempt 1: the golden graph (3079 units) cannot open fitted even at 1568px (floor 0.89), so it opens at the floor on its densest window.",
+    "descriptive": "Figure panels now use about 80% of the viewport as a grid with a dock slot and open on their densest content; the example viewer is re-rendered to match."
+  },
+  "testsAdded": [
+    "v32: figure panel wider than 1280px and >=75% of viewport at 2000px, heading <=80ch, panel is a grid with a 320px dock left of the figure, first screen shows nodes",
+    "v33: interaction-state parity at the wide window for all 11 controls plus anchors, focus for .ent and .node",
+    "v34: figureStart pure cases"
+  ],
+  "casesAdded": [
+    "v32",
+    "v33",
+    "v33",
+    "v33",
+    "v33",
+    "v33",
+    "v33",
+    "v33",
+    "v33",
+    "v33",
+    "v33",
+    "v33",
+    "v33"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:520dbe9facd227a970e10b4c2c3b111f5988b7181be52ba3f39be5b8813207f9\",\"dirtyDigest\":\"sha256:1bdd3afdc34f39d0a6cb56c318580631e632d33259b9c7091ff71809d560f2f3\",\"dirtyPaths\":{\"assets/viewer/viewer.css\":\"a444e5df20dd434e\",\"assets/viewer/viewer.js\":\"9ae726ca72e71974\",\"docs/architecture/archmap.html\":\"5952f6536ec2cfaf\",\"tests/viewer.test.mjs\":\"bf4a3b3fc5faf424\"},\"head\":\"5e48123\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"assets/viewer/viewer.css\",\"assets/viewer/viewer.js\",\"docs/architecture/archmap.html\",\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:02493a8084c3f266ac4c7344ba1b2f9f1ce96a3371388bec25f63b0d20612708\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

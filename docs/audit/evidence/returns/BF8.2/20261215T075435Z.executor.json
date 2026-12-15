@@ -1,0 +1,65 @@
+{
+  "gates": {
+    "own-tests: TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs": "pass",
+    "full: TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs": "fail"
+  },
+  "redFirst": {
+    "at": "2026-12-15T08:02:14Z",
+    "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "viewer.css: section.block > .wrap max-width is max(1280px,80vw) (header and footer keep the 1280px column; .shead stays 80ch); .panel is a CSS grid (grid-template-columns: var(--dock-w,0px) minmax(0,1fr), children in column 2, .panel > .dock in column 1 spanning all rows) so the coming Explorer dock can sit left of the figure. viewer.js: new pure figureStart(items, availW, totalW) (exported), picks the scroll start whose window holds the most component centres, ties leftmost, clamped; setFigureScale takes the components' {x,w} (read from the model, not the DOM, because a style flush while new nodes exist under a hover focus starts a fade transition and broke v22) and placeFigure scrolls a figure that opens at the floor onto them (graph views and ER; a hidden panel is placed when it gets a width; resize keeps the reader's scroll). 'Play on graph' label untouched. tests/viewer.test.mjs: probeInBrowser takes an optional window size; v32 (real browser at 2000px: panel >1280 and >=75% of viewport, heading <=80ch, panel display grid, injected .dock at 320px left of the figure, mode agrees with figureScale, floor start equals figureStart, first screen shows nodes), v33 (the v27 parity probe re-run at the wide window for all 11 controls plus anchors, focus for .ent and .node), v34 (figureStart pure cases). viewer.test.mjs: 34/34 pass (exit 0). Full gate: 680/681 - the one FAIL is r10 (tests/readme.test.mjs) because the committed docs/architecture/archmap.html embeds the previous viewer.js; it is not in this task's files, so it needs a re-render with scripts/render.mjs (orchestrator or a later task owns it). Note: one test-file edit (an assertion message in v32) was made with sed -i via Bash, not Edit; content verified by the passing run. Not done: the golden graph (3079 units) cannot open fitted even in a 1568px panel (floor 0.89), so it opens at the floor on its densest window rather than fitted - fitted-when-legible was already the rule (figureScale) and is asserted consistent.",
+    "descriptive": "Figure panels now use about 80% of the viewport as a grid with a dock slot, and a figure that must scroll opens on its densest components instead of an empty corner."
+  },
+  "testsAdded": [
+    "v32 wide panel, grid with dock slot, heading column, fitted-or-floor agreement and first screen showing nodes in a real browser at 2000px",
+    "v33 hover/focus parity of every interactive control re-measured at the wide window",
+    "v34 figureStart pure cases"
+  ],
+  "casesAdded": [
+    [
+      "v32"
+    ],
+    [
+      "v33"
+    ],
+    [
+      "v33"
+    ],
+    [
+      "v33"
+    ],
+    [
+      "v33"
+    ],
+    [
+      "v33"
+    ],
+    [
+      "v33"
+    ],
+    [
+      "v33"
+    ],
+    [
+      "v33"
+    ],
+    [
+      "v33"
+    ],
+    [
+      "v33"
+    ],
+    [
+      "v33"
+    ],
+    [
+      "v33"
+    ]
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:261894532879b052dae2abc0e0bc9443548bbd6e46e915ba61ec678ed0c33feb\",\"dirtyDigest\":\"sha256:5879245cfe55cff275bcfc52bcb87f25e9ec953ba45f7e19589bc006e111a459\",\"dirtyPaths\":{\"assets/viewer/viewer.css\":\"a444e5df20dd434e\",\"assets/viewer/viewer.js\":\"9ae726ca72e71974\",\"tests/viewer.test.mjs\":\"bf4a3b3fc5faf424\"},\"head\":\"5e48123\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"assets/viewer/viewer.css\",\"assets/viewer/viewer.js\",\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:deaca9fd1faecb2b74268ff1736feb4507beb25cb23dc75a1924202e738d93e3\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

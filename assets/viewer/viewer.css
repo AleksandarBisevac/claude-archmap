@@ -102,12 +102,14 @@ nav.sections .navtab[aria-selected="true"]{color:var(--fg);border-bottom-color:v
 nav.sections li[hidden],nav.sections .navtab[hidden]{display:none}
 
 section.block{padding-block:44px 8px}
-section.block > .wrap{display:grid;gap:18px}
+section.block > .wrap{display:grid;gap:18px;max-width:max(1280px,80vw)}
 .shead{display:grid;gap:8px;max-width:80ch}
 .shead p{color:var(--muted)}
 
 /* panels */
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;min-width:0}
+.panel{display:grid;grid-template-columns:var(--dock-w,0px) minmax(0,1fr);background:var(--surface);border:1px solid var(--line);border-radius:12px;min-width:0}
+.panel > *{grid-column:2;min-width:0}
+.panel > .dock{grid-column:1;grid-row:1 / span 99;overflow:auto;border-right:1px solid var(--line)}
 .panel-bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line)}
 .fig-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .fig-scroll svg{display:block;width:100%;height:auto;min-width:980px}

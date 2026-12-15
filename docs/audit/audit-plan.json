@@ -16981,7 +16981,7 @@
         {
           "id": "BF8.1",
           "title": "Fix BUG-58: shared file-to-owner resolver",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "scripts/merge.mjs",
@@ -17006,31 +17006,45 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "5e48123309a4",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Moved nodeResolver out of scripts/merge.mjs into the new scripts/lib/owner.mjs (exported, logic unchanged) and imported it in merge.mjs. Added test m51 in tests/merge.test.mjs: exports nodeResolver, most specific glob wins, unowned file gives null, merge.mjs imports ./lib/owner.mjs and has no private copy. Ran node --test tests/merge.test.mjs: 109 pass, 0 fail; tests/golden.test.mjs + tests/pipeline.test.mjs: 60 pass. Dependants: merge.mjs importers (pipeline, golden, merge tests) still correct as merge's exports and behaviour are unchanged; owner.mjs has no other referrers; docs/model/html paths naming merge.mjs/merge.test.mjs are unaffected (no output change, golden green).",
+            "descriptive": "The file-to-owner rule now lives in one shared module scripts/lib/owner.mjs that merge uses and render/checks can import."
           },
           "startedAt": "2026-12-15T07:51:19Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-15T07:54:23Z",
+          "verifiedBy": [
+            "m51: owner resolver exported from scripts/lib/owner.mjs resolves deepest/longest owner and merge.mjs uses it with no private copy"
+          ],
           "bugId": "BUG-58",
           "reviewPerTask": "phase",
           "testEvidence": {
             "runId": "2026-12-15T07:54:21Z.c366ef",
             "status": "passed",
             "at": "2026-12-15T07:54:21Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "5e48123309a4",
+            "at": "2026-12-15T07:54:23Z"
+          },
+          "redFirst": {
+            "at": "2026-12-15T07:53:16Z",
+            "basis": "`env TMPDIR=/tmp node --test --test-name-pattern=m51 tests/merge.test.mjs` in a throwaway tree at HEAD exited 1 on \"Cannot find module '<outside-repo>' imported from <outside-repo>\" (read as node), and the missing module is scripts/lib/owner.mjs, which the task declares: scripts/lib/owner.mjs is absent from HEAD and present in the working tree; a second run with the working tree's implementation copied in exited 0 without that error, its tests reaching their assertions; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "proved",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF8.2",
           "title": "Fix BUG-53: wide figure panel and fitted opening",
-          "status": "pending",
+          "status": "in_progress",
           "description": "Owner decision 2026-12-14: diagram panels may use nearly the full screen width (about 80% of the viewport); text stays in the readable column. Lay the panel out as a CSS grid so a docked side panel (the coming Explorer tree, about 320px, open by default) can sit left of the graph later. The first screen must show diagram content, not an empty zone corner.",
           "files": [
             "assets/viewer/viewer.js",
             "assets/viewer/viewer.css",
-            "tests/viewer.test.mjs"
+            "tests/viewer.test.mjs",
+            "docs/architecture/archmap.html"
           ],
           "tests": {
             "mode": "tdd",
@@ -17060,17 +17074,30 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 2,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-15T08:04:39Z",
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-53"
+          "bugId": "BUG-53",
+          "notes": [
+            {
+              "at": "2026-12-15T07:54:30Z",
+              "text": "it only quotes the existing 'Play on graph' label, which this task does not rename",
+              "waives": "tests/readme.test.mjs"
+            }
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-15T08:07:13Z.81ca50",
+            "status": "passed",
+            "at": "2026-12-15T08:07:13Z"
+          }
         },
         {
           "id": "BF8.3",
@@ -17081,7 +17108,8 @@
             "scripts/layout.mjs",
             "assets/viewer/viewer.js",
             "tests/layout.test.mjs",
-            "tests/viewer.test.mjs"
+            "tests/viewer.test.mjs",
+            "docs/architecture/archmap.html"
           ],
           "tests": {
             "mode": "tdd",
@@ -17111,7 +17139,14 @@
           "startedAt": null,
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-51"
+          "bugId": "BUG-51",
+          "notes": [
+            {
+              "at": "2026-12-15T07:54:31Z",
+              "text": "it only quotes the existing 'Play on graph' label, which this task does not rename",
+              "waives": "tests/readme.test.mjs"
+            }
+          ]
         },
         {
           "id": "BF8.4",
@@ -17122,7 +17157,8 @@
             "assets/viewer/viewer.js",
             "scripts/layout.mjs",
             "tests/viewer.test.mjs",
-            "tests/layout.test.mjs"
+            "tests/layout.test.mjs",
+            "docs/architecture/archmap.html"
           ],
           "tests": {
             "mode": "tdd",
@@ -17152,7 +17188,14 @@
           "startedAt": null,
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-52"
+          "bugId": "BUG-52",
+          "notes": [
+            {
+              "at": "2026-12-15T07:54:32Z",
+              "text": "it only quotes the existing 'Play on graph' label, which this task does not rename",
+              "waives": "tests/readme.test.mjs"
+            }
+          ]
         },
         {
           "id": "BF8.5",
@@ -17242,7 +17285,8 @@
           "description": "",
           "files": [
             "assets/viewer/viewer.js",
-            "tests/viewer.test.mjs"
+            "tests/viewer.test.mjs",
+            "docs/architecture/archmap.html"
           ],
           "tests": {
             "mode": "tdd",
@@ -17272,7 +17316,14 @@
           "startedAt": null,
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-55"
+          "bugId": "BUG-55",
+          "notes": [
+            {
+              "at": "2026-12-15T07:54:33Z",
+              "text": "it only quotes the existing 'Play on graph' label, which this task does not rename",
+              "waives": "tests/readme.test.mjs"
+            }
+          ]
         },
         {
           "id": "BF8.8",
@@ -17281,7 +17332,8 @@
           "description": "",
           "files": [
             "assets/viewer/viewer.js",
-            "tests/viewer.test.mjs"
+            "tests/viewer.test.mjs",
+            "docs/architecture/archmap.html"
           ],
           "tests": {
             "mode": "tdd",
@@ -17311,7 +17363,14 @@
           "startedAt": null,
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-56"
+          "bugId": "BUG-56",
+          "notes": [
+            {
+              "at": "2026-12-15T07:54:34Z",
+              "text": "it only quotes the existing 'Play on graph' label, which this task does not rename",
+              "waives": "tests/readme.test.mjs"
+            }
+          ]
         },
         {
           "id": "BF8.9",
@@ -18615,7 +18674,12 @@
       "BF4.11-p5e",
       "BF4.16-p5e",
       "BF4.20-p5e",
-      "BF4.27-p5e"
+      "BF4.27-p5e",
+      "BF8.2",
+      "BF8.3",
+      "BF8.4",
+      "BF8.7",
+      "BF8.8"
     ],
     "scripts/lib/prescan/containers.mjs": [
       "P13.1",
@@ -19802,7 +19866,7 @@
     {
       "id": "BUG-58",
       "title": "The file-to-owner rule exists only inside merge.mjs",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-14T22:46:21Z",
       "reportedBy": null,
@@ -19814,7 +19878,7 @@
         "scripts/merge.mjs"
       ],
       "taskId": "BF8.1",
-      "fixedIn": null,
+      "fixedIn": "5e48123309a4",
       "notes": null
     },
     {

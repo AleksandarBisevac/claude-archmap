@@ -749,7 +749,7 @@ function assertBrowserRan(r, chrome) {
   }
   assert.equal(r.status, 0, `browser exit ${r.status} after ${r.launches} launch(es): ${(r.stderr ?? '').slice(0, 300)}`);
 }
-function probeInBrowser(html, chrome, scenario) {
+function probeInBrowser(html, chrome, scenario, windowSize = '1440,900') {
   const dir = mkdtempSync(join(tmpdir(), 'archmap-v21-'));
   try {
     const probe = `<script>(function(){
@@ -768,7 +768,7 @@ function probeInBrowser(html, chrome, scenario) {
     })();</script>`;
     const file = join(dir, 'probe.html');
     writeFileSync(file, html.replace('</body>', probe + '</body>'));
-    const r = launchChrome(chrome, ['--headless', '--disable-gpu', '--no-sandbox', `--user-data-dir=${join(dir, 'profile')}`, '--window-size=1440,900', '--dump-dom', pathToFileURL(file).href]);
+    const r = launchChrome(chrome, ['--headless', '--disable-gpu', '--no-sandbox', `--user-data-dir=${join(dir, 'profile')}`, `--window-size=${windowSize}`, '--dump-dom', pathToFileURL(file).href]);
     assertBrowserRan(r, chrome);
     const m = r.stdout.match(/<pre id="v21-result">([\s\S]*?)<\/pre>/);
     assert.ok(m, 'the probe reported nothing: the page script did not run to the end');
@@ -1157,4 +1157,95 @@ test('v31 a browser that cannot be spawned fails the helper with an assertion na
     assert.throws(() => assertBrowserRan({ pid: 0, status: null, stderr: null, launches: 1, error: Object.assign(new Error('x'), { code }) }, missing),
       new RegExp(`could not be spawned: ${code}`));
   }
+});
+
+// BF8.2 (BUG-53): diagram panels use nearly the full screen width (about 80% of the viewport), text stays in the readable column,
+// the panel is a CSS grid so a docked side panel can sit left of the graph later, and the first screen shows diagram content.
+// The window is 2000px wide: 80% of it (1600px) is past the 1280px reading column, so a panel still capped by the column fails.
+const WIDE_WINDOW = '2000,1000';
+const SCENARIO_WIDE = `
+      var panel = svg.closest('.panel'), sc = svg.parentNode, head = document.querySelector('#architecture .shead');
+      var vw = innerWidth, vh = innerHeight, r = panel.getBoundingClientRect();
+      var nodes = Array.prototype.slice.call(svg.querySelectorAll('.node'));
+      var seen = nodes.filter(function (n) { var b = n.getBoundingClientRect(); return b.width > 0 && b.right > 0 && b.left < vw && b.bottom > 0 && b.top < vh; });
+      var fig = svg.closest('figure').getBoundingClientRect();
+      out.wide = { vw: vw, vh: vh, panelW: r.width, display: getComputedStyle(panel).display, mode: svg.dataset.scaleMode,
+        scrolls: sc.scrollWidth > sc.clientWidth + 1, headW: head.getBoundingClientRect().width, nodes: nodes.length, seen: seen.length,
+        figTop: fig.top, scrollLeft: sc.scrollLeft, natW: svg.__natW, avail: sc.clientWidth,
+        svgW: svg.getBoundingClientRect().width,
+        items: nodes.map(function (n) { var b = n.getBoundingClientRect(), s = svg.getBoundingClientRect(); return { x: b.left - s.left, w: b.width }; }) };
+      // a docked side panel (the coming Explorer tree) sits left of the figure inside the panel grid
+      var dock = document.createElement('aside'); dock.className = 'dock'; dock.textContent = 'dock';
+      panel.style.setProperty('--dock-w', '320px'); panel.insertBefore(dock, panel.firstChild);
+      var d = dock.getBoundingClientRect(), f = svg.closest('figure').getBoundingClientRect(), p2 = panel.getBoundingClientRect();
+      out.dock = { w: d.width, right: d.right, figLeft: f.left, left: d.left, panelLeft: p2.left, top: d.top, panelTop: p2.top, bottom: d.bottom, panelBottom: p2.bottom };`;
+
+test('v32 figure panels are not capped by the 1280px column and open fitted to content: about 80% of the viewport wide, the heading text stays in its readable column, the panel is a grid with a dock slot, and the first screen shows nodes', (t) => {
+  const css = readFileSync(fileURLToPath(new URL('../assets/viewer/viewer.css', import.meta.url)), 'utf8');
+  // the sheet: the section's wrap is no longer the 1280px column, the panel is a grid, the heading keeps its measure
+  const rule = (sel) => (css.match(new RegExp('(?:^|\\n)' + sel.replace(/[.*+?^${}()|[\]\\>]/g, '\\$&') + '\\s*\\{([^}]*)\\}')) || [])[1] ?? '';
+  assert.doesNotMatch(rule('section.block > .wrap'), /max-width:\s*1280px/, 'a section wrap is still capped by the 1280px column');
+  assert.match(rule('.panel'), /display:\s*grid/, 'the panel is not a CSS grid');
+  assert.match(css, /\.shead\s*\{[^}]*max-width:\s*80ch/, 'the heading text lost its readable column');
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const { wide: w, dock } = probeInBrowser(clean, chrome, SCENARIO_WIDE, WIDE_WINDOW);
+  assert.equal(w.vw, 2000, 'the probe window is 2000px wide');
+  assert.ok(w.panelW > 1280 && w.panelW >= 0.75 * w.vw, `the panel is ${w.panelW}px of a ${w.vw}px viewport: still capped by the reading column`);
+  assert.ok(w.panelW <= w.vw, 'the panel stays inside the viewport');
+  assert.ok(w.headW <= 80 * 12, `the section heading is ${w.headW}px wide: text must stay in the readable column`);
+  assert.equal(w.display, 'grid');
+  // opens fitted whenever the wide panel makes that legible: the whole drawing, no sideways scroll; otherwise at the floor
+  const want = V.figureScale(w.natW, w.avail);
+  assert.ok(w.avail > 1280 * 0.9, `the figure's scroll area is ${w.avail}px: the wide panel is not what it is drawn in`);
+  assert.equal(w.mode, want.fitted ? 'fit' : 'floor', `the figure opens in ${w.mode}, figureScale(${w.natW}, ${w.avail}) says ${want.fitted ? 'fit' : 'floor'}`);
+  if (want.fitted) assert.equal(w.scrolls, false, 'a fitted figure does not scroll sideways');
+  // a figure opened at the floor starts on the densest window of components (V.figureStart), not on the left edge
+  if (!want.fitted) assert.equal(w.scrollLeft, V.figureStart(w.items, w.avail, w.svgW), 'the floor-opened figure did not start on its components ' + JSON.stringify({ sl: w.scrollLeft, want: V.figureStart(w.items, w.avail, w.svgW), avail: w.avail, svgW: w.svgW }));
+  // the first screen shows diagram content, not an empty corner
+  assert.ok(w.seen >= Math.min(3, w.nodes), `${w.seen} of ${w.nodes} nodes are on the first screen`);
+  assert.ok(w.figTop < w.vh, `the figure starts at ${w.figTop}px, below the first screen of ${w.vh}px`);
+  // the dock slot: left of the figure, inside the panel, as wide as asked
+  assert.ok(Math.abs(dock.w - 320) <= 1, `the dock is ${dock.w}px wide, asked 320px`);
+  assert.ok(dock.right <= dock.figLeft + 1, 'the dock sits left of the figure');
+  assert.ok(Math.abs(dock.left - dock.panelLeft) <= 2, 'the dock is at the panel\'s left edge');
+});
+
+// BF8.2: the panel's layout changed (a grid), so the state parity of every interactive control is measured again in the wide layout
+// with the same probe v27 uses: each control's OWN box (a bare `a`, over every anchor) changes in its hover state, and a focusable
+// .ent or .node in its focus state too.
+test('v33 a real browser at the wide window: every control the sheet gives a hover rule still changes its own box in the hover state, .ent and .node in the focus state too', (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const controls = [...PARITY_CONTROLS, PARITY_ANCHORS];
+  const page = internal.replace('</body>', `<script type="application/json" id="parity-controls">${JSON.stringify(controls)}</script></body>`);
+  const probed = probeInBrowser(page, chrome, `try { (${parityProbe.toString()})(out); } catch (e) { out.probeError = String(e && e.stack); }`, WIDE_WINDOW);
+  assert.ok(!probed.probeError, `the probe threw: ${probed.probeError}`);
+  for (const { sel } of controls) {
+    const r = probed.parity[sel];
+    assert.ok(r.found, `${sel}: the page has no such control to measure`);
+    assert.ok(r.hover.restored, `${sel}: the probe left the control in a different state than it found it`);
+    assert.ok(r.hover.n > 0, `${sel} shows no change of its own box in the hover state at the wide window: ${JSON.stringify(r.hover.sample)}`);
+    if (sel === '.ent:not(.sel)' || sel === '.node:not(.sel)') assert.ok(r.focusable && r.focus.n > 0, `${sel} shows no change of its own box in the focus state at the wide window`);
+  }
+});
+
+// BF8.2 (BUG-53): a figure that opens at the floor and scrolls sideways opens on the part of the drawing that holds the most
+// components, not on the left edge, which can be an empty zone corner: V.figureStart(items, availW, totalW) is that scroll start.
+test('v34 a floor-opened figure opens on the densest window of components, never past the drawing, and at 0 when nothing is left of the window', () => {
+  const at = (xs, w = 100) => xs.map((x) => ({ x, w }));
+  // an empty left corner: the components sit past the first screen, so the opening scrolls to them
+  const s = V.figureStart(at([1500, 1600, 1700, 1800]), 900, 3000);
+  assert.ok(s > 0 && s <= 1500, `scroll start ${s} should reach the components at 1500-1900 (and not pass them)`);
+  const covered = (st) => at([1500, 1600, 1700, 1800]).filter((i) => i.x + i.w / 2 >= st && i.x + i.w / 2 <= st + 900).length;
+  assert.equal(covered(s), 4, 'every component is on the first screen');
+  // the densest window wins over the first cluster; ties go to the leftmost window
+  const dense = V.figureStart(at([0, 2000, 2100, 2200, 2300]), 900, 3000);
+  assert.ok(dense >= 1500, `the window with four components (${dense}) beats the one with a single component at 0`);
+  assert.equal(V.figureStart(at([0, 100, 200]), 900, 3000), 0, 'components at the left edge keep the opening at 0');
+  assert.equal(V.figureStart(at([0, 2400]), 900, 3000), 0, 'a tie keeps the leftmost window');
+  // clamped to the scrollable range and safe on empty or fitted input
+  assert.ok(V.figureStart(at([2950]), 900, 3000) <= 3000 - 900, 'never scrolls past the right edge');
+  assert.equal(V.figureStart([], 900, 3000), 0);
+  assert.equal(V.figureStart(at([100]), 900, 800), 0, 'a drawing narrower than the window does not scroll');
 });

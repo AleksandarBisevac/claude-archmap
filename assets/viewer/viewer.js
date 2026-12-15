@@ -29,6 +29,22 @@ function figureScale(naturalW, availW){
   return {fit:fit, scale:fitted ? fit : FIG_MIN_SCALE, fitted:fitted, scrolls:!fitted};
 }
 
+/* Figure start (pure): the scroll position a figure that opens at the floor starts from. The drawing's left edge can be an empty
+   zone corner, so the first screen would show no component: pick the window of availW px (starting just left of a component, within
+   the scrollable range) that holds the most component centres; ties go to the leftmost window. items are {x, w} in px from the
+   drawing's left edge; a drawing no wider than the window, or with no component, starts at 0. */
+function figureStart(items, availW, totalW){
+  const max = Math.max(0, Math.round(totalW) - Math.round(availW));
+  if (!items || !items.length || max <= 0) return 0;
+  const centres = items.map(i => i.x + i.w / 2);
+  let best = 0, bestN = -1;
+  [0].concat(items.map(i => i.x - 16)).map(s => Math.min(max, Math.max(0, Math.round(s)))).sort((a, b) => a - b).forEach(s => {
+    const n = centres.filter(c => c >= s && c <= s + availW).length;
+    if (n > bestN){ bestN = n; best = s; }
+  });
+  return best;
+}
+
 // relation types: colour comes from the CSS (--rel-<type>); dash pattern and width make each type readable without colour.
 const REL = {
   api:     {label:"HTTP API",               dash:null,      w:2},
@@ -464,7 +480,7 @@ if (typeof document === "undefined"){
   if (typeof module !== "undefined" && module && typeof module === "object") {
     module.exports = {monolithRows:monolithRows, monolithNoteHtml:monolithNoteHtml, sectionsOf:sectionsOf, sectionsHtml:sectionsHtml, parentLinkHtml:parentLinkHtml, findPath:findPath, lineageOf:lineageOf, searchModel:searchModel, crudMatrix:crudMatrix, crudHtml:crudHtml,
       erScene:erScene, erMarkup:erMarkup, crowFoot:crowFoot, manyEnds:manyEnds, relationKeys:relationKeys, evidenceUrl:evidenceUrl,
-      evidenceChipHtml:evidenceChipHtml, viewRole:viewRole, figureScale:figureScale, FIG_MIN_SCALE:FIG_MIN_SCALE, MIN_FONT_PX:MIN_FONT_PX, SMALLEST_FIG_FONT:SMALLEST_FIG_FONT, trustBoundaries:trustBoundaries, crossesTrust:crossesTrust,
+      evidenceChipHtml:evidenceChipHtml, viewRole:viewRole, figureScale:figureScale, figureStart:figureStart,FIG_MIN_SCALE:FIG_MIN_SCALE, MIN_FONT_PX:MIN_FONT_PX, SMALLEST_FIG_FONT:SMALLEST_FIG_FONT, trustBoundaries:trustBoundaries, crossesTrust:crossesTrust,
       flowFrames:flowFrames, flowMarks:flowMarks, flowMove:flowMove, flowKeyAction:flowKeyAction, flowTick:flowTick, flowStepHtml:flowStepHtml, FLOW_TICK_MS:FLOW_TICK_MS,
       REL:REL, relOf:relOf, edgeDash:edgeDash, edgeMarkerId:edgeMarkerId};
   }
@@ -623,7 +639,7 @@ const ALL_VIEWS = buildViews();
    that keeps it legible; when the fit scale would fall below FIG_MIN_SCALE it opens at the floor and scrolls sideways
    instead. Fit (the whole drawing, however small) and 100% (natural size) stay one click away. The choice is kept per figure;
    __scale is "auto" (fit above the floor, else the floor), "fit" or "full". */
-function setFigureScale(svg, naturalW){
+function setFigureScale(svg, naturalW, items){
   svg.__natW = Math.max(1, Math.round(naturalW));
   if (!svg.__scale) svg.__scale = "auto";
   const fig = svg.closest("figure");
@@ -646,7 +662,20 @@ function setFigureScale(svg, naturalW){
     svg.__ro = new ResizeObserver(() => applyFigureScale(svg));
     svg.__ro.observe(svg.parentNode);
   }
+  // A (re)drawn figure opens on its components (placeFigure); a later resize keeps wherever the reader scrolled to.
+  // items are the components' {x, w} in the drawing's own units from its left edge, read from the model, not the DOM: a style
+  // flush while the new components exist would start a fade transition for a view drawn under a hover focus.
+  svg.__items = items || []; svg.__place = true;
   applyFigureScale(svg);
+}
+/* A figure at the floor scrolls sideways and opens on the densest window of its components (figureStart), not on its left edge, which
+   can be an empty zone corner. A panel with no width yet (hidden) is placed when it gets one. */
+function placeFigure(svg){
+  const sc = svg.parentNode, avail = sc ? sc.clientWidth : 0;
+  if (avail <= 0) return;
+  svg.__place = false;
+  if (svg.dataset.scaleMode !== "floor") return;
+  sc.scrollLeft = figureStart(svg.__items.map(i => ({x:i.x * FIG_MIN_SCALE, w:i.w * FIG_MIN_SCALE})), avail, svg.__natW * FIG_MIN_SCALE);
 }
 function applyFigureScale(svg){
   const avail = svg.parentNode ? svg.parentNode.clientWidth : 0;
@@ -655,6 +684,7 @@ function applyFigureScale(svg){
   if (mode === "auto") mode = fs && !fs.fitted ? "floor" : "fit";
   svg.style.minWidth = mode === "full" ? svg.__natW + "px" : mode === "floor" ? Math.round(svg.__natW * FIG_MIN_SCALE) + "px" : "0";
   svg.dataset.scaleMode = mode;
+  if (svg.__place) placeFigure(svg);
   const fig = svg.closest("figure");
   if (fig) fig.querySelectorAll(".fig-scale button").forEach(b => {
     const on = b.dataset.scale === mode;
@@ -669,7 +699,7 @@ function renderGraph(svg, view, opt){
   while (svg.firstChild) svg.removeChild(svg.firstChild);
   const b = viewBox(view, opt.trust ? 14 : 0);
   svg.setAttribute("viewBox", b.x + " " + b.y + " " + b.w + " " + b.h);
-  setFigureScale(svg, b.w);
+  setFigureScale(svg, b.w, view.nodes.map(n => ({x:NP[n.id].x - b.x, w:NP[n.id].w})));
   addMarkers(svg);
   const gT = S("g", {class:"g-trust"}, svg), gZ = S("g", {class:"g-zones"}, svg), gE = S("g", {class:"g-edges"}, svg), gN = S("g", {class:"g-nodes"}, svg), gL = S("g", {class:"g-labels"}, svg), gZL = S("g", {class:"g-zlabels"}, svg);
   if (opt.trust){
@@ -968,7 +998,7 @@ function entityIssueMap(){
 function drawEr(){
   const mk = erMarkup(MODEL, LAYOUT.er, {issues:entityIssueMap()});
   erSvg.setAttribute("viewBox", mk.viewBox);
-  setFigureScale(erSvg, mk.width);
+  setFigureScale(erSvg, mk.width, mk.scene.cards.map(c => ({x:c.x - mk.scene.box.x, w:c.w})));
   erSvg.innerHTML = mk.inner;
   erFocus(null); // the replaced cards take their hover/focus with them; see draw() in makePane
   ER.scene = mk.scene;
