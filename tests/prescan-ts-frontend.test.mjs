@@ -341,3 +341,62 @@ test('ts11 a references-only root tsconfig resolves aliases through the referenc
   };
   assert.deepEqual(edgesOf(own), ['src/m.ts > src/a.ts']);
 });
+
+test('ts12 a hostile tsconfig include/exclude glob cannot stall the scan; wildcard runs match segment by segment, and a pattern over the length cap covers nothing', () => {
+  const deepDir = 'a'.repeat(48);
+  const hostileStar = '*a'.repeat(24) + '*b'; // many stars between literals, never matches an all-"a" segment
+  const hostileDirs = '**/'.repeat(40) + 'never.ts'; // repeated "**/" against a long path
+  const nested = `${deepDir}/${deepDir}/${deepDir}/deep.ts`;
+  const files = {
+    'tsconfig.json': '{"files":[],"references":[{"path":"./tsconfig.hostile.json"},{"path":"./tsconfig.good.json"},{"path":"./tsconfig.long.json"}]}',
+    'tsconfig.hostile.json': JSON.stringify({
+      compilerOptions: { paths: { '#/*': ['wrong/*'] } },
+      include: [hostileStar, hostileDirs, `**/${hostileStar}/x.ts`],
+      exclude: [hostileStar, hostileDirs],
+    }),
+    // collapsed "**/" runs still cover the deep file
+    'tsconfig.good.json': JSON.stringify({
+      compilerOptions: { paths: { '#/*': ['right/*'] } },
+      include: ['**/'.repeat(23) + 'deep.ts'],
+      exclude: ['**/zzz/**', `${'*/'.repeat(8)}nothing.ts`],
+    }),
+    'tsconfig.long.json': JSON.stringify({
+      compilerOptions: { paths: { '#/*': ['long/*'] } },
+      include: ['*'.repeat(100000) + 'deep.ts'],
+    }),
+    [nested]: "import { a } from '#/a';\n",
+    'right/a.ts': stub,
+    'wrong/a.ts': stub,
+    'long/a.ts': stub,
+  };
+  const t0 = Date.now();
+  const edges = edgesOf(files);
+  const ms = Date.now() - t0;
+  assert.ok(ms < 2000, `hostile globs matched in ${ms}ms (a naive RegExp translation stalls)`);
+  assert.deepEqual(edges, [`${nested} > right/a.ts`], 'the config whose collapsed glob covers the file wins; hostile and over-long patterns cover nothing');
+
+  // plain semantics stay: * and ? stay within a segment, ** spans zero or more segments, a directory covers its subtree.
+  // References are tried in order; x covers the file only when its glob does, else the first config with paths (y) is used.
+  const via = (include, exclude, file) => {
+    const out = edgesOf({
+      'tsconfig.json': '{"files":[],"references":[{"path":"./tsconfig.y.json"},{"path":"./tsconfig.x.json"}]}',
+      'tsconfig.x.json': JSON.stringify({ compilerOptions: { paths: { '#/*': ['x/*'] } }, include, exclude }),
+      'tsconfig.y.json': JSON.stringify({ compilerOptions: { paths: { '#/*': ['y/*'] } }, include: ['nothing'] }),
+      [file]: "import { a } from '#/a';\n",
+      'x/a.ts': stub,
+      'y/a.ts': stub,
+    });
+    return out.find((e) => e.startsWith(`${file} > `)).split(' > ')[1];
+  };
+  assert.equal(via(['src'], [], 'src/m/n.ts'), 'x/a.ts', 'a directory covers what is under it');
+  assert.equal(via(['src/*.ts'], [], 'src/m/n.ts'), 'y/a.ts', '* does not cross a segment');
+  assert.equal(via(['src/*.ts'], [], 'src/n.ts'), 'x/a.ts');
+  assert.equal(via(['src/**/*.ts'], ['src/m/**'], 'src/m/n.ts'), 'y/a.ts', 'exclude wins');
+  assert.equal(via(['src/**/*.ts'], ['src/m/**'], 'src/k/n.ts'), 'x/a.ts');
+  assert.equal(via(['src/**/n.ts'], [], 'src/n.ts'), 'x/a.ts', '**/ matches zero directories');
+  assert.equal(via(['s?c/**/n.ts'], [], 'src/m/n.ts'), 'x/a.ts', '? is one character');
+  assert.equal(via(['s?c/n.ts'], [], 'src/m/n.ts'), 'y/a.ts');
+  assert.equal(via(['src/n.ts'], [], 'src/n.ts'), 'x/a.ts', 'a dot in a literal is not a wildcard');
+  assert.equal(via(['src/m.n'], [], 'src/mxn/k.ts'), 'y/a.ts');
+  assert.equal(via(['src/m.n'], [], 'src/m.n/k.ts'), 'x/a.ts');
+});

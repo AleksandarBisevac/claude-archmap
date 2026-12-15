@@ -1,0 +1,20 @@
+{
+  "gates": {
+    "test": "pass"
+  },
+  "redFirst": {
+    "status": "not-attempted",
+    "basis": "tests.expectRedFirst is false on this tdd task: it names no case to prove a red by, so no red-first proof is owed",
+    "at": "2026-12-15T12:34:15Z"
+  },
+  "outcome": {
+    "technical": "scripts/lib/prescan/generic.mjs: globRegex (which built a RegExp from repo-controlled tsconfig include/exclude) is replaced by globCovers plus segmentMatches. globCovers splits the joined pattern on '/' and collapses runs of '**' segments and of '*' inside a segment. A '**' segment spans zero or more directories. It uses a memoised (patternIndex, fileIndex) walk, so each pair is tried once. A directory still covers its subtree, because the pattern is consumed as a prefix. segmentMatches is the linear two-pointer wildcard walk ('*' any run, '?' one character) with no RegExp. A pattern over GLOB_MAX_CHARS (1024) covers nothing. configCovers (the only caller) now calls globCovers. tests/prescan-ts-frontend.test.mjs: added ts12. It uses a references-only tsconfig with hostile include/exclude (24 '*a' stars then '*b', 40 repeated '**/', and a 100000-star pattern) against 48-char path segments. It asserts the edges resolve in under 2000ms and that a config whose collapsed '**/' glob covers the file wins. It also checks 11 semantics cases: directory cover, '*' not crossing a segment, '**/' matching zero directories, exclude winning, '?', and a literal dot. Evidence: `TMPDIR=/tmp node --test tests/prescan-ts-frontend.test.mjs` gives 12 pass, 0 fail. The task gate `TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs` printed 'ALL PASS: 712/712 cases passed'. Not changed: scripts/lib/glob.mjs has the same RegExp shape, but it only matches globs prescan itself emits, not repo-controlled ones, and it is outside this task's files. Dependants: scripts/prescan.mjs, node-backend.mjs, python.mjs and ts-frontend.mjs import generic.mjs; globRegex was module-private and not exported, so their imports are unchanged and still correct. tests/prescan-core.test.mjs and the architecture model/html only name the file, and still pass in the 712-case gate. The orchestrator's grep also lists docs/architecture/architecture.model.json and archmap.html as path dependants, so they were not edited by this task; if they cite globRegex, that is for the orchestrator to check.",
+    "descriptive": "tsconfig include/exclude globs from a scanned repo now match in linear time segment by segment, with a length cap, so a hostile repo cannot hang the scan."
+  },
+  "testsAdded": [
+    "ts12: hostile tsconfig include/exclude globs (many stars between literals, repeated '**/', an over-cap pattern) resolve alias edges in under 2s and cover nothing or the right config; plus 11 glob-semantics assertions"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:0052f20caf9befb4e2e47ff6c2f0b77bb71beefef813efd2c9432d17d62142a6\",\"dirtyDigest\":\"sha256:8b5c1f7ad1847cb82b98cd8c2e0c4a86b99f43c63f3fc8b8c918a2fe16536be5\",\"dirtyPaths\":{\"scripts/lib/prescan/generic.mjs\":\"690b197f9a26343e\",\"tests/prescan-ts-frontend.test.mjs\":\"711eca985cdcf1b9\"},\"head\":\"b71ac52\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/lib/prescan/generic.mjs\",\"tests/prescan-ts-frontend.test.mjs\"],\"scopeDigest\":\"sha256:ce1ade724f96a6f27d6b2a498a35ef61f282f0cceb7ee8ed5ca154e09e225c15\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

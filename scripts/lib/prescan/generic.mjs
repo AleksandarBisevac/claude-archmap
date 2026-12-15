@@ -848,32 +848,63 @@ function readAliasConfig(read, set, path, hops = 0) {
   return cfg;
 }
 
-/** A tsconfig include/exclude pattern (relative to the config's directory) as a RegExp; a directory also covers what is under it. */
-function globRegex(dir, pattern) {
-  const pat = joinPath(dir, pattern);
-  let re = '';
-  for (let i = 0; i < pat.length; i++) {
-    const c = pat[i];
-    if (c === '*' && pat[i + 1] === '*') {
-      if (pat[i + 2] === '/') {
-        re += '(?:.*/)?';
-        i += 2;
-      } else {
-        re += '.*';
-        i += 1;
-      }
-    } else if (c === '*') re += '[^/]*';
-    else if (c === '?') re += '[^/]';
-    else re += c.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+/** A tsconfig glob longer than this (characters) covers nothing: the pattern is repo-controlled, so it is bounded. */
+const GLOB_MAX_CHARS = 1024;
+
+/** Whether one path segment matches one glob segment (`*` any run, `?` one character), by the linear two-pointer
+ *  walk that remembers only the last `*` - no regular expression, so no catastrophic backtracking. */
+function segmentMatches(pat, seg) {
+  let p = 0;
+  let s = 0;
+  let star = -1;
+  let mark = 0;
+  while (s < seg.length) {
+    if (p < pat.length && pat[p] === '*') {
+      star = p++;
+      mark = s;
+    } else if (p < pat.length && (pat[p] === '?' || pat[p] === seg[s])) {
+      p++;
+      s++;
+    } else if (star >= 0) {
+      p = star + 1;
+      s = ++mark;
+    } else return false;
   }
-  return new RegExp(`^${re}(?:/.*)?$`);
+  while (pat[p] === '*') p++;
+  return p === pat.length;
+}
+
+/** Whether `file` is matched by the tsconfig include/exclude pattern (relative to the config's directory), segment by
+ *  segment: `*` and `?` stay inside a segment, a `**` segment spans zero or more directories (runs of `**` collapse to
+ *  one), and a directory also covers what is under it. A pattern over GLOB_MAX_CHARS covers nothing. */
+function globCovers(dir, pattern, file) {
+  if (typeof pattern !== 'string' || pattern.length > GLOB_MAX_CHARS) return false;
+  const pat = [];
+  for (const seg of joinPath(dir, pattern).split('/')) {
+    if (seg === '**' && pat[pat.length - 1] === '**') continue;
+    pat.push(seg.replace(/\*{2,}/g, seg === '**' ? '**' : '*'));
+  }
+  const segs = file.split('/');
+  const failed = new Set(); // (pattern index, file index) pairs already tried and failed: each is tried once
+  const at = (pi, fi) => {
+    if (pi === pat.length) return true;
+    const key = pi * (segs.length + 1) + fi;
+    if (failed.has(key)) return false;
+    let ok = false;
+    if (pat[pi] === '**') {
+      for (let k = fi; k <= segs.length && !ok; k++) ok = at(pi + 1, k);
+    } else ok = fi < segs.length && segmentMatches(pat[pi], segs[fi]) && at(pi + 1, fi + 1);
+    if (!ok) failed.add(key);
+    return ok;
+  };
+  return at(0, 0);
 }
 
 /** Whether `file` (repo path) belongs to the config's `files`/`include`, minus `exclude`: a simple glob match. */
 function configCovers(cfg, file) {
-  if (cfg.exclude.some((p) => globRegex(cfg.dir, p).test(file))) return false;
+  if (cfg.exclude.some((p) => globCovers(cfg.dir, p, file))) return false;
   if (cfg.files && cfg.files.some((f) => joinPath(cfg.dir, f) === file)) return true;
-  return cfg.include.some((p) => globRegex(cfg.dir, p).test(file));
+  return cfg.include.some((p) => globCovers(cfg.dir, p, file));
 }
 
 /** Resolve a non-relative specifier through the config's paths (best pattern, targets in order), then its baseUrl. */
