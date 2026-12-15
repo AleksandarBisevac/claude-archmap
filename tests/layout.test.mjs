@@ -442,3 +442,52 @@ test('l11 the grouped overview of the hub fixture puts the groups with the most 
     assert.deepEqual(clash, [], `${name}: ${clash.length} pairs of count badges overlap`);
   }
 });
+
+// BF8-R1: each view is laid out on its own, but a re-layout seeds it from the previous layout.views entry the same way the global
+// graph is seeded (D6): unchanged nodes keep their place, and a pinned node keeps it exactly, with its `pinned` flag written back.
+test('l12 a re-layout seeds every view from its previous entry: a pinned node keeps its exact place in the graph and in its views, unchanged nodes stay, and the flag survives', async () => {
+  const { layoutModel } = await lazy();
+  const first = await layoutModel(model);
+  const withNode = (id) => model.views.filter((v) => viewNodeIds(model, v).includes(id)).map((v) => v.id);
+  const homes = withNode('token-guard');
+  assert.ok(homes.length >= 2, `the fixture should show token-guard in several views, got ${homes.join(',')}`);
+  const seed = clone(first);
+  seed.graph.nodes['token-guard'] = { ...seed.graph.nodes['token-guard'], x: 777, y: 555, pinned: true };
+  homes.forEach((v, i) => {
+    seed.views[v].nodes['token-guard'] = { ...seed.views[v].nodes['token-guard'], x: 640 + i * 10, y: 480 + i * 10, pinned: true };
+  });
+  const grown = withNewNode();
+  const next = await layoutModel(grown, { layout: seed });
+
+  // the global graph keeps its pin (BF8.3 did not touch this)
+  assert.deepEqual([next.graph.nodes['token-guard'].x, next.graph.nodes['token-guard'].y], [777, 555]);
+  // every view holding the pinned node keeps it at its pinned place, flagged, and still inside its zones
+  homes.forEach((v, i) => {
+    const p = next.views[v].nodes['token-guard'];
+    assert.deepEqual([p.x, p.y], [640 + i * 10, 480 + i * 10], `${v}: the pinned node moved`);
+    assert.equal(p.pinned, true, `${v}: the pinned flag was dropped`);
+    for (const z of zoneChainOf(grown, grown.nodes.find((n) => n.id === 'token-guard').zone)) {
+      assert.ok(inside(p, next.views[v].zones[z]), `${v}: the pinned node lies outside zone ${z}`);
+    }
+    // a node nobody pinned carries no flag
+    for (const [id, q] of Object.entries(next.views[v].nodes)) if (id !== 'token-guard') assert.equal(q.pinned, undefined, `${v}: ${id} gained a pin`);
+  });
+  // a view that does not show the node is not disturbed by the pin elsewhere, and an unpinned view keeps its seeded boxes
+  // after one node is added to the model: the nodes of a view the new node joins do not move
+  const joined = model.views.filter((v) => viewNodeIds(grown, v).includes('fuel-surcharge-service')).map((v) => v.id);
+  assert.ok(joined.length > 0, 'the added node should appear in some view');
+  for (const v of model.views) {
+    const before = clone(first).views[v.id];
+    const after = next.views[v.id];
+    for (const id of viewNodeIds(model, v)) {
+      if (id === 'token-guard') continue;
+      const a = before.nodes[id];
+      const b = after.nodes[id];
+      assert.ok(Math.abs(a.x - b.x) <= TOL && Math.abs(a.y - b.y) <= TOL && a.w === b.w && a.h === b.h,
+        `${v.id}: ${id} moved from (${a.x},${a.y}) to (${b.x},${b.y})`);
+    }
+  }
+  // seeding a view with its own output is a fixed point
+  const again = await layoutModel(model, { layout: first });
+  assert.equal(JSON.stringify(again), JSON.stringify(first), 'seeding with its own output must be a fixed point');
+});

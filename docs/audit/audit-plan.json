@@ -16974,7 +16974,81 @@
         "tool": null,
         "model": "sonnet",
         "status": "pending",
-        "findings": []
+        "findings": [
+          {
+            "id": "BF8-R1",
+            "severity": "med",
+            "file": "scripts/layout.mjs:454-470",
+            "issue": "BF8.3 lays every view out fresh and does not seed it: layoutView/layoutViews ignore the previous layout's `views` entry and every node's `pinned` flag (the file header at line 17 says 'seeds and pins shape the global graph only'). The viewer now draws each view from layout.views (viewPositions), not from layout.graph, so a node the user pinned keeps its place in the global graph but is placed by ELK in every view, and `box()` never writes `pinned` into a view entry. This contradicts D6 ('positions are persisted and fed back as seeds, so only new or changed nodes move. Nodes can be pinned') and design section 5 / archmap-review rule 5 (layout `pinned` is user-authored and never overwritten by layout): before the task a pinned node was honoured in every view; after it, pinning has no visible effect in any view and one added node can reshuffle a whole view.",
+            "resolution": "Seed layoutView from the previous layout.views[viewId] with the same rules as layoutGraph (unchanged-size nodes keep position, pinned nodes keep it unconditionally, `pinned` written back to the view entry), and add a layout test that pins a node, re-lays out with a changed model and asserts the pinned node did not move in graph and in its views. If seeding views is judged out of scope, record the decision in design.md D6 and drop the 'never overwritten' claim for per-view layouts.",
+            "fixTask": "BF8.19-v3w"
+          },
+          {
+            "id": "BF8-R2",
+            "severity": "med",
+            "file": "scripts/merge.mjs:2299-2305",
+            "issue": "BF8.5 decides 'at the caller use site' with `owner(path) !== from`, where owner is the deepest-level, longest-glob node. A level-2 node whose `paths` glob covers a file that a level-3 child narrows (nodes carry level 2 and 3 with overlapping paths; the example model has 9 level-2 and 42 level-3 nodes) cites a file that does belong to it by its own glob, yet owner() returns the child, so a correct verified edge from the level-2 node is downgraded to inferred and counted as 'cites no use site'. BUG-54 asked for evidence 'in a file that belongs to the from-node'; m52 only covers two sibling nodes, so the case is untested.",
+            "resolution": "Treat a cite as at the use site when the from-node's own `paths` (or those of its descendants) match the file, not only when it is the single deepest owner; keep nodeResolver for the to-node/other-node test. Add an m52 case with a level-2 node and a level-3 child whose file the edge cites.",
+            "fixTask": "BF8.20-v3w"
+          },
+          {
+            "id": "BF8-R3",
+            "severity": "low",
+            "file": "scripts/merge.mjs:2304",
+            "issue": "BF8.5: the comment-only half of the downgrade only runs when a repo reader exists (--repo and meta.commit); without them `text` is null and the cite counts as a use site, and nothing is recorded in meta.sources that the comment check did not run. archmap-review rule 6: a check that cannot run must report itself as skipped; here a verified edge citing only a doc comment silently stays verified on a run without --repo.",
+            "resolution": "When edges were eligible for the comment check but reader is null, add one skipped-tally reason on the explorer row (for example 'comment-only evidence check skipped: no --repo/commit') or say so in the merge summary, and cover it in m52.",
+            "fixTask": "BF8.21-v3w"
+          },
+          {
+            "id": "BF8-R4",
+            "severity": "low",
+            "file": "assets/viewer/viewer.js:144-152",
+            "issue": "BF8.15: linesShown caps the kept set at LINE_SHOW_MAX after sorting the 'must' lines first (pick = ...slice(0, LINE_SHOW_MAX)), yet the renderGraph comment (viewer.js:1126-1131) says the default drawing keeps every line of the open group and, on a trust view, every line that crosses a boundary. With more than 20 such lines, boundary-crossing or open-group lines are hidden by default, which on a trust view hides exactly what the view is for. Only the button count tells the reader.",
+            "resolution": "Either keep every must-line and fill the remaining slots with heavy lines (cap only the optional ones), or change the comment and the trust-view caption to say the cap applies to them too.",
+            "fixTask": "BF8.22-v3w"
+          },
+          {
+            "id": "BF8-R5",
+            "severity": "low",
+            "file": "docs/design.md:172",
+            "issue": "BF8.17: the Per-view layout bullet says the optional `views` key holds one layout '(positions, pins)' per view, but scripts/layout.mjs:18-19 states 'seeds and pins shape the global graph only'; per-view entries carry nodes, zones, edges (and groups), no pins. The CHANGELOG line is correct; the design note is not.",
+            "resolution": "Reword to 'one layout (node, zone and edge positions, and the grouped states) per view id; pins and seeds apply to the global graph only'.",
+            "fixTask": "BF8.23-v3w"
+          },
+          {
+            "id": "BF8-R6",
+            "severity": "low",
+            "file": "tests/readme.test.mjs:591-620",
+            "issue": "BF8.17: r12 checks the content of '## [Unreleased]' and builds its negative case with a regex hard-coded to the '## [1.3.1]' heading. At the next release the entries move under the new version heading and r12 fails (checkUnreleased finds none of the items; the replace no longer matches). The bug asked for the 1.3.2 changelog entry; the diff puts the entries in Unreleased, which is right for now but makes the test a release-time trap.",
+            "resolution": "Check the newest version section too (Unreleased or the first version heading, whichever holds the entries), and derive the negative case from the first '## [' heading after Unreleased instead of 1.3.1.",
+            "fixTask": "BF8.24-v3w"
+          },
+          {
+            "id": "BF8-R7",
+            "severity": "low",
+            "file": "scripts/lib/prescan/generic.mjs:852-871",
+            "issue": "BF8.13: globRegex turns repo-controlled tsconfig include/exclude patterns into a RegExp where each `*` becomes `[^/]*` and `**/` becomes `(?:.*/)?`. Many stars separated by literals (for example `*a*a*a*a*a*a*b`) or repeated `**/` backtrack super-linearly against a repo path, so a hostile repo can stall the scanner (read from the code; not run). prescan scans repos it does not control (rule 7 spirit: a hostile repo must not hang the scan).",
+            "resolution": "Match with a linear glob matcher (split on `/`, match segment by segment, collapse consecutive `**`), or cap the number of wildcards per pattern and treat a pattern over the cap as not covering.",
+            "fixTask": "BF8.25-v3w"
+          },
+          {
+            "id": "BF8-R8",
+            "severity": "low",
+            "file": "scripts/layout.mjs:1152-1158",
+            "issue": "BF8.16: when routeDetour returns null for a line whose direct curve still has hits (c.hits > 0, or l.detour true with no route), the code falls through to `c.mid` / `bowLine(...,0).mid` and writes a curve that crosses boxes, with no signal. The bug's expectation ('lines never pass over a box') and the design.md claim ('they do not cross a node they do not touch') then fail silently on a layout the fixtures do not cover; v46 only checks the committed fixtures.",
+            "resolution": "Keep the fall-back but record it (a `meta`/counter on the state or a stderr line from layout.mjs) and soften the design.md wording to 'routed clear of boxes where a route exists'; add a case with a boxed-in pair.",
+            "fixTask": "BF8.26-v3w"
+          },
+          {
+            "id": "BF8-R9",
+            "severity": "low",
+            "file": "scripts/layout.mjs:1341-1347",
+            "issue": "BF8.18: layoutModel gains a public `groupOrder` option ('weight'|'name'|'flow') and threads it through layoutViews/layoutGroups/layoutGroupState only so one test (tests/layout.test.mjs:401) can compare against the earlier 'name' packing; the 'name' and 'flow' branches are unreachable in production (test-only code in the shipped path).",
+            "resolution": "Keep the default path only and let the test compute the by-name line length from an exported helper, or mark the option internal in the JSDoc and remove it from the documented opts.",
+            "fixTask": "BF8.27-v3w"
+          }
+        ],
+        "outcome": "[findings: 9 - 0 high, 2 med, 7 low; 0 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -18114,7 +18188,7 @@
         {
           "id": "BF8.18-v3w",
           "title": "Fix BUG-69-v3w: place hub groups centrally in the overview",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "scripts/layout.mjs",
@@ -18159,14 +18233,17 @@
           ],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "09521b017718",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/layout.mjs: packRows split into rowsOf (balanced row split) + setRows (placement, optional centring). New weightedRows (BUG-69): a container of boxes (a zone holding no zone, the open group's frame) keeps the balanced packing's count per row but assigns places by relation weight - places ordered centre-out in grid units (middle row first), children heaviest first (edges with one end inside), each on the free place with least pull (sum of joining edges x grid distance to placed children), then bounded pairwise swaps; rows drawn centred; a row the new order makes too wide is re-split. Root and zones holding zones keep flowOrder. layoutModel takes groupOrder: 'weight' (default) | 'name' | 'flow' (the earlier packings, kept for comparison), threaded through layoutViews/layoutGroups/layoutGroupState; the group-state cache key now includes edge type. New placeBadges: every badge-carrying line (count >= 2 or a group end) of every group state gets route.badges[type] = {x,y}: heaviest first, first point along the drawn route (middle, then +-0.04 steps to 0.1/0.9 of its length, moved across by the viewer's per-type PEER_GAP offset) clear of placed pills by 2px and of boxes/zone labels, else clear of pills, else a one-pill repair (move an earlier pill to another clear point), else least overlap. Routing (BF8.16) untouched. assets/viewer/viewer.js: sceneRoute passes route.badges[a.type] as route.badge and the scene loop draws the badge there (falls back to the old along-the-line point when a layout has none). Doc comments in layout.mjs updated (BUG-66/67 notes, new BUG-69 note and the placement rule). docs/design.md (scope widened by the orchestrator): one 'Hub placement' bullet under Readable views. Regenerated docs/architecture/architecture.layout.json (byte-unchanged: the repo's own model has no grouped view) and docs/architecture/archmap.html (embeds the new viewer.js). Tests: tests/layout.test.mjs l11 (hub fixture: 11 long-named feature folders, shared/core hubs of 11 nodes, API and stores folders) - first run on HEAD code failed 'grp:zb-web:src/shared sits in row 3 of 3, not a central one'; tests/viewer.test.mjs v47 (folder and spread fixtures: drawn agg-b pills sit at the layout's badge point, none overlap). viewer.css not changed; its 13 parity entries are carried by the existing v45 (real-browser hover/focus parity of every listed control incl. .grp and .btn.allrel), which passes. Full gate: TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs -> ALL PASS 706/706, exit 0 (Chrome present, browser cases v27/v44/v45 ran). Dependants: scripts/export.mjs reads no group states or badges (grep groups|collapsed|badge: no hit) - still correct; tests/export, golden, issues-overlay, render, readme, commands tests pass in the full gate; the layout file's new key is optional and additive (no layout schema; a viewer without it falls back); README/commands/SKILL/model-schema references to architecture.layout.json and archmap.html stay correct since paths and CLI are unchanged.",
+            "descriptive": "Grouped overview places hub groups in the central rows/columns by relation weight, shortening lines, and the layout places count badges so none overlap."
           },
           "startedAt": "2026-12-15T11:46:12Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-15T11:59:32Z",
+          "verifiedBy": [
+            "l11 hub fixture: the two groups with the most relations sit in a central row and column of the web zone, total collapsed line length is below the same model packed by name, no route crosses a box, and every count badge (collapsed and every open state) has a layout point on its line with no two pills overlapping",
+            "v47 the viewer draws each count badge of the folder and spread fixtures at the layout's point and no two drawn pills overlap"
+          ],
           "bugId": "BUG-69-v3w",
           "notes": [
             {
@@ -18189,7 +18266,490 @@
             "runId": "2026-12-15T11:59:30Z.58b3be",
             "status": "passed",
             "at": "2026-12-15T11:59:30Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "09521b017718",
+            "at": "2026-12-15T11:59:32Z"
+          },
+          "redFirst": {
+            "at": "2026-12-15T11:58:26Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=^(l11|v45|v47)  tests/layout.test.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
+        },
+        {
+          "id": "BF8.19-v3w",
+          "title": "fix BF8-R1: BF8.3 lays every view out fresh and does not seed it: layoutView/...",
+          "status": "in_progress",
+          "description": "BF8.3 lays every view out fresh and does not seed it: layoutView/layoutViews ignore the previous layout's `views` entry and every node's `pinned` flag (the file header at line 17 says 'seeds and pins shape the global graph only'). The viewer now draws each view from layout.views (viewPositions), not from layout.graph, so a node the user pinned keeps its place in the global graph but is placed by ELK in every view, and `box()` never writes `pinned` into a view entry. This contradicts D6 ('positions are persisted and fed back as seeds, so only new or changed nodes move. Nodes can be pinned') and design section 5 / archmap-review rule 5 (layout `pinned` is user-authored and never overwritten by layout): before the task a pinned node was honoured in every view; after it, pinning has no visible effect in any view and one added node can reshuffle a whole view.\n\nResolution asked: Seed layoutView from the previous layout.views[viewId] with the same rules as layoutGraph (unchanged-size nodes keep position, pinned nodes keep it unconditionally, `pinned` written back to the view entry), and add a layout test that pins a node, re-lays out with a changed model and asserts the pinned node did not move in graph and in its views. If seeding views is judged out of scope, record the decision in design.md D6 and drop the 'never overwritten' claim for per-view layouts.",
+          "files": [
+            "scripts/layout.mjs",
+            "tests/layout.test.mjs",
+            "docs/architecture/architecture.layout.json",
+            "docs/architecture/archmap.html"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/layout.test.mjs: Seed layoutView from the previous layout.views[viewId] with the same rules as layoutGraph (unchanged-size nodes keep position, pinned nodes keep it ..."
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 1,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": "2026-12-15T12:03:53Z",
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-15T12:03:51Z",
+              "text": "scope: scripts/layout.mjs, every path the finding(s) BF8-R1 name"
+            },
+            {
+              "at": "2026-12-15T12:03:51Z",
+              "text": "scope: tests/layout.test.mjs, the suite that tests scripts/layout.mjs (the test file that names layout.mjs)"
+            },
+            {
+              "at": "2026-12-15T12:03:51Z",
+              "text": "the resolution of BF8-R1 asks for a test, but names no test file and its directory shows no test convention to place one by; name the case with `scope --tests-mode tdd --tests-add \"<path>: <what it asserts>\"`"
+            },
+            {
+              "at": "2026-12-15T12:03:51Z",
+              "text": "no test runner in this task's gate for the test BF8-R1 asks for: the gate is ['test'], derived as the phase's testGate, wide -- no sibling task in BF8 declares a path-scoped gate entry and meta.phaseGate.derived.spelling records none, so there is no spelling of this project's to read; name the runner with `retarget --gate-set`, or the test will have nothing that runs it"
+            }
+          ],
+          "fixes": [
+            "BF8-R1"
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-15T12:08:02Z.597b9e",
+            "status": "passed",
+            "at": "2026-12-15T12:08:02Z"
+          }
+        },
+        {
+          "id": "BF8.20-v3w",
+          "title": "fix BF8-R2: BF8.5 decides 'at the caller use site' with `owner(path) !== from...",
+          "status": "pending",
+          "description": "BF8.5 decides 'at the caller use site' with `owner(path) !== from`, where owner is the deepest-level, longest-glob node. A level-2 node whose `paths` glob covers a file that a level-3 child narrows (nodes carry level 2 and 3 with overlapping paths; the example model has 9 level-2 and 42 level-3 nodes) cites a file that does belong to it by its own glob, yet owner() returns the child, so a correct verified edge from the level-2 node is downgraded to inferred and counted as 'cites no use site'. BUG-54 asked for evidence 'in a file that belongs to the from-node'; m52 only covers two sibling nodes, so the case is untested.\n\nResolution asked: Treat a cite as at the use site when the from-node's own `paths` (or those of its descendants) match the file, not only when it is the single deepest owner; keep nodeResolver for the to-node/other-node test. Add an m52 case with a level-2 node and a level-3 child whose file the edge cites.",
+          "files": [
+            "scripts/merge.mjs",
+            "tests/merge.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/merge.test.mjs: Treat a cite as at the use site when the from-node's own `paths` (or those of its descendants) match the file, not only when it is the single deepest owner"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-15T12:03:51Z",
+              "text": "scope: scripts/merge.mjs, every path the finding(s) BF8-R2 name"
+            },
+            {
+              "at": "2026-12-15T12:03:51Z",
+              "text": "scope: tests/merge.test.mjs, the suite that tests scripts/merge.mjs (the test file that names merge.mjs)"
+            }
+          ],
+          "fixes": [
+            "BF8-R2"
+          ]
+        },
+        {
+          "id": "BF8.21-v3w",
+          "title": "fix BF8-R3: BF8.5: the comment-only half of the downgrade only runs when a re...",
+          "status": "pending",
+          "description": "BF8.5: the comment-only half of the downgrade only runs when a repo reader exists (--repo and meta.commit); without them `text` is null and the cite counts as a use site, and nothing is recorded in meta.sources that the comment check did not run. archmap-review rule 6: a check that cannot run must report itself as skipped; here a verified edge citing only a doc comment silently stays verified on a run without --repo.\n\nResolution asked: When edges were eligible for the comment check but reader is null, add one skipped-tally reason on the explorer row (for example 'comment-only evidence check skipped: no --repo/commit') or say so in the merge summary, and cover it in m52.",
+          "files": [
+            "scripts/merge.mjs",
+            "tests/merge.test.mjs",
+            "skills/architecture-map/references/model-schema.md"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/merge.test.mjs: When edges were eligible for the comment check but reader is null, add one skipped-tally reason on the explorer row (for example 'comment-only evidence check ..."
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-15T12:03:51Z",
+              "text": "scope: scripts/merge.mjs, every path the finding(s) BF8-R3 name"
+            },
+            {
+              "at": "2026-12-15T12:03:51Z",
+              "text": "scope: tests/merge.test.mjs, the suite that tests scripts/merge.mjs (the test file that names merge.mjs)"
+            }
+          ],
+          "fixes": [
+            "BF8-R3"
+          ]
+        },
+        {
+          "id": "BF8.22-v3w",
+          "title": "fix BF8-R4: BF8.15: linesShown caps the kept set at LINE_SHOW_MAX after sorti...",
+          "status": "pending",
+          "description": "BF8.15: linesShown caps the kept set at LINE_SHOW_MAX after sorting the 'must' lines first (pick = ...slice(0, LINE_SHOW_MAX)), yet the renderGraph comment (viewer.js:1126-1131) says the default drawing keeps every line of the open group and, on a trust view, every line that crosses a boundary. With more than 20 such lines, boundary-crossing or open-group lines are hidden by default, which on a trust view hides exactly what the view is for. Only the button count tells the reader.\n\nResolution asked: Either keep every must-line and fill the remaining slots with heavy lines (cap only the optional ones), or change the comment and the trust-view caption to say the cap applies to them too.",
+          "files": [
+            "assets/viewer/viewer.js",
+            "tests/viewer.test.mjs",
+            "docs/architecture/archmap.html",
+            "assets/viewer/viewer.css"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/viewer.test.mjs: Either keep every must-line and fill the remaining slots with heavy lines (cap only the optional ones), or change the comment and the trust-view caption to say ..."
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-15T12:03:51Z",
+              "text": "scope: assets/viewer/viewer.js, every path the finding(s) BF8-R4 name"
+            },
+            {
+              "at": "2026-12-15T12:03:51Z",
+              "text": "scope: tests/viewer.test.mjs, the suite that tests assets/viewer/viewer.js (the test file that names viewer.js)"
+            },
+            {
+              "at": "2026-12-15T12:04:01Z",
+              "text": "it only quotes the existing 'Play on graph' label, which this task does not rename",
+              "waives": "tests/readme.test.mjs"
+            }
+          ],
+          "fixes": [
+            "BF8-R4"
+          ]
+        },
+        {
+          "id": "BF8.23-v3w",
+          "title": "fix BF8-R5: BF8.17: the Per-view layout bullet says the optional `views` key ...",
+          "status": "pending",
+          "description": "BF8.17: the Per-view layout bullet says the optional `views` key holds one layout '(positions, pins)' per view, but scripts/layout.mjs:18-19 states 'seeds and pins shape the global graph only'; per-view entries carry nodes, zones, edges (and groups), no pins. The CHANGELOG line is correct; the design note is not.\n\nResolution asked: Reword to 'one layout (node, zone and edge positions, and the grouped states) per view id; pins and seeds apply to the global graph only'.",
+          "files": [
+            "docs/design.md",
+            "tests/readme.test.mjs"
+          ],
+          "tests": {
+            "mode": "gate-only",
+            "add": [],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-15T12:03:51Z",
+              "text": "scope: docs/design.md, every path the finding(s) BF8-R5 name"
+            },
+            {
+              "at": "2026-12-15T12:03:51Z",
+              "text": "no suite: docs/design.md - a document, so no test of it is inferred; the files that name it, the checks that read it, are .claude/skills/archmap-review/scripts/scan.mjs, tests/denylist.test.mjs, tests/readme.test.mjs, tests/schema.test.mjs"
+            },
+            {
+              "at": "2026-12-15T12:03:51Z",
+              "text": "gate-only, not tdd: every file BF8-R5 names is a document (docs/design.md) with no test of its own, so there is no case to write first and no red to show; the gate the task carries is its check"
+            }
+          ],
+          "fixes": [
+            "BF8-R5"
+          ]
+        },
+        {
+          "id": "BF8.24-v3w",
+          "title": "fix BF8-R6: BF8.17: r12 checks the content of '## [Unreleased]' and builds it...",
+          "status": "pending",
+          "description": "BF8.17: r12 checks the content of '## [Unreleased]' and builds its negative case with a regex hard-coded to the '## [1.3.1]' heading. At the next release the entries move under the new version heading and r12 fails (checkUnreleased finds none of the items; the replace no longer matches). The bug asked for the 1.3.2 changelog entry; the diff puts the entries in Unreleased, which is right for now but makes the test a release-time trap.\n\nResolution asked: Check the newest version section too (Unreleased or the first version heading, whichever holds the entries), and derive the negative case from the first '## [' heading after Unreleased instead of 1.3.1.",
+          "files": [
+            "tests/readme.test.mjs"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [
+              "tests/readme.test.mjs: the case BF8-R6 asks for, locking the behaviour at HEAD"
+            ],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-15T12:03:51Z",
+              "text": "scope: tests/readme.test.mjs, every path the finding(s) BF8-R6 name"
+            },
+            {
+              "at": "2026-12-15T12:03:51Z",
+              "text": "no test runner in this task's gate for the test BF8-R6 asks for: the gate is ['test'], derived as the phase's testGate, wide -- no sibling task in BF8 declares a path-scoped gate entry and meta.phaseGate.derived.spelling records none, so there is no spelling of this project's to read; name the runner with `retarget --gate-set`, or the test will have nothing that runs it"
+            }
+          ],
+          "fixes": [
+            "BF8-R6"
+          ]
+        },
+        {
+          "id": "BF8.25-v3w",
+          "title": "fix BF8-R7: BF8.13: globRegex turns repo-controlled tsconfig include/exclude ...",
+          "status": "pending",
+          "description": "BF8.13: globRegex turns repo-controlled tsconfig include/exclude patterns into a RegExp where each `*` becomes `[^/]*` and `**/` becomes `(?:.*/)?`. Many stars separated by literals (for example `*a*a*a*a*a*a*b`) or repeated `**/` backtrack super-linearly against a repo path, so a hostile repo can stall the scanner (read from the code; not run). prescan scans repos it does not control (rule 7 spirit: a hostile repo must not hang the scan).\n\nResolution asked: Match with a linear glob matcher (split on `/`, match segment by segment, collapse consecutive `**`), or cap the number of wildcards per pattern and treat a pattern over the cap as not covering.",
+          "files": [
+            "scripts/lib/prescan/generic.mjs",
+            "tests/prescan-ts-frontend.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-15T12:03:51Z",
+              "text": "scope: scripts/lib/prescan/generic.mjs, every path the finding(s) BF8-R7 name"
+            },
+            {
+              "at": "2026-12-15T12:03:51Z",
+              "text": "no suite: scripts/lib/prescan/generic.mjs - 2 test files name it and none is named for it (tests/prescan-core.test.mjs, tests/prescan-ts-frontend.test.mjs); name the one that tests it with `scope --files`, none was guessed"
+            },
+            {
+              "at": "2026-12-15T12:03:51Z",
+              "text": "no tests.add clause for BF8-R7: no test file is named, placed or mapped for it; name the case with `scope --tests-add \"<path>: <what it asserts>\"`"
+            }
+          ],
+          "fixes": [
+            "BF8-R7"
+          ]
+        },
+        {
+          "id": "BF8.26-v3w",
+          "title": "fix BF8-R8: BF8.16: when routeDetour returns null for a line whose direct cur...",
+          "status": "pending",
+          "description": "BF8.16: when routeDetour returns null for a line whose direct curve still has hits (c.hits > 0, or l.detour true with no route), the code falls through to `c.mid` / `bowLine(...,0).mid` and writes a curve that crosses boxes, with no signal. The bug's expectation ('lines never pass over a box') and the design.md claim ('they do not cross a node they do not touch') then fail silently on a layout the fixtures do not cover; v46 only checks the committed fixtures.\n\nResolution asked: Keep the fall-back but record it (a `meta`/counter on the state or a stderr line from layout.mjs) and soften the design.md wording to 'routed clear of boxes where a route exists'; add a case with a boxed-in pair.",
+          "files": [
+            "scripts/layout.mjs",
+            "tests/layout.test.mjs",
+            "docs/architecture/architecture.layout.json",
+            "docs/architecture/archmap.html"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/layout.test.mjs: Keep the fall-back but record it (a `meta`/counter on the state or a stderr line from layout.mjs) and soften the design.md wording to 'routed clear of boxes ..."
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-15T12:03:51Z",
+              "text": "scope: scripts/layout.mjs, every path the finding(s) BF8-R8 name"
+            },
+            {
+              "at": "2026-12-15T12:03:51Z",
+              "text": "scope: tests/layout.test.mjs, the suite that tests scripts/layout.mjs (the test file that names layout.mjs)"
+            }
+          ],
+          "fixes": [
+            "BF8-R8"
+          ]
+        },
+        {
+          "id": "BF8.27-v3w",
+          "title": "fix BF8-R9: BF8.18: layoutModel gains a public `groupOrder` option ('weight'|...",
+          "status": "pending",
+          "description": "BF8.18: layoutModel gains a public `groupOrder` option ('weight'|'name'|'flow') and threads it through layoutViews/layoutGroups/layoutGroupState only so one test (tests/layout.test.mjs:401) can compare against the earlier 'name' packing; the 'name' and 'flow' branches are unreachable in production (test-only code in the shipped path).\n\nResolution asked: Keep the default path only and let the test compute the by-name line length from an exported helper, or mark the option internal in the JSDoc and remove it from the documented opts.",
+          "files": [
+            "scripts/layout.mjs",
+            "tests/layout.test.mjs",
+            "docs/architecture/architecture.layout.json",
+            "docs/architecture/archmap.html"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/layout.test.mjs: Keep the default path only and let the test compute the by-name line length from an exported helper, or mark the option internal in the JSDoc and remove it ..."
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-15T12:03:51Z",
+              "text": "scope: scripts/layout.mjs, every path the finding(s) BF8-R9 name"
+            },
+            {
+              "at": "2026-12-15T12:03:51Z",
+              "text": "scope: tests/layout.test.mjs, the suite that tests scripts/layout.mjs (the test file that names layout.mjs)"
+            }
+          ],
+          "fixes": [
+            "BF8-R9"
+          ]
         }
       ],
       "area": "viewer",
@@ -18266,7 +18826,10 @@
       "BF8.11-v3w",
       "BF8.15-v3w",
       "BF8.16-v3w",
-      "BF8.18-v3w"
+      "BF8.18-v3w",
+      "BF8.19-v3w",
+      "BF8.26-v3w",
+      "BF8.27-v3w"
     ],
     "tests/layout.test.mjs": [
       "P2.2",
@@ -18277,7 +18840,10 @@
       "BF8.11-v3w",
       "BF8.15-v3w",
       "BF8.16-v3w",
-      "BF8.18-v3w"
+      "BF8.18-v3w",
+      "BF8.19-v3w",
+      "BF8.26-v3w",
+      "BF8.27-v3w"
     ],
     "assets/viewer/template.html": [
       "P2.3",
@@ -18299,7 +18865,8 @@
       "BF8.11-v3w",
       "BF8.15-v3w",
       "BF8.16-v3w",
-      "BF8.18-v3w"
+      "BF8.18-v3w",
+      "BF8.22-v3w"
     ],
     "assets/viewer/viewer.js": [
       "P2.3",
@@ -18327,7 +18894,8 @@
       "BF8.11-v3w",
       "BF8.15-v3w",
       "BF8.16-v3w",
-      "BF8.18-v3w"
+      "BF8.18-v3w",
+      "BF8.22-v3w"
     ],
     "scripts/render.mjs": [
       "P2.3",
@@ -18365,7 +18933,8 @@
       "BF8.11-v3w",
       "BF8.15-v3w",
       "BF8.16-v3w",
-      "BF8.18-v3w"
+      "BF8.18-v3w",
+      "BF8.22-v3w"
     ],
     "tests/visual/screenshots.py": [
       "P2.5",
@@ -18441,7 +19010,8 @@
       "BF6.5",
       "BF6.7",
       "BF8.6",
-      "BF8.13-v3w"
+      "BF8.13-v3w",
+      "BF8.25-v3w"
     ],
     "tests/prescan-core.test.mjs": [
       "P3.1",
@@ -18514,7 +19084,8 @@
       "P10.2-2xj",
       "P10.11-6rm",
       "BF8.6",
-      "BF8.13-v3w"
+      "BF8.13-v3w",
+      "BF8.25-v3w"
     ],
     "scripts/lib/prescan/node-backend.mjs": [
       "P3.4",
@@ -18738,7 +19309,8 @@
       "BF4.28-p5e",
       "BF4.26-p5e",
       "BF4.29-p5e",
-      "BF8.12-v3w"
+      "BF8.12-v3w",
+      "BF8.21-v3w"
     ],
     "skills/architecture-map/references/relation-taxonomy.md": [
       "P4.1",
@@ -18927,7 +19499,9 @@
       "BF7.3",
       "BF7.5-2fl",
       "BF8.1",
-      "BF8.5"
+      "BF8.5",
+      "BF8.20-v3w",
+      "BF8.21-v3w"
     ],
     "tests/merge.test.mjs": [
       "P5.1",
@@ -18970,7 +19544,9 @@
       "BF7.3",
       "BF7.5-2fl",
       "BF8.1",
-      "BF8.5"
+      "BF8.5",
+      "BF8.20-v3w",
+      "BF8.21-v3w"
     ],
     "tests/fixtures/merge/": [
       "P5.1"
@@ -19079,7 +19655,8 @@
       "P13.13-exy",
       "BF4.29-p5e",
       "BF8.17-v3w",
-      "BF8.18-v3w"
+      "BF8.18-v3w",
+      "BF8.23-v3w"
     ],
     "scripts/export.mjs": [
       "P7.1",
@@ -19372,7 +19949,9 @@
       "BF3.6",
       "P15.1",
       "P16.1",
-      "BF8.17-v3w"
+      "BF8.17-v3w",
+      "BF8.24-v3w",
+      "BF8.23-v3w"
     ],
     "docs/architecture": [
       "P11.6",
@@ -19484,7 +20063,10 @@
       "BF8.11-v3w",
       "BF8.15-v3w",
       "BF8.16-v3w",
-      "BF8.18-v3w"
+      "BF8.18-v3w",
+      "BF8.19-v3w",
+      "BF8.26-v3w",
+      "BF8.27-v3w"
     ],
     "docs/architecture/archmap.html": [
       "BF2.2-8q4",
@@ -19505,7 +20087,11 @@
       "BF8.11-v3w",
       "BF8.15-v3w",
       "BF8.16-v3w",
-      "BF8.18-v3w"
+      "BF8.18-v3w",
+      "BF8.22-v3w",
+      "BF8.19-v3w",
+      "BF8.26-v3w",
+      "BF8.27-v3w"
     ],
     "scripts/lib/prescan/containers.mjs": [
       "P13.1",
@@ -20904,7 +21490,7 @@
     {
       "id": "BUG-69-v3w",
       "title": "Hub groups sit at the edge of the grouped overview, so their lines detour and stack",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-15T11:44:09Z",
       "reportedBy": null,
@@ -20917,7 +21503,7 @@
         "assets/viewer/viewer.js"
       ],
       "taskId": "BF8.18-v3w",
-      "fixedIn": null,
+      "fixedIn": "09521b017718",
       "notes": null
     }
   ],

@@ -9,13 +9,16 @@
 //   { schemaVersion: 1,
 //     graph: { nodes: {id: {x,y,w,h,pinned?}}, zones: {id: {x,y,w,h}}, edges: {id: {sections}} },
 //     er:    { entities: {id: {x,y,w,h,pinned?,ports:{field:{x,y,side}}}}, relations: {key: {sections}} },
-//     views: { viewId: { nodes: {id: {x,y,w,h}}, zones: {id: {x,y,w,h}}, edges: {id: {sections}} } } }
+//     views: { viewId: { nodes: {id: {x,y,w,h,pinned?}}, zones: {id: {x,y,w,h}}, edges: {id: {sections}} } } }
 //
 // views (optional; written when the model declares views) lays out each model view on its own: only the
 // nodes, zones and edges that view draws (the viewer's projection rule, viewProjection below), in a frame of
 // its own that starts at the origin, so a small view is sized to its few nodes instead of inheriting the
-// whole-system canvas. Views are laid out fresh by ELK on every run (deterministic, like the fresh graph);
-// seeds and pins shape the global graph only. A viewer given a layout without views (or without an entry
+// whole-system canvas. A view with no previous entry is laid out fresh by ELK (deterministic, like the fresh
+// graph); a view with one is seeded from it with the graph's rules (BF8-R1): an unchanged-size node keeps its
+// position, a node pinned in the view entry keeps it unconditionally and the flag is written back, new or
+// resized nodes are parked. A view has a frame of its own, so only a `pinned` flag in the view's entry pins
+// there; a pin in `graph` shapes the global graph. A viewer given a layout without views (or without an entry
 // for a view) draws that view from the global graph, as before.
 //
 // A view entry may also carry `groups` (BUG-61): a view with more than GROUP_NODES_MIN nodes and more than
@@ -124,6 +127,7 @@ function seedOf(layout) {
   return {
     nodes: pick(g.nodes), zones: pick(g.zones), edges: pick(g.edges),
     entities: pick(e.entities), relations: pick(e.relations),
+    views: pick(isObj(layout) ? layout.views : null),
   };
 }
 const seedRect = (s) => (isObj(s) && num(s.x) && num(s.y) && num(s.w) && num(s.h) ? rect(s) : null);
@@ -456,19 +460,12 @@ export function viewProjection(model, view) {
   };
 }
 
-async function layoutView(sub) {
-  const nodes = [...sub.nodes].sort(byId);
-  const sizes = { nodes: new Map(nodes.map((n) => [n.id, nodeSize(n)])) };
-  const { abs, routes } = await elkGraphLayout(sub, sizes);
-  const box = (r) => ({ x: r2(r.x), y: r2(r.y), w: r2(r.w), h: r2(r.h) });
-  const out = { nodes: {}, zones: {}, edges: {} };
-  for (const n of nodes) out.nodes[n.id] = box(abs.get(`n:${n.id}`));
-  for (const z of [...sub.zones].sort(byId)) out.zones[z.id] = box(abs.get(`z:${z.id}`));
-  for (const e of [...sub.edges].sort(byId)) out.edges[e.id] = { sections: routes.get(`e:${e.id}`) ?? [] };
-  return out;
-}
+// a view is laid out like the graph, over the view's projection, seeded from its previous entry (BF8-R1)
+const layoutView = (sub, prev) => layoutGraph(sub, {
+  nodes: isObj(prev?.nodes) ? prev.nodes : {}, zones: isObj(prev?.zones) ? prev.zones : {}, edges: isObj(prev?.edges) ? prev.edges : {},
+});
 
-async function layoutViews(drawn, order) {
+async function layoutViews(drawn, order, seeds = {}) {
   const views = (Array.isArray(drawn.views) ? drawn.views : []).filter((v) => isObj(v) && typeof v.id === 'string');
   const out = {};
   // views that project to the same zones, nodes and edges (a system, a deployment and a trust view over the same zones) have the
@@ -476,7 +473,7 @@ async function layoutViews(drawn, order) {
   const groupsOf = new Map();
   for (const v of [...views].sort(byId)) {
     const sub = viewProjection(drawn, v);
-    out[v.id] = await layoutView(sub);
+    out[v.id] = await layoutView(sub, seeds[v.id]);
     const key = JSON.stringify([sub.zones.map((z) => [z.id, z.label, z.parent]), sub.nodes.map((n) => [n.id, n.zone, n.title, n.sub, n.paths]), sub.edges.map((e) => [e.from, e.to, e.type])]);
     if (!groupsOf.has(key)) groupsOf.set(key, await layoutGroups(sub, order));
     const groups = groupsOf.get(key);
@@ -1356,7 +1353,7 @@ export async function layoutModel(model, { layout, groupOrder = 'weight' } = {})
   const er = await layoutEr(model, seed);
   const out = { schemaVersion: LAYOUT_SCHEMA_VERSION, graph, er };
   // each model view laid out on its own (BUG-51); a model without views keeps the old three-key file
-  if (Array.isArray(model.views) && model.views.length) out.views = await layoutViews(drawn, order);
+  if (Array.isArray(model.views) && model.views.length) out.views = await layoutViews(drawn, order, seed.views);
   return out;
 }
 

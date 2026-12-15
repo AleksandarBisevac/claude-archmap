@@ -1,0 +1,429 @@
+{
+  "findings": [
+    {
+      "file": "scripts/layout.mjs:454-470",
+      "id": 1,
+      "issue": "BF8.3 lays every view out fresh and does not seed it: layoutView/layoutViews ignore the previous layout's `views` entry and every node's `pinned` flag (the file header at line 17 says 'seeds and pins shape the global graph only'). The viewer now draws each view from layout.views (viewPositions), not from layout.graph, so a node the user pinned keeps its place in the global graph but is placed by ELK in every view, and `box()` never writes `pinned` into a view entry. This contradicts D6 ('positions are persisted and fed back as seeds, so only new or changed nodes move. Nodes can be pinned') and design section 5 / archmap-review rule 5 (layout `pinned` is user-authored and never overwritten by layout): before the task a pinned node was honoured in every view; after it, pinning has no visible effect in any view and one added node can reshuffle a whole view.",
+      "resolution": "Seed layoutView from the previous layout.views[viewId] with the same rules as layoutGraph (unchanged-size nodes keep position, pinned nodes keep it unconditionally, `pinned` written back to the view entry), and add a layout test that pins a node, re-lays out with a changed model and asserts the pinned node did not move in graph and in its views. If seeding views is judged out of scope, record the decision in design.md D6 and drop the 'never overwritten' claim for per-view layouts.",
+      "severity": "med"
+    },
+    {
+      "file": "scripts/merge.mjs:2299-2305",
+      "id": 2,
+      "issue": "BF8.5 decides 'at the caller use site' with `owner(path) !== from`, where owner is the deepest-level, longest-glob node. A level-2 node whose `paths` glob covers a file that a level-3 child narrows (nodes carry level 2 and 3 with overlapping paths; the example model has 9 level-2 and 42 level-3 nodes) cites a file that does belong to it by its own glob, yet owner() returns the child, so a correct verified edge from the level-2 node is downgraded to inferred and counted as 'cites no use site'. BUG-54 asked for evidence 'in a file that belongs to the from-node'; m52 only covers two sibling nodes, so the case is untested.",
+      "resolution": "Treat a cite as at the use site when the from-node's own `paths` (or those of its descendants) match the file, not only when it is the single deepest owner; keep nodeResolver for the to-node/other-node test. Add an m52 case with a level-2 node and a level-3 child whose file the edge cites.",
+      "severity": "med"
+    },
+    {
+      "file": "scripts/merge.mjs:2304",
+      "id": 3,
+      "issue": "BF8.5: the comment-only half of the downgrade only runs when a repo reader exists (--repo and meta.commit); without them `text` is null and the cite counts as a use site, and nothing is recorded in meta.sources that the comment check did not run. archmap-review rule 6: a check that cannot run must report itself as skipped; here a verified edge citing only a doc comment silently stays verified on a run without --repo.",
+      "resolution": "When edges were eligible for the comment check but reader is null, add one skipped-tally reason on the explorer row (for example 'comment-only evidence check skipped: no --repo/commit') or say so in the merge summary, and cover it in m52.",
+      "severity": "low"
+    },
+    {
+      "file": "assets/viewer/viewer.js:144-152",
+      "id": 4,
+      "issue": "BF8.15: linesShown caps the kept set at LINE_SHOW_MAX after sorting the 'must' lines first (pick = ...slice(0, LINE_SHOW_MAX)), yet the renderGraph comment (viewer.js:1126-1131) says the default drawing keeps every line of the open group and, on a trust view, every line that crosses a boundary. With more than 20 such lines, boundary-crossing or open-group lines are hidden by default, which on a trust view hides exactly what the view is for. Only the button count tells the reader.",
+      "resolution": "Either keep every must-line and fill the remaining slots with heavy lines (cap only the optional ones), or change the comment and the trust-view caption to say the cap applies to them too.",
+      "severity": "low"
+    },
+    {
+      "file": "docs/design.md:172",
+      "id": 5,
+      "issue": "BF8.17: the Per-view layout bullet says the optional `views` key holds one layout '(positions, pins)' per view, but scripts/layout.mjs:18-19 states 'seeds and pins shape the global graph only'; per-view entries carry nodes, zones, edges (and groups), no pins. The CHANGELOG line is correct; the design note is not.",
+      "resolution": "Reword to 'one layout (node, zone and edge positions, and the grouped states) per view id; pins and seeds apply to the global graph only'.",
+      "severity": "low"
+    },
+    {
+      "file": "tests/readme.test.mjs:591-620",
+      "id": 6,
+      "issue": "BF8.17: r12 checks the content of '## [Unreleased]' and builds its negative case with a regex hard-coded to the '## [1.3.1]' heading. At the next release the entries move under the new version heading and r12 fails (checkUnreleased finds none of the items; the replace no longer matches). The bug asked for the 1.3.2 changelog entry; the diff puts the entries in Unreleased, which is right for now but makes the test a release-time trap.",
+      "resolution": "Check the newest version section too (Unreleased or the first version heading, whichever holds the entries), and derive the negative case from the first '## [' heading after Unreleased instead of 1.3.1.",
+      "severity": "low"
+    },
+    {
+      "file": "scripts/lib/prescan/generic.mjs:852-871",
+      "id": 7,
+      "issue": "BF8.13: globRegex turns repo-controlled tsconfig include/exclude patterns into a RegExp where each `*` becomes `[^/]*` and `**/` becomes `(?:.*/)?`. Many stars separated by literals (for example `*a*a*a*a*a*a*b`) or repeated `**/` backtrack super-linearly against a repo path, so a hostile repo can stall the scanner (read from the code; not run). prescan scans repos it does not control (rule 7 spirit: a hostile repo must not hang the scan).",
+      "resolution": "Match with a linear glob matcher (split on `/`, match segment by segment, collapse consecutive `**`), or cap the number of wildcards per pattern and treat a pattern over the cap as not covering.",
+      "severity": "low"
+    },
+    {
+      "file": "scripts/layout.mjs:1152-1158",
+      "id": 8,
+      "issue": "BF8.16: when routeDetour returns null for a line whose direct curve still has hits (c.hits > 0, or l.detour true with no route), the code falls through to `c.mid` / `bowLine(...,0).mid` and writes a curve that crosses boxes, with no signal. The bug's expectation ('lines never pass over a box') and the design.md claim ('they do not cross a node they do not touch') then fail silently on a layout the fixtures do not cover; v46 only checks the committed fixtures.",
+      "resolution": "Keep the fall-back but record it (a `meta`/counter on the state or a stderr line from layout.mjs) and soften the design.md wording to 'routed clear of boxes where a route exists'; add a case with a boxed-in pair.",
+      "severity": "low"
+    },
+    {
+      "file": "scripts/layout.mjs:1341-1347",
+      "id": 9,
+      "issue": "BF8.18: layoutModel gains a public `groupOrder` option ('weight'|'name'|'flow') and threads it through layoutViews/layoutGroups/layoutGroupState only so one test (tests/layout.test.mjs:401) can compare against the earlier 'name' packing; the 'name' and 'flow' branches are unreachable in production (test-only code in the shipped path).",
+      "resolution": "Keep the default path only and let the test compute the by-name line length from an exported helper, or mark the option internal in the JSDoc and remove it from the documented opts.",
+      "severity": "low"
+    }
+  ],
+  "intent": {
+    "answer": "matches",
+    "inheritedTests": "not-asked",
+    "inheritedTestsBasis": "Every task's tests.gate is the one command `node --test --test-reporter=./tests/audit-reporter.mjs`, which names no test file and so runs the whole project suite; the question is bounded by what the gate selects and the whole project is not a bound I can read.",
+    "missing": [
+      "phase.request and phase.openChoices (absent)",
+      "task description of BF8.1, BF8.5, BF8.6, BF8.7, BF8.8 (empty in the manifest; judged against the bug record's expected text named by each title)",
+      "task descriptions for BF8.9, BF8.10-v3w, BF8.12-v3w, BF8.13-v3w, BF8.14-v3w, BF8.16-v3w, BF8.17-v3w and BF8.18-v3w (empty in the manifest; bug text used instead)"
+    ],
+    "note": "slice 1: Slice 1 (BF8.1-BF8.8) against the desiredOutcome: each view laid out on its own (layout.views + viewPositions with global fallback, BF8.3), dense edges aggregated (aggregateEdges with pluggable groupOf, count lines, members on demand, BF8.4), figures in an about-80vw grid panel that opens on its densest components (BF8.2), edge evidence at the caller use site (merge downgrade + explorer brief, BF8.5), tsconfig/jsconfig paths and baseUrl resolved with local extends (BF8.6), notes and a Locked marker in node details (BF8.7), coverage and sources section in the footer (BF8.8), and the shared owner resolver (BF8.1). The 'skipped files' half of the outcome is BF8.9, which is not in this slice. The executors' claims describe their diffs; the divergences are the two med findings above (pins/seeds dropped for per-view layouts; deepest-owner test downgrades legitimate level-2 edges). Scan leads (3 'RegExp v flag' hits on HTML strings in viewer.js, 2 'express' hits in test fixture strings) were checked and are false positives; no denylist term, no external URL, no non-builtin import, no post-Node-18 API in added lines. | slice 2: The phase slice (BF8.9 to BF8.18) does what desiredOutcome lists for this slice: skipped files are counted by class (binary, oversize, lockfile, minified, source map), per-view SVG export uses the per-view layout, dense views are grouped by folder and open collapsed, alias imports resolve through tsconfig project references, and the grouped overview is packed, hub-centred, routed clear of boxes with a Show all control. Scan: scan.mjs ran over 2d355bf~1..09521b0, 31 files, 3718 added lines, denylist checked (14 terms), 2 leads (a fixture string 'express' in tests/prescan-core.test.mjs:1029 and :1057), both false positives. No external URLs, no non-builtin imports, no post-Node-18 API found (structuredClone and Array.at are Node 17 and 16.6). Clean build output stays offline; layout additions (groups, badges) are additive optional keys. Eight of ten tasks have an empty `description`; I judged them against the linked bug's expected text.",
+    "redFirst": "not-attempted",
+    "redFirstBasis": "mode phase: the phase's diff owes no red-first of its own; each task's redFirst is graded in tasks[]."
+  },
+  "verdict": "findings",
+  "tasks": [
+    {
+      "answer": "matches",
+      "commit": "5e48123309a4",
+      "id": "BF8.1",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no file argument: the whole project suite.",
+      "missing": [
+        "task description (empty in the manifest)"
+      ],
+      "note": "BUG-58 expected 'one shared module (scripts/lib) used by merge and exported for render and checks'. The diff moves nodeResolver verbatim into scripts/lib/owner.mjs (exported), imports it in merge.mjs and deletes the private copy; the executor's outcome says the same. m51 checks the export, the deepest/longest rule and that merge.mjs imports the module.",
+      "redFirst": "proved",
+      "redFirstBasis": "Command `node --test --test-name-pattern=m51 tests/merge.test.mjs` at HEAD exited 1 on a missing module that is scripts/lib/owner.mjs, the symbol this task introduces; a second run with the working tree's implementation reached its assertions and exited 0 (the --introduces basis)."
+    },
+    {
+      "answer": "matches",
+      "commit": "cba9fa9353f7",
+      "id": "BF8.2",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "whole-project gate command, no file argument.",
+      "missing": [],
+      "note": "Task: diagram panels about 80% of the viewport, text in the readable column, panel as a CSS grid with a dock slot, first screen shows diagram content. Diff: section.block > .wrap max-width:max(1280px,80vw), .panel a grid with --dock-w column and a .dock slot, .shead keeps 80ch, figureStart/placeFigure scroll a floor-opened figure to its densest window. The claim matches (and states the golden graph still opens at the floor). v32 asserts the grid, the 2000px width, the dock slot and visible nodes; the browser part skips without Chrome.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "Helper basis, verbatim: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions. No red was seen for v32-v34."
+    },
+    {
+      "answer": "matches",
+      "commit": "ddf81d715fed",
+      "id": "BF8.3",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "whole-project gate command, no file argument.",
+      "missing": [],
+      "note": "Task: optional per-view layout section, old layout files still render via the global layout, deterministic. Diff: layoutModel writes `views[viewId] = {nodes, zones, edges}` from viewProjection (mirror of buildViews), viewer viewPositions uses it only when it places every node and zone, else layout.graph; a model without views keeps the three-key file; l10 checks determinism and v35 the fallback. Claim matches. Divergence from D6 and rule 5 is finding 1 (views are not seeded and ignore pinned).",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "Helper basis, verbatim: failing cases l10 (house FAIL), but none is the task's own: the runner locates it in no declared test file - SELFTEST FAILED: 9/10 cases passed."
+    },
+    {
+      "answer": "matches",
+      "commit": "a09fc791dd33",
+      "id": "BF8.4",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "whole-project gate command, no file argument.",
+      "missing": [],
+      "note": "Task: one shared aggregateEdges(edges, groupOf) helper with pluggable grouping. Diff: pure aggregateEdges in viewer.js (one entry per from/to/type with count, sorted ids, verified/inferred/mixed), exported; a dense view (over 80 relations) folds same-type relations between two zones into one line with a count pill and honest dash, members stay drawn but hidden until opened. Claim matches the diff. Aggregate lines are straight side-to-side segments, not layout routes; that is a later task's concern (BUG-67), not charged here.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "Helper basis, verbatim: failing cases v36, v37 (house FAIL), but none is the task's own: the runner locates it in no declared test file - SELFTEST FAILED: 0/2 cases passed."
+    },
+    {
+      "answer": "matches",
+      "commit": "64a08ecb97c8",
+      "id": "BF8.5",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "whole-project gate command, no file argument.",
+      "missing": [
+        "task description (empty in the manifest)"
+      ],
+      "note": "BUG-54 expected evidence at a line in a file of the from-node, or the edge marked inferred. Diff: merge downgrades explorer-brought verified edges whose cites are all outside the from-node's owned files or comment-only to inferred, keeps the evidence and counts it in the explorer skipped row; the explorer brief now requires use-site evidence. Claim matches. Two defects in the test of ownership are findings 2 and 3.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "Helper basis, verbatim: failing cases a11, m52 (house FAIL), but none is the task's own: the runner locates it in no declared test file - SELFTEST FAILED: 120/122 cases passed."
+    },
+    {
+      "answer": "matches",
+      "commit": "b212be7cc89b",
+      "id": "BF8.6",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "whole-project gate command, no file argument.",
+      "missing": [
+        "task description (empty in the manifest)"
+      ],
+      "note": "BUG-59 expected alias imports to resolve through compilerOptions.paths and baseUrl. Diff: parseJsonc, readAliasConfig (local extends, two hops, no node_modules), resolveAlias (exact beats longest prefix, targets in order), nearest tsconfig/jsconfig per file, tried before the old at-slash heuristic; data only, nothing executed. Claim matches (it states scripts/prescan.mjs was not edited, which is true of this diff, and names the references-only root config as uncovered; BF8.13 takes that up). ts9/ts10 cover wildcards, ordering, JSONC, extends, nearest config.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "Helper basis, verbatim: failing cases ts9, ts10 (house FAIL), but none is the task's own: the runner locates it in no declared test file - SELFTEST FAILED: 8/10 cases passed."
+    },
+    {
+      "answer": "matches",
+      "commit": "6cb90dbc60c6",
+      "id": "BF8.7",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "whole-project gate command, no file argument.",
+      "missing": [
+        "task description (empty in the manifest)"
+      ],
+      "note": "BUG-55 expected notes and a locked marker in the node detail panel. Diff: nodeNotesHtml (escaped notes, a 'Locked' word with role=note, nothing for blank/non-string notes), called in renderDetail, with theme-variable CSS. Claim matches. v38 renders the detail per variant and asserts the escaping.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "Helper basis, verbatim: failing cases v38 (house FAIL), but HEAD's own tests on HEAD's code are not green (SELFTEST FAILED: 35/37 cases passed) - the command is already red (or unreadable) at HEAD - narrow it to the task's cases."
+    },
+    {
+      "answer": "matches",
+      "commit": "9bd95f55490b",
+      "id": "BF8.8",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "whole-project gate command, no file argument.",
+      "missing": [
+        "task description (empty in the manifest)"
+      ],
+      "note": "BUG-56 expected a coverage and sources summary visible on the page. Diff: coverageSourcesHtml(meta) builds a footer <details> with one row per coverage area and per meta.sources entry (counts, status, note, skipped reasons), all text through esc(), nothing for an old model; mounted on load. Claim matches. The same meta is already embedded in every mode, so this surfaces it, it does not add data.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "Helper basis, verbatim: failing cases v29, v30, v32, v33, v35, v39 (house FAIL), but HEAD's own tests on HEAD's code are not green (SELFTEST FAILED: 37/38 cases passed) - the command is already red (or unreadable) at HEAD - narrow it to the task's cases."
+    },
+    {
+      "answer": "matches",
+      "commit": "2d355bfc47fb",
+      "id": "BF8.9",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "gate command `node --test --test-reporter=./tests/audit-reporter.mjs` names no test file, so node discovers every test file in the project: the whole project is the gate and the question is not-asked",
+      "missing": [
+        "task description (empty in the manifest; judged against the linked bug's description/expected/actual)"
+      ],
+      "note": "Bug text: 'skipped lists binary and oversize counts with their reason'. inventory.mjs counts BINARY_EXT and size>maxBytes drops from lstat/name only (never opened) into `dropped`; prescan.mjs skippedBlock adds skipped.binary {count,reason:'binary'} and skipped.oversize {count,reason:'over 512 KB'} only above zero. count/files/dirs/audit unchanged. The claim describes the diff. pc30 asserts keys that do not exist on the unfixed code.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test tests/prescan-core.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: {\"count\":0,\"files\":[],\"dirs\":[]}; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF8.9/20261215T102114Z.executor.json, at 2026-12-15T10:23:27Z)"
+    },
+    {
+      "answer": "matches",
+      "commit": "a07805226306",
+      "id": "BF8.10-v3w",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "gate command `node --test --test-reporter=./tests/audit-reporter.mjs` names no test file, so node discovers every test file in the project: the whole project is the gate and the question is not-asked",
+      "missing": [
+        "task description (empty in the manifest; judged against the linked bug's description/expected/actual)"
+      ],
+      "note": "Bug text: 'uses the per-view layout when present and falls back to the global layout'. viewLayout() mirrors viewer.js viewPositions (own entry only when it places every node and zone of the scope, else layout.graph); toSvgGraph uses it. x42 covers own entry, missing entry, partial entry, determinism and the CLI. Claim matches the diff.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/export.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases x42 (house FAIL), but none is the task's own (x42 a sub-view svg export draws the view's own layout when the layout file has one, and the global graph layout otherwise: the runner locates it in no declared test file) - a case is the task's only when the runner locates it in a declared test file (tests/export.test.mjs) whose named class defines it, with no identical def in HEAD's test files - SELFTEST FAILED: 43/44 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF8.10-v3w/20261215T102436Z.executor.json, at 2026-12-15T10:27:03Z)"
+    },
+    {
+      "answer": "matches",
+      "commit": "21e92808165e",
+      "id": "BF8.11-v3w",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "gate command `node --test --test-reporter=./tests/audit-reporter.mjs` names no test file, so node discovers every test file in the project: the whole project is the gate and the question is not-asked",
+      "missing": [],
+      "note": "Clauses: group key = common folder prefix of node paths, falling back to zone then node; reuse aggregateEdges(edges, groupOf); dense views open collapsed with node-count boxes, expand one group at a time; layout.mjs lays out the collapsed graph deterministically in the per-view section. Diff: folderGroups, layoutGroups (>40 nodes and >80 edges), groups{collapsed,open[g]} per view, viewer drawnAs/groupToOpen/viewGroups with aggregateEdges, toggleGroup one at a time. Matches. Scope note: the diff also adds --use-mock-keychain to export.mjs chromiumArgs and tests launchChrome (BUG-65); the claim and task notes record it as an owner request, so it is logged, not hidden.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=^v4[01]  tests/viewer.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases v40 (house FAIL), v41 (house FAIL), but none is the task's own (v40 folderGroups groups a view's nodes by the common folder of their paths at the depth that gives a sensible number of groups, one zone per group, falling back to zone, then node; deterministic: the runner locates it in no declared test file; v41 a dense single-zone view opens collapsed to one box per folder inside its zone, draws at most 30 edge groups with honest confidence, fits a 1568px panel at or above the floor, and expands one group at a time on click or Enter: the runner locates it in no declared test file) - a case is the task's only when the runner locates it in a declared test file (tests/viewer.test.mjs, tests/layout.test.mjs) whose named class defines it, with no identical def in HEAD's test files - SELFTEST FAILED: 0/2 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF8.11-v3w/20261215T102808Z.executor.json, at 2026-12-15T10:44:10Z)"
+    },
+    {
+      "answer": "matches",
+      "commit": "06c943062aeb",
+      "id": "BF8.12-v3w",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "gate command `node --test --test-reporter=./tests/audit-reporter.mjs` names no test file, so node discovers every test file in the project: the whole project is the gate and the question is not-asked",
+      "missing": [
+        "task description (empty in the manifest; judged against the linked bug's description/expected/actual)"
+      ],
+      "note": "Bug text: 'states the downgrade rule and that the reason is recorded in the explorer skipped row'. The added paragraph in model-schema.md matches scripts/merge.mjs (use-site downgrade, section node counts as parent, comment-only with --repo and meta.commit, static/introspection exempt, edge kept, skipped row of the explorer). r7 is a text-presence test; fine for a docs task.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test tests/skill-references.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: says the merge downgrades; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF8.12-v3w/20261215T104523Z.executor.json, at 2026-12-15T10:47:09Z)"
+    },
+    {
+      "answer": "matches",
+      "commit": "7d4cabc8ab3f",
+      "id": "BF8.13-v3w",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "gate command `node --test --test-reporter=./tests/audit-reporter.mjs` names no test file, so node discovers every test file in the project: the whole project is the gate and the question is not-asked",
+      "missing": [
+        "task description (empty in the manifest; judged against the linked bug's description/expected/actual)"
+      ],
+      "note": "Bug text: 'The referenced config whose include covers the importing file supplies baseUrl and paths.' readAliasConfig records references/files/include/exclude; configOf picks the covering referenced config, else the first referenced config with paths; a config with its own paths is never redirected. Only reads JSON, executes nothing. ts11 covers the three paths. See finding 4 (glob regex built from repo-controlled patterns).",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test tests/prescan-ts-frontend.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF8.13-v3w/20261215T104842Z.executor.json, at 2026-12-15T10:51:03Z)"
+    },
+    {
+      "answer": "matches",
+      "commit": "792ba3813125",
+      "id": "BF8.14-v3w",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "gate command `node --test --test-reporter=./tests/audit-reporter.mjs` names no test file, so node discovers every test file in the project: the whole project is the gate and the question is not-asked",
+      "missing": [
+        "task description (empty in the manifest; judged against the linked bug's description/expected/actual)"
+      ],
+      "note": "Bug text: 'skipped lists each class with a count and reason, only when non-zero'. Lockfile, minified and source-map drops are split into counting branches (name only, no file opened) and emitted as skipped.lockfile/minified/sourcemap; order and regexes unchanged. pc31 matches the claim.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/prescan-core.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: pc31 (house FAIL) (pc31 skipped reports lockfile, minified and source-map counts with reasons, only when there are some, leaving the other skipped keys unchanged; two runs are byte-identical: the runner locates it in no declared test file) - SELFTEST FAILED: 30/31 cases passed; --case pc31 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF8.14-v3w/20261215T105209Z.executor.json, at 2026-12-15T10:54:33Z)"
+    },
+    {
+      "answer": "matches",
+      "commit": "36e6a92340fb",
+      "id": "BF8.15-v3w",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "gate command `node --test --test-reporter=./tests/audit-reporter.mjs` names no test file, so node discovers every test file in the project: the whole project is the gate and the question is not-asked",
+      "missing": [
+        "task description (empty in the manifest; judged against the linked bug's description/expected/actual)"
+      ],
+      "note": "Clauses: compact group placement, direct lines instead of orthogonal buses, default threshold hiding single-relation lines behind a visible 'show all relations' toggle with the hidden count stated, opening scroll start that never clips a node, honest confidence styling, deterministic and offline. Diff: packRows balanced rows (PACK_W 1460), direct curves, linesShown (LINE_SHOW_MAX 20, LINE_WEIGHT_MIN 2) with a native 'Show all N relations (M hidden)' button, figureStart snaps to a component edge; the choice is documented in layout.mjs and viewer.js. Matches; see finding 1 (a comment promises every open-group and boundary-crossing line, the cap drops some). Executor claim describes the diff.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF8.15-v3w/20261215T105544Z.executor.json, at 2026-12-15T11:17:42Z)"
+    },
+    {
+      "answer": "matches",
+      "commit": "5607f1fa152e",
+      "id": "BF8.16-v3w",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "gate command `node --test --test-reporter=./tests/audit-reporter.mjs` names no test file, so node discovers every test file in the project: the whole project is the gate and the question is not-asked",
+      "missing": [
+        "task description (empty in the manifest; judged against the linked bug's description/expected/actual)"
+      ],
+      "note": "Bug text: 'Lines never pass over a box; lines into a hub group fan in at distinct ports'. A direct curve is accepted only when the sampled drawn curve clears every other box and zone label; otherwise routeDetour (Dijkstra over channel grid) with laneDetours, per-side ports (PORT_STEP/PORT_MIN), viewer routeGeom draws detours. v46 checks layout and drawn paths on fixtures. Matches; see finding 5 (silent fall-back to a crossing curve when no detour is found).",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=^v46 tests/viewer.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases v46 (house FAIL), but none is the task's own (v46 in the grouped overview of the dense fixtures no route of a line intersects a box other than its two endpoints (nor runs through its own), and the lines at one box end at distinct points along its sides: the runner locates it in no declared test file) - a case is the task's only when the runner locates it in a declared test file (tests/viewer.test.mjs, tests/layout.test.mjs) whose named class defines it, with no identical def in HEAD's test files - SELFTEST FAILED: 0/1 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF8.16-v3w/20261215T112018Z.executor.json, at 2026-12-15T11:41:21Z)"
+    },
+    {
+      "answer": "matches",
+      "commit": "b9a257c50862",
+      "id": "BF8.17-v3w",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "gate command `node --test --test-reporter=./tests/audit-reporter.mjs` names no test file, so node discovers every test file in the project: the whole project is the gate and the question is not-asked",
+      "missing": [
+        "task description (empty in the manifest; judged against the linked bug's description/expected/actual)"
+      ],
+      "note": "Bug text: 'The design notes and the 1.3.2 changelog entry describe them.' design.md section 7 gets a 'Readable views' list and CHANGELOG gets Added/Changed/Fixed entries, but under '## [Unreleased]' because plugin.json is 1.3.1 and mf3 requires the newest version heading to equal it; reasonable, noted in finding 3. One statement is wrong (finding 2).",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/readme.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: r12 (house FAIL) (r12 docs/design.md describes per-view layout, edge aggregation, folder grouping and the Show all control, and CHANGELOG Unreleased lists the BF8 fixes: the runner locates it in no declared test file) - SELFTEST FAILED: 11/12 cases passed; --case r12 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF8.17-v3w/20261215T114357Z.executor.json, at 2026-12-15T11:45:03Z)"
+    },
+    {
+      "answer": "matches",
+      "commit": "09521b017718",
+      "id": "BF8.18-v3w",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "gate command `node --test --test-reporter=./tests/audit-reporter.mjs` names no test file, so node discovers every test file in the project: the whole project is the gate and the question is not-asked",
+      "missing": [
+        "task description (empty in the manifest; judged against the linked bug's description/expected/actual)"
+      ],
+      "note": "Bug text: 'Hub groups are placed centrally (or by relation weight) so their lines are short; badges do not overlap.' weightedRows places the heaviest box mid-grid and pulls joined boxes together; placeBadges writes route.badges[type] and the viewer draws the badge there (falls back to the old point when absent). l11 asserts hubs in central row/column, shorter lines than name packing, no crossings, no overlapping pills; v47 checks the drawn pills. Claim matches the diff. docs/design.md widened by the orchestrator, recorded in task notes. See finding 6.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=^(l11|v45|v47)  tests/layout.test.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF8.18-v3w/20261215T114612Z.executor.json, at 2026-12-15T11:58:26Z)"
+    }
+  ],
+  "preExisting": [],
+  "skillsInvoked": [
+    "archmap-review"
+  ],
+  "computedAnswers": {
+    "BF8.9": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF8.10-v3w": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF8.11-v3w": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF8.12-v3w": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF8.13-v3w": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF8.14-v3w": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF8.15-v3w": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF8.16-v3w": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF8.17-v3w": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF8.18-v3w": [
+      "redFirst",
+      "redFirstBasis"
+    ]
+  },
+  "shown": [
+    {
+      "id": "BF8.1",
+      "commit": "5e48123309a4"
+    },
+    {
+      "id": "BF8.2",
+      "commit": "cba9fa9353f7"
+    },
+    {
+      "id": "BF8.3",
+      "commit": "ddf81d715fed"
+    },
+    {
+      "id": "BF8.4",
+      "commit": "a09fc791dd33"
+    },
+    {
+      "id": "BF8.5",
+      "commit": "64a08ecb97c8"
+    },
+    {
+      "id": "BF8.6",
+      "commit": "b212be7cc89b"
+    },
+    {
+      "id": "BF8.7",
+      "commit": "6cb90dbc60c6"
+    },
+    {
+      "id": "BF8.8",
+      "commit": "9bd95f55490b"
+    },
+    {
+      "id": "BF8.9",
+      "commit": "2d355bfc47fb"
+    },
+    {
+      "id": "BF8.10-v3w",
+      "commit": "a07805226306"
+    },
+    {
+      "id": "BF8.11-v3w",
+      "commit": "21e92808165e"
+    },
+    {
+      "id": "BF8.12-v3w",
+      "commit": "06c943062aeb"
+    },
+    {
+      "id": "BF8.13-v3w",
+      "commit": "7d4cabc8ab3f"
+    },
+    {
+      "id": "BF8.14-v3w",
+      "commit": "792ba3813125"
+    },
+    {
+      "id": "BF8.15-v3w",
+      "commit": "36e6a92340fb"
+    },
+    {
+      "id": "BF8.16-v3w",
+      "commit": "5607f1fa152e"
+    },
+    {
+      "id": "BF8.17-v3w",
+      "commit": "b9a257c50862"
+    },
+    {
+      "id": "BF8.18-v3w",
+      "commit": "09521b017718"
+    }
+  ]
+}
