@@ -17519,7 +17519,7 @@
         {
           "id": "BF8.9",
           "title": "Fix BUG-57: count binary and oversize skips",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "scripts/lib/prescan/inventory.mjs",
@@ -17544,26 +17544,39 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "2d355bfc47fb",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "inventory.mjs buildInventory now counts files dropped for a binary extension (BINARY_EXT) and files over maxBytes (512 KB) into a returned `dropped` {binary, oversize} (no file opened; a binary that is also large counts as binary only). prescan.mjs skippedBlock takes dropped and adds skipped.binary {count, reason:'binary'} and skipped.oversize {count, reason:'over 512 KB'} only when above zero; count, files, dirs, audit unchanged. Lockfile/min/map drops unchanged. Full gate 692/692 PASS (exit 0); no golden fixture changed. Dependants: prescan.mjs consumers read skipped.count/files/dirs/audit, which are unchanged, so still correct; other inventory importers ignore the added `dropped` key.",
+            "descriptive": "Prescan now reports how many binary and oversize files it left out, with reasons, deterministically."
           },
           "startedAt": "2026-12-15T10:21:14Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-15T10:24:35Z",
+          "verifiedBy": [
+            "pc30: a repo with two binary-extension files and one 600 KB file reports skipped.binary and skipped.oversize with counts and reasons, leaves count/files/dirs unchanged, is byte-identical across runs, and omits both keys when there are none"
+          ],
           "bugId": "BUG-57",
           "reviewPerTask": "phase",
           "testEvidence": {
             "runId": "2026-12-15T10:24:34Z.382def",
             "status": "passed",
             "at": "2026-12-15T10:24:34Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "2d355bfc47fb",
+            "at": "2026-12-15T10:24:35Z"
+          },
+          "redFirst": {
+            "at": "2026-12-15T10:23:27Z",
+            "basis": "`node --test tests/prescan-core.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: {\"count\":0,\"files\":[],\"dirs\":[]}; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF8.10-v3w",
           "title": "Fix BUG-60-v3w: per-view SVG export layout",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "scripts/export.mjs",
@@ -17587,17 +17600,23 @@
           "dependsOn": [
             "BF8.3"
           ],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-15T10:24:36Z",
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-60-v3w"
+          "bugId": "BUG-60-v3w",
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-15T10:28:06Z.20ce90",
+            "status": "passed",
+            "at": "2026-12-15T10:28:06Z"
+          }
         },
         {
           "id": "BF8.11-v3w",
@@ -20222,7 +20241,7 @@
     {
       "id": "BUG-57",
       "title": "Inventory drops binaries and large files without a count or reason",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-14T22:46:20Z",
       "reportedBy": null,
@@ -20235,7 +20254,7 @@
         "scripts/prescan.mjs"
       ],
       "taskId": "BF8.9",
-      "fixedIn": null,
+      "fixedIn": "2d355bfc47fb",
       "notes": null
     },
     {

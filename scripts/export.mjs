@@ -903,8 +903,25 @@ function settle(b) {
 }
 
 /**
+ * The position maps one view is drawn from, the viewer's rule (viewer.js viewPositions): the view's own entry in the
+ * layout's `views` section when it places every node and zone the view draws, else the global `graph` block - a layout
+ * written before per-view layouts, or older than the model, draws as it always did.
+ */
+function viewLayout(layout, viewId, scope) {
+  const views = layout && layout.views && typeof layout.views === 'object' ? layout.views : {};
+  const own = viewId !== undefined && Object.prototype.hasOwnProperty.call(views, viewId) ? views[viewId] : null;
+  if (
+    own && own.nodes && own.zones &&
+    scope.nodes.every((n) => hasBox(own.nodes[n.id])) &&
+    scope.zones.every((z) => hasBox(own.zones[z.id]))
+  ) return own;
+  return (layout && layout.graph) || {};
+}
+
+/**
  * Standalone SVG of one view (every node and zone when viewId is omitted), drawn from the model and the
- * layout file's `graph` block (absolute coordinates). Nodes or zones the layout lacks are parked below the rest.
+ * layout file: the view's own entry in `views` when it places the whole view, else the `graph` block (absolute
+ * coordinates). Nodes or zones the layout lacks are parked below the rest.
  * @param {object} model a valid model
  * @param {object} layout an architecture.layout.json content
  * @param {string} [viewId]
@@ -918,7 +935,7 @@ export function toSvgGraph(model, layout, viewId) {
   }
   const pal = viewerPalette();
   const scope = viewScope(model, view);
-  const lg = (layout && layout.graph) || {};
+  const lg = viewLayout(layout, viewId, scope);
   const placedNodes = new Map();
   for (const n of scope.nodes) if (hasBox(lg.nodes && lg.nodes[n.id])) placedNodes.set(n.id, lg.nodes[n.id]);
   const nodeBox = parkMissing(scope.nodes, placedNodes, () => ({ w: 160, h: 56 }));

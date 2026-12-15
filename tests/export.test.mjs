@@ -1120,3 +1120,35 @@ test('x41 the markdown summary lists a parent\'s sections under its row with the
   // a model without sections prints no Sections line
   assert.ok(!mdOf(model).text.includes('Sections'));
 });
+
+test('x42 a sub-view svg export draws the view\'s own layout when the layout file has one, and the global graph layout otherwise', () => {
+  assert.ok(layout.views && Object.keys(layout.views).length, 'the computed layout carries per-view layouts');
+  const v = model.views.find((x) => layout.views[x.id] && viewNodes(x).length > 1);
+  assert.ok(v, 'a golden view has its own layout');
+  const id = viewNodes(v)[0].id;
+  // a layout whose view entry differs from the global graph for that view's first node
+  const own = clone(layout);
+  own.views[v.id].nodes[id].x += 123;
+  own.views[v.id].nodes[id].y += 45;
+  const fromOwn = toSvgGraph(model, own, v.id);
+  const viewOnly = { graph: own.views[v.id] };
+  assert.equal(fromOwn, toSvgGraph(model, viewOnly, v.id), 'the view\'s layout is what is drawn');
+  assert.notEqual(fromOwn, toSvgGraph(model, { graph: own.graph }, v.id), 'the global layout would draw something else');
+  const rectX = (svg) => Number(tagsOf(svg, 'rect').map(attrs).find((a) => a['data-node'] === id).x);
+  const others = viewNodes(v).slice(1).map((n) => n.id);
+  const relX = (svg) => others.map((o) => Number(tagsOf(svg, 'rect').map(attrs).find((a) => a['data-node'] === o).x) - rectX(svg));
+  assert.notDeepEqual(relX(fromOwn), relX(toSvgGraph(model, { graph: own.graph }, v.id)), 'the moved node sits elsewhere relative to its neighbours');
+  // no entry for this view, no views section at all, or an entry that does not cover the view: the global graph
+  const noEntry = clone(own);
+  delete noEntry.views[v.id];
+  assert.equal(toSvgGraph(model, noEntry, v.id), toSvgGraph(model, { graph: own.graph }, v.id), 'no entry for the view falls back to graph');
+  const partial = clone(own);
+  delete partial.views[v.id].nodes[id];
+  assert.equal(toSvgGraph(model, partial, v.id), toSvgGraph(model, { graph: own.graph }, v.id), 'an entry that omits a node of the view falls back to graph');
+  // deterministic, and the CLI reads the same file
+  assert.equal(fromOwn, toSvgGraph(model, clone(own), v.id));
+  const p = place(model);
+  writeFileSync(join(p.dir, 'architecture.layout.json'), JSON.stringify(own));
+  assert.equal(run([p.file, 'svg']).status, 0);
+  assert.equal(readFileSync(join(p.exports, `${v.id}.svg`), 'utf8'), fromOwn, 'the CLI draws the view\'s own layout');
+});
