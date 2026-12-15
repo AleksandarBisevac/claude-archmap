@@ -17000,8 +17000,10 @@
             "severity": "low",
             "file": "scripts/merge.mjs:2304",
             "issue": "BF8.5: the comment-only half of the downgrade only runs when a repo reader exists (--repo and meta.commit); without them `text` is null and the cite counts as a use site, and nothing is recorded in meta.sources that the comment check did not run. archmap-review rule 6: a check that cannot run must report itself as skipped; here a verified edge citing only a doc comment silently stays verified on a run without --repo.",
-            "resolution": "When edges were eligible for the comment check but reader is null, add one skipped-tally reason on the explorer row (for example 'comment-only evidence check skipped: no --repo/commit') or say so in the merge summary, and cover it in m52.",
-            "fixTask": "BF8.21-v3w"
+            "resolution": "fixed in BF8.21-v3w (0b20a6a337be): When edges were eligible for the comment check but reader is null, add one skipped-tally reason on the explorer row (for example 'comment-only evidence check skipped: no --repo/commit') or say so in the merge summary, and cover it in m52.",
+            "fixTask": "BF8.21-v3w",
+            "commit": "0b20a6a337be",
+            "status": "fixed"
           },
           {
             "id": "BF8-R4",
@@ -17052,7 +17054,7 @@
             "fixTask": "BF8.27-v3w"
           }
         ],
-        "outcome": "[findings: 9 - 0 high, 2 med, 7 low; 2 with a recorded fix commit]"
+        "outcome": "[findings: 9 - 0 high, 2 med, 7 low; 3 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -18434,7 +18436,7 @@
         {
           "id": "BF8.21-v3w",
           "title": "fix BF8-R3: BF8.5: the comment-only half of the downgrade only runs when a re...",
-          "status": "in_progress",
+          "status": "done",
           "description": "BF8.5: the comment-only half of the downgrade only runs when a repo reader exists (--repo and meta.commit); without them `text` is null and the cite counts as a use site, and nothing is recorded in meta.sources that the comment check did not run. archmap-review rule 6: a check that cannot run must report itself as skipped; here a verified edge citing only a doc comment silently stays verified on a run without --repo.\n\nResolution asked: When edges were eligible for the comment check but reader is null, add one skipped-tally reason on the explorer row (for example 'comment-only evidence check skipped: no --repo/commit') or say so in the merge summary, and cover it in m52.",
           "files": [
             "scripts/merge.mjs",
@@ -18459,14 +18461,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "0b20a6a337be",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/merge.mjs: in the BUG-54 use-site downgrade block, when reader === null, verified non-static edges that keep their verified status on a cite naming lines are counted per explorer area, and one skipReason per area is pushed: 'comment-only evidence check skipped: no --repo/commit; N verified edge(s) not checked for doc-comment-only evidence'. Deterministic (areas sorted). Nothing is added when no edge was eligible or when a reader exists. tests/merge.test.mjs: new m52c (one reason with the right count; none when only static/inferred/downgraded edges; none with --repo and commit); m52, m52b, m50 counts updated for the extra reason (m52 reasons[1], m52b count 2, m50 count 4 plus assert on the reason). skills/architecture-map/references/model-schema.md: sentence next to the use-site downgrade paragraph documenting the skip reason. Full suite: ALL PASS 709/709 (exit via the reporter's final line). Dependants: pipeline.mjs, golden.test.mjs, pipeline.test.mjs, e2e.test.mjs, viewer.js, owner.mjs, docs model/html: still correct, the full suite is green and the only model change is one extra skipped.reasons entry on runs without --repo; the viewer renders skipped reasons as text.",
+            "descriptive": "A run without --repo/meta.commit now reports on the explorer's skipped row that the comment-only evidence check did not run, instead of silently leaving doc-comment-only edges verified."
           },
           "startedAt": "2026-12-15T12:11:23Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-15T12:17:59Z",
+          "verifiedBy": [
+            "m52c: skipped reason appears once with the edge count when eligible edges exist and no reader; absent when none eligible and when a reader exists"
+          ],
           "notes": [
             {
               "at": "2026-12-15T12:03:51Z",
@@ -18485,12 +18489,24 @@
             "runId": "2026-12-15T12:17:57Z.d9d7bd",
             "status": "passed",
             "at": "2026-12-15T12:17:57Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "0b20a6a337be",
+            "at": "2026-12-15T12:17:59Z",
+            "basis": "a fix task for BF8-R3, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "at": "2026-12-15T12:16:46Z",
+            "basis": "`node --test --test-name-pattern=m52c tests/merge.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: {\"count\":1,\"reasons\":[\"downgraded to inferred: edge e-to-only from \\\"form\\\" cites no use site (evidence only in files of \\\"api-slice\\\" or other nodes, or on comment lines)\"]}; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF8.22-v3w",
           "title": "fix BF8-R4: BF8.15: linesShown caps the kept set at LINE_SHOW_MAX after sorti...",
-          "status": "pending",
+          "status": "in_progress",
           "description": "BF8.15: linesShown caps the kept set at LINE_SHOW_MAX after sorting the 'must' lines first (pick = ...slice(0, LINE_SHOW_MAX)), yet the renderGraph comment (viewer.js:1126-1131) says the default drawing keeps every line of the open group and, on a trust view, every line that crosses a boundary. With more than 20 such lines, boundary-crossing or open-group lines are hidden by default, which on a trust view hides exactly what the view is for. Only the button count tells the reader.\n\nResolution asked: Either keep every must-line and fill the remaining slots with heavy lines (cap only the optional ones), or change the comment and the trust-view caption to say the cap applies to them too.",
           "files": [
             "assets/viewer/viewer.js",
@@ -18514,14 +18530,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-15T12:18:00Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -18541,7 +18557,13 @@
           ],
           "fixes": [
             "BF8-R4"
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-15T12:23:04Z.6971b7",
+            "status": "passed",
+            "at": "2026-12-15T12:23:04Z"
+          }
         },
         {
           "id": "BF8.23-v3w",

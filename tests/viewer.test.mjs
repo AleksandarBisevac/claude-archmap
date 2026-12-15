@@ -2057,6 +2057,30 @@ test('v47 the grouped overview of the dense fixtures draws each count badge at t
   }
 });
 
+test('v48 linesShown keeps every line `keep` asks for (a boundary-crossing or open-group line) even past LINE_SHOW_MAX, and caps only the optional heavy lines in the slots that remain (BF8-R4)', () => {
+  const L = (from, to, count, type = 'call') => ({ from, to, type, count, ids: [], confidence: 'verified', inferred: 0 });
+  const M = V.LINE_SHOW_MAX;
+  const isMust = (l) => l.from.startsWith('m');
+  // more must-lines than the cap, all of one relation, among plenty of heavy optional lines
+  const musts = Array.from({ length: M + 5 }, (_, i) => L(`m${i}`, `z${i}`, 1));
+  const heavy = Array.from({ length: 30 }, (_, i) => L(`h${i}`, `y${i}`, 2 + (i % 7)));
+  const all = [...heavy, ...musts];
+  const kept = V.linesShown(all, isMust);
+  for (const l of musts) assert.ok(kept.includes(l), `the must-line ${lineKey(l)} is hidden by default`);
+  assert.equal(kept.length, musts.length, `with ${musts.length} must-lines past the cap, no optional line fits (${kept.length} kept)`);
+  assert.deepEqual(V.linesShown([...all].reverse(), isMust).map(lineKey).sort(), kept.map(lineKey).sort(), 'the choice depends on the input order');
+  // fewer must-lines than the cap: they all stay and the remaining slots go to the heaviest optional lines, M lines in all
+  const few = musts.slice(0, 6);
+  const mixed = V.linesShown([...heavy, ...few, L('q1', 'q2', 1), L('q3', 'q4', 1)], isMust);
+  for (const l of few) assert.ok(mixed.includes(l), `the must-line ${lineKey(l)} is hidden by default`);
+  assert.equal(mixed.length, M, `the cap holds the remaining slots for optional lines (${mixed.length} kept)`);
+  const optional = mixed.filter((l) => !isMust(l));
+  assert.equal(optional.length, M - few.length);
+  assert.ok(optional.every((l) => l.count >= V.LINE_WEIGHT_MIN), 'a single-relation optional line is drawn by default');
+  const minOpt = Math.min(...optional.map((l) => l.count));
+  assert.ok(heavy.filter((l) => !mixed.includes(l)).every((l) => l.count <= minOpt), 'a hidden optional line is heavier than a kept one');
+});
+
 // BF8.2's figureStart picks the densest window; a start that falls inside a component cuts its label at the left edge
 test('v43 a floor-opened figure starts on a component edge: the opening scroll never cuts a component in two at the left edge', () => {
   const at = (xs, w) => xs.map((x) => ({ x, w }));

@@ -130,9 +130,10 @@ function aggWidth(ty, count){ return num(ty.w + Math.min(6, 1.5 * Math.log2(Math
 /* The lines a grouped view draws by default (pure, BUG-66). A real 81-component frontend grouped into 15 folders still drew 74
    lines, most of them a single import, and they read as one band of parallel strokes. The rule, documented:
    - a view with LINE_SHOW_MAX lines or fewer draws every one of them;
-   - a crowded view draws the lines `keep` asks for first (a line that crosses a trust boundary, a line of the open group), then
-     the heaviest of the rest that carry LINE_WEIGHT_MIN relations or more, LINE_SHOW_MAX lines in all; a line of one relation
-     is never drawn by default there; ties go by from, to, type, so the choice does not depend on the input order;
+   - a crowded view draws every line `keep` asks for (a line that crosses a trust boundary, a line of the open group), however
+     many there are, then fills the slots left under LINE_SHOW_MAX with the heaviest of the rest that carry LINE_WEIGHT_MIN
+     relations or more (only these optional lines are capped, BF8-R4); a line of one relation is never an optional pick; ties
+     go by from, to, type, so the choice does not depend on the input order;
    - every other line is still drawn, hidden, and shows while it is hovered, pinned (search, path finder), lit by the flow player,
      or after "Show all N relations" (the button states how many are hidden).
    Returns the kept lines in their input order. */
@@ -146,8 +147,10 @@ function linesShown(lines, keep){
   if (all.length <= LINE_SHOW_MAX) return all;
   const must = l => !!(keep && keep(l));
   const key = l => l.from + "\u0000" + l.to + "\u0000" + l.type;
-  const cmp = (p, q) => (must(q) - must(p)) || (q.count - p.count) || (key(p) < key(q) ? -1 : key(p) > key(q) ? 1 : 0);
-  const pick = new Set(all.filter(l => must(l) || l.count >= LINE_WEIGHT_MIN).sort(cmp).slice(0, LINE_SHOW_MAX));
+  const cmp = (p, q) => (q.count - p.count) || (key(p) < key(q) ? -1 : key(p) > key(q) ? 1 : 0);
+  // every `keep` line stays whatever their number (BF8-R4); only the optional heavy lines are capped, in the slots that remain
+  const pick = new Set(all.filter(must));
+  all.filter(l => !pick.has(l) && l.count >= LINE_WEIGHT_MIN).sort(cmp).slice(0, Math.max(0, LINE_SHOW_MAX - pick.size)).forEach(l => pick.add(l));
   return all.filter(l => pick.has(l));
 }
 /* A direct line of a grouped view (pure, BUG-66): between two points on the sides of its boxes (ends, [[x, y], [x, y]]), straight,
@@ -1126,8 +1129,8 @@ function renderGraph(svg, view, opt){
     // two ends are set apart across the line (PEER_GAP), their count badges at the points the layout placed clear of each other
     // (BUG-69; along the line when the layout file has none). A line that is one relation between two shown
     // nodes is that relation, drawn as itself; the rest are aggregates with
-    // a count. A crowded view draws its heaviest lines (linesShown), keeping every line of the open group and, on a trust view,
-    // every line that crosses a boundary; the rest are drawn hidden (rel-hide) until "Show all" (opt.allRel), a hover, a pin or
+    // a count. A crowded view draws every line of the open group and, on a trust view, every line that crosses a boundary, then
+    // its heaviest other lines up to LINE_SHOW_MAX in all (linesShown; only those others are capped); the rest are drawn hidden (rel-hide) until "Show all" (opt.allRel), a hover, a pin or
     // the flow player brings them out (edgeVisibility).
     const slots = {}, idx = {};
     view.edges.forEach((e, i) => { idx[e.id] = i; });
