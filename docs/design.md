@@ -167,6 +167,17 @@ New in v1:
 - Global **Issues** switch: it hides badges, flags, issue rows and step dots. Clean builds physically contain no issues.
 - Evidence chips link to `repoUrl/blob/<commit>/<path>#L…`.
 
+Readable views (bugfix batch 8):
+- **Figure panel.** A figure panel is up to 80vw wide, a CSS-grid panel with a left dock slot, and opens on the densest window of the figure, fitted.
+- **Per-view layout.** `architecture.layout.json` takes an optional `views` key: one layout (positions, pins) per view id, with the global layout as the fallback for a view that has none. The SVG export reads the same per-view layouts as the viewer.
+- **Owner resolver.** One shared file-to-owner resolver, `scripts/lib/owner.mjs`, maps a file path to the node that owns it, for merge, the viewer data and the export alike.
+- **Edge aggregation.** `aggregateEdges` folds the edges between the same two ends into one drawn line. Its style is honest: a line is solid when every edge it holds is verified, dashed when all are inferred, and mixed when it holds both.
+- **Folder grouping.** A dense view is grouped by the folder of its nodes' paths. Groups open collapsed, one group is open at a time, and the boxes of a group are packed in rows.
+- **Show all control.** Lighter lines are hidden behind a "Show all N relations" control, which brings the rest back.
+- **Overview lines.** Overview lines are routed clear of the boxes and fan into hubs through fan-in ports, so they do not cross a node they do not touch.
+- **Node detail.** A node's `notes` and `locked` are shown in its detail panel.
+- **Coverage and sources.** A coverage and sources section lists what was read and what was left out; binary, oversize, lockfile, minified and source-map files are skipped and counted, each with its reason.
+
 ## 8. Token economy
 - 0-token scripts: prescan, validate, merge, layout, render, export, diffmap, staleness.
 - Explorers read excerpts (Grep, line ranges), never whole trees, and return size-capped JSON fragments.

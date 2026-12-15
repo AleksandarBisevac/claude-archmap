@@ -6,6 +6,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Per-view layouts: `architecture.layout.json` takes an optional `views` key with one layout per view id, and a view without one falls back to the global layout. The SVG export reads the same per-view layouts as the viewer.
+- Edge aggregation: `aggregateEdges` folds the edges between the same two ends into one line, styled honestly as verified, inferred or mixed.
+- A dense view is grouped by the folder of its nodes' paths: groups open collapsed, one group is open at a time, and the boxes of a group are packed in rows. Lighter lines are hidden behind a "Show all N relations" control.
+- A figure panel is up to 80vw wide, a CSS-grid panel with a left dock slot, and opens fitted on the densest window.
+- A node's `notes` and `locked` are shown in its detail panel, and the viewer has a coverage and sources section.
+- tsconfig and jsconfig path aliases, with `extends` and project references, are resolved for import edges.
+- One shared file-to-owner resolver, `scripts/lib/owner.mjs`, used wherever a file path is mapped to its node.
+
+### Changed
+
+- Overview lines are routed clear of the boxes and fan into hubs through fan-in ports, so the grouped overview reads without crossings through unrelated nodes.
+- Merge downgrades an agent edge whose evidence is not at the caller's use site, so it is no longer shown as verified.
+- Skipped files are counted by reason: binary, oversize, lockfile, minified and source-map files each have a count.
+
+### Fixed
+
+- Headless Chrome launches pass `--use-mock-keychain`, so the browser uses a mock keychain instead of the system one.
+
 ## [1.3.1] - 2026-12-14
 
 ### Fixed

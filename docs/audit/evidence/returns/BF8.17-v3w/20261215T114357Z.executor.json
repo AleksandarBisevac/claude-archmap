@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs tests/readme.test.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-15T11:45:03Z",
+    "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/readme.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: r12 (house FAIL) (r12 docs/design.md describes per-view layout, edge aggregation, folder grouping and the Show all control, and CHANGELOG Unreleased lists the BF8 fixes: the runner locates it in no declared test file) - SELFTEST FAILED: 11/12 cases passed; --case r12 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "Added test r12 to tests/readme.test.mjs (checkDesignViewer on section 7 of docs/design.md: per-view layouts, views key, edge aggregation, verified/inferred/mixed, folder grouping, collapsed, 'Show all N relations', scripts/lib/owner.mjs, 80vw, coverage and sources; checkUnreleased on CHANGELOG Unreleased: 11 BF8 items; two negative asserts). Added a 'Readable views (bugfix batch 8)' list to docs/design.md section 7 and Added/Changed/Fixed entries under '## [Unreleased]' in CHANGELOG.md (heading kept). Ran: readme.test.mjs 12/12 pass; also manifest.test.mjs + denylist.test.mjs 15/15 pass and prescan-core.test.mjs 31/31 pass (dependants of CHANGELOG/design.md). Dependants: tests/manifest.test.mjs mf3/mf8 (Unreleased shape) still correct, passes with entries; prescan-core pc27 reads CHANGELOG for the threshold sentence, still correct, passes; README.md links CHANGELOG, unchanged and r3 passes; docs/design.md dependants (scan.mjs, model, viewer, scripts) reference the doc by path only, still correct since only an additive list was appended to section 7; denylist exempts design.md and no denylist term added. Wording is generic, no private names. Full gate not run (own-tests mode).",
+    "descriptive": "design.md section 7 and CHANGELOG Unreleased now describe the BF8 viewer changes, locked by readme test r12."
+  },
+  "testsAdded": [
+    "r12: docs/design.md viewer section names per-view layout, aggregation, folder grouping, Show all control, owner resolver, wide panel, coverage section; CHANGELOG Unreleased lists the BF8 fixes; both checks fail on a removed control or emptied section"
+  ],
+  "casesAdded": [
+    "r12"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:a02b636623a2d9b59732ee5ed139be57d6e453d187c4e6c0a26345d713b409a8\",\"dirtyDigest\":\"sha256:75a8f16e30382f846c89bd6eca7cea825643ce87c540a2b096931af4e1182453\",\"dirtyPaths\":{\"CHANGELOG.md\":\"7e9539890f44c662\",\"docs/design.md\":\"3d696a47e651f41c\",\"tests/readme.test.mjs\":\"4dcb872c3b35f124\"},\"head\":\"5607f1f\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"CHANGELOG.md\",\"docs/design.md\",\"tests/readme.test.mjs\"],\"scopeDigest\":\"sha256:3830ca7fec91bb88064c6251057d50d60bdb035f92b581e4a03a01118e4a6c24\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

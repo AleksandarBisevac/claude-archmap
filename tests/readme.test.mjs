@@ -567,6 +567,59 @@ const checkNoInstallSection = (text) => {
   return body;
 };
 
+// --- r12: the design notes describe the BF8 viewer, and the changelog's Unreleased section lists its fixes ----------
+// The viewer section of docs/design.md names each behaviour of the readable, grouped overview; the Unreleased section of
+// CHANGELOG.md (up to the next version heading) carries one line per fix.
+const DESIGN = join(ROOT, 'docs', 'design.md');
+const CHANGELOG = join(ROOT, 'CHANGELOG.md');
+const checkDesignViewer = (design) => {
+  const viewer = section(design, '7. Viewer').replace(/\s+/g, ' ');
+  for (const [name, re] of [
+    ['per-view layout', /per-view layouts?/i],
+    ['the optional views key of the layout file', /`views`/],
+    ['edge aggregation', /aggregat(?:e|ed|es|ion)\b.*\bedges?|\bedges?\b.*\baggregat/i],
+    ['verified, inferred and mixed edge styling', /verified.*inferred.*mixed/i],
+    ['grouping by the folder of node paths', /group(?:s|ed|ing)?\b.*\bfolder/i],
+    ['groups open collapsed, one at a time', /collapsed/i],
+    ['the Show all control', /Show all N relations/],
+    ['the shared owner resolver', /scripts\/lib\/owner\.mjs/],
+    ['the wide figure panel with a dock slot', /80vw/],
+    ['the coverage and sources section', /coverage and sources/i],
+  ]) assert.match(viewer, re, `the design's viewer section names ${name}`);
+  return viewer;
+};
+const checkUnreleased = (changelog) => {
+  const start = changelog.indexOf('\n## [Unreleased]');
+  assert.ok(start >= 0, 'the changelog has an Unreleased section');
+  const rest = changelog.slice(start + 1);
+  const end = rest.indexOf('\n## [', 3);
+  const body = (end < 0 ? rest : rest.slice(0, end)).replace(/\s+/g, ' ');
+  for (const [name, re] of [
+    ['per-view layouts', /per-view layouts?/i],
+    ['edge aggregation', /aggregat/i],
+    ['folder grouping', /group.*folder/i],
+    ['the Show all control', /Show all N relations/],
+    ['overview lines routed clear of boxes', /clear of (?:the )?boxes/i],
+    ['the evidence-site downgrade', /use site/i],
+    ['tsconfig path aliases', /tsconfig/i],
+    ['the skipped-file counts', /lockfile/i],
+    ['node notes and locked', /\bnotes\b.*\blocked\b|\blocked\b.*\bnotes\b/i],
+    ['the coverage and sources section', /coverage and sources/i],
+    ['the mock keychain flag', /--use-mock-keychain/],
+  ]) assert.match(body, re, `the Unreleased section lists ${name}`);
+  return body;
+};
+
+test('r12 docs/design.md describes per-view layout, edge aggregation, folder grouping and the Show all control, and CHANGELOG Unreleased lists the BF8 fixes', () => {
+  const design = readFileSync(DESIGN, 'utf8');
+  const changelog = readFileSync(CHANGELOG, 'utf8');
+  checkDesignViewer(design);
+  checkUnreleased(changelog);
+  // a design without the control, or a changelog with an empty Unreleased section, fails the check
+  assert.throws(() => checkDesignViewer(design.replaceAll('Show all N relations', 'Show more')), /Show all control/);
+  assert.throws(() => checkUnreleased(changelog.replace(/(## \[Unreleased\]\n)[\s\S]*?(\n## \[1\.3\.1\])/, '$1$2')), /Unreleased section lists/);
+});
+
 test('r11 the README has a section on running the pipeline without /plugin install that names pipeline.mjs plan, finish and render, the clone and the agent files', () => {
   const text = readReadme();
   checkNoInstallSection(text);
