@@ -1,0 +1,32 @@
+{
+  "findings": [],
+  "preExisting": [],
+  "skillsInvoked": [
+    "archmap-review"
+  ],
+  "intent": {
+    "answer": "matches",
+    "note": "Phase desired outcome (per-view layout, aggregated dense edges, wide fitted figures, use-site edge evidence, alias imports, visible notes/coverage/skipped) is served by the three closing fixes. BF8.28: atUseSite (scripts/merge.mjs:2321-2331) now excludes any file the callee's globs match and requires the owner to be a real child of the caller (childOf, 2308-2319: deeper level, glob coverage, no unrelated peer descendant); this is the narrowing the task asked, and m52d covers the callee-child, peer-child, own-child, own-file and callee-file cases. BF8.29: the exported mutable ROUTING seam is removed; layoutGroupState takes a per-call { route } option (scripts/layout.mjs:1016) and layoutModel's public signature is unchanged; the task said carry as low and the fix goes beyond that by removing the seam, which matches its second resolution option. BF8.30: skipReason takes a note flag (merge.mjs:2265-2275) so the not-run comment-only check adds a reason but not to skipped.count; the viewer still lists the reason (viewer.js:686-689). The executors' outcomes describe their diffs. scan.mjs on 088a435^..c83459b: 0 leads (denylist checked, no external URLs, no post-Node-18 APIs, no nondeterminism).",
+    "missing": [],
+    "redFirst": "could-not-prove",
+    "redFirstBasis": "All three executors filed could-not-prove (red-first-helper): BF8.28 ran m52 in a throwaway tree at HEAD, exit 1 with an AssertionError but no test tally, so no collected test is known; BF8.29 ran layout.test.mjs, 13/17 passed, helper says l17 is located in no declared test file; BF8.30 ran merge.test.mjs, 110/114 passed, helper says m52e names no case that failed an assertion. Their stated reasons are quoted by the runs and hold; nothing handed shows a proved red, so I echo could-not-prove and do not upgrade it.",
+    "inheritedTests": "not-asked",
+    "inheritedTestsBasis": "tests.gate for all three tasks is the single command `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project test suite, so the question does not narrow to a bounded set of tests; not asked."
+  },
+  "verdict": "clean",
+  "tasks": [],
+  "shown": [
+    {
+      "id": "BF8.28-v3w",
+      "commit": "088a435b4ddf"
+    },
+    {
+      "id": "BF8.29-v3w",
+      "commit": "7a14f5338d5f"
+    },
+    {
+      "id": "BF8.30-v3w",
+      "commit": "c83459bb5235"
+    }
+  ]
+}

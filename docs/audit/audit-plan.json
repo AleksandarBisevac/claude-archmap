@@ -16973,7 +16973,7 @@
       "review": {
         "tool": null,
         "model": "sonnet",
-        "status": "pending",
+        "status": "passed",
         "findings": [
           {
             "id": "BF8-R1",
@@ -17090,13 +17090,29 @@
             "severity": "low",
             "file": "scripts/merge.mjs:2332-2335",
             "issue": "The BF8.21 skip reason goes through skipReason, which adds 1 to the explorer row's `skipped.count`. That count otherwise means skipped files or edges, so every run without --repo now reports a nonzero skipped count for a check that did not run, and the count no longer says how many items were left out. The viewer's coverage section displays it as a count.",
-            "resolution": "Carry as a low. Record the not-run check in the row's reasons without adding to `count`, or document in model-schema.md that `count` includes check notes.",
-            "fixTask": "BF8.30-v3w"
+            "resolution": "fixed in BF8.30-v3w (c83459bb5235): Carry as a low. Record the not-run check in the row's reasons without adding to `count`, or document in model-schema.md that `count` includes check notes.",
+            "fixTask": "BF8.30-v3w",
+            "commit": "c83459bb5235",
+            "status": "fixed"
           }
         ],
-        "outcome": "[findings: 12 - 0 high, 3 med, 9 low; 11 with a recorded fix commit]"
+        "outcome": "phase review filed at head c83459bb5235 [findings: 12 - 0 high, 3 med, 9 low; 12 with a recorded fix commit]",
+        "readReturns": [
+          {
+            "return": "returns/BF8/09521b0177180d95c382cd8847b06ef6bea14f48.reviewer.json",
+            "sha256": "fb4b103b2ade62b464b8dba3cc6a81a110007ff554cacc87487fa8a03b1a2c31"
+          },
+          {
+            "return": "returns/BF8/c5477888beb0c78056e0380b7203605e73c77c05.reviewer.json",
+            "sha256": "74d0514d520aee331ca2ffc3b0470ae0c72421cd77ce1205f6488843cbecdf6d"
+          },
+          {
+            "return": "returns/BF8/c83459bb52357cffc56470f765d4fba83132103a.reviewer.json",
+            "sha256": "bcfab82a5232960b1276813974e5f8e71e50a95a5b6f0410c970884e44122742"
+          }
+        ]
       },
-      "summary": null,
+      "summary": "BF8 fixes BUG-51..BUG-69 (except BUG-65 closed in BF8.11) plus review findings BF8-R1..R12: per-view layouts with pins, folder-grouped collapsible dense views with aggregated, weight-placed, box-clear lines and a Show all control, 80vw figure panels, use-site evidence downgrade, tsconfig alias and references resolution with safe globs, notes/locked and coverage in the viewer, counted inventory skips, per-view SVG export, mock keychain for Chrome. Three review rounds, last clean; full gate green.",
       "tasks": [
         {
           "id": "BF8.1",
@@ -17144,9 +17160,14 @@
             "at": "2026-12-15T07:54:21Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "5e48123309a4",
-            "at": "2026-12-15T07:54:23Z"
+            "at": "2026-12-15T13:02:32Z",
+            "return": "returns/BF8/09521b0177180d95c382cd8847b06ef6bea14f48.reviewer.json",
+            "answer": "matches",
+            "redFirst": "proved",
+            "redFirstBasis": "Command `node --test --test-name-pattern=m51 tests/merge.test.mjs` at HEAD exited 1 on a missing module that is scripts/lib/owner.mjs, the symbol this task introduces; a second run with the working tree's implementation reached its assertions and exited 0 (the --introduces basis).",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no file argument: the whole project suite."
           },
           "redFirst": {
             "at": "2026-12-15T07:53:16Z",
@@ -17223,9 +17244,14 @@
             "at": "2026-12-15T08:07:13Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "cba9fa9353f7",
-            "at": "2026-12-15T08:07:15Z"
+            "at": "2026-12-15T13:02:32Z",
+            "return": "returns/BF8/09521b0177180d95c382cd8847b06ef6bea14f48.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Helper basis, verbatim: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions. No red was seen for v32-v34.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "whole-project gate command, no file argument."
           },
           "redFirst": {
             "at": "2026-12-15T08:06:05Z",
@@ -17297,9 +17323,14 @@
             "at": "2026-12-15T08:16:10Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "ddf81d715fed",
-            "at": "2026-12-15T08:16:12Z"
+            "at": "2026-12-15T13:02:32Z",
+            "return": "returns/BF8/09521b0177180d95c382cd8847b06ef6bea14f48.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Helper basis, verbatim: failing cases l10 (house FAIL), but none is the task's own: the runner locates it in no declared test file - SELFTEST FAILED: 9/10 cases passed.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "whole-project gate command, no file argument."
           },
           "redFirst": {
             "at": "2026-12-15T08:15:07Z",
@@ -17366,9 +17397,14 @@
             "at": "2026-12-15T08:26:04Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "a09fc791dd33",
-            "at": "2026-12-15T08:26:05Z"
+            "at": "2026-12-15T13:02:32Z",
+            "return": "returns/BF8/09521b0177180d95c382cd8847b06ef6bea14f48.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Helper basis, verbatim: failing cases v36, v37 (house FAIL), but none is the task's own: the runner locates it in no declared test file - SELFTEST FAILED: 0/2 cases passed.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "whole-project gate command, no file argument."
           },
           "redFirst": {
             "at": "2026-12-15T08:25:00Z",
@@ -17427,9 +17463,14 @@
             "at": "2026-12-15T08:33:53Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "64a08ecb97c8",
-            "at": "2026-12-15T08:33:54Z"
+            "at": "2026-12-15T13:02:32Z",
+            "return": "returns/BF8/09521b0177180d95c382cd8847b06ef6bea14f48.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Helper basis, verbatim: failing cases a11, m52 (house FAIL), but none is the task's own: the runner locates it in no declared test file - SELFTEST FAILED: 120/122 cases passed.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "whole-project gate command, no file argument."
           },
           "redFirst": {
             "at": "2026-12-15T08:32:37Z",
@@ -17487,9 +17528,14 @@
             "at": "2026-12-15T08:38:50Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "b212be7cc89b",
-            "at": "2026-12-15T08:38:51Z"
+            "at": "2026-12-15T13:02:32Z",
+            "return": "returns/BF8/09521b0177180d95c382cd8847b06ef6bea14f48.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Helper basis, verbatim: failing cases ts9, ts10 (house FAIL), but none is the task's own: the runner locates it in no declared test file - SELFTEST FAILED: 8/10 cases passed.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "whole-project gate command, no file argument."
           },
           "redFirst": {
             "at": "2026-12-15T08:37:17Z",
@@ -17558,9 +17604,14 @@
             "at": "2026-12-15T08:46:49Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "6cb90dbc60c6",
-            "at": "2026-12-15T08:46:51Z"
+            "at": "2026-12-15T13:02:32Z",
+            "return": "returns/BF8/09521b0177180d95c382cd8847b06ef6bea14f48.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Helper basis, verbatim: failing cases v38 (house FAIL), but HEAD's own tests on HEAD's code are not green (SELFTEST FAILED: 35/37 cases passed) - the command is already red (or unreadable) at HEAD - narrow it to the task's cases.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "whole-project gate command, no file argument."
           },
           "redFirst": {
             "at": "2026-12-15T08:45:46Z",
@@ -17625,9 +17676,14 @@
             "at": "2026-12-15T10:21:12Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "9bd95f55490b",
-            "at": "2026-12-15T10:21:13Z"
+            "at": "2026-12-15T13:02:32Z",
+            "return": "returns/BF8/09521b0177180d95c382cd8847b06ef6bea14f48.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Helper basis, verbatim: failing cases v29, v30, v32, v33, v35, v39 (house FAIL), but HEAD's own tests on HEAD's code are not green (SELFTEST FAILED: 37/38 cases passed) - the command is already red (or unreadable) at HEAD - narrow it to the task's cases.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "whole-project gate command, no file argument."
           },
           "redFirst": {
             "at": "2026-12-15T10:20:08Z",
@@ -17682,9 +17738,14 @@
             "at": "2026-12-15T10:24:34Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "2d355bfc47fb",
-            "at": "2026-12-15T10:24:35Z"
+            "at": "2026-12-15T13:02:32Z",
+            "return": "returns/BF8/09521b0177180d95c382cd8847b06ef6bea14f48.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test tests/prescan-core.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: {\"count\":0,\"files\":[],\"dirs\":[]}; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF8.9/20261215T102114Z.executor.json, at 2026-12-15T10:23:27Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "gate command `node --test --test-reporter=./tests/audit-reporter.mjs` names no test file, so node discovers every test file in the project: the whole project is the gate and the question is not-asked"
           },
           "redFirst": {
             "at": "2026-12-15T10:23:27Z",
@@ -17740,9 +17801,14 @@
             "at": "2026-12-15T10:28:06Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "a07805226306",
-            "at": "2026-12-15T10:28:07Z"
+            "at": "2026-12-15T13:02:32Z",
+            "return": "returns/BF8/09521b0177180d95c382cd8847b06ef6bea14f48.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/export.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases x42 (house FAIL), but none is the task's own (x42 a sub-view svg export draws the view's own layout when the layout file has one, and the global graph layout otherwise: the runner locates it in no declared test file) - a case is the task's only when the runner locates it in a declared test file (tests/export.test.mjs) whose named class defines it, with no identical def in HEAD's test files - SELFTEST FAILED: 43/44 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF8.10-v3w/20261215T102436Z.executor.json, at 2026-12-15T10:27:03Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "gate command `node --test --test-reporter=./tests/audit-reporter.mjs` names no test file, so node discovers every test file in the project: the whole project is the gate and the question is not-asked"
           },
           "redFirst": {
             "at": "2026-12-15T10:27:03Z",
@@ -17816,9 +17882,14 @@
             "at": "2026-12-15T10:45:20Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "21e92808165e",
-            "at": "2026-12-15T10:45:22Z"
+            "at": "2026-12-15T13:02:32Z",
+            "return": "returns/BF8/09521b0177180d95c382cd8847b06ef6bea14f48.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=^v4[01]  tests/viewer.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases v40 (house FAIL), v41 (house FAIL), but none is the task's own (v40 folderGroups groups a view's nodes by the common folder of their paths at the depth that gives a sensible number of groups, one zone per group, falling back to zone, then node; deterministic: the runner locates it in no declared test file; v41 a dense single-zone view opens collapsed to one box per folder inside its zone, draws at most 30 edge groups with honest confidence, fits a 1568px panel at or above the floor, and expands one group at a time on click or Enter: the runner locates it in no declared test file) - a case is the task's only when the runner locates it in a declared test file (tests/viewer.test.mjs, tests/layout.test.mjs) whose named class defines it, with no identical def in HEAD's test files - SELFTEST FAILED: 0/2 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF8.11-v3w/20261215T102808Z.executor.json, at 2026-12-15T10:44:10Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "gate command `node --test --test-reporter=./tests/audit-reporter.mjs` names no test file, so node discovers every test file in the project: the whole project is the gate and the question is not-asked"
           },
           "redFirst": {
             "at": "2026-12-15T10:44:10Z",
@@ -17874,9 +17945,14 @@
             "at": "2026-12-15T10:48:40Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "06c943062aeb",
-            "at": "2026-12-15T10:48:41Z"
+            "at": "2026-12-15T13:02:32Z",
+            "return": "returns/BF8/09521b0177180d95c382cd8847b06ef6bea14f48.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test tests/skill-references.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: says the merge downgrades; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF8.12-v3w/20261215T104523Z.executor.json, at 2026-12-15T10:47:09Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "gate command `node --test --test-reporter=./tests/audit-reporter.mjs` names no test file, so node discovers every test file in the project: the whole project is the gate and the question is not-asked"
           },
           "redFirst": {
             "at": "2026-12-15T10:47:09Z",
@@ -17930,9 +18006,14 @@
             "at": "2026-12-15T10:52:07Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "7d4cabc8ab3f",
-            "at": "2026-12-15T10:52:08Z"
+            "at": "2026-12-15T13:02:32Z",
+            "return": "returns/BF8/09521b0177180d95c382cd8847b06ef6bea14f48.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test tests/prescan-ts-frontend.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF8.13-v3w/20261215T104842Z.executor.json, at 2026-12-15T10:51:03Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "gate command `node --test --test-reporter=./tests/audit-reporter.mjs` names no test file, so node discovers every test file in the project: the whole project is the gate and the question is not-asked"
           },
           "redFirst": {
             "at": "2026-12-15T10:51:03Z",
@@ -17989,9 +18070,14 @@
             "at": "2026-12-15T10:55:41Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "792ba3813125",
-            "at": "2026-12-15T10:55:43Z"
+            "at": "2026-12-15T13:02:32Z",
+            "return": "returns/BF8/09521b0177180d95c382cd8847b06ef6bea14f48.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/prescan-core.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: pc31 (house FAIL) (pc31 skipped reports lockfile, minified and source-map counts with reasons, only when there are some, leaving the other skipped keys unchanged; two runs are byte-identical: the runner locates it in no declared test file) - SELFTEST FAILED: 30/31 cases passed; --case pc31 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF8.14-v3w/20261215T105209Z.executor.json, at 2026-12-15T10:54:33Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "gate command `node --test --test-reporter=./tests/audit-reporter.mjs` names no test file, so node discovers every test file in the project: the whole project is the gate and the question is not-asked"
           },
           "redFirst": {
             "at": "2026-12-15T10:54:33Z",
@@ -18075,9 +18161,14 @@
             "at": "2026-12-15T11:19:53Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "36e6a92340fb",
-            "at": "2026-12-15T11:19:55Z"
+            "at": "2026-12-15T13:02:32Z",
+            "return": "returns/BF8/09521b0177180d95c382cd8847b06ef6bea14f48.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF8.15-v3w/20261215T105544Z.executor.json, at 2026-12-15T11:17:42Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "gate command `node --test --test-reporter=./tests/audit-reporter.mjs` names no test file, so node discovers every test file in the project: the whole project is the gate and the question is not-asked"
           },
           "redFirst": {
             "at": "2026-12-15T11:17:42Z",
@@ -18149,9 +18240,14 @@
             "at": "2026-12-15T11:43:39Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "5607f1fa152e",
-            "at": "2026-12-15T11:43:41Z"
+            "at": "2026-12-15T13:02:32Z",
+            "return": "returns/BF8/09521b0177180d95c382cd8847b06ef6bea14f48.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=^v46 tests/viewer.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases v46 (house FAIL), but none is the task's own (v46 in the grouped overview of the dense fixtures no route of a line intersects a box other than its two endpoints (nor runs through its own), and the lines at one box end at distinct points along its sides: the runner locates it in no declared test file) - a case is the task's only when the runner locates it in a declared test file (tests/viewer.test.mjs, tests/layout.test.mjs) whose named class defines it, with no identical def in HEAD's test files - SELFTEST FAILED: 0/1 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF8.16-v3w/20261215T112018Z.executor.json, at 2026-12-15T11:41:21Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "gate command `node --test --test-reporter=./tests/audit-reporter.mjs` names no test file, so node discovers every test file in the project: the whole project is the gate and the question is not-asked"
           },
           "redFirst": {
             "at": "2026-12-15T11:41:21Z",
@@ -18220,9 +18316,14 @@
             "at": "2026-12-15T11:46:09Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "b9a257c50862",
-            "at": "2026-12-15T11:46:11Z"
+            "at": "2026-12-15T13:02:32Z",
+            "return": "returns/BF8/09521b0177180d95c382cd8847b06ef6bea14f48.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/readme.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: r12 (house FAIL) (r12 docs/design.md describes per-view layout, edge aggregation, folder grouping and the Show all control, and CHANGELOG Unreleased lists the BF8 fixes: the runner locates it in no declared test file) - SELFTEST FAILED: 11/12 cases passed; --case r12 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF8.17-v3w/20261215T114357Z.executor.json, at 2026-12-15T11:45:03Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "gate command `node --test --test-reporter=./tests/audit-reporter.mjs` names no test file, so node discovers every test file in the project: the whole project is the gate and the question is not-asked"
           },
           "redFirst": {
             "at": "2026-12-15T11:45:03Z",
@@ -18314,9 +18415,14 @@
             "at": "2026-12-15T11:59:30Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "09521b017718",
-            "at": "2026-12-15T11:59:32Z"
+            "at": "2026-12-15T13:02:32Z",
+            "return": "returns/BF8/09521b0177180d95c382cd8847b06ef6bea14f48.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=^(l11|v45|v47)  tests/layout.test.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF8.18-v3w/20261215T114612Z.executor.json, at 2026-12-15T11:58:26Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "gate command `node --test --test-reporter=./tests/audit-reporter.mjs` names no test file, so node discovers every test file in the project: the whole project is the gate and the question is not-asked"
           },
           "redFirst": {
             "at": "2026-12-15T11:58:26Z",
@@ -19134,7 +19240,7 @@
         {
           "id": "BF8.30-v3w",
           "title": "fix BF8-R12: The BF8.21 skip reason goes through skipReason, which adds 1 to ...",
-          "status": "in_progress",
+          "status": "done",
           "description": "The BF8.21 skip reason goes through skipReason, which adds 1 to the explorer row's `skipped.count`. That count otherwise means skipped files or edges, so every run without --repo now reports a nonzero skipped count for a check that did not run, and the count no longer says how many items were left out. The viewer's coverage section displays it as a count.\n\nResolution asked: Carry as a low. Record the not-run check in the row's reasons without adding to `count`, or document in model-schema.md that `count` includes check notes.",
           "files": [
             "scripts/merge.mjs",
@@ -19158,14 +19264,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "c83459bb5235",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/merge.mjs: skipReason gains a third parameter `note` (default false); with note true the reason is pushed to skipped.reasons without incrementing skipped.count. The BF8.21 'comment-only evidence check skipped: no --repo/commit' call passes true. tests/merge.test.mjs: added m52e (no-repo clean run count 0 with the note in reasons; explorer's own count 1 and reason kept beside the note; a real downgrade counts 1 with two reasons); updated m50 count 4->3, m52 2->1 and m52b 2->1 (reasons unchanged). Ran TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs: exit 0, 719/719 cases pass. Dependants: pipeline.mjs, golden/pipeline/e2e tests, architecture model and viewer still correct, full suite green and the row shape (count, reasons) is unchanged.",
+            "descriptive": "A check that did not run is recorded in the explorer row's reasons only, so skipped.count again counts only files or edges left out."
           },
           "startedAt": "2026-12-15T12:55:27Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-15T13:00:04Z",
+          "verifiedBy": [
+            "m52e: the not-run comment-only check adds a reason but not to skipped.count (clean run, own tally kept, real downgrade counted)"
+          ],
           "notes": [
             {
               "at": "2026-12-15T12:48:18Z",
@@ -19184,12 +19292,29 @@
             "runId": "2026-12-15T13:00:02Z.4720eb",
             "status": "passed",
             "at": "2026-12-15T13:00:02Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "c83459bb5235",
+            "at": "2026-12-15T13:00:04Z",
+            "basis": "a fix task for BF8-R12, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "at": "2026-12-15T12:58:35Z",
+            "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/merge.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: m50 (house FAIL), m52 (house FAIL), m52e (house FAIL), m52b (house FAIL) (m50 an edge whose ends resolve to the same node is dropped after resolution and counted in its area's skipped with a self-loop reason; edges between two nodes stay: the runner locates it in no declared test file; m52 a verified edge whose evidence lies only in the to-node files, or only on a comment, is downgraded to inferred and counted; evidence of the caller keeps it verified: the runner locates it in no declared test file; m52e the not-run comment-only check is a note in the explorer row's reasons, not an item: skipped.count stays the number of files or edges left out: the runner locates it in no declared test file; m52b a level-2 node whose glob covers a file a level-3 child narrows still has its own use site there; a file of the to-node does not: the runner locates it in no declared test file) - SELFTEST FAILED: 110/114 cases passed; --case m52e names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         }
       ],
       "area": "viewer",
       "reviewPerTask": "phase",
-      "startedAt": "2026-12-15T07:51:19Z"
+      "startedAt": "2026-12-15T07:51:19Z",
+      "testEvidence": {
+        "runId": "2026-12-15T13:02:27Z.b37c0c",
+        "status": "passed",
+        "at": "2026-12-15T13:02:27Z"
+      }
     }
   ],
   "fileIndex": {
