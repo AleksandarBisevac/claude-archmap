@@ -491,3 +491,53 @@ test('l12 a re-layout seeds every view from its previous entry: a pinned node ke
   const again = await layoutModel(model, { layout: first });
   assert.equal(JSON.stringify(again), JSON.stringify(first), 'seeding with its own output must be a fixed point');
 });
+
+// BF8.26: a line no direct curve keeps clear and no detour reaches (routeDetour returns null) keeps its direct curve, and the state
+// records it (`unrouted`, the keys of such lines) instead of drawing a line over a box with no signal. A real layout leaves no line
+// boxed in (the packing keeps the channels open), so the boxed-in pair is simulated by a router that finds no route.
+const crossesBox = (state, key) => {
+  const pts = routePts(state.edges[key]);
+  return Object.values(state.nodes).some((r) => pts.slice(1).some((q, i) => segInside(pts[i], q, r)));
+};
+const layoutWithoutRoutes = async () => {
+  const { layoutModel, ROUTING } = await lazy();
+  const real = ROUTING.detour;
+  try {
+    ROUTING.detour = () => null;
+    return await layoutModel(hubModel());
+  } finally { ROUTING.detour = real; }
+};
+
+test('l13 a layout whose lines all find a route records nothing: no state carries `unrouted`, and there is nothing to report', async () => {
+  const { layoutModel, unroutedNotes } = await lazy();
+  const lay = await layoutModel(hubModel());
+  const g = lay.views.system.groups;
+  for (const [name, st] of [['collapsed', g.collapsed], ...Object.entries(g.open)]) assert.ok(!('unrouted' in st), `${name} carries unrouted`);
+  assert.deepEqual(unroutedNotes(lay), []);
+  assert.deepEqual(unroutedNotes(await layoutModel(model)), []);
+});
+
+test('l14 a line with no route is kept as its direct curve and recorded: `unrouted` lists, in key order, every line of the state that crosses a box', async () => {
+  const lay = await layoutWithoutRoutes();
+  const c = lay.views.system.groups.collapsed;
+  assert.ok(Array.isArray(c.unrouted) && c.unrouted.length > 0, 'a state whose router finds no route records the lines it could not route');
+  assert.deepEqual(c.unrouted, [...c.unrouted].sort(), 'the keys are in order');
+  // the record also holds a line that only runs closer to a box than the layout's clearance, so it may list more than the crossings
+  const crossing = Object.keys(c.edges).filter((k) => crossesBox(c, k));
+  assert.ok(crossing.length > 0, 'the stand-in router leaves lines over boxes');
+  assert.deepEqual(crossing.filter((k) => !c.unrouted.includes(k)), [], 'every line that crosses a box is recorded');
+  assert.ok(c.unrouted.length < Object.keys(c.edges).length, 'a line whose direct curve is clear is not recorded');
+  for (const k of c.unrouted) assert.equal(c.edges[k].sections.length, 1, `${k} is still drawn`);
+});
+
+test('l15 unroutedNotes names each state with unrouted lines, and design.md no longer promises that no line crosses a box', async () => {
+  const { unroutedNotes } = await lazy();
+  const lay = await layoutWithoutRoutes();
+  const notes = unroutedNotes(lay);
+  const c = lay.views.system.groups.collapsed;
+  assert.ok(notes.length >= 1 && notes.every((s) => typeof s === 'string' && s.startsWith('layout: ')), notes.join('\n'));
+  assert.ok(notes.some((s) => s.includes('system') && s.includes(String(c.unrouted.length))), `the overview's note names the view and the count: ${notes[0]}`);
+  const design = readFileSync(fileURLToPath(new URL('../docs/design.md', import.meta.url)), 'utf8');
+  assert.ok(design.includes('routed clear of the boxes where a route exists'), 'design.md says where the guarantee holds');
+  assert.ok(!design.includes('so they do not cross a node they do not touch'), 'design.md no longer claims every line avoids every box');
+});

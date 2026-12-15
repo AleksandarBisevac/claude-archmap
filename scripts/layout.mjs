@@ -918,6 +918,9 @@ function routeDetour(starts, goals, boxes, labels, used) {
   for (let i = 1; i < grid.length; i++) used.set(segKey(grid[i - 1], grid[i]), (used.get(segKey(grid[i - 1], grid[i])) ?? 0) + 1);
   return { start, goal: best.goal, pts: [start.p, ...corners, best.goal.p] };
 }
+// BF8.26: the router a group state calls, behind one name so a test can stand in a router that finds no route (a real layout keeps
+// its channels open, so no line is boxed in there). Production code never reassigns it.
+export const ROUTING = { detour: routeDetour };
 const segKey = (p, q) => (p.x < q.x || (p.x === q.x && p.y < q.y) ? `${p.x},${p.y},${q.x},${q.y}` : `${q.x},${q.y},${p.x},${p.y}`);
 // BUG-67: detours that share a channel would draw one on top of the other (the band the hubs drew). The stretches of the detours of
 // a state that run on one channel line and overlap are set apart in lanes DETOUR_LANE apart, centred on the line and squeezed into
@@ -1116,7 +1119,7 @@ async function layoutGroupState(sub, g, open, order = 'weight') {
   const lines = ends.map(([a, b], i) => {
     const l = { key: keys[i], a, b, ...lineSides(out.nodes[a], out.nodes[b], keepOff(a, b)), t: [0, 0], detour: false };
     if (l.hits) {
-      const d = routeDetour(SIDES.map((side) => ({ p: sidePoint(out.nodes[a], side), side })), SIDES.map((side) => ({ p: sidePoint(out.nodes[b], side), side })), boxes, labels, new Map());
+      const d = ROUTING.detour(SIDES.map((side) => ({ p: sidePoint(out.nodes[a], side), side })), SIDES.map((side) => ({ p: sidePoint(out.nodes[b], side), side })), boxes, labels, new Map());
       if (d) { l.s = [d.start.side, d.goal.side]; l.how = 'detour'; l.detour = true; }
     }
     return l;
@@ -1143,14 +1146,17 @@ async function layoutGroupState(sub, g, open, order = 'weight') {
     list.forEach(({ l, end }, j) => { l.t[end] = (x + w[j] / 2) / len; x += w[j] + gap; });
   }
   const pt = (v) => ({ x: r2(v.x), y: r2(v.y) });
-  const detours = [];
+  const detours = [], unrouted = [];
   for (const l of lines) {
     const p = pt(sidePoint(out.nodes[l.a], l.s[0], l.t[0])), q = pt(sidePoint(out.nodes[l.b], l.s[1], l.t[1]));
     const c = l.detour ? null : bowLine(p, q, keepOff(l.a, l.b), bowSense(l.how));
-    const d = c && !c.hits ? null : routeDetour([{ p, side: l.s[0] }], [{ p: q, side: l.s[1] }], boxes, labels, used);
+    const d = c && !c.hits ? null : ROUTING.detour([{ p, side: l.s[0] }], [{ p: q, side: l.s[1] }], boxes, labels, used);
     if (d) detours.push({ key: l.key, pts: d.pts.map(pt), keep: keepOff(l.a, l.b) });
     else {
-      const m = c ? c.mid : bowLine(p, q, keepOff(l.a, l.b), 0).mid;
+      // BF8.26: no route where the direct curve still hits a box: the curve is kept, and the line is recorded (`unrouted`)
+      const fall = c ?? bowLine(p, q, keepOff(l.a, l.b), 0);
+      if (fall.hits) unrouted.push(l.key);
+      const m = fall.mid;
       out.edges[l.key] = { sections: [{ startPoint: p, endPoint: q, ...(m ? { bendPoints: [pt(m)] } : {}) }] };
     }
   }
@@ -1162,7 +1168,7 @@ async function layoutGroupState(sub, g, open, order = 'weight') {
     out.edges[d.key] = { sections: [{ startPoint: p, endPoint: q, bendPoints: bends }] };
   }
   placeBadges(out.edges, typeN, new Set(g.list.map((x) => x.id)), [...boxes, ...labels]);
-  return { nodes: sorted(out.nodes), zones: sorted(out.zones), edges: sorted(out.edges) };
+  return { nodes: sorted(out.nodes), zones: sorted(out.zones), edges: sorted(out.edges), ...(unrouted.length ? { unrouted: unrouted.sort() } : {}) };
 }
 
 // BUG-69: the count badges of a group state. The viewer draws a count in a pill (BADGE_H tall, 10px plus BADGE_CHAR a digit wide)
@@ -1357,6 +1363,21 @@ export async function layoutModel(model, { layout, groupOrder = 'weight' } = {})
   return out;
 }
 
+// BF8.26: one line per group state of a layout that holds lines no route reached (state.unrouted): the lines keep their direct
+// curve and cross a box, which the CLI prints on stderr so it is not silent. Empty when every line found its route.
+export function unroutedNotes(layout) {
+  const notes = [];
+  for (const [view, v] of Object.entries(layout?.views ?? {})) {
+    const g = v?.groups;
+    if (!g) continue;
+    for (const [name, st] of [['overview', g.collapsed], ...Object.entries(g.open ?? {}).map(([id, s]) => [`group ${id} open`, s])]) {
+      const u = st?.unrouted;
+      if (Array.isArray(u) && u.length) notes.push(`layout: view ${view}, ${name}: ${u.length} line(s) found no route clear of the boxes and cross one: ${u.join(', ')}`);
+    }
+  }
+  return notes;
+}
+
 // ---------------------------------------------------------------------------
 // CLI
 
@@ -1427,6 +1448,7 @@ async function main(argv) {
     }
     const target = opts.out ?? opts.layout ?? join(dirname(opts.model), 'architecture.layout.json');
     writeFileSync(target, `${JSON.stringify(out, null, 2)}\n`);
+    for (const note of unroutedNotes(out)) console.error(note);
     console.log(`OK: layout of ${Object.keys(out.graph.nodes).length} nodes, ${Object.keys(out.graph.zones).length} zones, ${Object.keys(out.er.entities).length} entities written to ${target}`);
     return 0;
   } catch (e) {

@@ -17040,8 +17040,10 @@
             "severity": "low",
             "file": "scripts/lib/prescan/generic.mjs:852-871",
             "issue": "BF8.13: globRegex turns repo-controlled tsconfig include/exclude patterns into a RegExp where each `*` becomes `[^/]*` and `**/` becomes `(?:.*/)?`. Many stars separated by literals (for example `*a*a*a*a*a*a*b`) or repeated `**/` backtrack super-linearly against a repo path, so a hostile repo can stall the scanner (read from the code; not run). prescan scans repos it does not control (rule 7 spirit: a hostile repo must not hang the scan).",
-            "resolution": "Match with a linear glob matcher (split on `/`, match segment by segment, collapse consecutive `**`), or cap the number of wildcards per pattern and treat a pattern over the cap as not covering.",
-            "fixTask": "BF8.25-v3w"
+            "resolution": "fixed in BF8.25-v3w (2ff26ac7474c): Match with a linear glob matcher (split on `/`, match segment by segment, collapse consecutive `**`), or cap the number of wildcards per pattern and treat a pattern over the cap as not covering.",
+            "fixTask": "BF8.25-v3w",
+            "commit": "2ff26ac7474c",
+            "status": "fixed"
           },
           {
             "id": "BF8-R8",
@@ -17060,7 +17062,7 @@
             "fixTask": "BF8.27-v3w"
           }
         ],
-        "outcome": "[findings: 9 - 0 high, 2 med, 7 low; 6 with a recorded fix commit]"
+        "outcome": "[findings: 9 - 0 high, 2 med, 7 low; 7 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -18731,7 +18733,7 @@
         {
           "id": "BF8.25-v3w",
           "title": "fix BF8-R7: BF8.13: globRegex turns repo-controlled tsconfig include/exclude ...",
-          "status": "in_progress",
+          "status": "done",
           "description": "BF8.13: globRegex turns repo-controlled tsconfig include/exclude patterns into a RegExp where each `*` becomes `[^/]*` and `**/` becomes `(?:.*/)?`. Many stars separated by literals (for example `*a*a*a*a*a*a*b`) or repeated `**/` backtrack super-linearly against a repo path, so a hostile repo can stall the scanner (read from the code; not run). prescan scans repos it does not control (rule 7 spirit: a hostile repo must not hang the scan).\n\nResolution asked: Match with a linear glob matcher (split on `/`, match segment by segment, collapse consecutive `**`), or cap the number of wildcards per pattern and treat a pattern over the cap as not covering.",
           "files": [
             "scripts/lib/prescan/generic.mjs",
@@ -18753,14 +18755,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "2ff26ac7474c",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/lib/prescan/generic.mjs: globRegex (which built a RegExp from repo-controlled tsconfig include/exclude) is replaced by globCovers plus segmentMatches. globCovers splits the joined pattern on '/' and collapses runs of '**' segments and of '*' inside a segment. A '**' segment spans zero or more directories. It uses a memoised (patternIndex, fileIndex) walk, so each pair is tried once. A directory still covers its subtree, because the pattern is consumed as a prefix. segmentMatches is the linear two-pointer wildcard walk ('*' any run, '?' one character) with no RegExp. A pattern over GLOB_MAX_CHARS (1024) covers nothing. configCovers (the only caller) now calls globCovers. tests/prescan-ts-frontend.test.mjs: added ts12. It uses a references-only tsconfig with hostile include/exclude (24 '*a' stars then '*b', 40 repeated '**/', and a 100000-star pattern) against 48-char path segments. It asserts the edges resolve in under 2000ms and that a config whose collapsed '**/' glob covers the file wins. It also checks 11 semantics cases: directory cover, '*' not crossing a segment, '**/' matching zero directories, exclude winning, '?', and a literal dot. Evidence: `TMPDIR=/tmp node --test tests/prescan-ts-frontend.test.mjs` gives 12 pass, 0 fail. The task gate `TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs` printed 'ALL PASS: 712/712 cases passed'. Not changed: scripts/lib/glob.mjs has the same RegExp shape, but it only matches globs prescan itself emits, not repo-controlled ones, and it is outside this task's files. Dependants: scripts/prescan.mjs, node-backend.mjs, python.mjs and ts-frontend.mjs import generic.mjs; globRegex was module-private and not exported, so their imports are unchanged and still correct. tests/prescan-core.test.mjs and the architecture model/html only name the file, and still pass in the 712-case gate. The orchestrator's grep also lists docs/architecture/architecture.model.json and archmap.html as path dependants, so they were not edited by this task; if they cite globRegex, that is for the orchestrator to check.",
+            "descriptive": "tsconfig include/exclude globs from a scanned repo now match in linear time segment by segment, with a length cap, so a hostile repo cannot hang the scan."
           },
           "startedAt": "2026-12-15T12:28:14Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-15T12:35:46Z",
+          "verifiedBy": [
+            "ts12: hostile tsconfig include/exclude globs (many stars between literals, repeated '**/', an over-cap pattern) resolve alias edges in under 2s and cover nothing or the right config; plus 11 glob-semantics assertions"
+          ],
           "notes": [
             {
               "at": "2026-12-15T12:03:51Z",
@@ -18783,18 +18787,30 @@
             "runId": "2026-12-15T12:35:44Z.6a3d57",
             "status": "passed",
             "at": "2026-12-15T12:35:44Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "2ff26ac7474c",
+            "at": "2026-12-15T12:35:46Z",
+            "basis": "a fix task for BF8-R7, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "status": "not-attempted",
+            "basis": "tests.expectRedFirst is false on this tdd task: it names no case to prove a red by, so no red-first proof is owed",
+            "at": "2026-12-15T12:34:15Z"
           }
         },
         {
           "id": "BF8.26-v3w",
           "title": "fix BF8-R8: BF8.16: when routeDetour returns null for a line whose direct cur...",
-          "status": "pending",
+          "status": "in_progress",
           "description": "BF8.16: when routeDetour returns null for a line whose direct curve still has hits (c.hits > 0, or l.detour true with no route), the code falls through to `c.mid` / `bowLine(...,0).mid` and writes a curve that crosses boxes, with no signal. The bug's expectation ('lines never pass over a box') and the design.md claim ('they do not cross a node they do not touch') then fail silently on a layout the fixtures do not cover; v46 only checks the committed fixtures.\n\nResolution asked: Keep the fall-back but record it (a `meta`/counter on the state or a stderr line from layout.mjs) and soften the design.md wording to 'routed clear of boxes where a route exists'; add a case with a boxed-in pair.",
           "files": [
             "scripts/layout.mjs",
             "tests/layout.test.mjs",
             "docs/architecture/architecture.layout.json",
-            "docs/architecture/archmap.html"
+            "docs/architecture/archmap.html",
+            "docs/design.md"
           ],
           "tests": {
             "mode": "tdd",
@@ -18812,14 +18828,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-15T12:35:47Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -18830,11 +18846,26 @@
             {
               "at": "2026-12-15T12:03:51Z",
               "text": "scope: tests/layout.test.mjs, the suite that tests scripts/layout.mjs (the test file that names layout.mjs)"
+            },
+            {
+              "at": "2026-12-15T12:39:49Z",
+              "text": "it only quotes the existing 'SessionStart hook' text of design.md, which this task does not change",
+              "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-15T12:39:50Z",
+              "text": "Scope widened with docs/design.md: the review resolution asks to soften the overview-routing wording to 'where a route exists'."
             }
           ],
           "fixes": [
             "BF8-R8"
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-15T12:41:42Z.71b133",
+            "status": "passed",
+            "at": "2026-12-15T12:41:42Z"
+          }
         },
         {
           "id": "BF8.27-v3w",
@@ -18845,7 +18876,8 @@
             "scripts/layout.mjs",
             "tests/layout.test.mjs",
             "docs/architecture/architecture.layout.json",
-            "docs/architecture/archmap.html"
+            "docs/architecture/archmap.html",
+            "docs/design.md"
           ],
           "tests": {
             "mode": "tdd",
@@ -18881,6 +18913,11 @@
             {
               "at": "2026-12-15T12:03:51Z",
               "text": "scope: tests/layout.test.mjs, the suite that tests scripts/layout.mjs (the test file that names layout.mjs)"
+            },
+            {
+              "at": "2026-12-15T12:39:51Z",
+              "text": "it only quotes the existing 'SessionStart hook' text of design.md, which this task does not change",
+              "waives": "docs/architecture/archmap.html"
             }
           ],
           "fixes": [
@@ -19792,7 +19829,9 @@
       "BF4.29-p5e",
       "BF8.17-v3w",
       "BF8.18-v3w",
-      "BF8.23-v3w"
+      "BF8.23-v3w",
+      "BF8.26-v3w",
+      "BF8.27-v3w"
     ],
     "scripts/export.mjs": [
       "P7.1",

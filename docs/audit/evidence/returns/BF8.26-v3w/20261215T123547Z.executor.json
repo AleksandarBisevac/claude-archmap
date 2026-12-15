@@ -1,0 +1,30 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-15T12:40:14Z",
+    "basis": "`node --test tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: TypeError: Cannot read properties of undefined (reading 'detour'); run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "layout.mjs: routeDetour is called through exported ROUTING.detour (test seam); in layoutGroupState a line whose route is null and whose direct curve (or bowLine(...,0) for l.detour lines) still has hits is recorded in state.unrouted (sorted keys, key omitted when empty so committed layout/html are byte-identical: node scripts/layout.mjs on the example gives cmp same). New exported unroutedNotes(layout) returns one 'layout: view V, overview|group G open: N line(s) ...' note per state; main prints them on stderr. docs/design.md Overview lines bullet softened to 'routed clear of the boxes where a route exists' plus the unrouted record. tests/layout.test.mjs: l13 (no record when all route), l14 (stand-in router finding no route: every box-crossing line recorded, clear lines not, lines still drawn), l15 (unroutedNotes + design.md wording). Dependants: export/render/golden/viewer/issues-overlay tests and example files still correct - full gate run ALL PASS 715/715; example layout and html unchanged so not regenerated.",
+    "descriptive": "A line with no clear route is no longer silent: layout records it in state.unrouted and the CLI prints it, and design.md no longer overpromises."
+  },
+  "testsAdded": [
+    "l13 no unrouted key and no notes when every line finds a route",
+    "l14 boxed-in simulation: unrouted holds every box-crossing line, lines still drawn",
+    "l15 unroutedNotes text and design.md softened wording"
+  ],
+  "casesAdded": [
+    [
+      "l13",
+      "l14",
+      "l15"
+    ]
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:df7be79c7e7ed02cb6fbc89ca0510fb41cf81525aee5c4a30387080609053d5e\",\"dirtyDigest\":\"sha256:439b71f062d85c115ea01d9d803425f2836e602fa79d0c6c8d8cc2fb94b3c58f\",\"dirtyPaths\":{\"docs/design.md\":\"0f8aed5461279694\",\"scripts/layout.mjs\":\"1d72d0872349d337\",\"tests/layout.test.mjs\":\"f1875fcc379bf16a\"},\"head\":\"2ff26ac\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"docs/architecture/architecture.layout.json\",\"docs/architecture/archmap.html\",\"docs/design.md\",\"scripts/layout.mjs\",\"tests/layout.test.mjs\"],\"scopeDigest\":\"sha256:b5300dfc5894f3c52b00af53f16ea7fa4af84fda127fc6fac709e361a88c181d\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}
