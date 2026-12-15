@@ -19320,7 +19320,7 @@
     {
       "id": "P19",
       "title": "Release 1.3.2",
-      "status": "in_progress",
+      "status": "done",
       "description": "",
       "desiredOutcome": "plugin.json, CHANGELOG and README carry 1.3.2 with the BF8 fixes dated 2026-12-15; the suite pins the version.",
       "testGate": [
@@ -19329,7 +19329,7 @@
       "blockedBy": [],
       "baseRef": "66c455d2d85c195a9af7e4555bdbb12e1a23ef0e",
       "branch": "audit/p19-release-1-3-2",
-      "mergedAt": null,
+      "mergedAt": "2026-12-15T13:12:16Z",
       "review": {
         "tool": null,
         "model": "sonnet",
@@ -19502,7 +19502,8 @@
         "runId": "2026-12-15T13:12:13Z.d8ca2b",
         "status": "passed",
         "at": "2026-12-15T13:12:13Z"
-      }
+      },
+      "mergedHead": "c43f8295c1243696b4db7a6c14134100280d4975"
     }
   ],
   "fileIndex": {
