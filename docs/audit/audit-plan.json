@@ -17010,8 +17010,10 @@
             "severity": "low",
             "file": "assets/viewer/viewer.js:144-152",
             "issue": "BF8.15: linesShown caps the kept set at LINE_SHOW_MAX after sorting the 'must' lines first (pick = ...slice(0, LINE_SHOW_MAX)), yet the renderGraph comment (viewer.js:1126-1131) says the default drawing keeps every line of the open group and, on a trust view, every line that crosses a boundary. With more than 20 such lines, boundary-crossing or open-group lines are hidden by default, which on a trust view hides exactly what the view is for. Only the button count tells the reader.",
-            "resolution": "Either keep every must-line and fill the remaining slots with heavy lines (cap only the optional ones), or change the comment and the trust-view caption to say the cap applies to them too.",
-            "fixTask": "BF8.22-v3w"
+            "resolution": "fixed in BF8.22-v3w (998c0bc0bb9f): Either keep every must-line and fill the remaining slots with heavy lines (cap only the optional ones), or change the comment and the trust-view caption to say the cap applies to them too.",
+            "fixTask": "BF8.22-v3w",
+            "commit": "998c0bc0bb9f",
+            "status": "fixed"
           },
           {
             "id": "BF8-R5",
@@ -17054,7 +17056,7 @@
             "fixTask": "BF8.27-v3w"
           }
         ],
-        "outcome": "[findings: 9 - 0 high, 2 med, 7 low; 3 with a recorded fix commit]"
+        "outcome": "[findings: 9 - 0 high, 2 med, 7 low; 4 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -18506,7 +18508,7 @@
         {
           "id": "BF8.22-v3w",
           "title": "fix BF8-R4: BF8.15: linesShown caps the kept set at LINE_SHOW_MAX after sorti...",
-          "status": "in_progress",
+          "status": "done",
           "description": "BF8.15: linesShown caps the kept set at LINE_SHOW_MAX after sorting the 'must' lines first (pick = ...slice(0, LINE_SHOW_MAX)), yet the renderGraph comment (viewer.js:1126-1131) says the default drawing keeps every line of the open group and, on a trust view, every line that crosses a boundary. With more than 20 such lines, boundary-crossing or open-group lines are hidden by default, which on a trust view hides exactly what the view is for. Only the button count tells the reader.\n\nResolution asked: Either keep every must-line and fill the remaining slots with heavy lines (cap only the optional ones), or change the comment and the trust-view caption to say the cap applies to them too.",
           "files": [
             "assets/viewer/viewer.js",
@@ -18532,14 +18534,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "998c0bc0bb9f",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "linesShown (assets/viewer/viewer.js) now keeps every line `keep` asks for (open-group and trust boundary-crossing lines) however many, then fills the slots left under LINE_SHOW_MAX with the heaviest optional lines of count >= LINE_WEIGHT_MIN (only optional lines capped; deterministic tie-break unchanged). Updated the linesShown doc comment and the renderGraph comment to say this. Re-rendered docs/architecture/archmap.html (node scripts/render.mjs ...). Added test v48. Full gate `TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs` exit 0: ALL PASS 710/710. viewer.css needed no change. Dependants: viewer.js consumers (render.mjs, export.mjs, tests, archmap.html) still correct - exported API unchanged, archmap.html re-rendered; viewer.css unchanged; docs/design.md not touched (no cap wording checked beyond comments).",
+            "descriptive": "Boundary-crossing and open-group lines are never hidden by the default line cap; only optional heavy lines are capped."
           },
           "startedAt": "2026-12-15T12:18:00Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-15T12:23:06Z",
+          "verifiedBy": [
+            "v48: linesShown keeps all must-lines past LINE_SHOW_MAX, and caps only optional heavy lines in the remaining slots, order-independent"
+          ],
           "notes": [
             {
               "at": "2026-12-15T12:03:51Z",
@@ -18563,12 +18567,24 @@
             "runId": "2026-12-15T12:23:04Z.6971b7",
             "status": "passed",
             "at": "2026-12-15T12:23:04Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "998c0bc0bb9f",
+            "at": "2026-12-15T12:23:06Z",
+            "basis": "a fix task for BF8-R4, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "at": "2026-12-15T12:21:19Z",
+            "basis": "`node --test --test-name-pattern=^v48 tests/viewer.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the must-line m5>z5:call is hidden by default; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF8.23-v3w",
           "title": "fix BF8-R5: BF8.17: the Per-view layout bullet says the optional `views` key ...",
-          "status": "pending",
+          "status": "in_progress",
           "description": "BF8.17: the Per-view layout bullet says the optional `views` key holds one layout '(positions, pins)' per view, but scripts/layout.mjs:18-19 states 'seeds and pins shape the global graph only'; per-view entries carry nodes, zones, edges (and groups), no pins. The CHANGELOG line is correct; the design note is not.\n\nResolution asked: Reword to 'one layout (node, zone and edge positions, and the grouped states) per view id; pins and seeds apply to the global graph only'.",
           "files": [
             "docs/design.md",
@@ -18588,14 +18604,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-15T12:23:14Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -18610,11 +18626,22 @@
             {
               "at": "2026-12-15T12:03:51Z",
               "text": "gate-only, not tdd: every file BF8-R5 names is a document (docs/design.md) with no test of its own, so there is no case to write first and no red to show; the gate the task carries is its check"
+            },
+            {
+              "at": "2026-12-15T12:23:13Z",
+              "text": "it only quotes the existing 'SessionStart hook' text of design.md, which this task does not change",
+              "waives": "docs/architecture/archmap.html"
             }
           ],
           "fixes": [
             "BF8-R5"
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-15T12:25:46Z.bbd54b",
+            "status": "passed",
+            "at": "2026-12-15T12:25:46Z"
+          }
         },
         {
           "id": "BF8.24-v3w",

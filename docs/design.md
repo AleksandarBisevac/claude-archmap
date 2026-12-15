@@ -169,11 +169,11 @@ New in v1:
 
 Readable views (bugfix batch 8):
 - **Figure panel.** A figure panel is up to 80vw wide, a CSS-grid panel with a left dock slot, and opens on the densest window of the figure, fitted.
-- **Per-view layout.** `architecture.layout.json` takes an optional `views` key: one layout (positions, pins) per view id, with the global layout as the fallback for a view that has none. The SVG export reads the same per-view layouts as the viewer.
+- **Per-view layout.** `architecture.layout.json` takes an optional `views` key: one layout per view id (node, zone and edge positions, and the grouped states), with the global layout as the fallback for a view that has none. Each view has a frame of its own, so a view is laid out fresh when it has no previous entry and is otherwise seeded from its previous `views` entry: a node pinned in that entry keeps its position, while a pin in `graph` does not carry into the views. The SVG export reads the same per-view layouts as the viewer.
 - **Owner resolver.** One shared file-to-owner resolver, `scripts/lib/owner.mjs`, maps a file path to the node that owns it, for merge, the viewer data and the export alike.
 - **Edge aggregation.** `aggregateEdges` folds the edges between the same two ends into one drawn line. Its style is honest: a line is solid when every edge it holds is verified, dashed when all are inferred, and mixed when it holds both.
 - **Folder grouping.** A dense view is grouped by the folder of its nodes' paths. Groups open collapsed, one group is open at a time, and the boxes of a group are packed in rows.
-- **Show all control.** Lighter lines are hidden behind a "Show all N relations" control, which brings the rest back.
+- **Show all control.** In the grouped overview, the lines that must show (the lines of the open group and the trust-boundary crossings) are always shown; only the other lines are capped at `LINE_SHOW_MAX` by weight, and the lighter ones are hidden behind a "Show all N relations" control, which brings the rest back.
 - **Overview lines.** Overview lines are routed clear of the boxes and fan into hubs through fan-in ports, so they do not cross a node they do not touch.
 - **Hub placement.** The boxes in a zone are placed by relation weight: the box with the most relations takes the middle of the grid, each next one the free place nearest the boxes it is joined to, ties broken by place and by id. Hub groups therefore sit in the central rows and columns and their lines stay short. Each count badge gets its point from the layout, clear of every other badge.
 - **Node detail.** A node's `notes` and `locked` are shown in its detail panel.

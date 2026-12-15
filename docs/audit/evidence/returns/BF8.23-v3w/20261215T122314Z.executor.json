@@ -1,0 +1,20 @@
+{
+  "gates": {
+    "tests/readme.test.mjs (own file, TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/readme.test.mjs)": "pass"
+  },
+  "redFirst": {
+    "status": "not-attempted",
+    "basis": "gate-only task, tests.expectRedFirst false; no new test case",
+    "at": "n/a"
+  },
+  "outcome": {
+    "technical": "docs/design.md: the Per-view layout bullet now reads 'one layout per view id (node, zone and edge positions, and the grouped states)', and says a view is laid out fresh when it has no previous entry and is otherwise seeded from its previous `views` entry. A node pinned in that entry keeps its position, and a pin in `graph` does not carry into the views. I followed the orchestrator's BF8-R1 note and the current scripts/layout.mjs:14-23 over the task's older wording that pins apply to the global graph only, which that comment no longer says. The Show all control bullet now says that in the grouped overview the lines that must show (open-group lines, trust-boundary crossings) are always shown and only the other lines are capped at `LINE_SHOW_MAX` by weight. I checked that against the viewer.js linesShown comment at lines 129-139. tests/readme.test.mjs: I added three regex entries to the existing checkDesignViewer list in test r12, so the design wording is locked. That adds assertions to an existing case, not a new case. Command: `TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/readme.test.mjs`, exit 0, 12/12 pass. I did not run the full gate; the orchestrator's recorded run covers it. Dependants of docs/design.md (scan.mjs, the model json and html, diffmap.mjs, issues.mjs, glob.mjs, pipeline.mjs, staleness.mjs): all still correct, because only two prose bullets in section 7 changed and no path, symbol or behaviour they rely on did. The README.md dependant of tests/readme.test.mjs is still correct, since README text is untouched and its checks are unchanged.",
+    "descriptive": "The design note now describes per-view layout and the grouped-overview line cap as the code does, and the readme test locks that wording."
+  },
+  "testsAdded": [
+    "Three wording checks added to the existing checkDesignViewer list in r12 (per-view layout contents, graph pins not carrying into views, always-shown lines vs capped others)."
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:d0b258d5cec6ed67637e2a2be486c3c6ff72aa72e22f33c045ccb1fde1eb5125\",\"dirtyDigest\":\"sha256:dbce65417b72c4375994b6e124dd6283440380a523c42b0be1b283b16cc2fc66\",\"dirtyPaths\":{\"docs/design.md\":\"55932f0b3960ef6f\",\"tests/readme.test.mjs\":\"b464e993cee1336a\"},\"head\":\"998c0bc\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"docs/design.md\",\"tests/readme.test.mjs\"],\"scopeDigest\":\"sha256:76451e4fa7f1ac5522ff62daba8f570c8b13c85823611421835dc84d89c56524\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}
