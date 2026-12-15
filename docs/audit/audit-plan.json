@@ -16960,7 +16960,7 @@
     {
       "id": "BF8",
       "title": "Bugfix batch 8: viewer readability and evidence",
-      "status": "in_progress",
+      "status": "done",
       "description": "",
       "desiredOutcome": "Each view is laid out on its own, dense edges are aggregated, figures open fitted in a wide panel, edge evidence shows the use site, alias imports resolve, and notes, coverage and skipped files are visible.",
       "testGate": [
@@ -16969,7 +16969,7 @@
       "blockedBy": [],
       "baseRef": "ddbee7ac608f400ef87582fad1eea70d3b7e6fba",
       "branch": "audit/bf8-bugfix-batch-8-viewer-readabil",
-      "mergedAt": null,
+      "mergedAt": "2026-12-15T13:02:35Z",
       "review": {
         "tool": null,
         "model": "sonnet",
@@ -19314,7 +19314,8 @@
         "runId": "2026-12-15T13:02:27Z.b37c0c",
         "status": "passed",
         "at": "2026-12-15T13:02:27Z"
-      }
+      },
+      "mergedHead": "3f9bd1605930f6851c7d2cdd4c3e9998597facaf"
     }
   ],
   "fileIndex": {
