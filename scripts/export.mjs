@@ -1142,6 +1142,8 @@ export function chromiumArgs({ userDataDir, width, height, screenshot, url }) {
     '--hide-scrollbars',
     '--no-first-run',
     '--disable-extensions',
+    // macOS: no login-keychain prompt (a modal "keychain not found" when HOME is empty hangs a headless run) - BUG-65
+    '--use-mock-keychain',
     `--user-data-dir=${userDataDir}`,
     `--screenshot=${screenshot}`,
     `--window-size=${width},${height}`,

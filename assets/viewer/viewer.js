@@ -113,13 +113,14 @@ function aggDash(ty, confidence){ return confidence === "mixed" ? MIXED_DASH : e
 function aggWidth(ty, count){ return num(ty.w + Math.min(6, 1.5 * Math.log2(Math.max(2, count)))); }
 /* The detail panel of an aggregate: every member relation with its endpoints, confidence, description and evidence, each one a
    data-edge button that brings out that relation on the drawing. */
-function aggregateDetailHtml(agg, model){
+function aggregateDetailHtml(agg, model, labelOf){
   const nodes = {}, zones = {}, edges = {};
   ((model && model.nodes) || []).forEach(n => { nodes[n.id] = n; });
   ((model && model.zones) || []).forEach(z => { zones[z.id] = z; });
   ((model && model.edges) || []).forEach(e => { edges[e.id] = e; });
   const meta = (model && model.meta) || {};
-  const groupLabel = g => (zones[g] ? zones[g].label || g : nodes[g] ? nodes[g].title : g);
+  // labelOf names a folder group (BUG-61); a zone or a node is named from the model
+  const groupLabel = g => (labelOf && labelOf(g)) || (zones[g] ? zones[g].label || g : nodes[g] ? nodes[g].title : g);
   const k = relOf(agg.type), ty = REL[k];
   const conf = agg.confidence === "mixed" ? ", " + agg.inferred + " of them inferred" : agg.confidence === "inferred" ? ", all inferred" : "";
   const items = agg.ids.map(id => {
@@ -417,6 +418,41 @@ function erMarkup(model, erLayout, opts){
   return {viewBox:sc.box.x + " " + sc.box.y + " " + sc.box.w + " " + sc.box.h, width:sc.box.w, inner:h + '</g>', scene:sc};
 }
 
+/* Grouped views (pure, BUG-61). layout.mjs groups a view with many nodes and many edges by the common folder of its nodes' paths
+   (else by zone) and writes the view's `groups`: the group list, each node's group (`of`), the collapsed state and one laid-out
+   state per open group. One group is open at a time: opening another closes the first, so every state the viewer shows is laid
+   out at build time (no ELK in the page). drawnAs(groups, open, id) is what stands for a node on the drawing: the node itself when
+   it is in no group or in the open one, else its group's box; it is the groupOf the edges are aggregated by. */
+function drawnAs(groups, open, id){
+  const g = groups && groups.of ? groups.of[id] : undefined;
+  return g && g !== open ? g : id;
+}
+/* The group to open so that the given nodes show (search, path finder, flow player, an issue anchor): the open group stays when it
+   holds one of them or none of them is in a group; otherwise the group of the first of them that is in one. */
+function groupToOpen(groups, ids, open){
+  const of = (groups && groups.of) || {};
+  const grouped = (ids || []).filter(id => of[id]);
+  if (!grouped.length) return open === undefined ? null : open;
+  if (open && grouped.some(id => of[id] === open)) return open;
+  return of[grouped[0]];
+}
+/* The groups a view is drawn with: the layout's `groups` entry when it is whole (every listed group has a box when collapsed and
+   a laid-out open state, every member of the view is in a group or placed), else null - an older layout, or one older than the
+   model, draws the view ungrouped. */
+function viewGroups(layout, viewId, nodeIds){
+  const views = layout && layout.views && typeof layout.views === "object" ? layout.views : {};
+  const g = Object.prototype.hasOwnProperty.call(views, viewId) && views[viewId] ? views[viewId].groups : null;
+  if (!g || !Array.isArray(g.list) || !g.list.length || !g.of || !g.collapsed || !g.open) return null;
+  const ok = st => st && st.nodes && st.zones && st.edges;
+  if (!ok(g.collapsed)) return null;
+  for (const grp of g.list){
+    const o = g.open[grp.id];
+    if (!grp || !Array.isArray(grp.nodes) || !g.collapsed.nodes[grp.id] || !ok(o) || !o.nodes[grp.id] || !grp.nodes.every(id => o.nodes[id] && g.of[id] === grp.id)) return null;
+  }
+  if (!nodeIds.every(id => (g.of[id] && g.list.some(x => x.id === g.of[id])) || g.collapsed.nodes[id])) return null;
+  return g;
+}
+
 /* The position maps a view is drawn from (BUG-51): the view's own entry in the layout's `views` section when it places every
    node and zone the view draws, else the global graph - a layout written before per-view layouts, or one older than the model,
    still renders as it did. Returns {n, z, e, own}: node rects, zone rects, edge routes by id, and whether they are the view's own. */
@@ -602,7 +638,8 @@ if (typeof document === "undefined"){
       evidenceChipHtml:evidenceChipHtml, viewRole:viewRole, viewPositions:viewPositions, figureScale:figureScale, figureStart:figureStart,FIG_MIN_SCALE:FIG_MIN_SCALE, MIN_FONT_PX:MIN_FONT_PX, SMALLEST_FIG_FONT:SMALLEST_FIG_FONT, trustBoundaries:trustBoundaries, crossesTrust:crossesTrust,
       flowFrames:flowFrames, flowMarks:flowMarks, flowMove:flowMove, flowKeyAction:flowKeyAction, flowTick:flowTick, flowStepHtml:flowStepHtml, FLOW_TICK_MS:FLOW_TICK_MS,
       REL:REL, relOf:relOf, edgeDash:edgeDash, edgeMarkerId:edgeMarkerId,
-      aggregateEdges:aggregateEdges, aggregateDetailHtml:aggregateDetailHtml, aggDash:aggDash, aggWidth:aggWidth, EDGE_DENSE_MIN:EDGE_DENSE_MIN, MIXED_DASH:MIXED_DASH};
+      aggregateEdges:aggregateEdges, aggregateDetailHtml:aggregateDetailHtml, aggDash:aggDash, aggWidth:aggWidth, EDGE_DENSE_MIN:EDGE_DENSE_MIN, MIXED_DASH:MIXED_DASH,
+      drawnAs:drawnAs, groupToOpen:groupToOpen, viewGroups:viewGroups};
   }
   return;
 }
@@ -708,8 +745,9 @@ function edgePoints(e, pos){
   const s = sidesFor(a, b);
   return [anchor(a, s[0]), anchor(b, s[1])];
 }
-function edgeGeom(e, pos){
-  const pts = edgePoints(e, pos);
+function edgeGeom(e, pos){ return polyGeom(edgePoints(e, pos)); }
+// a polyline's rounded path and the middle of its longest segment (where a label or a count badge sits)
+function polyGeom(pts){
   let best = -1, bi = 0;
   for (let i = 0; i < pts.length - 1; i++){ const L = Math.hypot(pts[i+1][0]-pts[i][0], pts[i+1][1]-pts[i][1]); if (L > best){ best = L; bi = i; } }
   const mid = [(pts[bi][0] + pts[bi+1][0])/2, (pts[bi][1] + pts[bi+1][1])/2];
@@ -746,8 +784,48 @@ function buildViews(){
       .sort((a, b) => (a.d - b.d) || (a.i - b.i)).map(o => o.z);
     const ids = new Set(nodes.map(n => n.id));
     const edges = EDGES.filter(e => ids.has(e.from) && ids.has(e.to) && e.from !== e.to);
-    return {id:v.id, title:v.title || v.id, role:viewRole(v), nodes:nodes, zones:zones, edges:edges, pos:pos, box:null};
+    // a grouped view (BUG-61) is drawn from its group states, never from the global graph
+    const groups = pos.own ? viewGroups(LAYOUT, v.id, nodes.map(n => n.id)) : null;
+    const grp = {}; if (groups) groups.list.forEach(g => { grp[g.id] = g; });
+    return {id:v.id, title:v.title || v.id, role:viewRole(v), nodes:nodes, zones:zones, edges:edges, pos:pos, box:null, groups:groups, grp:grp};
   });
+}
+/* What a grouped view draws with `open` the open group (null: collapsed): the state's positions, the nodes shown (in no group or
+   in the open one) and the lines - the view's edges aggregated by drawnAs, a group's inner edges left out (its box counts them). */
+function groupScene(view, open){
+  const g = view.groups, st = (open && g.open[open]) || g.collapsed;
+  const pos = {n:st.nodes, z:st.zones, e:st.edges, own:true};
+  const nodes = view.nodes.filter(n => drawnAs(g, open, n.id) === n.id);
+  const lines = aggregateEdges(view.edges, id => drawnAs(g, open, id)).filter(a => a.from !== a.to);
+  return {pos:pos, nodes:nodes, lines:lines, open:open && g.open[open] ? open : null};
+}
+// a group state's drawing box: its zones, boxes, nodes and routes
+function sceneBox(sc, extra){
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const grow = (x, y, w, h) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + w); y1 = Math.max(y1, y + h); };
+  [sc.pos.z, sc.pos.n].forEach(m => Object.keys(m).forEach(k => { const r = m[k]; grow(r.x, r.y, r.w, r.h); }));
+  Object.keys(sc.pos.e).forEach(k => ((sc.pos.e[k] && sc.pos.e[k].sections) || []).forEach(s => [s.startPoint].concat(s.bendPoints || [], [s.endPoint]).forEach(p => { if (p) grow(p.x, p.y, 0, 0); })));
+  if (!isFinite(x0)){ x0 = 0; y0 = 0; x1 = 400; y1 = 120; }
+  const pad = 16 + (extra || 0);
+  return {x:x0 - pad, y:y0 - pad, w:(x1 - x0) + 2*pad, h:(y1 - y0) + 2*pad};
+}
+// the route of a group-state line: the pair's laid-out route, shifted sideways by `off` so lines of other types between the same two
+// ends stay apart; a pair the layout lacks runs side to side
+function sceneLinePoints(a, pos){
+  const r = pos.e[a.from + ">" + a.to], pts = [];
+  ((r && r.sections) || []).forEach(sec => [sec.startPoint].concat(sec.bendPoints || [], [sec.endPoint]).forEach(q => {
+    if (!q) return; const last = pts[pts.length - 1]; if (!last || last[0] !== q.x || last[1] !== q.y) pts.push([q.x, q.y]);
+  }));
+  if (pts.length >= 2) return pts;
+  const ra = pos.n[a.from], rb = pos.n[a.to];
+  if (!ra || !rb) return null;
+  const s = sidesFor(ra, rb);
+  return [anchor(ra, s[0]), anchor(rb, s[1])];
+}
+function shiftPoints(pts, off){
+  if (!off) return pts;
+  const horiz = pts[1][1] === pts[0][1];
+  return pts.map(p => horiz ? [p[0], p[1] + off] : [p[0] + off, p[1]]);
 }
 // The drawing box of a view; trust views leave room for the enclosures around their zones.
 function viewBox(view, extra){
@@ -825,7 +903,7 @@ function applyFigureScale(svg){
 /* The aggregates a view draws (BUG-52): none unless the view is dense (EDGE_DENSE_MIN); then the relations between two different
    groups - a node's own zone when the view draws that zone, else the node itself - that are two or more of one type. */
 function viewAggregates(view){
-  if (view.edges.length <= EDGE_DENSE_MIN) return [];
+  if (view.groups || view.edges.length <= EDGE_DENSE_MIN) return []; // a grouped view aggregates by group (groupScene)
   const ZP = view.pos.z, drawnZones = new Set(view.zones.map(z => z.id));
   const groupOf = id => { const n = NODE[id]; return n && n.zone && drawnZones.has(n.zone) && ZP[n.zone] ? n.zone : id; };
   return aggregateEdges(view.edges, groupOf).filter(a => a.from !== a.to && a.count >= 2);
@@ -856,12 +934,17 @@ function edgeVisibility(svg){
 function renderGraph(svg, view, opt){
   opt = opt || {};
   while (svg.firstChild) svg.removeChild(svg.firstChild);
-  const NP = view.pos.n, ZP = view.pos.z; // the view's own positions, or the global graph's (buildViews)
-  const b = viewBox(view, opt.trust ? 14 : 0);
+  // a grouped view (BUG-61) draws the laid-out state of its open group (or the collapsed one): group boxes, the nodes shown and
+  // the lines between them; any other view draws its own positions, or the global graph's (buildViews)
+  const sc = view.groups ? groupScene(view, opt.open || null) : null;
+  const pos = sc ? sc.pos : view.pos, nodes = sc ? sc.nodes : view.nodes;
+  const NP = pos.n, ZP = pos.z;
+  const b = sc ? sceneBox(sc, opt.trust ? 14 : 0) : viewBox(view, opt.trust ? 14 : 0);
   svg.setAttribute("viewBox", b.x + " " + b.y + " " + b.w + " " + b.h);
-  setFigureScale(svg, b.w, view.nodes.map(n => ({x:NP[n.id].x - b.x, w:NP[n.id].w})));
+  const boxes = sc ? view.groups.list.filter(g => g.id !== sc.open).map(g => NP[g.id]) : [];
+  setFigureScale(svg, b.w, nodes.map(n => NP[n.id]).concat(boxes).map(r => ({x:r.x - b.x, w:r.w})));
   addMarkers(svg);
-  const gT = S("g", {class:"g-trust"}, svg), gZ = S("g", {class:"g-zones"}, svg), gE = S("g", {class:"g-edges"}, svg), gN = S("g", {class:"g-nodes"}, svg), gL = S("g", {class:"g-labels"}, svg), gZL = S("g", {class:"g-zlabels"}, svg);
+  const gT = S("g", {class:"g-trust"}, svg), gZ = S("g", {class:"g-zones"}, svg), gG = S("g", {class:"g-groups"}, svg), gE = S("g", {class:"g-edges"}, svg), gN = S("g", {class:"g-nodes"}, svg), gL = S("g", {class:"g-labels"}, svg), gZL = S("g", {class:"g-zlabels"}, svg);
   if (opt.trust){
     trustBoundaries(view.zones, ZP, ZONE).forEach(tb => {
       const g = S("g", {class:"tb " + (tb.trusted ? "trusted" : "untrusted"), "data-zone":tb.zone}, gT);
@@ -881,8 +964,8 @@ function renderGraph(svg, view, opt){
   // (agg-hide) until their aggregate is opened, so each keeps its route, its hover, its pin and its details
   const aggs = viewAggregates(view), aggOf = {}, aggEls = [];
   aggs.forEach((a, j) => { a.members = []; a.ids.forEach(id => { aggOf[id] = a; }); a.j = j; });
-  view.edges.forEach((e, i) => {
-    const k = relOf(e.type), ty = REL[k], geo = edgeGeom(e, view.pos);
+  const drawEdge = (e, i, geo) => {
+    const k = relOf(e.type), ty = REL[k];
     const cross = !!opt.trust && crossesTrust(NODE[e.from].zone, NODE[e.to].zone, ZONE);
     const fold = aggOf[e.id] ? " agg-hide" : "";
     const g = S("g", {class:"edge t-" + k + (e.confidence === "inferred" ? " inferred" : "") + (cross ? " cross" : "") + fold, "data-f":e.from, "data-t":e.to, "data-i":i, "data-k":k, "data-id":e.id}, gE);
@@ -911,16 +994,14 @@ function renderGraph(svg, view, opt){
       S("circle", {cx:cx, cy:cy, r:7.5, class:"bdg sev-" + maxSev(iss)}, lg);
       const bt = S("text", {x:cx, y:cy + 3.5, class:"bdt", "text-anchor":"middle"}, lg); bt.textContent = iss.length;
     }
-  });
-  // the aggregates, over the folded edges: one line per group pair and type, thicker with the count, with a count badge
-  const pairSlots = {};
-  aggs.forEach(a => { const key = [a.from, a.to].sort().join("\u0000"); (pairSlots[key] = pairSlots[key] || []).push(a); });
-  aggs.forEach(a => {
-    const k = relOf(a.type), ty = REL[k], peers = pairSlots[[a.from, a.to].sort().join("\u0000")];
-    const ra = groupRect(a.from, view.pos), rb = groupRect(a.to, view.pos);
-    if (!ra || !rb) return;
-    const geo = aggGeom(ra, rb, peers.indexOf(a), peers.length);
-    const cross = !!opt.trust && crossesTrust(groupZone(a.from), groupZone(a.to), ZONE);
+  };
+  // the aggregates: one line per group pair and type, thicker with the count, with a count badge
+  const G = view.grp || {};
+  const endZone = g => (G[g] ? G[g].zone : groupZone(g));
+  const endName = g => (G[g] ? G[g].label : null) || (ZONE[g] && (ZONE[g].label || g)) || (NODE[g] && NODE[g].title) || g;
+  const drawAgg = (a, geo) => {
+    const k = relOf(a.type), ty = REL[k];
+    const cross = !!opt.trust && crossesTrust(endZone(a.from), endZone(a.to), ZONE);
     const conf = a.confidence === "verified" ? "" : " " + a.confidence;
     const g = S("g", {class:"edge agg t-" + k + conf + (cross ? " cross" : ""), "data-f":a.from, "data-t":a.to, "data-i":"a" + a.j, "data-k":k,
       "data-count":a.count, "data-from":a.from, "data-to":a.to, "data-ids":a.ids.join(" "), tabindex:"0", role:"button", "aria-expanded":"false"}, gE);
@@ -930,8 +1011,7 @@ function renderGraph(svg, view, opt){
     if (cross) S("path", {d:geo.d, class:"xhalo"}, g);
     S("path", {d:geo.d, class:"ln", "stroke-width":w, "stroke-dasharray":aggDash(ty, a.confidence), "marker-end":"url(#" + edgeMarkerId(svg.id, k, a.confidence !== "verified") + ")",
       style:a.confidence === "mixed" ? "opacity:.8;stroke-linecap:butt" : null}, g);
-    const from = (ZONE[a.from] && (ZONE[a.from].label || a.from)) || (NODE[a.from] && NODE[a.from].title) || a.from;
-    const to = (ZONE[a.to] && (ZONE[a.to].label || a.to)) || (NODE[a.to] && NODE[a.to].title) || a.to;
+    const from = endName(a.from), to = endName(a.to);
     const says = a.count + " " + ty.label + " relations: " + from + " → " + to +
       (a.confidence === "mixed" ? " · " + a.inferred + " inferred, " + (a.count - a.inferred) + " verified" : a.confidence === "inferred" ? " · all inferred" : "") + (cross ? " · crosses a trust boundary" : "");
     S("title", null, g).textContent = says + ". Click to list them";
@@ -948,8 +1028,49 @@ function renderGraph(svg, view, opt){
     g.addEventListener("click", ev => { if (ev && ev.stopPropagation) ev.stopPropagation(); open(); });
     g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); open(); } });
     aggEls.push(g);
-  });
-  view.nodes.forEach(n => {
+  };
+  if (sc){
+    // the lines of the group state along their laid-out routes; lines of other types between the same two ends are set apart. A
+    // line that is one relation between two shown nodes is that relation, drawn as itself; the rest are aggregates with a count.
+    const slots = {}, idx = {};
+    view.edges.forEach((e, i) => { idx[e.id] = i; });
+    sc.lines.forEach(a => { const key = [a.from, a.to].sort().join("\u0000"); (slots[key] = slots[key] || []).push(a); });
+    sc.lines.forEach((a, j) => {
+      a.j = j; a.members = [];
+      const peers = slots[[a.from, a.to].sort().join("\u0000")];
+      const pts = sceneLinePoints(a, pos);
+      if (!pts) return;
+      const geo = polyGeom(shiftPoints(pts, (peers.indexOf(a) - (peers.length - 1) / 2) * 9));
+      if (a.count === 1 && !G[a.from] && !G[a.to] && NODE[a.from] && NODE[a.to]) drawEdge(view.edges[idx[a.ids[0]]], idx[a.ids[0]], geo);
+      else drawAgg(a, geo);
+    });
+    // a box per closed group (its folder and how many components it holds), a frame around the open one; a click or Enter opens or
+    // closes it
+    view.groups.list.forEach(grp => {
+      const isOpen = grp.id === sc.open, r = NP[grp.id];
+      if (!r) return;
+      const n = grp.nodes.length, act = isOpen ? "close" : "open";
+      const g = S("g", {class:"grp zc-" + zoneKind(grp.zone) + (isOpen ? " open" : ""), "data-group":grp.id, tabindex:"0", role:"button",
+        "aria-expanded":isOpen ? "true" : "false", "aria-label":grp.label + ", a group of " + n + " components. Press Enter to " + act + " it"}, isOpen ? gG : gN);
+      S("rect", {x:r.x, y:r.y, width:r.w, height:r.h, rx:isOpen ? 10 : 6, class:"gb"}, g);
+      const t = S("text", {x:r.x + 10, y:r.y + 19, class:"gt"}, g); t.textContent = grp.label;
+      const c = S("text", {x:r.x + 10, y:r.y + 34, class:"gn"}, g); c.textContent = n + " nodes";
+      S("title", null, g).textContent = grp.label + ": " + n + " components. Click to " + act + " the group";
+      const toggle = () => { if (opt.onGroup) opt.onGroup(grp.id); };
+      g.addEventListener("click", ev => { if (ev && ev.stopPropagation) ev.stopPropagation(); toggle(); });
+      g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); toggle(); } });
+    });
+  } else {
+    view.edges.forEach((e, i) => drawEdge(e, i, edgeGeom(e, view.pos)));
+    const pairSlots = {};
+    aggs.forEach(a => { const key = [a.from, a.to].sort().join("\u0000"); (pairSlots[key] = pairSlots[key] || []).push(a); });
+    aggs.forEach(a => {
+      const peers = pairSlots[[a.from, a.to].sort().join("\u0000")];
+      const ra = groupRect(a.from, view.pos), rb = groupRect(a.to, view.pos);
+      if (ra && rb) drawAgg(a, aggGeom(ra, rb, peers.indexOf(a), peers.length));
+    });
+  }
+  nodes.forEach(n => {
     const r = NP[n.id], kind = zoneKind(n.zone);
     const iss = issuesOfNode(n.id);
     const sub = (n.sub || []).filter(Boolean);
@@ -969,7 +1090,7 @@ function renderGraph(svg, view, opt){
       const bt = S("text", {x:cx, y:cy + 3.5, class:"bdt", "text-anchor":"middle"}, g); bt.textContent = iss.length;
     }
   });
-  return {aggs:aggEls.length, folded:aggEls.reduce((s, g) => s + g.__agg.count, 0)};
+  return {aggs:aggEls.length, folded:aggEls.reduce((s, g) => s + g.__agg.count, 0), lines:sc ? sc.lines.length : 0};
 }
 
 /* ───────── tabs ───────── */
@@ -992,9 +1113,34 @@ const PIN = {on:null};
 function makePane(p, views, opt){
   const svg = $(p), tabsEl = $(p + "-tabs"), legendEl = $(p + "-legend"), keyEl = $(p + "-zonekey"), capEl = $(p + "-cap"), detailEl = $(p + "-detail");
   const VW = {}; views.forEach(v => { VW[v.id] = v; });
-  const st = {view:views[0].id, sel:{}, hidden:new Set(), flag:[], pin:null};
+  const st = {view:views[0].id, sel:{}, hidden:new Set(), flag:[], pin:null, open:{}};
   const q = sel => svg.querySelector(sel);
   const nodeEl = id => q('.node[data-id="' + CSS.escape(id) + '"]');
+  // a grouped view (BUG-61): the box of a closed group stands in for its nodes - for hover, marks, pins and the flow player
+  const grpEl = gid => q('.grp[data-group="' + CSS.escape(gid) + '"]');
+  function shownEl(id){
+    const n = nodeEl(id); if (n) return n;
+    const g = VW[st.view].groups;
+    return g ? grpEl(g.of[id] || id) : null;
+  }
+  const openOf = () => st.open[st.view] || null;
+  // open (or close) one group of the current view: one group is open at a time, so opening another closes the first
+  function toggleGroup(gid){
+    st.open[st.view] = openOf() === gid ? null : gid;
+    draw();
+    if (opt.after) opt.after();
+    const el = grpEl(gid); if (el && el.focus) el.focus();
+  }
+  // open the group that shows the given nodes (a search hit, a path, a flow frame, an issue anchor) when they are in a closed one
+  function reveal(ids){
+    const v = VW[st.view];
+    if (!v.groups) return false;
+    const want = groupToOpen(v.groups, ids, openOf());
+    if (want === openOf()) return false;
+    st.open[st.view] = want;
+    if (drawn[opt.tab]) draw();
+    return true;
+  }
 
   function viewTypes(view){ const s = new Set(); view.edges.forEach(e => s.add(relOf(e.type))); return Object.keys(REL).filter(k => s.has(k)); }
   function chipHTML(k, pressed){
@@ -1014,6 +1160,7 @@ function makePane(p, views, opt){
     keyEl.innerHTML = '<span class="zk">Zones</span>' + Object.keys(ZK).filter(k => kinds.has(k)).map(k => '<span class="zc-' + k + '"><i></i>' + esc(ZK[k]) + '</span>').join("") +
       (v.edges.some(e => e.confidence === "inferred") ? '<span class="iek"><i></i>Inferred edge (fainter, dashed, open arrowhead)</span>' : '') +
       (viewAggregates(v).length ? '<span class="agk"><b style="border:1.4px solid currentColor;border-radius:8px;padding:0 5px;font-size:10.5px">n</b> Dense view: the relations of one type between two zones are one thicker line with their count; a mixed line (dot-dash) has inferred members. Click it to list and show them</span>' : '') +
+      (v.groups ? '<span class="grk"><i></i>Grouped view: the components are grouped by ' + (v.groups.rule === "folder" ? "the folder of their paths" : "zone") + '; a box counts its components and a line counts the relations of one type between two groups (dot-dash: some inferred). Click a group or press Enter on it to open it; one group is open at a time</span>' : '') +
       (opt.trust ?'<span class="tbk"><i></i>Trust boundary (dashed); a haloed relation crosses it</span>' : '');
   }
   function applyHidden(){ svg.__hiddenTypes = st.hidden; edgeVisibility(svg); }
@@ -1025,22 +1172,24 @@ function makePane(p, views, opt){
     g.__members.forEach(m => m.classList.toggle("agg-hide", !open));
     applyHidden();
     if (!open) return;
-    detailEl.innerHTML = aggregateDetailHtml(g.__agg, MODEL);
+    const G = VW[st.view].grp || {};
+    detailEl.innerHTML = aggregateDetailHtml(g.__agg, MODEL, id => (G[id] ? G[id].label + " (" + G[id].nodes.length + " components)" : null));
     detailEl.querySelectorAll("button[data-edge]").forEach(b => b.addEventListener("click", () => {
-      const m = q('.edge[data-id="' + CSS.escape(b.dataset.edge) + '"]'); if (m) focusEdge(m.dataset.i);
+      // a relation inside a closed group is not drawn: show it the way a search hit is shown (its group opened, the relation pinned)
+      const m = q('.edge[data-id="' + CSS.escape(b.dataset.edge) + '"]'); if (m) focusEdge(m.dataset.i); else goEdge(b.dataset.edge);
     }));
   }
   function clearFocus(){ svg.classList.remove("focusing"); svg.querySelectorAll(".hl").forEach(x => x.classList.remove("hl")); edgeVisibility(svg); }
   function focusNode(id){
     clearFocus(); svg.classList.add("focusing");
-    const node = nodeEl(id); if (node) node.classList.add("hl");
+    const node = shownEl(id); if (node) node.classList.add("hl");
     svg.querySelectorAll(".edge").forEach(e => {
       if (e.dataset.f === id || e.dataset.t === id){
         e.classList.add("hl");
         if (e.__aggEl) e.__aggEl.classList.add("hl"); // a folded member lights its aggregate, and is drawn while focused
         svg.querySelectorAll('.elabel[data-i="' + e.dataset.i + '"]').forEach(l => l.classList.add("hl"));
         const other = e.dataset.f === id ? e.dataset.t : e.dataset.f;
-        const on = nodeEl(other); if (on) on.classList.add("hl");
+        const on = shownEl(other); if (on) on.classList.add("hl");
       }
     });
     edgeVisibility(svg);
@@ -1050,7 +1199,7 @@ function makePane(p, views, opt){
     const e = q('.edge[data-i="' + i + '"]'); if (!e) return;
     e.classList.add("hl");
     svg.querySelectorAll('.elabel[data-i="' + i + '"]').forEach(l => l.classList.add("hl"));
-    [e.dataset.f, e.dataset.t].forEach(id => { const n = nodeEl(id); if (n) n.classList.add("hl"); });
+    [e.dataset.f, e.dataset.t].forEach(id => { const n = shownEl(id); if (n) n.classList.add("hl"); });
     // an aggregate lights the components its members join
     (e.__members || []).forEach(m => [m.dataset.f, m.dataset.t].forEach(id => { const n = id && nodeEl(id); if (n) n.classList.add("hl"); }));
   }
@@ -1063,10 +1212,11 @@ function makePane(p, views, opt){
   }
   function applyPinMarks(){
     if (!st.pin) return;
-    st.pin.nodes.forEach(id => { const n = nodeEl(id); if (n) n.classList.add("pin"); });
+    st.pin.nodes.forEach(id => { const n = shownEl(id); if (n) n.classList.add("pin"); });
     const ids = new Set(st.pin.edges);
     svg.querySelectorAll(".edge").forEach(e => {
-      if (!ids.has(e.dataset.id)) return;
+      // a grouped view's line (no member drawn) is pinned when it carries a pinned relation
+      if (!(ids.has(e.dataset.id) || (e.__agg && !e.__members.length && e.__agg.ids.some(x => ids.has(x))))) return;
       e.classList.add("pin");
       svg.querySelectorAll('.elabel[data-i="' + e.dataset.i + '"]').forEach(l => l.classList.add("pin"));
     });
@@ -1104,7 +1254,9 @@ function makePane(p, views, opt){
     detailEl.querySelectorAll("button[data-entity]").forEach(b => b.addEventListener("click", () => goEntity(b.dataset.entity)));
     detailEl.querySelectorAll("button[data-node]").forEach(b => b.addEventListener("click", () => goNode(b.dataset.node)));
   }
-  function select(id){
+  function select(id, show){
+    // brought here from elsewhere (search, a link, an issue): a node inside a closed group opens its group first
+    if (show && id) reveal([isSection(NODE[id]) ? NODE[id].parent : id]);
     st.sel[st.view] = id;
     svg.querySelectorAll(".node.sel").forEach(x => x.classList.remove("sel"));
     // a section is not drawn: its parent's box is the one marked
@@ -1113,12 +1265,14 @@ function makePane(p, views, opt){
   }
   function draw(){
     const v = VW[st.view];
-    const drew = renderGraph(svg, v, {trust:!!opt.trust, onAgg:toggleAgg});
+    const drew = renderGraph(svg, v, {trust:!!opt.trust, onAgg:toggleAgg, open:openOf(), onGroup:toggleGroup});
     // The hover/keyboard focus belongs to the nodes just replaced (no mouseleave or blur fires when they are removed), so a
     // redraw while a component was focused would leave the svg dimming every new node until one is hovered. Start unfocused.
     clearFocus();
+    const og = v.groups && openOf() ? v.grp[openOf()] : null;
     capEl.textContent = v.nodes.length + " components, " + v.edges.length + " relations" +
-      (drew.aggs ? " (" + drew.folded + " of them drawn as " + drew.aggs + " lines with a count: a dense view)" : "") +
+      (v.groups ? " in " + v.groups.list.length + " groups by " + (v.groups.rule === "folder" ? "folder" : "zone") + ", drawn as " + drew.lines + " lines" + (og ? "; open: " + og.label : "; every group closed") :
+        drew.aggs ? " (" + drew.folded + " of them drawn as " + drew.aggs + " lines with a count: a dense view)" : "") +
       (v.nodes.length ? "" : ". Run layout.mjs: this view has no positioned component.");
     drawLegend(); applyHidden();
     svg.querySelectorAll(".node").forEach(g => {
@@ -1134,7 +1288,16 @@ function makePane(p, views, opt){
       g.addEventListener("mouseenter", () => focusEdge(g.dataset.i));
       g.addEventListener("mouseleave", clearFocus);
     });
-    st.flag.forEach(id => { const n = nodeEl(id); if (n) n.classList.add("flag"); });
+    // hover isolation on a closed group's box: the box, its lines and what they reach
+    svg.querySelectorAll(".grp").forEach(g => {
+      if (g.classList.contains("open")) return;
+      const gid = g.getAttribute("data-group");
+      g.addEventListener("mouseenter", () => focusNode(gid));
+      g.addEventListener("mouseleave", clearFocus);
+      g.addEventListener("focus", () => focusNode(gid));
+      g.addEventListener("blur", clearFocus);
+    });
+    st.flag.forEach(id => { const n = shownEl(id); if (n) n.classList.add("flag"); });
     applyPin();
     select(st.sel[st.view] || (v.nodes[0] && v.nodes[0].id));
   }
@@ -1154,14 +1317,17 @@ function makePane(p, views, opt){
       if (count(VW[st.view]) === ids.length) return VW[st.view];
       return views.slice().sort((a, b) => count(b) - count(a))[0];
     },
-    pin(set){ st.pin = set; applyPin(); },
+    // a pinned path or relation opens the group that holds it (BUG-61) before it is marked
+    pin(set){ st.pin = set; if (set) reveal(set.nodes); applyPin(); },
+    reveal:reveal, shownEl:shownEl,
     redrawIfShown(){ if (drawn[opt.tab]) draw(); }
   };
 }
 
 const roleViews = role => ALL_VIEWS.filter(v => v.role === role);
 const graphViews = (() => { const g = roleViews("graph"); return g.length ? g : ALL_VIEWS; })();
-const PANES = {graph:makePane("arch", graphViews, {tab:"graph"})};
+// after a group is opened or closed on the architecture graph, a playing flow puts its marks back (without opening a group itself)
+const PANES = {graph:makePane("arch", graphViews, {tab:"graph", after:() => { if (flow.frames) flowApply(true); }})};
 if (roleViews("deployment").length) PANES.deployment = makePane("dep", roleViews("deployment"), {tab:"deployment"});
 if (roleViews("trust").length) PANES.trust = makePane("trs", roleViews("trust"), {tab:"trust", trust:true});
 Object.keys(PANES).forEach(k => { DRAW[k] = () => PANES[k].draw(); });
@@ -1174,7 +1340,7 @@ function goNode(id){
   GP.st.sel[view.id] = id;
   showTab("graph");
   GP.setView(view.id);
-  GP.select(id);
+  GP.select(id, true);
   $("architecture").scrollIntoView();
 }
 function setPin(pin, label){
@@ -1515,14 +1681,18 @@ function flowClear(){
   svg.querySelectorAll(".flow-hot").forEach(x => x.classList.remove("flow-hot"));
   edgeVisibility(svg);
 }
-function flowApply(){
+// keep: after the reader opened or closed a group by hand, the marks are put back on what is drawn, no group is opened for them
+function flowApply(keep){
   if (!flow.frames) return;
   const svg = flowSvg(), f = flow.frames[flow.i], k = flowMarks(MODEL, f);
+  // a frame node inside a closed group opens that group (BUG-61); a node in another closed group is lit by its group's box
+  if (!keep) GP.reveal(k.hotNodes);
   flowClear();
   svg.classList.add("flowing");
-  k.hotNodes.forEach(id => { const n = svg.querySelector('.node[data-id="' + CSS.escape(id) + '"]'); if (n) n.classList.add("flow-hot"); });
+  k.hotNodes.forEach(id => { const n = GP.shownEl(id); if (n) n.classList.add("flow-hot"); });
   svg.querySelectorAll(".edge").forEach(e => {
-    if (k.hotEdges.indexOf(e.dataset.id) < 0) return;
+    const lot = e.__agg && !e.__members.length ? e.__agg.ids : [e.dataset.id]; // a grouped view's line carries its relations
+    if (!lot.some(id => k.hotEdges.indexOf(id) >= 0)) return;
     e.classList.add("flow-hot");
     svg.querySelectorAll('.elabel[data-i="' + e.dataset.i + '"]').forEach(l => l.classList.add("flow-hot"));
   });
@@ -1664,7 +1834,7 @@ function showAnchor(x){
   showTab("graph");
   GP.setView(v.id);
   GP.st.flag = ids.slice(); GP.st.sel[v.id] = ids[0];
-  GP.draw();
+  if (!GP.reveal(ids)) GP.draw();
   $("architecture").scrollIntoView();
 }
 function gotoIssue(id){

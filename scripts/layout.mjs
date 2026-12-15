@@ -18,6 +18,11 @@
 // seeds and pins shape the global graph only. A viewer given a layout without views (or without an entry
 // for a view) draws that view from the global graph, as before.
 //
+// A view entry may also carry `groups` (BUG-61): a view with more than GROUP_NODES_MIN nodes and more than
+// GROUP_EDGES_MIN edges is grouped by the common folder of its nodes' paths (else by zone) and the entry holds the
+// collapsed state and one state per open group, all laid out here (see "grouped views" below). A viewer without
+// that key, or a layout without it, draws the view ungrouped.
+//
 // All graph coordinates are absolute (zones, nodes, edge points share one frame). Entity ports are
 // relative to their entity. A relation key is "<from.entity>.<from.field>-><to.entity>.<to.field>".
 //
@@ -466,8 +471,185 @@ async function layoutView(sub) {
 async function layoutViews(drawn) {
   const views = (Array.isArray(drawn.views) ? drawn.views : []).filter((v) => isObj(v) && typeof v.id === 'string');
   const out = {};
-  for (const v of [...views].sort(byId)) out[v.id] = await layoutView(viewProjection(drawn, v));
+  for (const v of [...views].sort(byId)) {
+    const sub = viewProjection(drawn, v);
+    out[v.id] = await layoutView(sub);
+    const groups = await layoutGroups(sub);
+    if (groups) out[v.id].groups = groups;
+  }
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// grouped views (BUG-61)
+//
+// A view with many nodes and many edges (more than GROUP_NODES_MIN nodes and more than GROUP_EDGES_MIN edges - the
+// viewer's EDGE_DENSE_MIN) is drawn grouped: one box per group, inside its zone, the edges between two groups drawn as
+// one line per relation type with a count. The group key is the common folder of a node's paths at one depth for the
+// whole view (folderGroups below), falling back to the node's zone, then to no grouping. A view with fewer nodes keeps
+// BUG-52's zone aggregation only: 30-40 boxes still read; the trouble is a canvas of 70+.
+//
+// The per-view entry then carries `groups`:
+//   { rule: "folder"|"zone", depth?, list: [{id, label, zone, nodes}], of: {nodeId: groupId},
+//     collapsed: {nodes, zones, edges}, open: {groupId: {nodes, zones, edges}} }
+// collapsed places every group box (keyed by group id) and every ungrouped node; open[g] is the same view with group g
+// open - its frame (keyed by g) holding its members - and every other group still a box. One group is open at a time,
+// so the viewer reads every state it can show from the file and never runs ELK. Edge routes in a group state are keyed
+// "<from>><to>" by the drawn ends (a group id, or a node id for a node that is shown), one route per ordered pair.
+export const GROUP_NODES_MIN = 40;
+export const GROUP_EDGES_MIN = 80;
+export const GROUP_TARGET = [4, 15];
+const GLOB = /[*?[\]{}]/;
+
+// the folder a node's paths share, as segments: globs and a trailing file name dropped; [] when it has none
+function folderSegs(paths) {
+  const lists = (Array.isArray(paths) ? paths : []).filter((p) => typeof p === 'string' && p.trim()).map((p) => {
+    const segs = p.trim().replace(/^\.\//, '').split('/').filter((s) => s && s !== '.');
+    const cut = segs.findIndex((s) => GLOB.test(s));
+    const dir = cut < 0 ? segs : segs.slice(0, cut);
+    return cut < 0 && dir.length && dir.at(-1).includes('.') ? dir.slice(0, -1) : dir;
+  });
+  if (!lists.length) return [];
+  let common = lists[0];
+  for (const l of lists.slice(1)) {
+    let i = 0;
+    while (i < common.length && i < l.length && common[i] === l[i]) i++;
+    common = common.slice(0, i);
+  }
+  return common;
+}
+
+const groupId = (zone, label) => `grp:${zone}:${label}`;
+function groupsBy(nodes, keyOf, rule, depth) {
+  const by = new Map();
+  for (const n of nodes) {
+    const label = keyOf(n);
+    if (label === null) continue;
+    const id = groupId(n.zone, label);
+    if (!by.has(id)) by.set(id, { id, label, zone: n.zone, nodes: [] });
+    by.get(id).nodes.push(n.id);
+  }
+  const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+  const list = [...by.values()].filter((g) => g.nodes.length >= 2)
+    .map((g) => ({ ...g, nodes: g.nodes.sort(cmp) }))
+    .sort((a, b) => cmp(a.label, b.label) || cmp(a.zone, b.zone));
+  const of = {};
+  for (const g of list) for (const id of g.nodes) of[id] = g.id;
+  return { rule, ...(depth === undefined ? {} : { depth }), list, of };
+}
+
+/**
+ * Group a view's nodes ({id, zone, paths}) by folder (BUG-61). The rule, documented:
+ * - a node's folder is the common directory of its paths (globs and a file name dropped); the root is the folder every
+ *   pathed node shares (e.g. `src`);
+ * - depth d keys each node by the first d folders below the root (a node whose folder is shallower keeps its own
+ *   folder); a group never spans two zones, so the key is (zone, folder);
+ * - the depth taken is the shallowest one that gives GROUP_TARGET[0] or more keys, one level less when that gives
+ *   more than GROUP_TARGET[1] (and the level above still splits the view); when no depth reaches the minimum, the one
+ *   with the most keys;
+ * - a key holding one node is no group: that node is drawn as itself, and so is a node without paths;
+ * - fewer than two groups by folder: group by zone; fewer than two by zone: rule "node", no groups.
+ * Deterministic: the input order does not matter.
+ * @param {{id: string, zone: string, paths?: string[]}[]} nodes
+ * @returns {{rule: 'folder'|'zone'|'node', depth?: number, list: {id: string, label: string, zone: string, nodes: string[]}[], of: Object<string, string>}}
+ */
+export function folderGroups(nodes) {
+  const all = [...nodes].sort(byId);
+  const segs = new Map(all.map((n) => [n.id, folderSegs(n.paths)]));
+  const pathed = all.filter((n) => segs.get(n.id).length);
+  if (pathed.length) {
+    let root = segs.get(pathed[0].id);
+    for (const n of pathed) {
+      const s = segs.get(n.id);
+      let i = 0;
+      while (i < root.length && i < s.length && root[i] === s[i]) i++;
+      root = root.slice(0, i);
+    }
+    const maxDepth = Math.max(...pathed.map((n) => segs.get(n.id).length - root.length));
+    const keyAt = (d) => (n) => (segs.get(n.id).length ? segs.get(n.id).slice(0, root.length + d).join('/') : null);
+    const keys = (d) => new Set(pathed.map((n) => `${n.zone}\0${keyAt(d)(n)}`)).size;
+    let pick = 0;
+    for (let d = 1; d <= maxDepth; d++) {
+      const k = keys(d);
+      if (k >= GROUP_TARGET[0]) { pick = k > GROUP_TARGET[1] && d > 1 && keys(d - 1) >= 2 ? d - 1 : d; break; }
+    }
+    if (!pick) {
+      let best = -1;
+      for (let d = 1; d <= maxDepth; d++) { const k = keys(d); if (k > best) { best = k; pick = d; } }
+    }
+    if (pick) {
+      const g = groupsBy(all, keyAt(pick), 'folder', pick);
+      if (g.list.length >= 2) return g;
+    }
+  }
+  const byZone = groupsBy(all, (n) => (typeof n.zone === 'string' ? n.zone : null), 'zone');
+  if (byZone.list.length >= 2) return byZone;
+  return { rule: 'node', list: [], of: {} };
+}
+
+const FRAME_PAD = { top: 40, left: 14, right: 14, bottom: 14 };
+const groupBoxSize = (g) => nodeSize({ title: g.label, sub: [`${g.nodes.length} nodes`] });
+
+// One group state laid out by ELK: the view's zones, its ungrouped nodes, a box per closed group and, for the open
+// group, a frame holding its members; one edge per ordered pair of drawn ends.
+async function layoutGroupState(sub, g, open) {
+  const of = g.of;
+  const shownAs = (id) => (of[id] && of[id] !== open ? of[id] : id);
+  const members = new Set(open ? g.list.find((x) => x.id === open).nodes : []);
+  const zones = [...sub.zones].sort(byId);
+  const known = new Set(zones.map((z) => z.id));
+  const zoneNode = new Map(zones.map((z) => [z.id, {
+    id: `z:${z.id}`, children: [],
+    layoutOptions: { 'elk.padding': `[top=${ZONE_PAD.top},left=${ZONE_PAD.left},bottom=${ZONE_PAD.bottom},right=${ZONE_PAD.right}]` },
+  }]));
+  const root = { id: 'root', layoutOptions: { ...ELK_ROOT, 'elk.direction': 'DOWN' }, children: [], edges: [] };
+  for (const z of zones) (z.parent !== undefined && known.has(z.parent) && z.parent !== z.id ? zoneNode.get(z.parent) : root).children.push(zoneNode.get(z.id));
+  const frames = new Map();
+  for (const grp of g.list) {
+    const parent = zoneNode.get(grp.zone) ?? root;
+    if (grp.id === open) {
+      const f = { id: `n:${grp.id}`, children: [], layoutOptions: { 'elk.padding': `[top=${FRAME_PAD.top},left=${FRAME_PAD.left},bottom=${FRAME_PAD.bottom},right=${FRAME_PAD.right}]` } };
+      frames.set(grp.id, f);
+      parent.children.push(f);
+    } else {
+      const s = groupBoxSize(grp);
+      parent.children.push({ id: `n:${grp.id}`, width: s.w, height: s.h });
+    }
+  }
+  const nodes = [...sub.nodes].sort(byId).filter((n) => !of[n.id] || members.has(n.id));
+  for (const n of nodes) {
+    const s = nodeSize(n);
+    const parent = members.has(n.id) ? frames.get(open) : zoneNode.get(n.zone) ?? root;
+    parent.children.push({ id: `n:${n.id}`, width: s.w, height: s.h });
+  }
+  const pairs = new Set();
+  for (const e of sub.edges) {
+    const a = shownAs(e.from), b = shownAs(e.to);
+    if (a !== b) pairs.add(`${a}>${b}`);
+  }
+  const keys = [...pairs].sort();
+  keys.forEach((k, i) => {
+    const [a, b] = k.split('>');
+    root.edges.push({ id: `p:${i}`, sources: [`n:${a}`], targets: [`n:${b}`] });
+  });
+  const { abs, routes } = collect(await new ELK().layout(root));
+  const box = (r) => ({ x: r2(r.x), y: r2(r.y), w: r2(r.w), h: r2(r.h) });
+  const out = { nodes: {}, zones: {}, edges: {} };
+  for (const grp of g.list) out.nodes[grp.id] = box(abs.get(`n:${grp.id}`));
+  for (const n of nodes) out.nodes[n.id] = box(abs.get(`n:${n.id}`));
+  for (const z of zones) out.zones[z.id] = box(abs.get(`z:${z.id}`));
+  keys.forEach((k, i) => { out.edges[k] = { sections: routes.get(`p:${i}`) ?? [] }; });
+  return out;
+}
+
+async function layoutGroups(sub) {
+  if (sub.nodes.length <= GROUP_NODES_MIN || sub.edges.length <= GROUP_EDGES_MIN) return null;
+  const g = folderGroups(sub.nodes);
+  if (g.rule === 'node') return null;
+  const collapsed = await layoutGroupState(sub, g, null);
+  const open = {};
+  for (const grp of g.list) open[grp.id] = await layoutGroupState(sub, g, grp.id);
+  return { ...g, collapsed, open };
 }
 
 // ---------------------------------------------------------------------------
