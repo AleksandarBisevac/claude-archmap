@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "test: node --test --test-reporter=./tests/audit-reporter.mjs (TMPDIR=/tmp, full suite)": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-15T13:06:51Z",
+    "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/manifest.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: mf14 (house FAIL) (mf14 P19.1 plugin.json is at 1.3.2 and the CHANGELOG has a dated ## [1.3.2] - 2026-12-15 entry naming the BF8 fixes (BUG-51 to BUG-69) above the 1.3.1 entry, with Unreleased left empty: the runner locates it in no declared test file) - SELFTEST FAILED: 13/14 cases passed; --case mf14 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "plugin.json 1.3.1 -> 1.3.2. CHANGELOG: Unreleased entries moved under '## [1.3.2] - 2026-12-15' (Unreleased left empty), every line carries its BUG id (BUG-51..BUG-69) and the entry also covers the review follow-ups (per-view pins honoured, use-site check accepts deeper children of the caller and never the callee, bounded linear tsconfig glob matching, comment-check-did-not-run note not counted as skipped, committed map counts 51/41/1/4/6 for mf9). README status line 1.3.2. tests/manifest.test.mjs: added mf14 (pins version, dated 1.3.2 entry above 1.3.1, empty Unreleased, BUG-51..69, README version); mf13 turned into a released-record check for 1.3.1. tests/readme.test.mjs: r12 negative case and r12b rewritten to follow the section holding the entries (helpers entriesHolder/entriesOf/emptyEntries) so they work after a release empties Unreleased. prescan-core pc27 needed no change (reads the 1.3.0 entry). Full gate: node --test --test-reporter=./tests/audit-reporter.mjs -> ALL PASS 720/720. Dependants: mf9 (newest entry equals plugin.json version and committed-model counts) passes; docs/design.md, evals CANDIDATES.md, architecture model and archmap.html name plugin.json/CHANGELOG/README without pinning 1.3.1 - still correct (suite green). tests/prescan-core.test.mjs left unchanged.",
+    "descriptive": "Release 1.3.2: plugin.json, CHANGELOG entry dated 2026-12-15 for the BF8 fixes and README status, pinned by mf14."
+  },
+  "testsAdded": [
+    "mf14: plugin.json is 1.3.2, newest CHANGELOG entry is 1.3.2 dated 2026-12-15 above 1.3.1, Unreleased empty, lines for BUG-51..BUG-69, README names version 1.3.2"
+  ],
+  "casesAdded": [
+    "mf14"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:6bbc051fd32a1d2c03698c0d57a6d07836bb1b8ee14c0f05b3db43cd11181205\",\"dirtyDigest\":\"sha256:0613e76f44fb61798759b2252d33c7ac4a2ae7dd316376c99832e4057ce41334\",\"dirtyPaths\":{\".claude-plugin/plugin.json\":\"f0e5078ddd0afbc3\",\"CHANGELOG.md\":\"a0ac396f44c8ea9d\",\"README.md\":\"b6a69a7ca55588a9\",\"tests/manifest.test.mjs\":\"2da33bf0049e9185\",\"tests/readme.test.mjs\":\"16bf4c44ae49b2b2\"},\"head\":\"66c455d\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\".claude-plugin/plugin.json\",\"CHANGELOG.md\",\"README.md\",\"tests/manifest.test.mjs\",\"tests/prescan-core.test.mjs\",\"tests/readme.test.mjs\"],\"scopeDigest\":\"sha256:9733d8d02eda1472aa9c9feecf7d95dc177dddf2f92945cbf0cb0048fc8cdbae\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

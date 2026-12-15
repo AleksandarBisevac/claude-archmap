@@ -622,6 +622,25 @@ const checkUnreleased = (changelog) => {
   return body;
 };
 
+// The section that holds the entries (Unreleased, or the first version heading after it when a release moved them): where it
+// starts (its '\n## [' heading) and its body including the heading line.
+const entriesHolder = (changelog) => {
+  let at = changelog.indexOf('\n## [Unreleased]');
+  let { body, next } = changelogSection(changelog, at);
+  if (!/^- /m.test(body) && next >= 0) ({ body } = changelogSection(changelog, (at = next)));
+  return { at, body };
+};
+// The entries under that heading, without the heading line.
+const entriesOf = (changelog) => {
+  const { body } = entriesHolder(changelog);
+  return body.slice(body.indexOf('\n') + 1);
+};
+// The changelog with the entries removed from the section that holds them, its heading kept.
+const emptyEntries = (changelog) => {
+  const { at, body } = entriesHolder(changelog);
+  return changelog.slice(0, at + 1 + body.indexOf('\n')) + '\n' + changelog.slice(at + 1 + body.length);
+};
+
 test('r12 docs/design.md describes per-view layout, edge aggregation, folder grouping and the Show all control, and CHANGELOG Unreleased lists the BF8 fixes', () => {
   const design = readFileSync(DESIGN, 'utf8');
   const changelog = readFileSync(CHANGELOG, 'utf8');
@@ -629,22 +648,19 @@ test('r12 docs/design.md describes per-view layout, edge aggregation, folder gro
   checkUnreleased(changelog);
   // a design without the control, or a changelog with an empty Unreleased section, fails the check
   assert.throws(() => checkDesignViewer(design.replaceAll('Show all N relations', 'Show more')), /Show all control/);
-  // the negative case follows the first version heading after Unreleased, whatever its number is
-  const afterUnreleased = changelog.slice(changelog.indexOf('\n## [Unreleased]') + 1);
-  const firstVersion = afterUnreleased.match(/\n(## \[(?!Unreleased)[^\]]+\][^\n]*)/)[1];
-  const emptied = changelog.replace(new RegExp('(## \\[Unreleased\\]\\n)[\\s\\S]*?(\\n' + firstVersion.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')'), '$1$2');
-  assert.notEqual(emptied, changelog, 'the negative case removed the Unreleased entries');
+  // the negative case empties the section that holds the entries: Unreleased, or the first version heading after it once a release moved them
+  const emptied = emptyEntries(changelog);
+  assert.notEqual(emptied, changelog, 'the negative case removed the entries');
   assert.throws(() => checkUnreleased(emptied), /Unreleased section lists/);
 });
 
 test('r12b the changelog check follows the entries when a release moves them under the new version heading (BF8-R6)', () => {
-  const changelog = readFileSync(CHANGELOG, 'utf8');
-  const released = changelog.replace(/## \[Unreleased\]\n/, '## [Unreleased]\n\n## [9.9.9] - 2099-01-01\n');
-  assert.notEqual(released, changelog);
-  checkUnreleased(released); // entries under the new first version heading, Unreleased empty: still passes
+  const entries = entriesOf(readFileSync(CHANGELOG, 'utf8'));
+  assert.match(entries, /^- /m, 'the changelog holds entries to move');
+  const doc = (body) => `# Changelog\n\n## [Unreleased]\n\n## [9.9.9] - 2099-01-01\n${body}\n## [1.0.0] - 2000-01-01\n\n### Added\n- an older entry about per-view layouts, aggregation, the Show all N relations control and lockfile counts\n`;
+  checkUnreleased(doc(entries)); // entries under the new first version heading, Unreleased empty: still passes
   // the older sections are not scanned for the entries: with the new heading emptied too, the check fails
-  const bare = released.replace(/(## \[9\.9\.9\] - 2099-01-01\n)[\s\S]*?(\n## \[1\.3\.1\])/, '$1$2');
-  assert.throws(() => checkUnreleased(bare), /Unreleased section lists/);
+  assert.throws(() => checkUnreleased(doc('')), /Unreleased section lists/);
 });
 
 test('r11 the README has a section on running the pipeline without /plugin install that names pipeline.mjs plan, finish and render, the clone and the agent files', () => {

@@ -6,25 +6,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-15
+
 ### Added
 
-- Per-view layouts: `architecture.layout.json` takes an optional `views` key with one layout per view id, and a view without one falls back to the global layout. The SVG export reads the same per-view layouts as the viewer.
-- Edge aggregation: `aggregateEdges` folds the edges between the same two ends into one line, styled honestly as verified, inferred or mixed.
-- A dense view is grouped by the folder of its nodes' paths: groups open collapsed, one group is open at a time, and the boxes of a group are packed in rows. Lighter lines are hidden behind a "Show all N relations" control.
-- A figure panel is up to 80vw wide, a CSS-grid panel with a left dock slot, and opens fitted on the densest window.
-- A node's `notes` and `locked` are shown in its detail panel, and the viewer has a coverage and sources section.
-- tsconfig and jsconfig path aliases, with `extends` and project references, are resolved for import edges.
-- One shared file-to-owner resolver, `scripts/lib/owner.mjs`, used wherever a file path is mapped to its node.
+- Per-view layouts: `architecture.layout.json` takes an optional `views` key with one layout per view id, and a view without one falls back to the global layout; a pin in a view's own layout is honoured in that view. The SVG export reads the same per-view layouts as the viewer (BUG-51, BUG-60).
+- Edge aggregation: `aggregateEdges` folds the edges between the same two ends into one line, styled honestly as verified, inferred or mixed, and groups by the folder of the nodes' paths, not by the drawn zone, so a single-zone frontend folds too (BUG-52, BUG-61).
+- A dense view is grouped by the folder of its nodes' paths: groups open collapsed, one group is open at a time, and the boxes of a group are packed in rows. Lighter lines are hidden behind a "Show all N relations" control, so the grouped trust view reads at first sight (BUG-52, BUG-66).
+- A figure panel is up to 80vw wide, a CSS-grid panel with a left dock slot, and opens fitted on the densest window (BUG-53).
+- A node's `notes` and `locked` are shown in its detail panel, and the viewer has a coverage and sources section (BUG-55, BUG-56).
+- tsconfig and jsconfig path aliases, with `extends` and project references, are resolved for import edges; the `include` and `exclude` globs of a config are bounded in length and matched by a linear walk, not a regular expression, so a hostile pattern cannot stall the scan (BUG-59, BUG-63).
+- One shared file-to-owner resolver, `scripts/lib/owner.mjs`, used wherever a file path is mapped to its node (BUG-58).
 
 ### Changed
 
-- Overview lines are routed clear of the boxes and fan into hubs through fan-in ports, so the grouped overview reads without crossings through unrelated nodes.
-- Merge downgrades an agent edge whose evidence is not at the caller's use site, so it is no longer shown as verified.
-- Skipped files are counted by reason: binary, oversize, lockfile, minified and source-map files each have a count.
+- Overview lines are routed clear of the boxes and fan into hubs through fan-in ports, and the hub groups sit in the middle of the grouped overview, so it reads without crossings through unrelated nodes, detours or overlapping count badges (BUG-67, BUG-69).
+- Merge downgrades an agent edge whose evidence is not at the caller's use site, so it is no longer shown as verified; the use-site check accepts a file owned by a deeper child of the caller, never one owned by the callee, and the model schema reference states the downgrade (BUG-54, BUG-62).
+- Skipped files are counted by reason: binary, oversize, lockfile, minified and source-map files each have a count; the note that the comment-only evidence check did not run, because there is no repository to read, adds a reason line and is not counted as a skipped file (BUG-57, BUG-64).
+- The design notes describe the grouped overview, the per-view layouts and the figure panel (BUG-68).
 
 ### Fixed
 
-- Headless Chrome launches pass `--use-mock-keychain`, so the browser uses a mock keychain instead of the system one.
+- Headless Chrome launches pass `--use-mock-keychain`, so the browser uses a mock keychain instead of the system one (BUG-65).
+- The committed map is the one updated at the 1.1.0 head with `/archmap:update`, unchanged: 51 nodes, 41 edges, 1 entity, 4 sequences and 6 views; its layout, `docs/architecture/architecture.layout.json`, now carries one layout per view, and its viewer, `docs/architecture/archmap.html`, is re-rendered with the BF8 changes.
 
 ## [1.3.1] - 2026-12-14
 
