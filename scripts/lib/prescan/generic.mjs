@@ -805,7 +805,21 @@ function parseJsonc(text) {
 function readAliasConfig(read, set, path, hops = 0) {
   const raw = parseJsonc(read(path));
   if (!raw) return null;
-  const cfg = { baseUrl: null, paths: null, pathsDir: dirOf(path) };
+  const cfg = { baseUrl: null, paths: null, pathsDir: dirOf(path), refs: [], files: null, include: null, exclude: [], dir: dirOf(path) };
+  const strings = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : null);
+  cfg.files = strings(raw.files);
+  cfg.include = strings(raw.include) ?? (cfg.files ? [] : ['**/*']);
+  cfg.exclude = strings(raw.exclude) ?? [];
+  if (Array.isArray(raw.references)) {
+    // project references: local paths only, a file or a directory holding tsconfig.json, in order
+    for (const r of raw.references) {
+      if (!r || typeof r.path !== 'string' || !r.path.startsWith('.')) continue;
+      const target = joinPath(dirOf(path), r.path);
+      if (target.split('/').includes('node_modules')) continue;
+      const cand = (/\.json$/.test(target) ? [target] : [`${target}.json`, `${target}/tsconfig.json`]).find((c) => set.has(c));
+      if (cand && cand !== path && !cfg.refs.includes(cand)) cfg.refs.push(cand);
+    }
+  }
   if (hops < 2) {
     for (const e of Array.isArray(raw.extends) ? raw.extends : [raw.extends]) {
       if (typeof e !== 'string' || !e.startsWith('.')) continue;
@@ -832,6 +846,34 @@ function readAliasConfig(read, set, path, hops = 0) {
     }
   }
   return cfg;
+}
+
+/** A tsconfig include/exclude pattern (relative to the config's directory) as a RegExp; a directory also covers what is under it. */
+function globRegex(dir, pattern) {
+  const pat = joinPath(dir, pattern);
+  let re = '';
+  for (let i = 0; i < pat.length; i++) {
+    const c = pat[i];
+    if (c === '*' && pat[i + 1] === '*') {
+      if (pat[i + 2] === '/') {
+        re += '(?:.*/)?';
+        i += 2;
+      } else {
+        re += '.*';
+        i += 1;
+      }
+    } else if (c === '*') re += '[^/]*';
+    else if (c === '?') re += '[^/]';
+    else re += c.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+  }
+  return new RegExp(`^${re}(?:/.*)?$`);
+}
+
+/** Whether `file` (repo path) belongs to the config's `files`/`include`, minus `exclude`: a simple glob match. */
+function configCovers(cfg, file) {
+  if (cfg.exclude.some((p) => globRegex(cfg.dir, p).test(file))) return false;
+  if (cfg.files && cfg.files.some((f) => joinPath(cfg.dir, f) === file)) return true;
+  return cfg.include.some((p) => globRegex(cfg.dir, p).test(file));
 }
 
 /** Resolve a non-relative specifier through the config's paths (best pattern, targets in order), then its baseUrl. */
@@ -888,8 +930,22 @@ function aliasResolver(set, files, read) {
     }
     return nearest.get(dir);
   };
+  // A solution-style config (references, no paths of its own) hands a file to the referenced config that covers it,
+  // else to the first referenced config that declares paths; otherwise the nearest config stands.
+  const picked = new Map();
+  const configOf = (from) => {
+    if (!picked.has(from)) {
+      let cfg = configFor(dirOf(from));
+      if (cfg && !cfg.paths && cfg.refs.length) {
+        const refs = cfg.refs.map(load).filter(Boolean);
+        cfg = refs.find((r) => configCovers(r, from)) ?? refs.find((r) => r.paths) ?? cfg;
+      }
+      picked.set(from, cfg);
+    }
+    return picked.get(from);
+  };
   return (from, spec) => {
-    const cfg = configFor(dirOf(from));
+    const cfg = configOf(from);
     return cfg ? resolveAlias(set, cfg, spec) : null;
   };
 }

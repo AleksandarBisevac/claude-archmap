@@ -293,3 +293,51 @@ test('ts10 each file uses the nearest tsconfig/jsconfig; baseUrl and paths resol
   ]);
   assert.equal(JSON.stringify(edgesOf(files)), JSON.stringify(edgesOf(files)), 'deterministic');
 });
+
+test('ts11 a references-only root tsconfig resolves aliases through the referenced config that includes the file; otherwise the first referenced config with paths', () => {
+  const files = {
+    // Vite-style solution config: no paths of its own, only references (a non-local one is ignored)
+    'tsconfig.json':
+      '{\n  // solution file\n  "files": [],\n  "references": [{ "path": "@scope/pkg" }, { "path": "./tsconfig.app.json" }, { "path": "./tsconfig.node" }, { "path": "./tools" }],\n}\n',
+    'tsconfig.app.json': '{"compilerOptions":{"paths":{"#/*":["./src/*"]}},"include":["src","env.d.ts"]}',
+    'tsconfig.node.json': '{"compilerOptions":{"paths":{"#/*":["./tools/lib/*"]}},"include":["vite.config.ts","tools/**/*.ts"],"exclude":["tools/legacy/**"]}',
+    'tools/tsconfig.json': '{"compilerOptions":{"paths":{"#t/*":["./x/*"]}},"include":["nothing-here"]}',
+    'src/main.ts': "import { a } from '#/a';\n",
+    'src/a.ts': stub,
+    'tools/build.ts': "import { a } from '#/a';\n",
+    'tools/lib/a.ts': stub,
+    'tools/legacy/old.ts': "import { a } from '#/a';\n",
+    'vite.config.ts': "import { a } from '#/a';\n",
+    'scripts/misc.ts': "import { a } from '#/a';\n",
+  };
+  // tools/* files sit under their own nearest tsconfig (tools/tsconfig.json), which has paths and so is not redirected
+  assert.deepEqual(edgesOf(files), [
+    'scripts/misc.ts > src/a.ts',
+    'src/main.ts > src/a.ts',
+    'vite.config.ts > tools/lib/a.ts',
+  ]);
+  assert.equal(JSON.stringify(edgesOf(files)), JSON.stringify(edgesOf(files)), 'deterministic');
+
+  // without the nested tools/tsconfig.json the node config covers tools/**, minus its exclude
+  const flat = { ...files };
+  delete flat['tools/tsconfig.json'];
+  flat['tsconfig.json'] =
+    '{"files":[],"references":[{"path":"./tsconfig.app.json"},{"path":"./tsconfig.node.json"}]}';
+  assert.deepEqual(edgesOf(flat), [
+    'scripts/misc.ts > src/a.ts',
+    'src/main.ts > src/a.ts',
+    'tools/build.ts > tools/lib/a.ts',
+    'tools/legacy/old.ts > src/a.ts',
+    'vite.config.ts > tools/lib/a.ts',
+  ]);
+
+  // a config that has its own paths is never redirected through its references
+  const own = {
+    'tsconfig.json': '{"compilerOptions":{"paths":{"#/*":["src/*"]}},"references":[{"path":"./tsconfig.node.json"}]}',
+    'tsconfig.node.json': '{"compilerOptions":{"paths":{"#/*":["tools/lib/*"]}},"include":["**/*.ts"]}',
+    'src/a.ts': stub,
+    'src/m.ts': "import { a } from '#/a';\n",
+    'tools/lib/a.ts': stub,
+  };
+  assert.deepEqual(edgesOf(own), ['src/m.ts > src/a.ts']);
+});

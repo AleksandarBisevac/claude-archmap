@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "full test gate (TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs)": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-15T10:51:03Z",
+    "basis": "`node --test tests/prescan-ts-frontend.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/lib/prescan/generic.mjs: readAliasConfig now also records references (local paths only, file or dir with tsconfig.json, node_modules skipped), files, include (default **/* unless files given), exclude. New globRegex/configCovers do a simple glob match (double star, star, question mark, directory prefix). aliasResolver picks per importing file: when the nearest config has references and no paths, the first referenced config whose files/include cover the file (minus exclude), else the first referenced config declaring paths, else the nearest config. Added ts11 to tests/prescan-ts-frontend.test.mjs (Vite-style files:[] + references, non-local ref ignored, exclude, fallback, nested tsconfig with own paths, config with own paths not redirected, deterministic). Full gate: 697/697 pass, exit 0. Dependants (node-backend, python, ts-frontend, prescan.mjs, model json/html, prescan-core test): still correct, importEdges signature and output shape unchanged; behaviour differs only for configs with references and no paths. Note: the pre-existing at-slash and tilde-slash convention heuristic in resolveJs still resolves such specifiers by convention, so ts11 uses hash-slash aliases to isolate the new logic.",
+    "descriptive": "Aliases now resolve in Vite-style solution tsconfigs by following project references to the config that covers the file."
+  },
+  "testsAdded": [
+    "ts11: references-only root tsconfig resolves aliases through the referenced config that includes the file, with fallback to first referenced config with paths"
+  ],
+  "casesAdded": [
+    "ts11"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:5942122021fdb9ce581de0f86735e621eb7c36fdc22b4bcdc91c5145bd582aa3\",\"dirtyDigest\":\"sha256:8b5c1f7ad1847cb82b98cd8c2e0c4a86b99f43c63f3fc8b8c918a2fe16536be5\",\"dirtyPaths\":{\"scripts/lib/prescan/generic.mjs\":\"eb4259e7fe916a3a\",\"tests/prescan-ts-frontend.test.mjs\":\"47f8c93f45f7e4bc\"},\"head\":\"06c9430\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/lib/prescan/generic.mjs\",\"tests/prescan-ts-frontend.test.mjs\"],\"scopeDigest\":\"sha256:ae5a1f09306e93fe72b8b9c60a590a1483449a1bd4740fad2dd23b45911e7adb\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}
