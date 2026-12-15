@@ -2924,7 +2924,9 @@ test('m50 an edge whose ends resolve to the same node is dropped after resolutio
   assert.equal(model.edges.some((e) => e.from === e.to), false);
   assert.equal(validate(model).ok, true, JSON.stringify(validate(model).findings));
   const row = model.meta.sources.find((s) => s.area === 'web' && s.skipped);
-  assert.equal(row.skipped.count, 3, JSON.stringify(row.skipped));
+  // the explorer's own reason, the two self-loops, and the one that says the comment-only check did not run (no --repo; w-ok was eligible)
+  assert.equal(row.skipped.count, 4, JSON.stringify(row.skipped));
+  assert.ok(row.skipped.reasons.some((r) => /comment-only evidence check skipped/.test(r)), JSON.stringify(row.skipped));
   assert.ok(row.skipped.reasons.includes('generated client'), 'the explorer\'s own reasons stay');
   assert.ok(row.skipped.reasons.some((r) => /self-loop after resolution/.test(r)), JSON.stringify(row.skipped));
   assert.ok(row.skipped.reasons.some((r) => /w-self-area/.test(r)) && row.skipped.reasons.some((r) => /w-self-id/.test(r)), JSON.stringify(row.skipped));
@@ -2984,9 +2986,11 @@ test('m52 a verified edge whose evidence lies only in the to-node files, or only
   assert.equal(by['e-inferred'].confidence, 'inferred');
   assert.equal(validate(model).ok, true, JSON.stringify(validate(model).findings));
   const row = webRow(model);
-  assert.equal(row.skipped.count, 1, JSON.stringify(row.skipped));
-  assert.equal(row.skipped.reasons.length, 1);
+  // the downgrade row, and the one row that the comment check could not run without a reader (see m52c)
+  assert.equal(row.skipped.count, 2, JSON.stringify(row.skipped));
+  assert.equal(row.skipped.reasons.length, 2);
   assert.match(row.skipped.reasons[0], /downgraded to inferred/);
+  assert.match(row.skipped.reasons[1], /comment-only evidence check skipped/);
   assert.match(row.skipped.reasons[0], /e-to-only/);
   // deterministic
   assert.deepEqual(merge({
@@ -3023,6 +3027,57 @@ test('m52 a verified edge whose evidence lies only in the to-node files, or only
   rmSync(dir, { recursive: true, force: true });
 });
 
+test('m52c without --repo and meta.commit the comment-only half of the downgrade cannot run: one skipped reason on the explorer row says so, and only when an edge was eligible for it', () => {
+  const SKIP = /comment-only evidence check skipped: no --repo\/commit/;
+  const skippedReasons = (model) => (webRow(model)?.skipped?.reasons ?? []).filter((r) => SKIP.test(r));
+  // eligible edges (verified, caller evidence) and no reader: exactly one reason on the row, naming the count
+  const { model } = merge({
+    fragments: [useSiteFrag([
+      useSiteEdge('e-from', ev('web/form/form.js', '2-3')),
+      useSiteEdge('e-mixed', [...ev('web/api/slice.js', '2-3'), ...ev('web/form/form.js', '4-5')]),
+      useSiteEdge('e-to-only', ev('web/api/slice.js', '2-3')),
+      useSiteEdge('e-static', ev('web/form/form.js', '2-3'), { foundBy: 'static' }),
+      useSiteEdge('e-inferred', ev('web/form/form.js', '4-5'), { confidence: 'inferred' }),
+    ])],
+    meta: META,
+  });
+  assert.equal(skippedReasons(model).length, 1, JSON.stringify(webRow(model).skipped));
+  assert.match(skippedReasons(model)[0], /2 verified edges/);
+  assert.equal(validate(model).ok, true, JSON.stringify(validate(model).findings));
+  // deterministic
+  assert.deepEqual(webRow(merge({
+    fragments: [useSiteFrag([useSiteEdge('e-from', ev('web/form/form.js', '2-3'))])], meta: META,
+  }).model), webRow(merge({
+    fragments: [useSiteFrag([useSiteEdge('e-from', ev('web/form/form.js', '2-3'))])], meta: META,
+  }).model));
+  // nothing eligible (static, inferred, callee-only downgraded): the check had nothing to run on, so no reason
+  const none = merge({
+    fragments: [useSiteFrag([
+      useSiteEdge('e-to-only', ev('web/api/slice.js', '2-3')),
+      useSiteEdge('e-static', ev('web/form/form.js', '2-3'), { foundBy: 'static' }),
+      useSiteEdge('e-inferred', ev('web/form/form.js', '4-5'), { confidence: 'inferred' }),
+    ])],
+    meta: META,
+  }).model;
+  assert.equal(skippedReasons(none).length, 0, JSON.stringify(webRow(none).skipped));
+  // with a reader the check runs and there is no skip reason
+  const dir = tmp();
+  mkdirSync(join(dir, 'web', 'form'), { recursive: true });
+  mkdirSync(join(dir, 'web', 'api'), { recursive: true });
+  writeFileSync(join(dir, 'web', 'form', 'form.js'), 'export const a = 1;\nexport const b = 2;\nexport const c = 3;\nexport const d = 4;\nexport const e = 5;\n');
+  writeFileSync(join(dir, 'web', 'api', 'slice.js'), 'export const a = 1;\nexport const b = 2;\nexport const c = 3;\nexport const d = 4;\nexport const e = 5;\n');
+  assert.equal(git(dir, 'init', '-q').status, 0);
+  assert.equal(git(dir, 'add', '-A').status, 0);
+  assert.equal(git(dir, 'commit', '-q', '-m', 'init').status, 0);
+  const sha = git(dir, 'rev-parse', 'HEAD').stdout.trim();
+  const withRepo = merge({
+    fragments: [useSiteFrag([useSiteEdge('e-from', ev('web/form/form.js', '2-3'))])],
+    repo: dir, meta: { ...META, commit: sha },
+  }).model;
+  assert.equal(skippedReasons(withRepo).length, 0, JSON.stringify(webRow(withRepo)?.skipped));
+  rmSync(dir, { recursive: true, force: true });
+});
+
 test('m52b a level-2 node whose glob covers a file a level-3 child narrows still has its own use site there; a file of the to-node does not', () => {
   const { model } = merge({
     fragments: [frag('web', {
@@ -3042,6 +3097,6 @@ test('m52b a level-2 node whose glob covers a file a level-3 child narrows still
   });
   const by = Object.fromEntries(model.edges.map((e) => [e.id, e.confidence]));
   assert.deepEqual(by, { 'l2-child-file': 'verified', 'l2-own-file': 'verified', 'l2-to-file': 'inferred' });
-  assert.equal(webRow(model).skipped.count, 1, JSON.stringify(webRow(model).skipped));
+  assert.equal(webRow(model).skipped.count, 2, JSON.stringify(webRow(model).skipped)); // the downgrade and the unrun comment check
   assert.match(webRow(model).skipped.reasons[0], /l2-to-file/);
 });

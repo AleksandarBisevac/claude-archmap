@@ -1,0 +1,25 @@
+{
+  "gates": {
+    "own-tests: node --test --test-name-pattern=m52c tests/merge.test.mjs": "pass",
+    "full suite: node --test --test-reporter=./tests/audit-reporter.mjs (TMPDIR=/tmp)": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-15T12:16:46Z",
+    "basis": "`node --test --test-name-pattern=m52c tests/merge.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: {\"count\":1,\"reasons\":[\"downgraded to inferred: edge e-to-only from \\\"form\\\" cites no use site (evidence only in files of \\\"api-slice\\\" or other nodes, or on comment lines)\"]}; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/merge.mjs: in the BUG-54 use-site downgrade block, when reader === null, verified non-static edges that keep their verified status on a cite naming lines are counted per explorer area, and one skipReason per area is pushed: 'comment-only evidence check skipped: no --repo/commit; N verified edge(s) not checked for doc-comment-only evidence'. Deterministic (areas sorted). Nothing is added when no edge was eligible or when a reader exists. tests/merge.test.mjs: new m52c (one reason with the right count; none when only static/inferred/downgraded edges; none with --repo and commit); m52, m52b, m50 counts updated for the extra reason (m52 reasons[1], m52b count 2, m50 count 4 plus assert on the reason). skills/architecture-map/references/model-schema.md: sentence next to the use-site downgrade paragraph documenting the skip reason. Full suite: ALL PASS 709/709 (exit via the reporter's final line). Dependants: pipeline.mjs, golden.test.mjs, pipeline.test.mjs, e2e.test.mjs, viewer.js, owner.mjs, docs model/html: still correct, the full suite is green and the only model change is one extra skipped.reasons entry on runs without --repo; the viewer renders skipped reasons as text.",
+    "descriptive": "A run without --repo/meta.commit now reports on the explorer's skipped row that the comment-only evidence check did not run, instead of silently leaving doc-comment-only edges verified."
+  },
+  "testsAdded": [
+    "m52c: skipped reason appears once with the edge count when eligible edges exist and no reader; absent when none eligible and when a reader exists"
+  ],
+  "casesAdded": [
+    "m52c"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:6e270015b0232097dff7e06c06b2e3b31c29aa3946d130f9bc9f24419f930ca3\",\"dirtyDigest\":\"sha256:63b0bb7dfb4664322dc21cef9a4b233a2c532b6325dbc07eaff4ed881f9d8f6e\",\"dirtyPaths\":{\"scripts/merge.mjs\":\"fb0d7447198b949b\",\"skills/architecture-map/references/model-schema.md\":\"965c50cab320a74d\",\"tests/merge.test.mjs\":\"cea4e1bc22005463\"},\"head\":\"42b6f5b\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/merge.mjs\",\"skills/architecture-map/references/model-schema.md\",\"tests/merge.test.mjs\"],\"scopeDigest\":\"sha256:26d67d704512e1fdb045d0cb8d3e6c51f4fff33a9fe8729c963d22201ae2d47d\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

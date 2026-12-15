@@ -2313,13 +2313,25 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
       const text = reader !== null && m !== null ? reader.text(path) : null;
       return text === null || !commentOnly(text, Number(m[1]), m[2] === undefined ? Number(m[1]) : Number(m[2]));
     };
+    // Without a reader the comment half cannot run (archmap-review rule 6: a check that cannot run reports itself as
+    // skipped): the edges that stay verified on a cite that names lines are counted per area, one reason each.
+    const unchecked = new Map();
     for (const [id, e] of [...edges].sort((a, b) => cmp(a[0], b[0]))) {
       if (!origin.edges.has(id) || e.confidence !== 'verified' || e.foundBy === 'static' || e.foundBy === 'introspection') continue;
       const from = home(e.from);
       if (list(nodes.get(from)?.paths).length === 0 || list(e.evidence).length === 0) continue;
-      if (list(e.evidence).some((cite) => atUseSite(from, home(e.to), cite))) continue;
+      if (list(e.evidence).some((cite) => atUseSite(from, home(e.to), cite))) {
+        if (reader === null && list(e.evidence).some((cite) => isObj(cite) && typeof cite.lines === 'string' && LINES.test(cite.lines))) {
+          const area = origin.edges.get(id);
+          unchecked.set(area, (unchecked.get(area) ?? 0) + 1);
+        }
+        continue;
+      }
       e.confidence = 'inferred';
       skipReason(origin.edges.get(id), `downgraded to inferred: edge ${id} from "${e.from}" cites no use site (evidence only in files of "${e.to}" or other nodes, or on comment lines)`);
+    }
+    for (const [area, n] of [...unchecked].sort((a, b) => cmp(a[0], b[0]))) {
+      skipReason(area, `comment-only evidence check skipped: no --repo/commit; ${n} verified edge${n === 1 ? '' : 's'} not checked for doc-comment-only evidence`);
     }
   }
 

@@ -16990,8 +16990,10 @@
             "severity": "med",
             "file": "scripts/merge.mjs:2299-2305",
             "issue": "BF8.5 decides 'at the caller use site' with `owner(path) !== from`, where owner is the deepest-level, longest-glob node. A level-2 node whose `paths` glob covers a file that a level-3 child narrows (nodes carry level 2 and 3 with overlapping paths; the example model has 9 level-2 and 42 level-3 nodes) cites a file that does belong to it by its own glob, yet owner() returns the child, so a correct verified edge from the level-2 node is downgraded to inferred and counted as 'cites no use site'. BUG-54 asked for evidence 'in a file that belongs to the from-node'; m52 only covers two sibling nodes, so the case is untested.",
-            "resolution": "Treat a cite as at the use site when the from-node's own `paths` (or those of its descendants) match the file, not only when it is the single deepest owner; keep nodeResolver for the to-node/other-node test. Add an m52 case with a level-2 node and a level-3 child whose file the edge cites.",
-            "fixTask": "BF8.20-v3w"
+            "resolution": "fixed in BF8.20-v3w (42b6f5b8effd): Treat a cite as at the use site when the from-node's own `paths` (or those of its descendants) match the file, not only when it is the single deepest owner; keep nodeResolver for the to-node/other-node test. Add an m52 case with a level-2 node and a level-3 child whose file the edge cites.",
+            "fixTask": "BF8.20-v3w",
+            "commit": "42b6f5b8effd",
+            "status": "fixed"
           },
           {
             "id": "BF8-R3",
@@ -17050,7 +17052,7 @@
             "fixTask": "BF8.27-v3w"
           }
         ],
-        "outcome": "[findings: 9 - 0 high, 2 med, 7 low; 1 with a recorded fix commit]"
+        "outcome": "[findings: 9 - 0 high, 2 med, 7 low; 2 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -18363,7 +18365,7 @@
         {
           "id": "BF8.20-v3w",
           "title": "fix BF8-R2: BF8.5 decides 'at the caller use site' with `owner(path) !== from...",
-          "status": "in_progress",
+          "status": "done",
           "description": "BF8.5 decides 'at the caller use site' with `owner(path) !== from`, where owner is the deepest-level, longest-glob node. A level-2 node whose `paths` glob covers a file that a level-3 child narrows (nodes carry level 2 and 3 with overlapping paths; the example model has 9 level-2 and 42 level-3 nodes) cites a file that does belong to it by its own glob, yet owner() returns the child, so a correct verified edge from the level-2 node is downgraded to inferred and counted as 'cites no use site'. BUG-54 asked for evidence 'in a file that belongs to the from-node'; m52 only covers two sibling nodes, so the case is untested.\n\nResolution asked: Treat a cite as at the use site when the from-node's own `paths` (or those of its descendants) match the file, not only when it is the single deepest owner; keep nodeResolver for the to-node/other-node test. Add an m52 case with a level-2 node and a level-3 child whose file the edge cites.",
           "files": [
             "scripts/merge.mjs",
@@ -18387,14 +18389,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "42b6f5b8effd",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/merge.mjs BUG-54 use-site check: atUseSite(from, to, cite) now also accepts a cite when owner(path) is a deeper node than from (level greater), the from-node's own paths glob matches the file, and the owner is not the to-node. tests/merge.test.mjs: added m52b (level-2 node ui, level-3 child ui-form, edges citing the child's file, the level-2 node's own file, and the to-node's file; first two stay verified, the third is downgraded and counted). Full suite: node --test --test-reporter=./tests/audit-reporter.mjs -> ALL PASS 708/708. Dependants (pipeline.mjs, golden/pipeline/e2e tests, model json, viewer): unchanged behaviour for edges whose owner is the from-node or whose cite is in the to-node; only a correct level-2 cite narrowed by a level-3 child is now kept verified, so they remain correct.",
+            "descriptive": "A verified edge from a level-2 node citing a file a level-3 child narrows is no longer wrongly downgraded to inferred."
           },
           "startedAt": "2026-12-15T12:08:06Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-15T12:11:22Z",
+          "verifiedBy": [
+            "m52b: level-2 node with a level-3 child; edge citing the child's file and its own file stay verified, edge citing only the to-node's file is downgraded"
+          ],
           "notes": [
             {
               "at": "2026-12-15T12:03:51Z",
@@ -18413,12 +18417,24 @@
             "runId": "2026-12-15T12:11:20Z.c6ebfd",
             "status": "passed",
             "at": "2026-12-15T12:11:20Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "42b6f5b8effd",
+            "at": "2026-12-15T12:11:22Z",
+            "basis": "a fix task for BF8-R2: the phase review raised the finding; the fix's own diff is unreviewed unless sign-off re-reviews it"
+          },
+          "redFirst": {
+            "at": "2026-12-15T12:09:59Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=m52b tests/merge.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases m52b (house FAIL), but none is the task's own (m52b a level-2 node whose glob covers a file a level-3 child narrows still has its own use site there; a file of the to-node does not: the runner locates it in no declared test file) - a case is the task's only when the runner locates it in a declared test file (tests/merge.test.mjs) whose named class defines it, with no identical def in HEAD's test files - SELFTEST FAILED: 0/1 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF8.21-v3w",
           "title": "fix BF8-R3: BF8.5: the comment-only half of the downgrade only runs when a re...",
-          "status": "pending",
+          "status": "in_progress",
           "description": "BF8.5: the comment-only half of the downgrade only runs when a repo reader exists (--repo and meta.commit); without them `text` is null and the cite counts as a use site, and nothing is recorded in meta.sources that the comment check did not run. archmap-review rule 6: a check that cannot run must report itself as skipped; here a verified edge citing only a doc comment silently stays verified on a run without --repo.\n\nResolution asked: When edges were eligible for the comment check but reader is null, add one skipped-tally reason on the explorer row (for example 'comment-only evidence check skipped: no --repo/commit') or say so in the merge summary, and cover it in m52.",
           "files": [
             "scripts/merge.mjs",
@@ -18441,14 +18457,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-15T12:11:23Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -18463,7 +18479,13 @@
           ],
           "fixes": [
             "BF8-R3"
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-15T12:17:57Z.d9d7bd",
+            "status": "passed",
+            "at": "2026-12-15T12:17:57Z"
+          }
         },
         {
           "id": "BF8.22-v3w",
