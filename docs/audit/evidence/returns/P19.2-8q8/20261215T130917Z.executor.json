@@ -1,0 +1,23 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs tests/manifest.test.mjs": "pass"
+  },
+  "redFirst": {
+    "status": "not-attempted",
+    "basis": "regression task with tests.expectRedFirst false: the fix (removing the emptiness assertion from mf14) was made first, then mf15 added to lock it",
+    "at": "n/a"
+  },
+  "outcome": {
+    "technical": "In tests/manifest.test.mjs: removed the assertion that the Unreleased section between '## [Unreleased]' and '## [1.3.2]' trims to empty from mf14, dropped 'with Unreleased left empty' from its title, and added a comment that only the order is pinned. Kept the version, newest/previous heading, unreleasedAbove, BUG-51..69 and README checks. Added mf15 (P19-R1): unreleasedAbove passes for an Unreleased section with a later entry and for an empty one, and mf14's source (sliced between its test and mf15) carries no emptiness assertion while still carrying the unreleasedAbove 1.3.2 check and the BUG-${n} loop. Ran TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/manifest.test.mjs: exit 0, ALL PASS 15/15.",
+    "descriptive": "mf14 no longer fails the suite on the first post-release CHANGELOG entry; mf15 locks that."
+  },
+  "testsAdded": [
+    "mf15: Unreleased with entries or empty passes the 1.3.2 order check, and mf14 source holds no emptiness assertion but keeps the order and BUG-51..69 checks"
+  ],
+  "casesAdded": [
+    "mf15"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:84be09b3a91c18c1fb4b8dd2f7ba89ec2a3bfd3342bc185e793ebfc3b27a9626\",\"dirtyDigest\":\"sha256:83864db1d522752ac038594d8751d07d3a1379e52f9f31eaa1a1df831c2e318d\",\"dirtyPaths\":{\"tests/manifest.test.mjs\":\"5d28eb5025b12558\"},\"head\":\"7d4a9bf\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"tests/manifest.test.mjs\"],\"scopeDigest\":\"sha256:430e4c41de602103735b9765ca81b7d8c0778565955bba5404ba5bd5636a902a\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

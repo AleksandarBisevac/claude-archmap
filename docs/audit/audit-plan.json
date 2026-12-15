@@ -19334,14 +19334,24 @@
         "tool": null,
         "model": "sonnet",
         "status": "pending",
-        "findings": []
+        "findings": [
+          {
+            "id": "P19-R1",
+            "severity": "low",
+            "file": "tests/manifest.test.mjs:238-240",
+            "issue": "mf14 asserts the Unreleased section is empty (slice between '## [Unreleased]' and '## [1.3.2]' trims to ''). mf12 (P17-R1) exists precisely because pinning an empty Unreleased broke ordinary work between releases; mf13's own comment says 'the Unreleased section collects later entries, so its content and emptiness are not [pinned]'. mf14 reintroduces that pin, so the first post-release CHANGELOG entry fails the suite until the release is cut.",
+            "resolution": "Drop the emptiness assertion from mf14 and keep the ordering check (unreleasedAbove) plus the 1.3.2 heading and BUG-51..69 checks; if emptiness at release time matters, enforce it in the release task rather than in the standing suite.",
+            "fixTask": "P19.2-8q8"
+          }
+        ],
+        "outcome": "[findings: 1 - 0 high, 0 med, 1 low; 0 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
         {
           "id": "P19.1",
           "title": "Version 1.3.2: plugin.json, the CHANGELOG entry and the README status",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             ".claude-plugin/plugin.json",
@@ -19369,14 +19379,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "7d4a9bfd822a",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "plugin.json 1.3.1 -> 1.3.2. CHANGELOG: Unreleased entries moved under '## [1.3.2] - 2026-12-15' (Unreleased left empty), every line carries its BUG id (BUG-51..BUG-69) and the entry also covers the review follow-ups (per-view pins honoured, use-site check accepts deeper children of the caller and never the callee, bounded linear tsconfig glob matching, comment-check-did-not-run note not counted as skipped, committed map counts 51/41/1/4/6 for mf9). README status line 1.3.2. tests/manifest.test.mjs: added mf14 (pins version, dated 1.3.2 entry above 1.3.1, empty Unreleased, BUG-51..69, README version); mf13 turned into a released-record check for 1.3.1. tests/readme.test.mjs: r12 negative case and r12b rewritten to follow the section holding the entries (helpers entriesHolder/entriesOf/emptyEntries) so they work after a release empties Unreleased. prescan-core pc27 needed no change (reads the 1.3.0 entry). Full gate: node --test --test-reporter=./tests/audit-reporter.mjs -> ALL PASS 720/720. Dependants: mf9 (newest entry equals plugin.json version and committed-model counts) passes; docs/design.md, evals CANDIDATES.md, architecture model and archmap.html name plugin.json/CHANGELOG/README without pinning 1.3.1 - still correct (suite green). tests/prescan-core.test.mjs left unchanged.",
+            "descriptive": "Release 1.3.2: plugin.json, CHANGELOG entry dated 2026-12-15 for the BF8 fixes and README status, pinned by mf14."
           },
           "startedAt": "2026-12-15T13:03:01Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-15T13:08:29Z",
+          "verifiedBy": [
+            "mf14: plugin.json is 1.3.2, newest CHANGELOG entry is 1.3.2 dated 2026-12-15 above 1.3.1, Unreleased empty, lines for BUG-51..BUG-69, README names version 1.3.2"
+          ],
           "notes": [
             {
               "at": "2026-12-15T13:03:00Z",
@@ -19389,6 +19401,71 @@
             "runId": "2026-12-15T13:08:27Z.ff2178",
             "status": "passed",
             "at": "2026-12-15T13:08:27Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "7d4a9bfd822a",
+            "at": "2026-12-15T13:08:29Z"
+          },
+          "redFirst": {
+            "at": "2026-12-15T13:06:51Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/manifest.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: mf14 (house FAIL) (mf14 P19.1 plugin.json is at 1.3.2 and the CHANGELOG has a dated ## [1.3.2] - 2026-12-15 entry naming the BF8 fixes (BUG-51 to BUG-69) above the 1.3.1 entry, with Unreleased left empty: the runner locates it in no declared test file) - SELFTEST FAILED: 13/14 cases passed; --case mf14 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
+          }
+        },
+        {
+          "id": "P19.2-8q8",
+          "title": "fix P19-R1: mf14 asserts the Unreleased section is empty (slice between '## [...",
+          "status": "in_progress",
+          "description": "mf14 asserts the Unreleased section is empty (slice between '## [Unreleased]' and '## [1.3.2]' trims to ''). mf12 (P17-R1) exists precisely because pinning an empty Unreleased broke ordinary work between releases; mf13's own comment says 'the Unreleased section collects later entries, so its content and emptiness are not [pinned]'. mf14 reintroduces that pin, so the first post-release CHANGELOG entry fails the suite until the release is cut.\n\nResolution asked: Drop the emptiness assertion from mf14 and keep the ordering check (unreleasedAbove) plus the 1.3.2 heading and BUG-51..69 checks; if emptiness at release time matters, enforce it in the release task rather than in the standing suite.",
+          "files": [
+            "tests/manifest.test.mjs"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [
+              "tests/manifest.test.mjs: the case P19-R1 asks for, locking the behaviour at HEAD"
+            ],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 1,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": "2026-12-15T13:09:17Z",
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-15T13:09:16Z",
+              "text": "scope: tests/manifest.test.mjs, every path the finding(s) P19-R1 name"
+            },
+            {
+              "at": "2026-12-15T13:09:16Z",
+              "text": "no test runner in this task's gate for the test P19-R1 asks for: the gate is ['test'], derived as the phase's testGate, wide -- no sibling task in P19 declares a path-scoped gate entry and meta.phaseGate.derived.spelling records none, so there is no spelling of this project's to read; name the runner with `retarget --gate-set`, or the test will have nothing that runs it"
+            }
+          ],
+          "fixes": [
+            "P19-R1"
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-15T13:11:08Z.5bac6a",
+            "status": "passed",
+            "at": "2026-12-15T13:11:08Z"
           }
         }
       ],
@@ -20631,7 +20708,8 @@
       "P17.2-xmq",
       "P17.3-xmq",
       "P18.1",
-      "P19.1"
+      "P19.1",
+      "P19.2-8q8"
     ],
     ".claude-plugin/plugin.json": [
       "P9.3",

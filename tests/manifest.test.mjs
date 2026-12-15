@@ -227,17 +227,26 @@ test('mf13 P18.1 the CHANGELOG keeps a dated ## [1.3.1] - 2026-12-14 record belo
   for (let n = 47; n <= 50; n += 1) assert.match(released, new RegExp(`\\bBUG-${n}\\b`), `the 1.3.1 entry has a line for BUG-${n}`);
 });
 
-test('mf14 P19.1 plugin.json is at 1.3.2 and the CHANGELOG has a dated ## [1.3.2] - 2026-12-15 entry naming the BF8 fixes (BUG-51 to BUG-69) above the 1.3.1 entry, with Unreleased left empty', () => {
+test('mf14 P19.1 plugin.json is at 1.3.2 and the CHANGELOG has a dated ## [1.3.2] - 2026-12-15 entry naming the BF8 fixes (BUG-51 to BUG-69) above the 1.3.1 entry', () => {
   assert.equal(read('.claude-plugin/plugin.json').version, '1.3.2', 'plugin.json carries 1.3.2');
   const changelog = text('CHANGELOG.md');
   const [newest, previous] = versionHeadings(changelog);
   assert.deepEqual(newest, { version: '1.3.2', date: '2026-12-15' }, 'the newest CHANGELOG entry is 1.3.2, dated 2026-12-15');
   assert.deepEqual(previous, { version: '1.3.1', date: '2026-12-14' }, '1.3.1 is the entry below it, its date unchanged');
   assert.ok(unreleasedAbove(changelog, '## [1.3.2]'), 'the Unreleased heading sits above the 1.3.2 entry');
-  const unreleased = changelog.indexOf('## [Unreleased]');
-  assert.equal(changelog.slice(unreleased + '## [Unreleased]'.length, changelog.indexOf('## [1.3.2]')).trim(), '', 'the Unreleased section is empty: the entries moved into 1.3.2');
+  // only the order is pinned: the Unreleased section collects later entries, so its content and emptiness are not (mf9 checks its shape)
   const at = changelog.indexOf('## [1.3.2]');
   const released = changelog.slice(at, changelog.indexOf('\n## [', at + 1));
   for (let n = 51; n <= 69; n += 1) assert.match(released, new RegExp(`\\bBUG-${n}\\b`), `the 1.3.2 entry has a line for BUG-${n}`);
   assert.match(text('README.md'), /version 1\.3\.2\b/, 'the README status line names version 1.3.2');
+});
+
+test('mf15 P19-R1 the 1.3.2 release check does not pin an empty Unreleased section: entries under it pass the order check, and mf14 carries no emptiness assertion', () => {
+  const doc = (body) => `# Changelog\n\n## [Unreleased]\n${body}\n## [1.3.2] - 2026-12-15\n\n### Fixed\n- x\n`;
+  assert.ok(unreleasedAbove(doc('\n### Added\n- a first post-release entry\n'), '## [1.3.2]'), 'an Unreleased section holding a later entry passes the order check');
+  assert.ok(unreleasedAbove(doc(''), '## [1.3.2]'), 'an empty Unreleased section passes the order check');
+  const mf14 = text('tests/manifest.test.mjs').split("test('mf14 ")[1].split("test('mf15 ")[0];
+  assert.ok(!/is empty|\.trim\(\), ''|Unreleased left empty/.test(mf14), 'mf14 no longer asserts the Unreleased section is empty');
+  assert.match(mf14, /unreleasedAbove\(changelog, '## \[1\.3\.2\]'\)/, 'mf14 keeps the Unreleased-above-1.3.2 order check');
+  assert.match(mf14, /BUG-\$\{n\}/, 'mf14 keeps the BUG-51..69 check');
 });
