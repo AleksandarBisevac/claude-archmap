@@ -496,6 +496,14 @@ async function layoutViews(drawn) {
 // open - its frame (keyed by g) holding its members - and every other group still a box. One group is open at a time,
 // so the viewer reads every state it can show from the file and never runs ELK. Edge routes in a group state are keyed
 // "<from>><to>" by the drawn ends (a group id, or a node id for a node that is shown), one route per ordered pair.
+//
+// BUG-66: a group state is not laid out by ELK layered. On a real frontend (15 groups, 74 lines) layered placement spread the
+// boxes over a 2832px canvas and its orthogonal routes ran as long parallel buses across the figure. A group state is packed
+// instead (packGroupState below): every container (the root, a zone, the open group's frame) puts its children in balanced
+// rows no wider than PACK_W, the sources of the container's lines first (net out-degree, then id), so the grouped overview
+// fits a ~1568px panel at or above the legibility floor. Its lines are direct: one curve per ordered pair from the side of one
+// box to the side of the other, written as a section whose single bend point is the curve's midpoint; the bow (to the left of
+// the line's direction, so the two directions of a pair never overlap) is the smallest that keeps the line off every other box.
 export const GROUP_NODES_MIN = 40;
 export const GROUP_EDGES_MIN = 80;
 export const GROUP_TARGET = [4, 15];
@@ -590,56 +598,209 @@ export function folderGroups(nodes) {
 const FRAME_PAD = { top: 40, left: 14, right: 14, bottom: 14 };
 const groupBoxSize = (g) => nodeSize({ title: g.label, sub: [`${g.nodes.length} nodes`] });
 
-// One group state laid out by ELK: the view's zones, its ungrouped nodes, a box per closed group and, for the open
-// group, a frame holding its members; one edge per ordered pair of drawn ends.
+// BUG-66: the packing of a group state (see the note above GROUP_NODES_MIN).
+// PACK_W is the widest a row may be: the 1568px panel less the drawing's margins (16px a side) and the trust enclosures
+// (14px a side) and some slack for the bows of the lines. The gaps leave room for the lines between rows, and between zones
+// for the trust enclosures too.
+export const PACK_W = 1460;
+const PACK_GAP = { x: 28, y: 60 };
+const PACK_ZONE_GAP = { x: 44, y: 56 };
+const LABEL_CHAR = 7.6; // a zone or frame label's width per character, so a container is never narrower than its label
+const BOWS = [0, 24, 48, 80, 120]; // the bows a direct line tries, smallest first
+
+// Balanced rows, in the items' order: as many rows as greedy filling to maxW needs, then as even a count per row as the width
+// allows (12 boxes that fill 5 + 5 + 2 become 4 + 4 + 4). Sets each item's x and y (top-aligned in its row); returns the size.
+function packRows(items, maxW, gap) {
+  const fill = (perRow) => {
+    const rows = [];
+    let row = [], w = 0;
+    for (const it of items) {
+      if (row.length && (w + gap.x + it.w > maxW || row.length >= perRow)) { rows.push(row); row = []; w = 0; }
+      w += (row.length ? gap.x : 0) + it.w;
+      row.push(it);
+    }
+    if (row.length) rows.push(row);
+    return rows;
+  };
+  let rows = fill(Infinity);
+  const even = rows.length > 1 ? fill(Math.ceil(items.length / rows.length)) : rows;
+  if (even.length === rows.length) rows = even;
+  let y = 0, w = 0;
+  for (const row of rows) {
+    let x = 0;
+    for (const it of row) { it.x = x; it.y = y; x += it.w + gap.x; }
+    w = Math.max(w, x - gap.x);
+    y += Math.max(...row.map((it) => it.h)) + gap.y;
+  }
+  return { w, h: rows.length ? y - gap.y : 0 };
+}
+
+// the ends of a direct line on the sides of its boxes: by default side to side as the viewer's sidesFor / anchor pick them (the
+// facing sides), or both on the top or both on the bottom sides
+const sidesOf = (a, b, how) => (how === 'top' ? ['t', 't'] : how === 'bottom' ? ['b', 'b']
+  : a.x + a.w <= b.x ? ['r', 'l'] : b.x + b.w <= a.x ? ['l', 'r'] : b.y + b.h / 2 > a.y + a.h / 2 ? ['b', 't'] : ['t', 'b']);
+// a point on a side of box r, `t` (-0.5..0.5) along it from its middle
+const sidePoint = (r, side, t = 0) => (side === 'l' ? { x: r.x, y: r.y + r.h * (0.5 + t) } : side === 'r' ? { x: r.x + r.w, y: r.y + r.h * (0.5 + t) }
+  : side === 't' ? { x: r.x + r.w * (0.5 + t), y: r.y } : { x: r.x + r.w * (0.5 + t), y: r.y + r.h });
+const bowSense = (how) => (how === 'top' ? -1 : how === 'bottom' ? 1 : 0);
+// Which sides a direct line from box a to box b joins: the facing sides when the line (straight, or bowed by one of BOWS) clears
+// every other box there, else the two top sides or the two bottom sides (two boxes in one row, a third between them), else
+// whichever crosses the fewest boxes.
+function lineSides(a, b, obstacles) {
+  let best = null;
+  for (const how of ['facing', 'top', 'bottom']) {
+    const s = sidesOf(a, b, how);
+    const c = bowLine(sidePoint(a, s[0]), sidePoint(b, s[1]), obstacles, bowSense(how));
+    if (!best || c.hits < best.hits) best = { how, s, hits: c.hits };
+    if (!best.hits) break;
+  }
+  return best;
+}
+// the bow of a line from p to q: to the left of its direction, or (up = -1 / down = 1) away from the top or bottom sides it joins
+function bowLine(p, q, obstacles, up) {
+  const dx = q.x - p.x, dy = q.y - p.y, L = Math.hypot(dx, dy) || 1;
+  const flip = up && Math.sign(dx / L) !== Math.sign(up) && dx !== 0 ? -1 : 1;
+  const n = { x: (-dy / L) * flip, y: (dx / L) * flip };
+  const hits = (bow) => {
+    const m = { x: (p.x + q.x) / 2 + n.x * bow, y: (p.y + q.y) / 2 + n.y * bow };
+    const c = { x: 2 * m.x - (p.x + q.x) / 2, y: 2 * m.y - (p.y + q.y) / 2 };
+    let k = 0;
+    for (const r of obstacles) {
+      for (let i = 1; i < 16; i++) {
+        const t = i / 16, u = 1 - t;
+        const x = u * u * p.x + 2 * u * t * c.x + t * t * q.x, y = u * u * p.y + 2 * u * t * c.y + t * t * q.y;
+        if (x > r.x - 3 && x < r.x + r.w + 3 && y > r.y - 3 && y < r.y + r.h + 3) { k++; break; }
+      }
+    }
+    return k;
+  };
+  let best = 0, bestHits = Infinity;
+  for (const bow of BOWS) {
+    if (bow * 2.5 > L) break; // a short line is not bowed further than its length allows
+    const k = hits(bow);
+    if (k < bestHits) { best = bow; bestHits = k; }
+    if (!k) break;
+  }
+  return { p, q, hits: bestHits, mid: best ? { x: (p.x + q.x) / 2 + n.x * best, y: (p.y + q.y) / 2 + n.y * best } : null };
+}
+
+// The order a container's children are packed in: by rank along the lines between them (a child no other child's line reaches
+// first, then what those reach, ...), by id within a rank, so the reading order follows the lines (the web zone before the
+// API before the stores; feature folders before shared and core). A cycle is broken at the child with the most lines out
+// among those left (then the smaller id). `holds(child, id)` says whether a drawn end is inside a child.
+function flowOrder(children, ends, holds) {
+  const cmp = (x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0);
+  const kids = [...children].sort(cmp);
+  const succ = new Map(kids.map((k) => [k, new Set()])), pred = new Map(kids.map((k) => [k, new Set()]));
+  for (const [a, b] of ends) {
+    const ka = kids.find((k) => holds(k, a)), kb = kids.find((k) => holds(k, b));
+    if (ka && kb && ka !== kb) { succ.get(ka).add(kb); pred.get(kb).add(ka); }
+  }
+  const left = new Set(kids), rank = new Map(), seq = [];
+  while (left.size) {
+    let ready = kids.filter((k) => left.has(k) && [...pred.get(k)].every((p) => !left.has(p)));
+    if (!ready.length) {
+      const net = (k) => [...succ.get(k)].filter((x) => left.has(x)).length - [...pred.get(k)].filter((x) => left.has(x)).length;
+      ready = [kids.filter((k) => left.has(k)).sort((x, y) => net(y) - net(x) || cmp(x, y))[0]];
+    }
+    for (const k of ready) {
+      rank.set(k, Math.max(0, ...[...pred.get(k)].filter((p) => rank.has(p)).map((p) => rank.get(p) + 1)));
+      seq.push(k);
+      left.delete(k);
+    }
+  }
+  const at = new Map(seq.map((k, i) => [k, i]));
+  return [...seq].sort((x, y) => rank.get(x) - rank.get(y) || at.get(x) - at.get(y));
+}
+
+// One group state: the view's zones, its ungrouped nodes, a box per closed group and, for the open group, a frame holding its
+// members, packed in balanced rows per container; one direct line per ordered pair of drawn ends.
 async function layoutGroupState(sub, g, open) {
   const of = g.of;
   const shownAs = (id) => (of[id] && of[id] !== open ? of[id] : id);
   const members = new Set(open ? g.list.find((x) => x.id === open).nodes : []);
   const zones = [...sub.zones].sort(byId);
   const known = new Set(zones.map((z) => z.id));
-  const zoneNode = new Map(zones.map((z) => [z.id, {
-    id: `z:${z.id}`, children: [],
-    layoutOptions: { 'elk.padding': `[top=${ZONE_PAD.top},left=${ZONE_PAD.left},bottom=${ZONE_PAD.bottom},right=${ZONE_PAD.right}]` },
-  }]));
-  const root = { id: 'root', layoutOptions: { ...ELK_ROOT, 'elk.direction': 'DOWN' }, children: [], edges: [] };
+  const labelW = (text, pad) => up10(String(text).length * LABEL_CHAR + pad.left + 24);
+  const root = { id: 'root', pad: { top: 0, left: 0, right: 0, bottom: 0 }, children: [], minW: 0 };
+  const zoneNode = new Map(zones.map((z) => [z.id, { id: `z:${z.id}`, zone: z.id, pad: ZONE_PAD, children: [], minW: labelW(z.label ?? z.id, ZONE_PAD) }]));
   for (const z of zones) (z.parent !== undefined && known.has(z.parent) && z.parent !== z.id ? zoneNode.get(z.parent) : root).children.push(zoneNode.get(z.id));
-  const frames = new Map();
+  const leaves = [];
+  const leaf = (id, s) => { const l = { id, w: s.w, h: s.h }; leaves.push(l); return l; };
+  let frame = null;
   for (const grp of g.list) {
     const parent = zoneNode.get(grp.zone) ?? root;
     if (grp.id === open) {
-      const f = { id: `n:${grp.id}`, children: [], layoutOptions: { 'elk.padding': `[top=${FRAME_PAD.top},left=${FRAME_PAD.left},bottom=${FRAME_PAD.bottom},right=${FRAME_PAD.right}]` } };
-      frames.set(grp.id, f);
-      parent.children.push(f);
-    } else {
-      const s = groupBoxSize(grp);
-      parent.children.push({ id: `n:${grp.id}`, width: s.w, height: s.h });
-    }
+      frame = { id: grp.id, pad: FRAME_PAD, children: [], minW: labelW(grp.label, FRAME_PAD) };
+      parent.children.push(frame);
+    } else parent.children.push(leaf(grp.id, groupBoxSize(grp)));
   }
   const nodes = [...sub.nodes].sort(byId).filter((n) => !of[n.id] || members.has(n.id));
-  for (const n of nodes) {
-    const s = nodeSize(n);
-    const parent = members.has(n.id) ? frames.get(open) : zoneNode.get(n.zone) ?? root;
-    parent.children.push({ id: `n:${n.id}`, width: s.w, height: s.h });
-  }
+  for (const n of nodes) (members.has(n.id) ? frame : zoneNode.get(n.zone) ?? root).children.push(leaf(n.id, nodeSize(n)));
   const pairs = new Set();
   for (const e of sub.edges) {
     const a = shownAs(e.from), b = shownAs(e.to);
     if (a !== b) pairs.add(`${a}>${b}`);
   }
   const keys = [...pairs].sort();
-  keys.forEach((k, i) => {
-    const [a, b] = k.split('>');
-    root.edges.push({ id: `p:${i}`, sources: [`n:${a}`], targets: [`n:${b}`] });
-  });
-  const { abs, routes } = collect(await new ELK().layout(root));
-  const box = (r) => ({ x: r2(r.x), y: r2(r.y), w: r2(r.w), h: r2(r.h) });
+  const ends = keys.map((k) => k.split('>'));
+  // the drawn ends inside each container, so its children can be put in the order of its lines: the sources first
+  const inside = new Map();
+  const collectIds = (c) => {
+    const ids = c.children ? c.children.flatMap(collectIds) : [c.id];
+    inside.set(c, new Set(ids));
+    return ids;
+  };
+  collectIds(root);
+  const measure = (c, maxW) => {
+    if (!c.children) return;
+    const innerW = maxW - c.pad.left - c.pad.right;
+    for (const k of c.children) measure(k, innerW);
+    const order = flowOrder(c.children, ends, (k, id) => inside.get(k).has(id));
+    const size = packRows(order, innerW, c.children.some((k) => k.children && k !== frame) ? PACK_ZONE_GAP : PACK_GAP);
+    c.w = Math.max(size.w + c.pad.left + c.pad.right, c.minW);
+    c.h = size.h + c.pad.top + c.pad.bottom;
+  };
+  const place = (c, x, y) => {
+    c.ax = x; c.ay = y;
+    for (const k of c.children ?? []) place(k, x + c.pad.left + k.x, y + c.pad.top + k.y);
+  };
+  measure(root, PACK_W);
+  place(root, 0, 0);
+  const box = (c) => ({ x: r2(c.ax), y: r2(c.ay), w: r2(c.w), h: r2(c.h) });
   const out = { nodes: {}, zones: {}, edges: {} };
-  for (const grp of g.list) out.nodes[grp.id] = box(abs.get(`n:${grp.id}`));
-  for (const n of nodes) out.nodes[n.id] = box(abs.get(`n:${n.id}`));
-  for (const z of zones) out.zones[z.id] = box(abs.get(`z:${z.id}`));
-  keys.forEach((k, i) => { out.edges[k] = { sections: routes.get(`p:${i}`) ?? [] }; });
-  return out;
+  for (const l of leaves) out.nodes[l.id] = box(l);
+  if (frame) out.nodes[frame.id] = box(frame);
+  for (const z of zones) out.zones[z.id] = box(zoneNode.get(z.id));
+  const sorted = (o) => Object.fromEntries(Object.keys(o).sort().map((k) => [k, o[k]]));
+  // the direct lines: the boxes and the zone labels are what a line keeps off; first the sides each line joins, then the lines
+  // on one side of one box spread along it in the order of their other ends (so they fan out instead of meeting in one point),
+  // then each line's bow from its own two ends
+  const obstacles = [...leaves.map((l) => ({ id: l.id, ...box(l) })),
+    ...zones.map((z) => { const r = out.zones[z.id]; return { id: `z:${z.id}`, x: r.x, y: r.y, w: Math.min(r.w, labelW(z.label ?? z.id, ZONE_PAD) - 12), h: ZONE_PAD.top - 8 }; })];
+  const keepOff = (a, b) => obstacles.filter((r) => r.id !== a && r.id !== b);
+  const lines = ends.map(([a, b], i) => ({ key: keys[i], a, b, ...lineSides(out.nodes[a], out.nodes[b], keepOff(a, b)), t: [0, 0] }));
+  const bySide = new Map();
+  for (const l of lines) for (const end of [0, 1]) {
+    const k = `${end ? l.b : l.a}\0${l.s[end]}`;
+    if (!bySide.has(k)) bySide.set(k, []);
+    bySide.get(k).push({ l, end });
+  }
+  for (const [k, list] of [...bySide.entries()].sort((x, y) => (x[0] < y[0] ? -1 : 1))) {
+    if (list.length < 2) continue;
+    const [id, side] = k.split('\0'), r = out.nodes[id], vertical = side === 'l' || side === 'r';
+    const other = ({ l, end }) => { const o = out.nodes[end ? l.a : l.b]; return vertical ? o.y + o.h / 2 : o.x + o.w / 2; };
+    list.sort((x, y) => other(x) - other(y) || (x.l.key < y.l.key ? -1 : 1) || x.end - y.end);
+    const step = Math.min(14 / (vertical ? r.h : r.w), 0.7 / list.length);
+    list.forEach(({ l, end }, j) => { l.t[end] = (j - (list.length - 1) / 2) * step; });
+  }
+  const pt = (v) => ({ x: r2(v.x), y: r2(v.y) });
+  for (const l of lines) {
+    const p = sidePoint(out.nodes[l.a], l.s[0], l.t[0]), q = sidePoint(out.nodes[l.b], l.s[1], l.t[1]);
+    const c = bowLine(p, q, keepOff(l.a, l.b), bowSense(l.how));
+    out.edges[l.key] = { sections: [{ startPoint: pt(p), endPoint: pt(q), ...(c.mid ? { bendPoints: [pt(c.mid)] } : {}) }] };
+  }
+  return { nodes: sorted(out.nodes), zones: sorted(out.zones), edges: out.edges };
 }
 
 async function layoutGroups(sub) {

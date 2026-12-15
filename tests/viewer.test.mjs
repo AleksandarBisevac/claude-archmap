@@ -425,7 +425,8 @@ class StubEl {
   }
   get className() { return [...this.cls].join(' '); }
   set className(v) { this.cls = new Set(String(v).split(/\s+/).filter(Boolean)); }
-  setAttribute(k, v) { this.attrs[k] = String(v); if (k === 'class') this.className = v; }
+  // a data-* attribute is in dataset too, as in a DOM (BF8.15: the viewer's hover reads dataset.f / dataset.t of the lines it drew)
+  setAttribute(k, v) { this.attrs[k] = String(v); if (k === 'class') this.className = v; if (k.startsWith('data-')) this.dataset[k.slice(5).replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = String(v); }
   getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; }
   removeAttribute(k) { delete this.attrs[k]; }
   addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
@@ -1758,4 +1759,238 @@ test('v41 a dense single-zone view opens collapsed to one box per folder inside 
   assert.ok(hot.some((e) => isCls('grp')(e) && e.attrs['data-group'] === sys.of[b]), `the box of ${b}'s group is not lit`);
   // the drawing is deterministic
   assert.equal(renderHtml({ model: m, layout: await layoutModel(folderModel()), mode: 'clean' }), html);
+});
+
+// BF8.15 (BUG-66): measured after BF8.11 on the real frontend map: 15 folder groups, 74 aggregate lines (most of them a single
+// import), routed as orthogonal buses across the whole figure, a 2832px canvas that opened at the floor with sideways scroll
+// and the leftmost group label cut ("uild config"). The spread fixture is shaped like that: twelve web folders with long names,
+// the API folder and two store folders (fifteen folder keys), every feature folder leaning on shared and core, and a thin web of
+// one-import lines between the feature folders and to the API. `cross` (tenths of the ordered feature pairs that get a one-import
+// line) gives two shapes the layout must both fit: 3 is tangled (about 65 lines, layered deep), 0 is flat (ten feature boxes in
+// one layer, the wide case).
+const SPREAD = ['build-config', 'authentication', 'billing-invoices', 'order-management', 'product-catalog', 'search-results', 'administration', 'reports-dashboard', 'account-settings', 'notifications-inbox', 'shared', 'core'];
+const INBOX = 'notifications-inbox', REPORTS = 'reports-dashboard';
+const spreadModel = (cross = 3) => {
+  const m = folderModel();
+  const node = (id, zone, kind, paths) => ({ id, zone, kind, level: 3, title: id, sub: [], role: `the ${id} module`, facts: [], evidence: [{ path: paths[0] ? paths[0].replace('**', 'index.ts') : `vendor/${id}.ts`, lines: '1' }], paths });
+  const web = SPREAD.flatMap((f) => [0, 1, 2, 3, 4].map((j) => node(`${f}-m${j}`, 'zb-web', 'module', [`src/${f}/m${j}/**`])));
+  const keep = m.nodes.filter((n) => n.zone !== 'zb-web');
+  m.nodes = [...web, ...keep];
+  const api = keep.filter((n) => n.zone === 'zs-api');
+  let seed = 11;
+  const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+  const edges = [], seen = new Set();
+  const add = (from, to, type, confidence = 'verified') => {
+    const k = `${from}>${to}:${type}`;
+    if (from === to || seen.has(k)) return;
+    seen.add(k);
+    edges.push({ id: `s${edges.length + 1}`, from, to, type, desc: type === 'call' ? 'static import' : type, evidence: [{ path: `src/x/${edges.length + 1}.ts`, lines: '1' }], confidence, foundBy: 'static' });
+  };
+  const of = (f) => web.filter((n) => n.id.startsWith(`${f}-`));
+  const features = SPREAD.filter((f) => f !== 'shared' && f !== 'core');
+  for (const f of SPREAD) for (let i = 0; i < 8; i++) { const p = of(f); add(p[rnd(5)].id, p[rnd(5)].id, 'call'); }
+  for (const f of features) {
+    for (let i = 0; i < 3; i++) add(of(f)[i].id, of('shared')[rnd(5)].id, 'call', i === 2 ? 'inferred' : 'verified');
+    for (let i = 0; i < 2; i++) add(of(f)[i + 2].id, of('core')[rnd(5)].id, 'call');
+  }
+  // the thin web: one import between two feature folders, `cross` tenths of the ordered pairs (inbox -> reports is set below)
+  for (const a of features) for (const b of features) if (a !== b && !(a === INBOX && b === REPORTS) && rnd(10) < cross) add(of(a)[rnd(5)].id, of(b)[rnd(5)].id, 'call', rnd(4) === 0 ? 'inferred' : 'verified');
+  for (let i = 0; i < 20; i++) add(web[rnd(web.length)].id, api[rnd(api.length)].id, 'api', i % 3 === 0 ? 'inferred' : 'verified');
+  add(`${INBOX}-m0`, `${REPORTS}-m0`, 'call');
+  add(`${REPORTS}-m0`, 'api-orders', 'api');
+  for (const a of api) add(a.id, rnd(2) ? 'orders-db' : 'cache', 'sql');
+  add('api-billing', 'pay-provider', 'api'); add('api-files', 'mail-provider', 'api', 'inferred');
+  m.edges = edges;
+  m.sequences = [{
+    id: 'thin-flow', title: 'A thin flow', summary: 'An inbox screen reads a report and the report calls the API.',
+    participants: [
+      { id: 'pa', label: 'Inbox', sub: 'web', zone: 'zb-web', node: `${INBOX}-m0` },
+      { id: 'pb', label: 'Reports', sub: 'web', zone: 'zb-web', node: `${REPORTS}-m0` },
+      { id: 'pc', label: 'Orders API', sub: 'api', zone: 'zs-api', node: 'api-orders' },
+    ],
+    steps: [
+      { m: ['pa', 'pb'], k: 'call', t: 'read a report', d: 'a static import', r: [] },
+      { m: ['pb', 'pc'], k: 'api', t: 'fetch the orders', d: 'a fetch', r: [] },
+    ],
+  }];
+  const top = ['zb-web', 'zs-backend', 'zd-stores', 'zx-partners'];
+  m.views = [{ id: 'system', title: 'System', zones: top }, { id: 'trust', title: 'Trust', kind: 'trust', zones: top }];
+  return m;
+};
+const lineKey = (l) => `${l.from}>${l.to}:${l.type}`;
+
+test('v42 a spread grouped map (15 folder keys, most relations a single import): the grouped system and trust views fit a 1568px panel at or above the floor, the default drawing shows at most LINE_SHOW_MAX of the heaviest relations, and a Show all button states the hidden count and reveals every line', async () => {
+  assert.equal(typeof V.linesShown, 'function', 'the viewer exports linesShown(lines), the relations drawn by default');
+  assert.ok(Number.isInteger(V.LINE_WEIGHT_MIN) && V.LINE_WEIGHT_MIN >= 2, `a relation is drawn by default from a weight of 2 or more (LINE_WEIGHT_MIN ${V.LINE_WEIGHT_MIN})`);
+  assert.ok(Number.isInteger(V.LINE_SHOW_MAX) && V.LINE_SHOW_MAX >= 10 && V.LINE_SHOW_MAX <= 30, `at most about 10-30 lines by default (LINE_SHOW_MAX ${V.LINE_SHOW_MAX})`);
+  // the rule on its own: a view with few lines keeps all of them; a crowded one keeps the heaviest, never a single import
+  const L = (from, to, count, type = 'call') => ({ from, to, type, count, ids: [], confidence: 'verified', inferred: 0 });
+  const few = [L('a', 'b', 1), L('b', 'c', 1), L('c', 'a', 5)];
+  assert.deepEqual(V.linesShown(few), few, 'a view with few lines is not thinned');
+  const crowd = [];
+  for (let i = 0; i < 60; i++) crowd.push(L(`g${i % 12}`, `g${(i * 5 + 1) % 12}x${i}`, i % 4 === 0 ? 1 + (i % 9) : 1));
+  const kept = V.linesShown(crowd);
+  assert.ok(kept.length <= V.LINE_SHOW_MAX, `${kept.length} lines kept`);
+  assert.ok(kept.length > 0 && kept.every((l) => l.count >= V.LINE_WEIGHT_MIN), 'a kept line is under the weight threshold');
+  const minKept = Math.min(...kept.map((l) => l.count));
+  assert.ok(crowd.filter((l) => !kept.includes(l)).every((l) => l.count <= minKept), 'a hidden line is heavier than a kept one');
+  assert.deepEqual(V.linesShown([...crowd].reverse()).map(lineKey).sort(), kept.map(lineKey).sort(), 'the choice depends on the input order');
+
+  for (const cross of [3, 0]) {
+    const mx = spreadModel(cross);
+    const lx = await layoutModel(mx);
+    assert.equal(JSON.stringify(await layoutModel(spreadModel(cross))), JSON.stringify(lx), `cross ${cross}: the grouped layout is deterministic`);
+    for (const vid of ['system', 'trust']) {
+      const vl = lx.views[vid], g = vl.groups;
+      assert.ok(g && g.list.length >= 12, `cross ${cross} ${vid}: the spread map is grouped into at least 12 boxes (${g && g.list.length})`);
+      // every state: collapsed and each one-open state fits the wide panel; the collapsed one is about a screen tall
+      for (const [state, c] of [['collapsed', g.collapsed], ...Object.entries(g.open)]) {
+        const box = boxOfLay(c), fs = V.figureScale(box.w, 1568);
+        assert.ok(fs.fitted && fs.scale >= V.FIG_MIN_SCALE, `cross ${cross} ${vid} ${state}: the canvas ${Math.round(box.w)}x${Math.round(box.h)} does not fit 1568px at or above the floor`);
+      }
+      // the lines are direct, not orthogonal buses: one section from a side of one box to a side of the other, at most one bend
+      // (the midpoint of a bow)
+      const onSide = (p, r) => (Math.abs(p.x - r.x) < 0.02 || Math.abs(p.x - r.x - r.w) < 0.02 || Math.abs(p.y - r.y) < 0.02 || Math.abs(p.y - r.y - r.h) < 0.02) && p.x >= r.x - 0.02 && p.x <= r.x + r.w + 0.02 && p.y >= r.y - 0.02 && p.y <= r.y + r.h + 0.02;
+      for (const [k, route] of Object.entries(g.collapsed.edges)) {
+        const [a, b] = k.split('>'), s = route.sections;
+        assert.ok(s.length === 1 && (s[0].bendPoints ?? []).length <= 1, `cross ${cross} ${vid} ${k}: not one direct section (${JSON.stringify(s)})`);
+        assert.ok(onSide(s[0].startPoint, g.collapsed.nodes[a]) && onSide(s[0].endPoint, g.collapsed.nodes[b]), `cross ${cross} ${vid} ${k}: the line does not run from box side to box side`);
+      }
+      const box = boxOfLay(g.collapsed);
+      assert.ok(box.h <= 1000, `cross ${cross} ${vid}: the collapsed canvas is ${Math.round(box.w)}x${Math.round(box.h)}, taller than a screen`);
+      const viewIds = Object.keys(vl.nodes);
+      const lines = V.aggregateEdges(mx.edges.filter((e) => viewIds.includes(e.from) && viewIds.includes(e.to)), (id) => V.drawnAs(g, null, id)).filter((l) => l.from !== l.to);
+      if (cross) assert.ok(lines.length >= 60 && lines.filter((l) => l.count === 1).length > lines.length / 2, `${vid}: shaped like the real case (${lines.length} lines)`);
+      assert.ok(V.linesShown(lines).length <= V.LINE_SHOW_MAX);
+    }
+  }
+
+  // the drawing: the system view opens collapsed with the heaviest lines only, and the toggle names what it hides
+  const m = spreadModel(), lay = await layoutModel(m);
+  const html = renderHtml({ model: m, layout: lay, mode: 'clean' });
+  const r = flowRig(viewerScriptOf(html), html);
+  const drawn = () => treeOf(r.svg);
+  const lineEls = () => drawn().filter((e) => (isCls('agg')(e) || isCls('edge')(e)) && !clsOf(e).includes('agg-hide'));
+  const visible = () => lineEls().filter((e) => !clsOf(e).includes('rel-hide'));
+  const total = lineEls().length;
+  assert.ok(total >= 60, `${total} relation lines drawn in the collapsed system view`);
+  assert.ok(visible().length > 0 && visible().length <= V.LINE_SHOW_MAX, `${visible().length} lines shown by default`);
+  const tog = r.doc.created.find((e) => e.cls.has('allrel'));
+  assert.ok(tog, 'no Show all relations control');
+  assert.equal(tog.tagName, 'BUTTON', 'the toggle is a button, so the keyboard reaches it');
+  assert.equal(tog.hidden, false, 'the toggle is hidden while lines are hidden');
+  const hiddenN = total - visible().length;
+  assert.match(String(tog.textContent), new RegExp(`Show all ${total} relations`), `the toggle reads "${tog.textContent}"`);
+  assert.match(String(tog.textContent), new RegExp(`${hiddenN} hidden`), `the toggle does not state the ${hiddenN} hidden`);
+  assert.equal(tog.attrs['aria-pressed'], 'false');
+  const click = (el) => el.dispatch('click', { target: el, defaultPrevented: false, stopPropagation() {}, preventDefault() { this.defaultPrevented = true; } });
+  click(tog);
+  assert.equal(visible().length, total, 'Show all does not reveal every line');
+  assert.equal(tog.attrs['aria-pressed'], 'true');
+  click(tog);
+  assert.equal(visible().length, total - hiddenN, 'a second press does not go back to the heaviest lines');
+  // confidence stays honest on every drawn line, shown or hidden
+  for (const a of drawn().filter(isCls('agg'))) {
+    const members = a.attrs['data-ids'].split(' ').map((id) => m.edges.find((e) => e.id === id)), inf = members.filter((e) => e.confidence === 'inferred').length;
+    assert.equal(clsOf(a).includes('inferred'), inf === members.length); assert.equal(clsOf(a).includes('mixed'), inf > 0 && inf < members.length);
+  }
+  // the flow player shows the single-import line it walks: the lit line is never a hidden one
+  r.svg.querySelectorAll = (sel) => drawn().filter((e) => matchSel(e, sel));
+  r.svg.querySelector = (sel) => r.svg.querySelectorAll(sel)[0] ?? null;
+  r.playBtn().dispatch('click');
+  const hotLines = drawn().filter((e) => e.cls.has('flow-hot') && (isCls('agg')(e) || isCls('edge')(e)));
+  assert.ok(hotLines.length > 0, 'the flow lights no line');
+  for (const e of hotLines) assert.notEqual(e.style.display, 'none', `the lit line ${e.attrs['data-f']}>${e.attrs['data-t']} is hidden`);
+  // a hidden line is drawn, so a hover brings it out: focus a box with a hidden line and that line shows
+  r.svg.querySelectorAll = (sel) => drawn().filter((e) => matchSel(e, sel));
+  const thin = lineEls().find((e) => clsOf(e).includes('rel-hide') && lay.views.system.groups.list.some((x) => x.id === e.attrs['data-f']));
+  assert.ok(thin, 'no hidden line from a group box');
+  assert.equal(thin.style.display, 'none', 'a hidden line is displayed');
+  const box = drawn().find((e) => isCls('grp')(e) && e.attrs['data-group'] === thin.attrs['data-f']);
+  box.dispatch('mouseenter', { target: box });
+  assert.notEqual(thin.style.display, 'none', 'hovering its box does not bring out the hidden line');
+  box.dispatch('mouseleave', { target: box });
+  assert.equal(thin.style.display, 'none', 'the hidden line stays out after the hover');
+  assert.equal(renderHtml({ model: m, layout: await layoutModel(spreadModel()), mode: 'clean' }), html, 'the drawing is deterministic');
+});
+
+// BF8.2's figureStart picks the densest window; a start that falls inside a component cuts its label at the left edge
+test('v43 a floor-opened figure starts on a component edge: the opening scroll never cuts a component in two at the left edge', () => {
+  const at = (xs, w) => xs.map((x) => ({ x, w }));
+  // the boxes of a grouped figure sit in rows: a wide box of one row can start left of the densest window while its centre lies
+  // outside it, so a start taken from the next row's left edge falls inside that box (the real case cut "build config")
+  const rows = [...at([1500, 1800, 2100], 250), { x: 1000, w: 500 }];
+  const rows2 = [...at([300, 700, 1100, 1500, 1900], 300), ...at([0, 560, 1120, 1680], 520)];
+  const cases = [[rows, 900, 3000], [rows2, 1000, 2400], [at([1000, 1250, 1500, 1750, 2000], 200), 900, 3000], [at([40, 460, 900, 1340, 1780, 2220], 380), 1000, 2700], [at([0, 700, 950, 1200, 1450], 230), 800, 2000], [at([1500, 1600, 1700, 1800], 100), 900, 3000]];
+  for (const [items, avail, total] of cases) {
+    const s = V.figureStart(items, avail, total);
+    assert.ok(s >= 0 && s <= Math.max(0, total - avail), `${s} is outside the scroll range`);
+    const cut = items.filter((i) => i.x < s - 0.5 && i.x + i.w > s + 0.5);
+    assert.deepEqual(cut, [], `scroll start ${s} cuts ${JSON.stringify(cut)}`);
+    assert.ok(items.some((i) => i.x >= s && i.x + i.w <= s + avail), `scroll start ${s} shows no whole component`);
+  }
+});
+
+// the grouped spread map in a real browser at the 2000px window: both grouped views open fitted (no sideways scroll), no box or
+// label is cut by the scroll area, the default lines are bounded and the toggle reveals all of them
+const SCENARIO_GROUPED = `
+      function look(sv) {
+        var sc = sv.parentNode, r = sc.getBoundingClientRect();
+        function rect(e) { var b = e.getBoundingClientRect(); return { id: e.getAttribute('data-group') || e.getAttribute('data-id') || e.textContent, l: b.left, r: b.right, w: b.width }; }
+        var boxes = Array.prototype.slice.call(sv.querySelectorAll('.grp, .node, .grp text, .node text')).map(rect).filter(function (b) { return b.w > 0; });
+        var lines = Array.prototype.slice.call(sv.querySelectorAll('.agg, .edge')).filter(function (e) { var cs = getComputedStyle(e); return cs.display !== 'none' && cs.visibility !== 'hidden' && e.getBoundingClientRect().width + e.getBoundingClientRect().height > 0; }).length;
+        var tog = sv.closest('section').querySelector('.allrel');
+        return { mode: sv.dataset.scaleMode, scrolls: sc.scrollWidth > sc.clientWidth + 1, avail: sc.clientWidth, left: r.left, right: r.right, boxes: boxes, lines: lines, grps: sv.querySelectorAll('.grp').length,
+          tog: tog ? { text: tog.textContent, tag: tog.tagName, hidden: tog.hidden, pressed: tog.getAttribute('aria-pressed') } : null };
+      }
+      function all(sv) { var t = sv.closest('section').querySelector('.allrel'); if (!t) return null; t.click(); var o = look(sv); t.click(); return o; }
+      out.sys = look(svg); out.sysAll = all(svg);
+      document.querySelector('#navlist [data-tab="trust"]').click();
+      var trs = document.getElementById('trs'); out.trust = look(trs); out.trustAll = all(trs);`;
+
+test('v44 a real browser at the 2000px window: the grouped system and trust views of the spread map open fitted with no box or label cut, at most LINE_SHOW_MAX lines drawn, and Show all draws every line', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  for (const cross of [3, 0]) {
+    const m = spreadModel(cross);
+    const html = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+    const res = probeInBrowser(html, chrome, SCENARIO_GROUPED, WIDE_WINDOW);
+    for (const view of ['sys', 'trust']) {
+      const v = res[view], vid = `cross ${cross} ${view}`;
+      assert.ok(v.grps >= 12, `${vid}: ${v.grps} group boxes drawn`);
+      assert.ok(v.avail >= 1500, `${vid}: the figure is drawn in ${v.avail}px`);
+      assert.equal(v.mode, 'fit', `${vid}: opens in ${v.mode}, not fitted`);
+      assert.equal(v.scrolls, false, `${vid}: scrolls sideways on open`);
+      const cut = v.boxes.filter((b) => (b.l < v.left - 0.5 && b.r > v.left + 0.5) || (b.l < v.right - 0.5 && b.r > v.right + 0.5));
+      assert.deepEqual(cut, [], `${vid}: boxes or labels cut by the scroll area on open`);
+      assert.ok(v.lines > 0 && v.lines <= V.LINE_SHOW_MAX, `${vid}: ${v.lines} lines drawn on open`);
+      assert.ok(v.tog && v.tog.tag === 'BUTTON' && !v.tog.hidden && v.tog.pressed === 'false', `${vid}: no visible Show all button (${JSON.stringify(v.tog)})`);
+      const n = Number((/Show all (\d+) relations/.exec(v.tog.text) || [])[1]);
+      assert.ok(n > v.lines, `${vid}: the toggle reads "${v.tog.text}"`);
+      assert.equal(res[view + 'All'].lines, n, `${vid}: Show all draws ${res[view + 'All'].lines} of the ${n} relations it names`);
+    }
+  }
+});
+
+// BF8.15 touches viewer.css: the state parity of every control the sheet gives a hover rule is measured again with the v27 probe,
+// now with the controls the grouped overview adds - the group box (hover and focus) and the Show all relations button
+test('v45 a real browser: every control with a hover rule, the group box and the Show all relations button included, changes its own box in the hover state; .ent, .node and .grp in the focus state too', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const probe = (page, controls) => {
+    const p = page.replace('</body>', `<script type="application/json" id="parity-controls">${JSON.stringify(controls)}</script></body>`);
+    const probed = probeInBrowser(p, chrome, `try { (${parityProbe.toString()})(out); } catch (e) { out.probeError = String(e && e.stack); }`, WIDE_WINDOW);
+    assert.ok(!probed.probeError, `the probe threw: ${probed.probeError}`);
+    return probed.parity;
+  };
+  const m = spreadModel();
+  const grouped = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  const res = { ...probe(internal, [...PARITY_CONTROLS, PARITY_ANCHORS]), ...probe(grouped, [{ sel: '.grp[aria-expanded="false"]' }, { sel: '.btn.allrel' }]) };
+  const focusOwed = ['.ent:not(.sel)', '.node:not(.sel)', '.grp[aria-expanded="false"]'];
+  for (const [sel, r] of Object.entries(res)) {
+    assert.ok(r.found, `${sel}: the page has no such control to measure`);
+    assert.ok(r.hover.restored, `${sel}: the probe left the control in a different state than it found it`);
+    assert.ok(r.hover.n > 0, `${sel} (${r.picked}) shows no change of its own box in the hover state: ${JSON.stringify(r.hover.sample)}`);
+    if (focusOwed.includes(sel)) assert.ok(r.focusable && r.focus.n > 0, `${sel} shows no change of its own box in the focus state`);
+  }
 });

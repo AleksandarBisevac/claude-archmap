@@ -134,6 +134,7 @@ figcaption:empty{display:none}
 .zonekey i{width:12px;height:12px;border-radius:3px;border:1.5px solid var(--zc);background:color-mix(in srgb,var(--zc) var(--tint),var(--surface))}
 .btn{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:500 12.5px/1 var(--font-body);padding:7px 10px;border-radius:7px;cursor:pointer}
 .btn:hover{border-color:var(--line-2)}
+.fig-scale .allrel{margin-right:auto}
 .btn:disabled{opacity:.4;cursor:default}
 
 /* zone, relation and severity tokens */

@@ -1,0 +1,44 @@
+{
+  "gates": {
+    "test": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-15T11:17:42Z",
+    "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/layout.mjs: a group state (collapsed and each one-open state) is no longer laid out by ELK layered with orthogonal routes. layoutGroupState now packs every container (root, zone, open-group frame) in balanced rows no wider than PACK_W=1460 (exported), children in flow order (flowOrder: rank along the lines between children, Kahn with cycle break at the most-outgoing child, id within rank), zone gap 44x56, box gap 28x60, zones never narrower than their label. Lines are direct: lineSides picks facing sides, else both top or both bottom sides, whichever clears the other boxes and zone labels; ends on one side of one box are spread along it in the order of their other ends; bowLine picks the smallest bow of [0,24,48,80,120] (left of travel, or away from top/bottom) that clears, else the fewest crossings; each route is one section with start/end on the box sides and at most one bendPoint (the curve's midpoint). Deterministic, zero deps. assets/viewer/viewer.js: new pure linesShown(lines, keep) with LINE_WEIGHT_MIN=2 and LINE_SHOW_MAX=20 (a view with <=20 lines is not thinned; otherwise kept lines first - open-group lines, trust-boundary crossings on a trust view - then the heaviest with count>=2, cap 20, ties by from/to/type); curveGeom(ends, mid, off, sign, along) draws a grouped line straight or as a quadratic through the layout's midpoint, offsets parallels across the line by pair-id order and badges along it; sceneRoute replaces sceneLinePoints/shiftPoints (an older orthogonal route falls back to straight side-to-side). renderGraph marks thinned lines rel-hide; edgeVisibility hides rel-hide like agg-hide unless pinned (search, path finder), flow-hot or hl (hover). makePane adds a native <button class=\"btn allrel\" aria-pressed> in the figure's .fig-scale bar: 'Show all N relations (M hidden)' / 'Show the main relations only', per view, hidden when the view is not crowded; the caption states shown/hidden. figureStart now snaps to a component edge: if the densest start cuts a box it moves just past the cut boxes when that keeps as many components in view, else steps left until clear. Exports linesShown, LINE_WEIGHT_MIN, LINE_SHOW_MAX, curveGeom. assets/viewer/viewer.css: .fig-scale .allrel{margin-right:auto}. tests/viewer.test.mjs: spreadModel(cross) fixture (12 long-named web folders + API + 2 store folders = 15 folder keys; cross=3 tangled ~67 lines mostly count 1, cross=0 flat/wide), StubEl.setAttribute now mirrors data-* into dataset (as a DOM does), new cases v42-v45. Regenerated docs/architecture/architecture.layout.json (byte-identical: that model has no grouped view) and docs/architecture/archmap.html (new viewer embedded). Commands: full gate `TMPDIR=<outside-repo> node --test --test-reporter=./tests/audit-reporter.mjs` exit 0, 'ALL PASS: 702/702 cases passed' on the final tree; `node --test tests/viewer.test.mjs tests/layout.test.mjs` 55/55. Measured on the fixtures (collapsed): spread 1366x430 (was 1200x1430 tangled, 2025x830 flat with long labels before), folderModel 1290x376 (was 1096x760). Real browser at 2000px: both grouped views open in 'fit', no sideways scroll, no box or label cut, <=20 lines by default. Dependants: scripts/export.mjs, tests/export.test.mjs, tests/golden.test.mjs, tests/issues-overlay.test.mjs, tests/layout.test.mjs, tests/render.test.mjs, tests/viewer.test.mjs (import layout.mjs) - still correct: layoutModel/folderGroups signatures and the layout file shape unchanged, only grouped-state coordinates and routes differ; all pass in the gate. docs/architecture/architecture.model.json (path) - unchanged. viewer.js dependants (archmap.html regenerated; tests/readme.test.mjs, viewer.test.mjs, viewer.css, export.mjs, render.mjs, export.test.mjs) - still correct, gate green. viewer.css dependants (export.mjs, export.test.mjs, viewer.test.mjs, viewer.js, archmap.html, render.mjs, CHANGELOG.md, docs/design.md) - one added rule, no rename; CHANGELOG/design.md not updated (out of scope). archmap.html and architecture.layout.json dependants (README, commands/*.md, SKILL.md, evals, model-schema.md, tests/commands.test.mjs) - reference by path only, still correct. Notes for the orchestrator to log if wanted: (1) inside one zone the lines into hub folders (shared, core) still run as a band through the row gap; readable at 20 lines but a hub-central placement could improve it; (2) when no side/bow clears, a line keeps the fewest crossings and may pass over a box; (3) I did not re-render the private real map - re-measure it there; (4) CHANGELOG.md / docs/design.md do not yet describe the packing, thinning and Show all button.",
+    "descriptive": "Grouped overviews now pack into a 1568px panel, draw direct curved lines, show only the 20 heaviest relations behind a 'Show all N relations (M hidden)' button, and never open with a cut box."
+  },
+  "testsAdded": [
+    "v42: spread grouped fixture (tangled and flat) - system and trust views fit 1568px at or above the floor in every group state, routes are one direct section box-side to box-side, at most LINE_SHOW_MAX lines by default, a Show all button (native button, aria-pressed) states the total and hidden count and reveals every line and back, confidence classes stay honest, the flow-lit line is displayed, hovering a box brings out its hidden line, deterministic",
+    "v43: figureStart never starts inside a component, including a wide box of another row",
+    "v44: real browser at 2000px - grouped system and trust views of both spread shapes open fitted, no sideways scroll, no box or label cut by the scroll area, lines <= LINE_SHOW_MAX, Show all draws exactly the stated number",
+    "v45: real browser parity probe - every hover-styled control (#qres li, .btn, .ent, .evchip, .fld, .ilink, .lnk, .node, .opb, .tab, nav.sections .navtab, a) plus .grp and .btn.allrel change their own computed style on hover; .ent, .node and .grp on focus"
+  ],
+  "casesAdded": [
+    [
+      "v42",
+      "v43",
+      "v44"
+    ],
+    "v45",
+    "v45",
+    "v45",
+    "v45",
+    "v45",
+    "v45",
+    "v45",
+    "v45",
+    "v45",
+    "v45",
+    "v45",
+    "v45",
+    "v45"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:db94db9e71f8c048a41bd49329d5b1b03812ee4ba05260a9ffb7087d3926f59e\",\"dirtyDigest\":\"sha256:1372a2743c375581d4504f9ee52df3854aaff4c0d1191f80b64cf01991d37794\",\"dirtyPaths\":{\"assets/viewer/viewer.css\":\"6620f6a3b10597b3\",\"assets/viewer/viewer.js\":\"4e726af84d85d042\",\"docs/architecture/archmap.html\":\"517b94860f81578f\",\"scripts/layout.mjs\":\"d5feb08bbc3d5927\",\"tests/viewer.test.mjs\":\"2e1be4eaa9e4edf4\"},\"head\":\"792ba38\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"assets/viewer/viewer.css\",\"assets/viewer/viewer.js\",\"docs/architecture/architecture.layout.json\",\"docs/architecture/archmap.html\",\"scripts/layout.mjs\",\"tests/layout.test.mjs\",\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:602ee3c48806ad72c59c860c66fdc1017b3abfff9f3d5f2c350fe8cd9589d088\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

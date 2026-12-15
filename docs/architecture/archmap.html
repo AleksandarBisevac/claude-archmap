@@ -142,6 +142,7 @@ figcaption:empty{display:none}
 .zonekey i{width:12px;height:12px;border-radius:3px;border:1.5px solid var(--zc);background:color-mix(in srgb,var(--zc) var(--tint),var(--surface))}
 .btn{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:500 12.5px/1 var(--font-body);padding:7px 10px;border-radius:7px;cursor:pointer}
 .btn:hover{border-color:var(--line-2)}
+.fig-scale .allrel{margin-right:auto}
 .btn:disabled{opacity:.4;cursor:default}
 
 /* zone, relation and severity tokens */
@@ -583,7 +584,8 @@ footer .wrap{display:grid;gap:8px;max-width:1280px}
 <script>
 // archmap viewer - renders the embedded model, layout and (internal/shared builds only) issues.
 // Everything drawn comes from three JSON blocks render.mjs inlines: #archmap-model, #archmap-layout and
-// the optional #archmap-issues. Positions and edge routes are the build-time ELK layout; nothing is hand-placed.
+// the optional #archmap-issues. Positions and edge routes are the build-time layout (ELK; a grouped view's states are packed
+// in rows with direct lines by layout.mjs, BUG-66); nothing is hand-placed.
 // No network access of any kind: the page is a single offline file.
 //
 // Layout of this file: (1) pure functions of the model (path finder, search, lineage, CRUD matrix, ER scene and
@@ -621,10 +623,25 @@ function figureStart(items, availW, totalW){
   if (!items || !items.length || max <= 0) return 0;
   const centres = items.map(i => i.x + i.w / 2);
   let best = 0, bestN = -1;
+  const inView = s => centres.filter(c => c >= s && c <= s + availW).length;
   [0].concat(items.map(i => i.x - 16)).map(s => Math.min(max, Math.max(0, Math.round(s)))).sort((a, b) => a - b).forEach(s => {
-    const n = centres.filter(c => c >= s && c <= s + availW).length;
+    const n = inView(s);
     if (n > bestN){ bestN = n; best = s; }
   });
+  // BUG-66: the start snaps to a component edge, so the left edge of the first screen never cuts a component (and its label) in
+  // two. The boxes of a grouped figure sit in rows, so a start taken from one row's box can fall inside a wider box of another.
+  // Two ways out: start just past the cut boxes (they are off the first screen) when that keeps as many components in view,
+  // else step left until the start is clear of every box (each step moves left of a cut box, so this ends, at 0 at the latest).
+  const cutAt = s => items.filter(i => i.x < s - 0.5 && i.x + i.w > s + 0.5);
+  let cut = cutAt(best);
+  if (cut.length){
+    const right = Math.min(max, Math.round(Math.max.apply(null, cut.map(i => i.x + i.w))));
+    if (!cutAt(right).length && inView(right) >= inView(best)) return right;
+  }
+  while (cut.length && best > 0){
+    best = Math.max(0, Math.floor(Math.min.apply(null, cut.map(i => i.x))) - 16);
+    cut = cutAt(best);
+  }
   return best;
 }
 
@@ -694,6 +711,43 @@ const MIXED_DASH = "1 3 7 3";
 function aggDash(ty, confidence){ return confidence === "mixed" ? MIXED_DASH : edgeDash(ty, confidence === "inferred"); }
 // thicker with the count, on a log scale and capped, so 2 and 200 relations both stay a line
 function aggWidth(ty, count){ return num(ty.w + Math.min(6, 1.5 * Math.log2(Math.max(2, count)))); }
+/* The lines a grouped view draws by default (pure, BUG-66). A real 81-component frontend grouped into 15 folders still drew 74
+   lines, most of them a single import, and they read as one band of parallel strokes. The rule, documented:
+   - a view with LINE_SHOW_MAX lines or fewer draws every one of them;
+   - a crowded view draws the lines `keep` asks for first (a line that crosses a trust boundary, a line of the open group), then
+     the heaviest of the rest that carry LINE_WEIGHT_MIN relations or more, LINE_SHOW_MAX lines in all; a line of one relation
+     is never drawn by default there; ties go by from, to, type, so the choice does not depend on the input order;
+   - every other line is still drawn, hidden, and shows while it is hovered, pinned (search, path finder), lit by the flow player,
+     or after "Show all N relations" (the button states how many are hidden).
+   Returns the kept lines in their input order. */
+const LINE_WEIGHT_MIN = 2;
+const LINE_SHOW_MAX = 20;
+function linesShown(lines, keep){
+  const all = (lines || []).slice();
+  if (all.length <= LINE_SHOW_MAX) return all;
+  const must = l => !!(keep && keep(l));
+  const key = l => l.from + "\u0000" + l.to + "\u0000" + l.type;
+  const cmp = (p, q) => (must(q) - must(p)) || (q.count - p.count) || (key(p) < key(q) ? -1 : key(p) > key(q) ? 1 : 0);
+  const pick = new Set(all.filter(l => must(l) || l.count >= LINE_WEIGHT_MIN).sort(cmp).slice(0, LINE_SHOW_MAX));
+  return all.filter(l => pick.has(l));
+}
+/* A direct line of a grouped view (pure, BUG-66): between two points on the sides of its boxes (ends, [[x, y], [x, y]]), straight,
+   or a quadratic curve through `mid` when the layout bowed it to clear the boxes between (layout.mjs directLine). `off` moves the
+   line across itself, so the lines of other types and the other direction between the same two boxes stay apart: the side is
+   taken from the pair's id order (`sign`), not from the line's direction, so two opposite lines with opposite offsets do not
+   meet. `along` (-0.5..0.5) moves the count badge along the line. Returns the path, the badge point and the points it passes. */
+function curveGeom(ends, mid, off, sign, along){
+  const p = ends[0], q = ends[1];
+  const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.max(1, Math.hypot(dx, dy));
+  const o = (off || 0) * (sign < 0 ? -1 : 1), nx = -dy / L * o, ny = dx / L * o;
+  const a = [p[0] + nx, p[1] + ny], b = [q[0] + nx, q[1] + ny];
+  const m = mid ? [mid[0] + nx, mid[1] + ny] : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const c = [2 * m[0] - (a[0] + b[0]) / 2, 2 * m[1] - (a[1] + b[1]) / 2];
+  const t = 0.5 + (along || 0), u = 1 - t;
+  const at = [u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]];
+  const P = v => num(v[0]) + "," + num(v[1]);
+  return {d:"M" + P(a) + (mid ? " Q" + P(c) + " " : " L") + P(b), mid:[num(at[0]), num(at[1])], pts:[a, m, b]};
+}
 /* The detail panel of an aggregate: every member relation with its endpoints, confidence, description and evidence, each one a
    data-edge button that brings out that relation on the drawing. */
 function aggregateDetailHtml(agg, model, labelOf){
@@ -1222,6 +1276,7 @@ if (typeof document === "undefined"){
       flowFrames:flowFrames, flowMarks:flowMarks, flowMove:flowMove, flowKeyAction:flowKeyAction, flowTick:flowTick, flowStepHtml:flowStepHtml, FLOW_TICK_MS:FLOW_TICK_MS,
       REL:REL, relOf:relOf, edgeDash:edgeDash, edgeMarkerId:edgeMarkerId,
       aggregateEdges:aggregateEdges, aggregateDetailHtml:aggregateDetailHtml, aggDash:aggDash, aggWidth:aggWidth, EDGE_DENSE_MIN:EDGE_DENSE_MIN, MIXED_DASH:MIXED_DASH,
+      linesShown:linesShown, LINE_WEIGHT_MIN:LINE_WEIGHT_MIN, LINE_SHOW_MAX:LINE_SHOW_MAX, curveGeom:curveGeom,
       drawnAs:drawnAs, groupToOpen:groupToOpen, viewGroups:viewGroups};
   }
   return;
@@ -1392,23 +1447,18 @@ function sceneBox(sc, extra){
   const pad = 16 + (extra || 0);
   return {x:x0 - pad, y:y0 - pad, w:(x1 - x0) + 2*pad, h:(y1 - y0) + 2*pad};
 }
-// the route of a group-state line: the pair's laid-out route, shifted sideways by `off` so lines of other types between the same two
-// ends stay apart; a pair the layout lacks runs side to side
-function sceneLinePoints(a, pos){
-  const r = pos.e[a.from + ">" + a.to], pts = [];
-  ((r && r.sections) || []).forEach(sec => [sec.startPoint].concat(sec.bendPoints || [], [sec.endPoint]).forEach(q => {
-    if (!q) return; const last = pts[pts.length - 1]; if (!last || last[0] !== q.x || last[1] !== q.y) pts.push([q.x, q.y]);
-  }));
-  if (pts.length >= 2) return pts;
+// a group-state line (BUG-66): the direct line the layout chose for the pair (one section: its two ends on the boxes' sides and
+// at most one bend point, the midpoint of its bow); a pair the layout lacks, or an older layout's orthogonal route (more bends),
+// runs straight between the facing sides: a grouped view's lines are always direct.
+function sceneRoute(a, pos){
   const ra = pos.n[a.from], rb = pos.n[a.to];
   if (!ra || !rb) return null;
+  const r = pos.e[a.from + ">" + a.to], secs = (r && r.sections) || [], sec = secs.length === 1 ? secs[0] : null;
+  const ok = p => !!p && isFinite(p.x) && isFinite(p.y), bends = (sec && sec.bendPoints) || [];
+  if (sec && ok(sec.startPoint) && ok(sec.endPoint) && bends.length <= 1 && bends.every(ok))
+    return {ends:[[sec.startPoint.x, sec.startPoint.y], [sec.endPoint.x, sec.endPoint.y]], mid:bends.length ? [bends[0].x, bends[0].y] : null};
   const s = sidesFor(ra, rb);
-  return [anchor(ra, s[0]), anchor(rb, s[1])];
-}
-function shiftPoints(pts, off){
-  if (!off) return pts;
-  const horiz = pts[1][1] === pts[0][1];
-  return pts.map(p => horiz ? [p[0], p[1] + off] : [p[0] + off, p[1]]);
+  return {ends:[anchor(ra, s[0]), anchor(rb, s[1])], mid:null};
 }
 // The drawing box of a view; trust views leave room for the enclosures around their zones.
 function viewBox(view, extra){
@@ -1505,11 +1555,13 @@ function aggGeom(ra, rb, slot, of){
   return {d:"M" + num(a[0]) + "," + num(a[1]) + " L" + num(b[0]) + "," + num(b[1]), mid:[num(mid[0]), num(mid[1])]};
 }
 // Which edges and edge labels show: a hidden relation type never does; a member of a folded aggregate only while its aggregate is
-// open, it is pinned (path finder, lineage, a search hit), lit by the flow player, or focused (its component hovered).
+// open, it is pinned (path finder, lineage, a search hit), lit by the flow player, or focused (its component hovered). A grouped
+// view's line left out of the default drawing (rel-hide, BUG-66) shows on the same terms.
 function edgeVisibility(svg){
   const hid = svg.__hiddenTypes || new Set();
   svg.querySelectorAll(".edge,.elabel").forEach(el => {
-    const folded = el.classList.contains("agg-hide") && !el.classList.contains("pin") && !el.classList.contains("flow-hot") && !el.classList.contains("hl");
+    const lit = el.classList.contains("pin") || el.classList.contains("flow-hot") || el.classList.contains("hl");
+    const folded = (el.classList.contains("agg-hide") || el.classList.contains("rel-hide")) && !lit;
     el.style.display = hid.has(el.dataset.k) || folded ? "none" : "";
   });
 }
@@ -1546,13 +1598,14 @@ function renderGraph(svg, view, opt){
   // a dense view folds the relations between two groups into one line each (BUG-52); the member edges are still drawn, hidden
   // (agg-hide) until their aggregate is opened, so each keeps its route, its hover, its pin and its details
   const aggs = viewAggregates(view), aggOf = {}, aggEls = [];
+  let thinCls = "", thinN = 0; // a grouped view's line left out of the default drawing (BUG-66): drawn, hidden (rel-hide)
   aggs.forEach((a, j) => { a.members = []; a.ids.forEach(id => { aggOf[id] = a; }); a.j = j; });
   const drawEdge = (e, i, geo) => {
     const k = relOf(e.type), ty = REL[k];
     const cross = !!opt.trust && crossesTrust(NODE[e.from].zone, NODE[e.to].zone, ZONE);
-    const fold = aggOf[e.id] ? " agg-hide" : "";
+    const fold = (aggOf[e.id] ? " agg-hide" : "") + thinCls;
     const g = S("g", {class:"edge t-" + k + (e.confidence === "inferred" ? " inferred" : "") + (cross ? " cross" : "") + fold, "data-f":e.from, "data-t":e.to, "data-i":i, "data-k":k, "data-id":e.id}, gE);
-    if (fold) aggOf[e.id].members.push(g);
+    if (aggOf[e.id]) aggOf[e.id].members.push(g);
     g.style.setProperty("--w", ty.w + "px");
     S("path", {d:geo.d, class:"hit"}, g);
     if (cross) S("path", {d:geo.d, class:"xhalo"}, g);
@@ -1563,7 +1616,7 @@ function renderGraph(svg, view, opt){
     const x = geo.mid[0], y = geo.mid[1];
     if (e.label){
       const lg = S("g", {class:"elabel t-" + k + fold, "data-i":i, "data-k":k}, gL);
-      if (fold) aggOf[e.id].members.push(lg);
+      if (aggOf[e.id]) aggOf[e.id].members.push(lg);
       const rect = S("rect", {x:x, y:y - 8.5, width:10, height:17, rx:8.5}, lg);
       const t = S("text", {x:x, y:y + 3.7, "text-anchor":"middle"}, lg); t.textContent = e.label;
       const w = textWidth(t, 5.7) + 14;
@@ -1572,7 +1625,7 @@ function renderGraph(svg, view, opt){
     const iss = issuesOfEdge(e.id);
     if (iss.length){
       const lg = S("g", {class:"elabel t-" + k + fold, "data-i":i, "data-k":k}, gL);
-      if (fold) aggOf[e.id].members.push(lg);
+      if (aggOf[e.id]) aggOf[e.id].members.push(lg);
       const cx = x, cy = y - (e.label ? 14 : 0);
       S("circle", {cx:cx, cy:cy, r:7.5, class:"bdg sev-" + maxSev(iss)}, lg);
       const bt = S("text", {x:cx, y:cy + 3.5, class:"bdt", "text-anchor":"middle"}, lg); bt.textContent = iss.length;
@@ -1586,7 +1639,7 @@ function renderGraph(svg, view, opt){
     const k = relOf(a.type), ty = REL[k];
     const cross = !!opt.trust && crossesTrust(endZone(a.from), endZone(a.to), ZONE);
     const conf = a.confidence === "verified" ? "" : " " + a.confidence;
-    const g = S("g", {class:"edge agg t-" + k + conf + (cross ? " cross" : ""), "data-f":a.from, "data-t":a.to, "data-i":"a" + a.j, "data-k":k,
+    const g = S("g", {class:"edge agg t-" + k + conf + (cross ? " cross" : "") + thinCls, "data-f":a.from, "data-t":a.to, "data-i":"a" + a.j, "data-k":k,
       "data-count":a.count, "data-from":a.from, "data-to":a.to, "data-ids":a.ids.join(" "), tabindex:"0", role:"button", "aria-expanded":"false"}, gE);
     const w = aggWidth(ty, a.count);
     g.style.setProperty("--w", w + "px");
@@ -1613,20 +1666,30 @@ function renderGraph(svg, view, opt){
     aggEls.push(g);
   };
   if (sc){
-    // the lines of the group state along their laid-out routes; lines of other types between the same two ends are set apart. A
-    // line that is one relation between two shown nodes is that relation, drawn as itself; the rest are aggregates with a count.
+    // the lines of the group state, direct from box side to box side (straight, or bowed through the layout's midpoint, BUG-66);
+    // the lines of other types and of the other direction between the same two ends are set apart across the line, their badges
+    // along it. A line that is one relation between two shown nodes is that relation, drawn as itself; the rest are aggregates with
+    // a count. A crowded view draws its heaviest lines (linesShown), keeping every line of the open group and, on a trust view,
+    // every line that crosses a boundary; the rest are drawn hidden (rel-hide) until "Show all" (opt.allRel), a hover, a pin or
+    // the flow player brings them out (edgeVisibility).
     const slots = {}, idx = {};
     view.edges.forEach((e, i) => { idx[e.id] = i; });
     sc.lines.forEach(a => { const key = [a.from, a.to].sort().join("\u0000"); (slots[key] = slots[key] || []).push(a); });
+    const inOpen = sc.open && G[sc.open] ? new Set(G[sc.open].nodes) : null;
+    const keepLine = a => (!!inOpen && (inOpen.has(a.from) || inOpen.has(a.to))) || (!!opt.trust && crossesTrust(endZone(a.from), endZone(a.to), ZONE));
+    const shown = opt.allRel ? null : new Set(linesShown(sc.lines, keepLine));
     sc.lines.forEach((a, j) => {
       a.j = j; a.members = [];
-      const peers = slots[[a.from, a.to].sort().join("\u0000")];
-      const pts = sceneLinePoints(a, pos);
-      if (!pts) return;
-      const geo = polyGeom(shiftPoints(pts, (peers.indexOf(a) - (peers.length - 1) / 2) * 9));
+      const route = sceneRoute(a, pos);
+      if (!route) return;
+      const peers = slots[[a.from, a.to].sort().join("\u0000")], slot = peers.indexOf(a) - (peers.length - 1) / 2;
+      const geo = curveGeom(route.ends, route.mid, slot * 9, a.from < a.to ? 1 : -1, Math.max(-0.3, Math.min(0.3, slot * 0.16)));
+      thinCls = shown && !shown.has(a) ? " rel-hide" : "";
+      if (thinCls) thinN++;
       if (a.count === 1 && !G[a.from] && !G[a.to] && NODE[a.from] && NODE[a.to]) drawEdge(view.edges[idx[a.ids[0]]], idx[a.ids[0]], geo);
       else drawAgg(a, geo);
     });
+    thinCls = "";
     // a box per closed group (its folder and how many components it holds), a frame around the open one; a click or Enter opens or
     // closes it
     view.groups.list.forEach(grp => {
@@ -1673,7 +1736,7 @@ function renderGraph(svg, view, opt){
       const bt = S("text", {x:cx, y:cy + 3.5, class:"bdt", "text-anchor":"middle"}, g); bt.textContent = iss.length;
     }
   });
-  return {aggs:aggEls.length, folded:aggEls.reduce((s, g) => s + g.__agg.count, 0), lines:sc ? sc.lines.length : 0};
+  return {aggs:aggEls.length, folded:aggEls.reduce((s, g) => s + g.__agg.count, 0), lines:sc ? sc.lines.length : 0, thin:thinN, thinnable:!!sc && sc.lines.length > LINE_SHOW_MAX};
 }
 
 /* ───────── tabs ───────── */
@@ -1696,7 +1759,12 @@ const PIN = {on:null};
 function makePane(p, views, opt){
   const svg = $(p), tabsEl = $(p + "-tabs"), legendEl = $(p + "-legend"), keyEl = $(p + "-zonekey"), capEl = $(p + "-cap"), detailEl = $(p + "-detail");
   const VW = {}; views.forEach(v => { VW[v.id] = v; });
-  const st = {view:views[0].id, sel:{}, hidden:new Set(), flag:[], pin:null, open:{}};
+  const st = {view:views[0].id, sel:{}, hidden:new Set(), flag:[], pin:null, open:{}, allRel:{}};
+  // "Show all N relations" (BUG-66): a crowded grouped view draws its heaviest lines; this button, in the figure's scale bar, draws
+  // every one of them (per view) and says how many it hides. A native button, so Tab reaches it and Enter or Space presses it.
+  const relBtn = document.createElement("button");
+  relBtn.type = "button"; relBtn.className = "btn allrel"; relBtn.hidden = true; relBtn.setAttribute("aria-pressed", "false");
+  relBtn.addEventListener("click", () => { st.allRel[st.view] = !st.allRel[st.view]; draw(); });
   const q = sel => svg.querySelector(sel);
   const nodeEl = id => q('.node[data-id="' + CSS.escape(id) + '"]');
   // a grouped view (BUG-61): the box of a closed group stands in for its nodes - for hover, marks, pins and the flow player
@@ -1848,13 +1916,20 @@ function makePane(p, views, opt){
   }
   function draw(){
     const v = VW[st.view];
-    const drew = renderGraph(svg, v, {trust:!!opt.trust, onAgg:toggleAgg, open:openOf(), onGroup:toggleGroup});
+    const allRel = !!st.allRel[st.view];
+    const drew = renderGraph(svg, v, {trust:!!opt.trust, onAgg:toggleAgg, open:openOf(), onGroup:toggleGroup, allRel:allRel});
+    const fig = svg.closest("figure"), bar = fig && fig.querySelector(".fig-scale");
+    if (bar && relBtn.parentNode !== bar) bar.insertBefore(relBtn, bar.firstChild);
+    relBtn.hidden = !drew.thinnable;
+    relBtn.setAttribute("aria-pressed", allRel ? "true" : "false");
+    relBtn.textContent = allRel ? "Show the main relations only" : "Show all " + drew.lines + " relations (" + drew.thin + " hidden)";
+    relBtn.title = allRel ? "Draw only the heaviest lines again" : "Lines of a single relation are hidden by default; hover a box to see its own";
     // The hover/keyboard focus belongs to the nodes just replaced (no mouseleave or blur fires when they are removed), so a
     // redraw while a component was focused would leave the svg dimming every new node until one is hovered. Start unfocused.
     clearFocus();
     const og = v.groups && openOf() ? v.grp[openOf()] : null;
     capEl.textContent = v.nodes.length + " components, " + v.edges.length + " relations" +
-      (v.groups ? " in " + v.groups.list.length + " groups by " + (v.groups.rule === "folder" ? "folder" : "zone") + ", drawn as " + drew.lines + " lines" + (og ? "; open: " + og.label : "; every group closed") :
+      (v.groups ? " in " + v.groups.list.length + " groups by " + (v.groups.rule === "folder" ? "folder" : "zone") + ", drawn as " + drew.lines + " lines" + (drew.thin ? " (" + (drew.lines - drew.thin) + " shown, " + drew.thin + " lighter ones hidden)" : "") + (og ? "; open: " + og.label : "; every group closed") :
         drew.aggs ? " (" + drew.folded + " of them drawn as " + drew.aggs + " lines with a count: a dense view)" : "") +
       (v.nodes.length ? "" : ". Run layout.mjs: this view has no positioned component.");
     drawLegend(); applyHidden();
