@@ -1417,3 +1417,48 @@ test('v37 a dense view draws parallel edges between the same groups once, with a
   // the drawing is deterministic
   assert.equal(renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' }), html);
 });
+
+// BF8.7 (BUG-55): a node's `notes` (human text that survives /archmap:update) and `locked` flag reach the detail panel.
+test('v38 the node detail shows a node\'s notes as escaped text and a visible locked marker, shows neither for a plain node, and styles both with theme variables only', () => {
+  // The viewer opens on the first node of the first view and renders its detail on load; the stub rig has no click wiring
+  // for nodes, so each variant of that one node is its own render.
+  const probe = flowRig(viewerScriptOf(clean), clean);
+  let first = null;
+  const walk = (el) => { if (!first && el.tagName === 'G' && (el.attrs.class ?? '').split(' ').includes('node') && el.attrs['data-id']) first = el.attrs['data-id']; el.children.forEach(walk); };
+  walk(probe.svg);
+  assert.ok(first, 'the first view draws a node');
+  const detailOf = (patch) => {
+    const m = JSON.parse(JSON.stringify(model));
+    Object.assign(m.nodes.find((n) => n.id === first), patch);
+    const html = renderHtml({ model: m, layout, mode: 'clean' });
+    return flowRig(viewerScriptOf(html), html).doc.byId.get('arch-detail').innerHTML;
+  };
+  const d0 = detailOf({});
+  assert.ok(d0.includes('class="d-head"'), `the node's detail is open on load: ${d0}`);
+  assert.ok(!d0.includes('d-notes') && !d0.includes('d-locked'), 'a plain node shows neither');
+  const d1 = detailOf({ notes: 'Keep <img src=x onerror=alert(1)> & "quoted" text' });
+  assert.ok(d1.includes('class="d-notes"'), `a noted node's detail has a notes block: ${d1}`);
+  assert.ok(d1.includes('Keep &lt;img src=x onerror=alert(1)&gt; &amp; &quot;quoted&quot; text'), 'the notes are shown as escaped text');
+  assert.ok(!d1.includes('<img'), 'a note never becomes markup');
+  assert.ok(!d1.includes('d-locked'), 'an unlocked node carries no locked marker');
+  const d2 = detailOf({ locked: true });
+  assert.match(d2, /class="d-locked"[^>]*>\s*<b>Locked<\/b>/, `a locked node's detail says Locked in words, not colour alone: ${d2}`);
+  assert.match(d2, /class="d-locked" role="note"/, 'the marker is a note landmark for a screen reader');
+  assert.ok(!d2.includes('d-notes'), 'a node without notes has no notes block');
+  const d3 = detailOf({ notes: 'second note', locked: true });
+  assert.ok(d3.includes('second note') && d3.includes('d-locked') && d3.includes('d-notes'), 'a node with both shows both');
+  assert.ok(d3.indexOf('d-locked') < d3.indexOf('d-notes'), 'the lock comes before the notes');
+  // a blank or non-string note is not shown
+  assert.equal(V.nodeNotesHtml({ id: 'x', notes: '   ' }), '');
+  assert.equal(V.nodeNotesHtml({ id: 'x', notes: 5 }), '');
+  assert.equal(V.nodeNotesHtml({ id: 'x', locked: false }), '');
+  assert.ok(V.nodeNotesHtml({ id: 'x', locked: true }).includes('d-locked'));
+  // sheet: both blocks are styled, with theme variables and no literal colour, in every theme at once
+  const rule = (sel) => { const mm = cssText.match(new RegExp(`(^|\\n)${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`)); return mm ? mm[2] : null; };
+  for (const sel of ['.d-notes', '.d-locked']) {
+    const body = rule(sel);
+    assert.ok(body, `viewer.css has a ${sel} rule`);
+    assert.ok(/var\(--/.test(body), `${sel} uses theme variables: ${body}`);
+    assert.ok(!/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(body), `${sel} carries a literal colour: ${body}`);
+  }
+});

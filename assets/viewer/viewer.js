@@ -522,6 +522,14 @@ function monolithNoteHtml(row, sections){
   const says = n > 0 ? "monolith: inner structure mapped as " + n + " section" + (n === 1 ? "" : "s") : "monolith: inner structure not mapped: re-run with --profile balanced or --profile max, or refactor";
   return '<p class="d-mono"><b>' + says + '</b>' + what + '</p>';
 }
+// BUG-55: a node's `notes` (human text) and `locked` flag are the user's own and survive /archmap:update, so the detail
+// panel shows them: the notes as escaped text (never markup), the lock as a visible word, not only a colour.
+function nodeNotesHtml(n){
+  if (!n) return "";
+  const notes = typeof n.notes === "string" && n.notes.trim() ? n.notes.trim() : "";
+  return (n.locked === true ? '<p class="d-locked" role="note"><b>Locked</b> <span class="muted">kept as written: an update does not change this node</span></p>' : '') +
+    (notes ? '<div class="d-notes"><h4>Notes</h4><p>' + esc(notes) + '</p></div>' : '');
+}
 // A section node (BUG-22) is one logical part of the one file its `parent` node stands for, with that part's line range
 // as evidence. Sections are not drawn on the graph: the parent's detail panel lists them and a section's panel links back.
 // sectionsOf(model) is {parent id: [section nodes in file order: start line, then id]}.
@@ -551,7 +559,7 @@ function parentLinkHtml(parent, section){
 
 if (typeof document === "undefined"){
   if (typeof module !== "undefined" && module && typeof module === "object") {
-    module.exports = {monolithRows:monolithRows, monolithNoteHtml:monolithNoteHtml, sectionsOf:sectionsOf, sectionsHtml:sectionsHtml, parentLinkHtml:parentLinkHtml, findPath:findPath, lineageOf:lineageOf, searchModel:searchModel, crudMatrix:crudMatrix, crudHtml:crudHtml,
+    module.exports = {nodeNotesHtml:nodeNotesHtml, monolithRows:monolithRows,monolithNoteHtml:monolithNoteHtml, sectionsOf:sectionsOf, sectionsHtml:sectionsHtml, parentLinkHtml:parentLinkHtml, findPath:findPath, lineageOf:lineageOf, searchModel:searchModel, crudMatrix:crudMatrix, crudHtml:crudHtml,
       erScene:erScene, erMarkup:erMarkup, crowFoot:crowFoot, manyEnds:manyEnds, relationKeys:relationKeys, evidenceUrl:evidenceUrl,
       evidenceChipHtml:evidenceChipHtml, viewRole:viewRole, viewPositions:viewPositions, figureScale:figureScale, figureStart:figureStart,FIG_MIN_SCALE:FIG_MIN_SCALE, MIN_FONT_PX:MIN_FONT_PX, SMALLEST_FIG_FONT:SMALLEST_FIG_FONT, trustBoundaries:trustBoundaries, crossesTrust:crossesTrust,
       flowFrames:flowFrames, flowMarks:flowMarks, flowMove:flowMove, flowKeyAction:flowKeyAction, flowTick:flowTick, flowStepHtml:flowStepHtml, FLOW_TICK_MS:FLOW_TICK_MS,
@@ -1045,6 +1053,7 @@ function makePane(p, views, opt){
       (n.role ? '<p class="d-role">' + codeify(n.role) + '</p>' : '') +
       (MONO[id] ? (SECTIONS[id] ? monolithNoteHtml(MONO[id], SECTIONS[id].length) : monolithNoteHtml(MONO[id])) : '') +
       (isSection(n) ? parentLinkHtml(NODE[n.parent], n) : '') +
+      nodeNotesHtml(n) +
       '<div class="d-cols">' +
         '<div><h4>Facts</h4>' + ((n.facts && n.facts.length) ? '<ul>' + n.facts.map(f => '<li>' + codeify(f) + '</li>').join("") + '</ul>' : '<p class="muted">Nothing beyond the label.</p>') + '</div>' +
         (SECTIONS[id] ? sectionsHtml(SECTIONS[id]) : '') +

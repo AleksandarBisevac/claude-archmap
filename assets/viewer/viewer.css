@@ -162,6 +162,11 @@ svg text{font-family:var(--font-body)}
 .node.monolith .nb{stroke-dasharray:6 3}
 .node.monolith .mono-tag{text-anchor:end;font-style:italic}
 .d-mono{margin:0;padding:6px 10px;border-left:3px solid var(--sev-med,var(--muted));background:var(--surface-2);color:var(--fg);font-size:13px;overflow-wrap:anywhere}
+/* BUG-55: a node's authored notes and its locked marker in the detail panel (a word and a left bar, not colour alone) */
+.d-locked{margin:0;padding:6px 10px;border-left:3px solid var(--accent,var(--fg));background:var(--surface-2);color:var(--fg);font-size:13px;overflow-wrap:anywhere}
+.d-notes{margin:0;padding:6px 10px;border-left:3px solid var(--muted);background:var(--surface-2);color:var(--fg);font-size:13.5px;overflow-wrap:anywhere}
+.d-notes h4{margin:0 0 4px}
+.d-notes p{margin:0;white-space:pre-wrap;max-width:85ch}
 .bdg{fill:var(--sv);stroke:var(--surface);stroke-width:2}
 .bdt{font-size:10px;font-weight:700;fill:var(--surface)}
 .edge{transition:opacity .15s}
