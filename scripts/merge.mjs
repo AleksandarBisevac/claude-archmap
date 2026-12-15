@@ -2296,10 +2296,19 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
       const n = nodes.get(id);
       return isSection(n) && nodes.has(n.parent) ? n.parent : id; // a section owns no file; its parent does
     };
-    const atUseSite = (from, cite) => {
+    // A file is at the caller's use site when the caller is its deepest owner, or when the caller's own globs match it
+    // and a deeper node (a level-3 child narrowing a level-2 glob) is its owner, unless that owner is the callee.
+    const atUseSite = (from, to, cite) => {
       if (!isObj(cite) || typeof cite.path !== 'string') return false;
       const path = cite.path.replace(/^(\.\/)+/, '');
-      if (owner(path) !== from) return false;
+      const at = owner(path);
+      if (at !== from) {
+        const fromNode = nodes.get(from);
+        const atNode = at === null ? null : nodes.get(at);
+        const narrowed = atNode !== null && at !== to && (Number(atNode.level) || 0) > (Number(fromNode?.level) || 0)
+          && matchAny(list(fromNode?.paths).filter((g) => typeof g === 'string'), path);
+        if (!narrowed) return false;
+      }
       const m = typeof cite.lines === 'string' ? LINES.exec(cite.lines) : null;
       const text = reader !== null && m !== null ? reader.text(path) : null;
       return text === null || !commentOnly(text, Number(m[1]), m[2] === undefined ? Number(m[1]) : Number(m[2]));
@@ -2308,7 +2317,7 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
       if (!origin.edges.has(id) || e.confidence !== 'verified' || e.foundBy === 'static' || e.foundBy === 'introspection') continue;
       const from = home(e.from);
       if (list(nodes.get(from)?.paths).length === 0 || list(e.evidence).length === 0) continue;
-      if (list(e.evidence).some((cite) => atUseSite(from, cite))) continue;
+      if (list(e.evidence).some((cite) => atUseSite(from, home(e.to), cite))) continue;
       e.confidence = 'inferred';
       skipReason(origin.edges.get(id), `downgraded to inferred: edge ${id} from "${e.from}" cites no use site (evidence only in files of "${e.to}" or other nodes, or on comment lines)`);
     }

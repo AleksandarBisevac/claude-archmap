@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "test": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-15T12:09:59Z",
+    "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=m52b tests/merge.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases m52b (house FAIL), but none is the task's own (m52b a level-2 node whose glob covers a file a level-3 child narrows still has its own use site there; a file of the to-node does not: the runner locates it in no declared test file) - a case is the task's only when the runner locates it in a declared test file (tests/merge.test.mjs) whose named class defines it, with no identical def in HEAD's test files - SELFTEST FAILED: 0/1 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/merge.mjs BUG-54 use-site check: atUseSite(from, to, cite) now also accepts a cite when owner(path) is a deeper node than from (level greater), the from-node's own paths glob matches the file, and the owner is not the to-node. tests/merge.test.mjs: added m52b (level-2 node ui, level-3 child ui-form, edges citing the child's file, the level-2 node's own file, and the to-node's file; first two stay verified, the third is downgraded and counted). Full suite: node --test --test-reporter=./tests/audit-reporter.mjs -> ALL PASS 708/708. Dependants (pipeline.mjs, golden/pipeline/e2e tests, model json, viewer): unchanged behaviour for edges whose owner is the from-node or whose cite is in the to-node; only a correct level-2 cite narrowed by a level-3 child is now kept verified, so they remain correct.",
+    "descriptive": "A verified edge from a level-2 node citing a file a level-3 child narrows is no longer wrongly downgraded to inferred."
+  },
+  "testsAdded": [
+    "m52b: level-2 node with a level-3 child; edge citing the child's file and its own file stay verified, edge citing only the to-node's file is downgraded"
+  ],
+  "casesAdded": [
+    "m52b"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:438b133b9bafaf71e0039c5a8b810588c287033740700c908af9495571de61fb\",\"dirtyDigest\":\"sha256:70208cf363119b5566bf0158ec30f787d47538faac470404c13d325b8fffebdf\",\"dirtyPaths\":{\"scripts/merge.mjs\":\"6b3addae961078e5\",\"tests/merge.test.mjs\":\"a84958206151c365\"},\"head\":\"a66fcdb\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/merge.mjs\",\"tests/merge.test.mjs\"],\"scopeDigest\":\"sha256:25c40429046ac4f748469a7abc04e1e68918c3221ae5347ca4a2e6484d1aaf67\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

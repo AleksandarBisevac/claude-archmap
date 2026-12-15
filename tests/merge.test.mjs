@@ -3022,3 +3022,26 @@ test('m52 a verified edge whose evidence lies only in the to-node files, or only
   assert.equal(webRow(withRepo.model).skipped.count, 2, JSON.stringify(webRow(withRepo.model).skipped));
   rmSync(dir, { recursive: true, force: true });
 });
+
+test('m52b a level-2 node whose glob covers a file a level-3 child narrows still has its own use site there; a file of the to-node does not', () => {
+  const { model } = merge({
+    fragments: [frag('web', {
+      coverage: ['web/**'],
+      nodes: [
+        node('ui', { zone: 'z', level: 2, paths: ['web/ui/**'], evidence: ev('web/ui/index.js', '1-5') }),
+        node('ui-form', { zone: 'z', level: 3, paths: ['web/ui/form/**'], evidence: ev('web/ui/form/form.js', '1-5') }),
+        node('api-slice', { zone: 'z', level: 2, paths: ['web/api/**'], evidence: ev('web/api/slice.js', '1-5') }),
+      ],
+      edges: [
+        { id: 'l2-child-file', from: 'ui', to: 'api-slice', type: 'call', desc: 'a', evidence: ev('web/ui/form/form.js', '2-3'), confidence: 'verified' },
+        { id: 'l2-own-file', from: 'ui', to: 'api-slice', type: 'call', desc: 'b', evidence: ev('web/ui/index.js', '2-3'), confidence: 'verified' },
+        { id: 'l2-to-file', from: 'ui', to: 'api-slice', type: 'call', desc: 'c', evidence: ev('web/api/slice.js', '2-3'), confidence: 'verified' },
+      ],
+    })],
+    meta: META,
+  });
+  const by = Object.fromEntries(model.edges.map((e) => [e.id, e.confidence]));
+  assert.deepEqual(by, { 'l2-child-file': 'verified', 'l2-own-file': 'verified', 'l2-to-file': 'inferred' });
+  assert.equal(webRow(model).skipped.count, 1, JSON.stringify(webRow(model).skipped));
+  assert.match(webRow(model).skipped.reasons[0], /l2-to-file/);
+});
