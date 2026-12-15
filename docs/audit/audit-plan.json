@@ -17050,8 +17050,10 @@
             "severity": "low",
             "file": "scripts/layout.mjs:1152-1158",
             "issue": "BF8.16: when routeDetour returns null for a line whose direct curve still has hits (c.hits > 0, or l.detour true with no route), the code falls through to `c.mid` / `bowLine(...,0).mid` and writes a curve that crosses boxes, with no signal. The bug's expectation ('lines never pass over a box') and the design.md claim ('they do not cross a node they do not touch') then fail silently on a layout the fixtures do not cover; v46 only checks the committed fixtures.",
-            "resolution": "Keep the fall-back but record it (a `meta`/counter on the state or a stderr line from layout.mjs) and soften the design.md wording to 'routed clear of boxes where a route exists'; add a case with a boxed-in pair.",
-            "fixTask": "BF8.26-v3w"
+            "resolution": "fixed in BF8.26-v3w (c0358c87ad6b): Keep the fall-back but record it (a `meta`/counter on the state or a stderr line from layout.mjs) and soften the design.md wording to 'routed clear of boxes where a route exists'; add a case with a boxed-in pair.",
+            "fixTask": "BF8.26-v3w",
+            "commit": "c0358c87ad6b",
+            "status": "fixed"
           },
           {
             "id": "BF8-R9",
@@ -17062,7 +17064,7 @@
             "fixTask": "BF8.27-v3w"
           }
         ],
-        "outcome": "[findings: 9 - 0 high, 2 med, 7 low; 7 with a recorded fix commit]"
+        "outcome": "[findings: 9 - 0 high, 2 med, 7 low; 8 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -18803,7 +18805,7 @@
         {
           "id": "BF8.26-v3w",
           "title": "fix BF8-R8: BF8.16: when routeDetour returns null for a line whose direct cur...",
-          "status": "in_progress",
+          "status": "done",
           "description": "BF8.16: when routeDetour returns null for a line whose direct curve still has hits (c.hits > 0, or l.detour true with no route), the code falls through to `c.mid` / `bowLine(...,0).mid` and writes a curve that crosses boxes, with no signal. The bug's expectation ('lines never pass over a box') and the design.md claim ('they do not cross a node they do not touch') then fail silently on a layout the fixtures do not cover; v46 only checks the committed fixtures.\n\nResolution asked: Keep the fall-back but record it (a `meta`/counter on the state or a stderr line from layout.mjs) and soften the design.md wording to 'routed clear of boxes where a route exists'; add a case with a boxed-in pair.",
           "files": [
             "scripts/layout.mjs",
@@ -18830,14 +18832,18 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "c0358c87ad6b",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "layout.mjs: routeDetour is called through exported ROUTING.detour (test seam); in layoutGroupState a line whose route is null and whose direct curve (or bowLine(...,0) for l.detour lines) still has hits is recorded in state.unrouted (sorted keys, key omitted when empty so committed layout/html are byte-identical: node scripts/layout.mjs on the example gives cmp same). New exported unroutedNotes(layout) returns one 'layout: view V, overview|group G open: N line(s) ...' note per state; main prints them on stderr. docs/design.md Overview lines bullet softened to 'routed clear of the boxes where a route exists' plus the unrouted record. tests/layout.test.mjs: l13 (no record when all route), l14 (stand-in router finding no route: every box-crossing line recorded, clear lines not, lines still drawn), l15 (unroutedNotes + design.md wording). Dependants: export/render/golden/viewer/issues-overlay tests and example files still correct - full gate run ALL PASS 715/715; example layout and html unchanged so not regenerated.",
+            "descriptive": "A line with no clear route is no longer silent: layout records it in state.unrouted and the CLI prints it, and design.md no longer overpromises."
           },
           "startedAt": "2026-12-15T12:35:47Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-15T12:41:44Z",
+          "verifiedBy": [
+            "l13 no unrouted key and no notes when every line finds a route",
+            "l14 boxed-in simulation: unrouted holds every box-crossing line, lines still drawn",
+            "l15 unroutedNotes text and design.md softened wording"
+          ],
           "notes": [
             {
               "at": "2026-12-15T12:03:51Z",
@@ -18865,12 +18871,24 @@
             "runId": "2026-12-15T12:41:42Z.71b133",
             "status": "passed",
             "at": "2026-12-15T12:41:42Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "c0358c87ad6b",
+            "at": "2026-12-15T12:41:44Z",
+            "basis": "a fix task for BF8-R8, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "at": "2026-12-15T12:40:14Z",
+            "basis": "`node --test tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: TypeError: Cannot read properties of undefined (reading 'detour'); run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF8.27-v3w",
           "title": "fix BF8-R9: BF8.18: layoutModel gains a public `groupOrder` option ('weight'|...",
-          "status": "pending",
+          "status": "in_progress",
           "description": "BF8.18: layoutModel gains a public `groupOrder` option ('weight'|'name'|'flow') and threads it through layoutViews/layoutGroups/layoutGroupState only so one test (tests/layout.test.mjs:401) can compare against the earlier 'name' packing; the 'name' and 'flow' branches are unreachable in production (test-only code in the shipped path).\n\nResolution asked: Keep the default path only and let the test compute the by-name line length from an exported helper, or mark the option internal in the JSDoc and remove it from the documented opts.",
           "files": [
             "scripts/layout.mjs",
@@ -18895,14 +18913,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-15T12:41:46Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -18922,7 +18940,13 @@
           ],
           "fixes": [
             "BF8-R9"
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-15T12:46:17Z.da4fc7",
+            "status": "passed",
+            "at": "2026-12-15T12:46:17Z"
+          }
         }
       ],
       "area": "viewer",

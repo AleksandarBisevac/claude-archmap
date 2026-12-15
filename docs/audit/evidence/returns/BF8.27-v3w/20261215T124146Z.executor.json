@@ -1,0 +1,26 @@
+{
+  "gates": {
+    "node --test tests/layout.test.mjs": "pass",
+    "node --test tests/golden.test.mjs tests/render.test.mjs tests/export.test.mjs tests/viewer.test.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-15T12:44:43Z",
+    "basis": "`node --test tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: groupOrder: 'name' changes nothing; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "Removed the groupOrder option from layoutModel and the order parameter from layoutViews/layoutGroups/layoutGroupState in scripts/layout.mjs; the 'name' and 'flow' branches are gone, only the by-weight path and the flow packRows for zone containers remain; JSDoc opts now document only `layout`. l11 no longer calls layoutModel with groupOrder: it computes the by-name baseline itself by putting the web zone's boxes into the layout's own row-major slots in id order and comparing summed centre-to-centre line lengths (still near < far). Dropped the now-unused polyLen/linesLength helpers. Added l16: groupOrder 'name'/'flow' leave the output byte-identical and layout.mjs carries no groupOrder or order-branch. Default output is unchanged, so docs/architecture/architecture.layout.json, archmap.html and docs/design.md needed no change (design.md never mentioned groupOrder). Ran node --test tests/layout.test.mjs: 16 pass 0 fail; golden, render, export and viewer tests: 109 pass 0 fail. Dependants (export.mjs, render/export/golden/viewer/issues-overlay tests, model.json, design.md, example layout/HTML): still correct, they use layoutModel's default path whose output is byte-identical. One slip: I first tried to append l16 with a Bash heredoc; the classifier denied it, nothing was written, and I redid it with the Edit tool.",
+    "descriptive": "layoutModel loses its test-only groupOrder option and dead packing branches; the by-name comparison now lives in the test."
+  },
+  "testsAdded": [
+    "l16: groupOrder is ignored (name/flow output identical to default) and layout.mjs has no groupOrder or order branch",
+    "l11: by-name baseline now computed in the test from the layout's own slots instead of a layout option"
+  ],
+  "casesAdded": [
+    "l16"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:01a6a120ec1df6d6ea3fcab3e10ed782d875467c6d3752f6f14e22b293184188\",\"dirtyDigest\":\"sha256:98ed8f29077448e85e12afd810d72b09a279586384742ce9e1fbf6ec68c8d0f5\",\"dirtyPaths\":{\"scripts/layout.mjs\":\"a597af7a2d0a0f9e\",\"tests/layout.test.mjs\":\"56d06628cd5762e5\"},\"head\":\"c0358c8\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"docs/architecture/architecture.layout.json\",\"docs/architecture/archmap.html\",\"docs/design.md\",\"scripts/layout.mjs\",\"tests/layout.test.mjs\"],\"scopeDigest\":\"sha256:a1a0fe0b3971d50125df113fc8880a4c6a455ea5487668680218f78a31f495d8\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

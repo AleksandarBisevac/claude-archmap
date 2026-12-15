@@ -349,8 +349,6 @@ const routePts = (route) => route.sections.flatMap((s) => {
   const c = { x: 2 * b[0].x - (p.x + q.x) / 2, y: 2 * b[0].y - (p.y + q.y) / 2 };
   return Array.from({ length: 65 }, (_, i) => { const t = i / 64, u = 1 - t; return { x: u * u * p.x + 2 * u * t * c.x + t * t * q.x, y: u * u * p.y + 2 * u * t * c.y + t * t * q.y }; });
 });
-const polyLen = (pts) => pts.slice(1).reduce((s, q, i) => s + Math.hypot(q.x - pts[i].x, q.y - pts[i].y), 0);
-const linesLength = (state) => Object.values(state.edges).reduce((s, r) => s + polyLen(routePts(r)), 0);
 // whether segment p-q runs inside rectangle r shrunk by 1px (touching or running along a side is not)
 const segInside = (p, q, r) => {
   const x0 = r.x + 1, y0 = r.y + 1, x1 = r.x + r.w - 1, y1 = r.y + r.h - 1, dx = q.x - p.x, dy = q.y - p.y;
@@ -397,9 +395,22 @@ test('l11 the grouped overview of the hub fixture puts the groups with the most 
     assert.ok(row > 0 && row < tops.length - 1, `${id} sits in row ${row + 1} of ${tops.length}, not a central one`);
     if (mates.length >= 3) assert.ok(col > 0 && col < mates.length - 1, `${id} sits in column ${col + 1} of ${mates.length}, not a central one`);
   }
-  // shorter lines than the same boxes packed in rows by name
-  const byName = (await layoutModel(m, { groupOrder: 'name' })).views.system.groups.collapsed;
-  const near = linesLength(c), far = linesLength(byName);
+  // shorter lines than the same boxes packed in rows by name (BF8.27: computed here, from the layout's own slots, not by a layout
+  // option): the web zone's boxes put into its row-major slots in id order, every line counted from centre to centre
+  const centre = (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
+  const slots = web.map((r) => ({ x: r.x, y: r.y, w: r.w, h: r.h })).sort((u, v) => u.y - v.y || u.x - v.x);
+  const spot = new Map(Object.entries(c.nodes).map(([id, r]) => [id, centre(r)]));
+  const reach = (spots) => {
+    let sum = 0;
+    for (const e of m.edges) {
+      const a = grpOf(e.from), b = grpOf(e.to);
+      if (a !== b && spots.has(a) && spots.has(b)) sum += Math.hypot(spots.get(a).x - spots.get(b).x, spots.get(a).y - spots.get(b).y);
+    }
+    return sum;
+  };
+  const packedByName = new Map(spot);
+  web.map((r) => r.id).sort().forEach((id, i) => packedByName.set(id, centre(slots[i])));
+  const near = reach(spot), far = reach(packedByName);
   assert.ok(near < far, `the lines run ${Math.round(near)}px in all, against ${Math.round(far)}px with the boxes packed by name`);
   // BF8.16's guarantee holds: no route runs over a box but its own two, nor through its own
   for (const [key, route] of Object.entries(c.edges)) {
@@ -540,4 +551,16 @@ test('l15 unroutedNotes names each state with unrouted lines, and design.md no l
   const design = readFileSync(fileURLToPath(new URL('../docs/design.md', import.meta.url)), 'utf8');
   assert.ok(design.includes('routed clear of the boxes where a route exists'), 'design.md says where the guarantee holds');
   assert.ok(!design.includes('so they do not cross a node they do not touch'), 'design.md no longer claims every line avoids every box');
+});
+
+test('l16 layoutModel takes no groupOrder option: the placement by relation weight is the only path, and the source carries no test-only packing branch', async () => {
+  const { layoutModel } = await lazy();
+  const m = hubModel();
+  const plain = JSON.stringify(await layoutModel(m));
+  for (const groupOrder of ['name', 'flow']) {
+    assert.equal(JSON.stringify(await layoutModel(m, { groupOrder })), plain, `groupOrder: '${groupOrder}' changes nothing`);
+  }
+  const src = readFileSync(CLI, 'utf8');
+  assert.ok(!src.includes('groupOrder'), 'layout.mjs no longer mentions groupOrder');
+  assert.ok(!/order === 'weight'|order === 'name'/.test(src), 'layout.mjs keeps no order branch');
 });

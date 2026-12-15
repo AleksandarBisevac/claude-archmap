@@ -465,7 +465,7 @@ const layoutView = (sub, prev) => layoutGraph(sub, {
   nodes: isObj(prev?.nodes) ? prev.nodes : {}, zones: isObj(prev?.zones) ? prev.zones : {}, edges: isObj(prev?.edges) ? prev.edges : {},
 });
 
-async function layoutViews(drawn, order, seeds = {}) {
+async function layoutViews(drawn, seeds = {}) {
   const views = (Array.isArray(drawn.views) ? drawn.views : []).filter((v) => isObj(v) && typeof v.id === 'string');
   const out = {};
   // views that project to the same zones, nodes and edges (a system, a deployment and a trust view over the same zones) have the
@@ -475,7 +475,7 @@ async function layoutViews(drawn, order, seeds = {}) {
     const sub = viewProjection(drawn, v);
     out[v.id] = await layoutView(sub, seeds[v.id]);
     const key = JSON.stringify([sub.zones.map((z) => [z.id, z.label, z.parent]), sub.nodes.map((n) => [n.id, n.zone, n.title, n.sub, n.paths]), sub.edges.map((e) => [e.from, e.to, e.type])]);
-    if (!groupsOf.has(key)) groupsOf.set(key, await layoutGroups(sub, order));
+    if (!groupsOf.has(key)) groupsOf.set(key, await layoutGroups(sub));
     const groups = groupsOf.get(key);
     if (groups) out[v.id].groups = structuredClone(groups);
   }
@@ -1013,7 +1013,7 @@ function flowOrder(children, ends, holds) {
 
 // One group state: the view's zones, its ungrouped nodes, a box per closed group and, for the open group, a frame holding its
 // members, packed in balanced rows per container; one direct line per ordered pair of drawn ends.
-async function layoutGroupState(sub, g, open, order = 'weight') {
+async function layoutGroupState(sub, g, open) {
   const of = g.of;
   const shownAs = (id) => (of[id] && of[id] !== open ? of[id] : id);
   const members = new Set(open ? g.list.find((x) => x.id === open).nodes : []);
@@ -1080,15 +1080,14 @@ async function layoutGroupState(sub, g, open, order = 'weight') {
     for (const k of c.children) measure(k, innerW);
     const flow = flowOrder(c.children, ends, (k, id) => inside.get(k).has(id));
     const gap = c.children.some((k) => k.children && k !== frame) ? PACK_ZONE_GAP : PACK_GAP;
-    // a container of boxes (no zone inside it) is placed by relation weight (BUG-69); 'name' and 'flow' keep the earlier packings,
-    // for comparison
+    // a container of boxes (no zone inside it) is placed by relation weight (BUG-69)
     const boxesOnly = c !== root && c.children.every((k) => !k.children || k === frame);
     let size;
-    if (boxesOnly && order === 'weight') {
+    if (boxesOnly) {
       for (const k of c.children) holder.set(k, inside.get(k));
       const w = weightedRows(c.children, flow, innerW, gap, joins, weight);
       size = setRows(w.rows, gap, w.centre);
-    } else size = packRows(boxesOnly && order === 'name' ? [...c.children].sort(byId) : flow, innerW, gap);
+    } else size = packRows(flow, innerW, gap);
     c.w = Math.max(size.w + c.pad.left + c.pad.right, c.minW);
     c.h = size.h + c.pad.top + c.pad.bottom;
   };
@@ -1249,13 +1248,13 @@ function placeBadges(edges, typeN, groupIds, obstacles) {
   }
 }
 
-async function layoutGroups(sub, order) {
+async function layoutGroups(sub) {
   if (sub.nodes.length <= GROUP_NODES_MIN || sub.edges.length <= GROUP_EDGES_MIN) return null;
   const g = folderGroups(sub.nodes);
   if (g.rule === 'node') return null;
-  const collapsed = await layoutGroupState(sub, g, null, order);
+  const collapsed = await layoutGroupState(sub, g, null);
   const open = {};
-  for (const grp of g.list) open[grp.id] = await layoutGroupState(sub, g, grp.id, order);
+  for (const grp of g.list) open[grp.id] = await layoutGroupState(sub, g, grp.id);
   return { ...g, collapsed, open };
 }
 
@@ -1341,13 +1340,10 @@ function portPoint(model, rectOf, side, sides) {
 /**
  * Lay out a model. The model is assumed valid (the CLI validates first).
  * @param {object} model parsed architecture.model.json
- * @param {{layout?: object, groupOrder?: 'weight'|'name'|'flow'}} [opts] layout = a previous architecture.layout.json, used as
- *   seeds; groupOrder = how a grouped view's boxes are placed in their zone: by relation weight (the default, BUG-69), or the
- *   earlier packings in rows by name or in the order of the lines (BUG-66), kept for comparison
+ * @param {{layout?: object}} [opts] layout = a previous architecture.layout.json, used as seeds
  * @returns {Promise<object>} the architecture.layout.json content
  */
-export async function layoutModel(model, { layout, groupOrder = 'weight' } = {}) {
-  const order = ['weight', 'name', 'flow'].includes(groupOrder) ? groupOrder : 'weight';
+export async function layoutModel(model, { layout } = {}) {
   const seed = seedOf(layout);
   // a section node (BUG-22, `parent` set) is listed in its parent's detail panel and drawn in no view, so it takes no
   // room on the graph: no box of its own, and none in its zone
@@ -1359,7 +1355,7 @@ export async function layoutModel(model, { layout, groupOrder = 'weight' } = {})
   const er = await layoutEr(model, seed);
   const out = { schemaVersion: LAYOUT_SCHEMA_VERSION, graph, er };
   // each model view laid out on its own (BUG-51); a model without views keeps the old three-key file
-  if (Array.isArray(model.views) && model.views.length) out.views = await layoutViews(drawn, order, seed.views);
+  if (Array.isArray(model.views) && model.views.length) out.views = await layoutViews(drawn, seed.views);
   return out;
 }
 
