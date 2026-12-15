@@ -294,3 +294,151 @@ test('l10 a sub-view gets its own positions and a bounding box sized to its node
   // the per-view section is part of the deterministic output
   assert.equal(JSON.stringify(await layoutModel(clone(model))), JSON.stringify(layout));
 });
+
+// BUG-69: the grouped overview of a real 81-node frontend (15 groups) packed its folder boxes in the order of their lines, so the two
+// hub groups (shared and core, eleven nodes each, the ends of most relations) landed in the bottom row: their lines took long
+// detours around the zone and the count badges near the hubs piled on each other. The hub fixture is shaped like that case: eleven
+// feature folders that each lean on shared and core, a thin web of imports between features, an API folder and a stores folder.
+const FEATURES = ['account-settings', 'administration', 'analytics-dashboard', 'billing-invoices', 'product-catalog', 'checkout-flow',
+  'notifications-inbox', 'order-management', 'reports-dashboard', 'search-results', 'user-onboarding'];
+const hubModel = () => {
+  const m = clone(model);
+  m.zones = m.zones.filter((z) => ['zb-web', 'zs-backend', 'zs-api', 'zd-stores', 'zx-partners'].includes(z.id));
+  const node = (id, zone, kind, paths) => ({ id, zone, kind, level: 3, title: id, sub: [], role: `the ${id} module`, facts: [],
+    evidence: [{ path: paths[0] ? paths[0].replace('**', 'index.ts') : `vendor/${id}.ts`, lines: '1' }], paths });
+  const folder = (f, n) => Array.from({ length: n }, (_, j) => node(`${f}-m${j}`, 'zb-web', 'module', [`src/${f}/m${j}/**`]));
+  const feats = Object.fromEntries(FEATURES.map((f) => [f, folder(f, 4)]));
+  const shared = folder('shared', 11), core = folder('core', 11);
+  const api = ['orders', 'billing', 'reports', 'admin', 'auth', 'files'].map((x) => node(`api-${x}`, 'zs-api', 'service', [`server/api/${x}/**`]));
+  const db = ['orders-db', 'cache'].map((x) => node(x, 'zd-stores', 'store', [`db/stores/${x}/**`]));
+  const ext = ['pay-provider', 'mail-provider'].map((x) => node(x, 'zx-partners', 'external', []));
+  const web = [...Object.values(feats).flat(), ...shared, ...core];
+  m.nodes = [...web, ...api, ...db, ...ext];
+  let seed = 5;
+  const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+  const edges = [], seen = new Set();
+  const add = (from, to, type, confidence = 'verified') => {
+    const k = `${from}>${to}:${type}`;
+    if (from === to || seen.has(k)) return;
+    seen.add(k);
+    edges.push({ id: `h${edges.length + 1}`, from, to, type, desc: type === 'call' ? 'static import' : type,
+      evidence: [{ path: `src/x/${edges.length + 1}.ts`, lines: '1' }], confidence, foundBy: 'static' });
+  };
+  for (const f of FEATURES) {
+    const p = feats[f];
+    for (let i = 0; i < 3; i++) add(p[rnd(4)].id, p[rnd(4)].id, 'call');
+    for (let i = 0; i < 4; i++) add(p[i].id, shared[rnd(11)].id, 'call', i === 3 ? 'inferred' : 'verified');
+    for (let i = 0; i < 3; i++) add(p[i + 1].id, core[rnd(11)].id, 'call');
+  }
+  for (let i = 0; i < 8; i++) { add(shared[rnd(11)].id, shared[rnd(11)].id, 'call'); add(core[rnd(11)].id, core[rnd(11)].id, 'call'); }
+  for (let i = 0; i < 3; i++) add(shared[i].id, core[rnd(11)].id, 'call');
+  for (const a of FEATURES) for (const b of FEATURES) if (a !== b && rnd(10) < 2) add(feats[a][rnd(4)].id, feats[b][rnd(4)].id, 'call', rnd(4) ? 'verified' : 'inferred');
+  for (let i = 0; i < 14; i++) add(web[rnd(web.length)].id, api[rnd(6)].id, 'api', i % 3 ? 'verified' : 'inferred');
+  for (const a of api) add(a.id, rnd(2) ? 'orders-db' : 'cache', 'sql');
+  add('api-billing', 'pay-provider', 'api'); add('api-files', 'mail-provider', 'api', 'inferred');
+  m.edges = edges;
+  m.entities = []; m.relations = []; m.access = []; m.sequences = [];
+  m.views = [{ id: 'system', title: 'System', zones: ['zb-web', 'zs-backend', 'zd-stores', 'zx-partners'] }];
+  return m;
+};
+// the points a group-state route is drawn through: one bend point is the quadratic through that midpoint, sampled finely; any other
+// section is the polyline through its points
+const routePts = (route) => route.sections.flatMap((s) => {
+  const b = s.bendPoints ?? [], p = s.startPoint, q = s.endPoint;
+  if (b.length !== 1) return [p, ...b, q];
+  const c = { x: 2 * b[0].x - (p.x + q.x) / 2, y: 2 * b[0].y - (p.y + q.y) / 2 };
+  return Array.from({ length: 65 }, (_, i) => { const t = i / 64, u = 1 - t; return { x: u * u * p.x + 2 * u * t * c.x + t * t * q.x, y: u * u * p.y + 2 * u * t * c.y + t * t * q.y }; });
+});
+const polyLen = (pts) => pts.slice(1).reduce((s, q, i) => s + Math.hypot(q.x - pts[i].x, q.y - pts[i].y), 0);
+const linesLength = (state) => Object.values(state.edges).reduce((s, r) => s + polyLen(routePts(r)), 0);
+// whether segment p-q runs inside rectangle r shrunk by 1px (touching or running along a side is not)
+const segInside = (p, q, r) => {
+  const x0 = r.x + 1, y0 = r.y + 1, x1 = r.x + r.w - 1, y1 = r.y + r.h - 1, dx = q.x - p.x, dy = q.y - p.y;
+  let t0 = 0, t1 = 1;
+  for (const [pp, qq] of [[-dx, p.x - x0], [dx, x1 - p.x], [-dy, p.y - y0], [dy, y1 - p.y]]) {
+    if (pp === 0) { if (qq < 0) return false; continue; }
+    const t = qq / pp;
+    if (pp < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; }
+  }
+  return t1 - t0 > 1e-9;
+};
+const distToPoly = (pt, pts) => Math.min(...pts.slice(1).map((q, i) => {
+  const p = pts[i], dx = q.x - p.x, dy = q.y - p.y, L2 = dx * dx + dy * dy;
+  const t = L2 ? Math.max(0, Math.min(1, ((pt.x - p.x) * dx + (pt.y - p.y) * dy) / L2)) : 0;
+  return Math.hypot(pt.x - (p.x + t * dx), pt.y - (p.y + t * dy));
+}));
+const BADGE_H = 17, badgeW = (count) => 10 + 6.4 * String(count).length; // the viewer's count pill (drawAgg)
+const PEER_GAP = 9; // the viewer's PEER_GAP: the lines of a pair's relation types are set this far apart
+
+test('l11 the grouped overview of the hub fixture puts the groups with the most relations in its central rows and columns, its lines are shorter than with the boxes packed by name, no line crosses a box and no two count badges overlap', async () => {
+  const { layoutModel } = await lazy();
+  const m = hubModel();
+  const lay = await layoutModel(m);
+  assert.equal(JSON.stringify(await layoutModel(hubModel())), JSON.stringify(lay), 'the placement is deterministic');
+  const g = lay.views.system.groups;
+  assert.ok(g && g.list.length >= 12, `the hub fixture is grouped like the real case (${g ? g.list.length : 0} groups)`);
+  const c = g.collapsed;
+  // the groups with the most relations: the most edges with one end in the group and the other outside it
+  const grpOf = (id) => g.of[id] ?? id;
+  const rel = new Map(g.list.map((x) => [x.id, 0]));
+  for (const e of m.edges) {
+    const a = grpOf(e.from), b = grpOf(e.to);
+    if (a === b) continue;
+    for (const x of [a, b]) if (rel.has(x)) rel.set(x, rel.get(x) + 1);
+  }
+  const hubs = [...rel.entries()].sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1)).slice(0, 2).map(([id]) => id);
+  assert.deepEqual(hubs.map((id) => g.list.find((x) => x.id === id).label).sort(), ['src/core', 'src/shared'], 'the fixture\'s hubs are shared and core');
+  // the rows and columns of the web zone's boxes (a row's boxes share their top)
+  const web = g.list.filter((x) => x.zone === 'zb-web').map((x) => ({ id: x.id, ...c.nodes[x.id] }));
+  const tops = [...new Set(web.map((r) => r.y))].sort((u, v) => u - v);
+  assert.ok(tops.length >= 3, `the web zone's ${web.length} boxes sit in ${tops.length} rows`);
+  for (const id of hubs) {
+    const r = web.find((x) => x.id === id), row = tops.indexOf(r.y), mates = web.filter((x) => x.y === r.y).sort((u, v) => u.x - v.x), col = mates.indexOf(r);
+    assert.ok(row > 0 && row < tops.length - 1, `${id} sits in row ${row + 1} of ${tops.length}, not a central one`);
+    if (mates.length >= 3) assert.ok(col > 0 && col < mates.length - 1, `${id} sits in column ${col + 1} of ${mates.length}, not a central one`);
+  }
+  // shorter lines than the same boxes packed in rows by name
+  const byName = (await layoutModel(m, { groupOrder: 'name' })).views.system.groups.collapsed;
+  const near = linesLength(c), far = linesLength(byName);
+  assert.ok(near < far, `the lines run ${Math.round(near)}px in all, against ${Math.round(far)}px with the boxes packed by name`);
+  // BF8.16's guarantee holds: no route runs over a box but its own two, nor through its own
+  for (const [key, route] of Object.entries(c.edges)) {
+    const pts = routePts(route);
+    for (const [id, r] of Object.entries(c.nodes)) {
+      const hit = pts.slice(1).some((q, i) => segInside(pts[i], q, r));
+      assert.ok(!hit, `${key} ${key.split('>').includes(id) ? 'runs through its own box' : 'crosses'} ${id}`);
+    }
+  }
+  // every count badge the viewer draws (a line of two or more relations, or one with a group at an end) has its point from the
+  // layout, on its own line, and no two of them overlap - in the overview and in every one-group-open state
+  for (const [name, state, open] of [['collapsed', c, null], ...Object.entries(g.open).map(([id, st]) => [`open ${id}`, st, id])]) {
+    const drawn = (id) => (g.of[id] && g.of[id] !== open ? g.of[id] : id);
+    const lines = new Map();
+    for (const e of m.edges) {
+      const a = drawn(e.from), b = drawn(e.to);
+      if (a === b) continue;
+      const k = `${a}>${b}`;
+      if (!lines.has(k)) lines.set(k, new Map());
+      lines.get(k).set(e.type, (lines.get(k).get(e.type) ?? 0) + 1);
+    }
+    const isGroup = (id) => g.list.some((x) => x.id === id);
+    const pills = [];
+    for (const [k, types] of lines) {
+      const [a, b] = k.split('>');
+      const route = state.edges[k];
+      assert.ok(route, `${name}: ${k} is not routed`);
+      for (const [type, count] of types) {
+        if (count === 1 && !isGroup(a) && !isGroup(b)) continue; // one relation between two nodes is drawn as itself, with no badge
+        const p = route.badges && route.badges[type];
+        assert.ok(p && Number.isFinite(p.x) && Number.isFinite(p.y), `${name}: ${k} ${type} has no badge point`);
+        const d = distToPoly(p, routePts(route)), most = (PEER_GAP * (types.size - 1)) / 2 + 1.5;
+        assert.ok(d <= most, `${name}: the ${k} ${type} badge sits ${d.toFixed(1)}px off its line`);
+        const w = badgeW(count);
+        pills.push({ k: `${k} ${type}`, x: p.x - w / 2, y: p.y - BADGE_H / 2, w, h: BADGE_H });
+      }
+    }
+    const clash = [];
+    for (let i = 0; i < pills.length; i++) for (let j = i + 1; j < pills.length; j++) if (overlap(pills[i], pills[j])) clash.push(`${pills[i].k} / ${pills[j].k}`);
+    assert.deepEqual(clash, [], `${name}: ${clash.length} pairs of count badges overlap`);
+  }
+});

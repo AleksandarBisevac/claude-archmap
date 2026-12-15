@@ -2030,6 +2030,33 @@ test('v46 in the grouped overview of the dense fixtures no route of a line inter
   }
 });
 
+// BF8.18 (BUG-69): the count badges near a hub group piled on each other. The layout places every badge of a group state
+// (route.badges, by relation type) clear of the others; the viewer draws each one at that point, so in the drawing too no two
+// count pills of the collapsed overview overlap - shown lines and the ones behind Show all alike.
+test('v47 the grouped overview of the dense fixtures draws each count badge at the point the layout placed it, and no two count badges overlap', async () => {
+  for (const [name, m] of [['folder', folderModel()], ['spread 3', spreadModel(3)], ['spread 0', spreadModel(0)]]) {
+    const lay = await layoutModel(m);
+    const c = lay.views.system.groups.collapsed;
+    const html = renderHtml({ model: m, layout: lay, mode: 'clean' });
+    const r = flowRig(viewerScriptOf(html), html);
+    const aggs = treeOf(r.svg).filter((x) => isCls('agg')(x));
+    assert.ok(aggs.length > 0, `${name}: no count badge drawn`);
+    const pills = aggs.map((e) => {
+      const rc = e.children.find((x) => clsOf(x).includes('agg-b'));
+      const p = { k: `${e.attrs['data-f']}>${e.attrs['data-t']} ${e.attrs['data-k']}`, x: +rc.attrs.x, y: +rc.attrs.y, w: +rc.attrs.width, h: +rc.attrs.height };
+      const types = [...new Set(m.edges.filter((x) => e.attrs['data-ids'].split(' ').includes(x.id)).map((x) => x.type))];
+      const at = c.edges[`${e.attrs['data-f']}>${e.attrs['data-t']}`].badges?.[types[0]];
+      assert.ok(at, `${name}: ${p.k} has no badge point in the layout`);
+      assert.ok(Math.abs(p.x + p.w / 2 - at.x) < 0.01 && Math.abs(p.y + p.h / 2 - at.y) < 0.01, `${name}: ${p.k} is drawn at (${p.x + p.w / 2},${p.y + p.h / 2}), not at the layout's (${at.x},${at.y})`);
+      return p;
+    });
+    const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    const clash = [];
+    for (let i = 0; i < pills.length; i++) for (let j = i + 1; j < pills.length; j++) if (hit(pills[i], pills[j])) clash.push(`${pills[i].k} / ${pills[j].k}`);
+    assert.deepEqual(clash, [], `${name}: ${clash.length} pairs of drawn count badges overlap`);
+  }
+});
+
 // BF8.2's figureStart picks the densest window; a start that falls inside a component cuts its label at the left edge
 test('v43 a floor-opened figure starts on a component edge: the opening scroll never cuts a component in two at the left edge', () => {
   const at = (xs, w) => xs.map((x) => ({ x, w }));

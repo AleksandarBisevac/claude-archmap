@@ -18043,7 +18043,7 @@
         {
           "id": "BF8.17-v3w",
           "title": "Fix BUG-68-v3w: describe the grouped overview in the design notes",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "docs/design.md",
@@ -18070,14 +18070,16 @@
           ],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "b9a257c50862",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Added test r12 to tests/readme.test.mjs (checkDesignViewer on section 7 of docs/design.md: per-view layouts, views key, edge aggregation, verified/inferred/mixed, folder grouping, collapsed, 'Show all N relations', scripts/lib/owner.mjs, 80vw, coverage and sources; checkUnreleased on CHANGELOG Unreleased: 11 BF8 items; two negative asserts). Added a 'Readable views (bugfix batch 8)' list to docs/design.md section 7 and Added/Changed/Fixed entries under '## [Unreleased]' in CHANGELOG.md (heading kept). Ran: readme.test.mjs 12/12 pass; also manifest.test.mjs + denylist.test.mjs 15/15 pass and prescan-core.test.mjs 31/31 pass (dependants of CHANGELOG/design.md). Dependants: tests/manifest.test.mjs mf3/mf8 (Unreleased shape) still correct, passes with entries; prescan-core pc27 reads CHANGELOG for the threshold sentence, still correct, passes; README.md links CHANGELOG, unchanged and r3 passes; docs/design.md dependants (scan.mjs, model, viewer, scripts) reference the doc by path only, still correct since only an additive list was appended to section 7; denylist exempts design.md and no denylist term added. Wording is generic, no private names. Full gate not run (own-tests mode).",
+            "descriptive": "design.md section 7 and CHANGELOG Unreleased now describe the BF8 viewer changes, locked by readme test r12."
           },
           "startedAt": "2026-12-15T11:43:57Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-15T11:46:11Z",
+          "verifiedBy": [
+            "r12: docs/design.md viewer section names per-view layout, aggregation, folder grouping, Show all control, owner resolver, wide panel, coverage section; CHANGELOG Unreleased lists the BF8 fixes; both checks fail on a removed control or emptied section"
+          ],
           "bugId": "BUG-68-v3w",
           "notes": [
             {
@@ -18096,12 +18098,23 @@
             "runId": "2026-12-15T11:46:09Z.0d6a46",
             "status": "passed",
             "at": "2026-12-15T11:46:09Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "b9a257c50862",
+            "at": "2026-12-15T11:46:11Z"
+          },
+          "redFirst": {
+            "at": "2026-12-15T11:45:03Z",
+            "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/readme.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: r12 (house FAIL) (r12 docs/design.md describes per-view layout, edge aggregation, folder grouping and the Show all control, and CHANGELOG Unreleased lists the BF8 fixes: the runner locates it in no declared test file) - SELFTEST FAILED: 11/12 cases passed; --case r12 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF8.18-v3w",
           "title": "Fix BUG-69-v3w: place hub groups centrally in the overview",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "scripts/layout.mjs",
@@ -18110,7 +18123,8 @@
             "tests/layout.test.mjs",
             "tests/viewer.test.mjs",
             "docs/architecture/archmap.html",
-            "docs/architecture/architecture.layout.json"
+            "docs/architecture/architecture.layout.json",
+            "docs/design.md"
           ],
           "tests": {
             "mode": "tdd",
@@ -18143,14 +18157,14 @@
           "dependsOn": [
             "BF8.17-v3w"
           ],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-15T11:46:12Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-69-v3w",
@@ -18159,8 +18173,23 @@
               "at": "2026-12-15T11:44:17Z",
               "text": "it only quotes the existing 'Play on graph' label, which this task does not rename",
               "waives": "tests/readme.test.mjs"
+            },
+            {
+              "at": "2026-12-15T11:58:06Z",
+              "text": "it only quotes the existing 'SessionStart hook' text of design.md, which this task does not change",
+              "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-15T11:58:07Z",
+              "text": "Scope widened with docs/design.md: the task documents the hub placement rule as one bullet in the existing BF8 viewer notes."
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-15T11:59:30Z.58b3be",
+            "status": "passed",
+            "at": "2026-12-15T11:59:30Z"
+          }
         }
       ],
       "area": "viewer",
@@ -19049,7 +19078,8 @@
       "P10.19-6rm",
       "P13.13-exy",
       "BF4.29-p5e",
-      "BF8.17-v3w"
+      "BF8.17-v3w",
+      "BF8.18-v3w"
     ],
     "scripts/export.mjs": [
       "P7.1",
@@ -20855,7 +20885,7 @@
     {
       "id": "BUG-68-v3w",
       "title": "Design notes do not describe the grouped overview",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-15T11:18:18Z",
       "reportedBy": null,
@@ -20868,7 +20898,7 @@
         "CHANGELOG.md"
       ],
       "taskId": "BF8.17-v3w",
-      "fixedIn": null,
+      "fixedIn": "b9a257c50862",
       "notes": null
     },
     {

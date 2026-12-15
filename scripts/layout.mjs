@@ -468,7 +468,7 @@ async function layoutView(sub) {
   return out;
 }
 
-async function layoutViews(drawn) {
+async function layoutViews(drawn, order) {
   const views = (Array.isArray(drawn.views) ? drawn.views : []).filter((v) => isObj(v) && typeof v.id === 'string');
   const out = {};
   // views that project to the same zones, nodes and edges (a system, a deployment and a trust view over the same zones) have the
@@ -477,8 +477,8 @@ async function layoutViews(drawn) {
   for (const v of [...views].sort(byId)) {
     const sub = viewProjection(drawn, v);
     out[v.id] = await layoutView(sub);
-    const key = JSON.stringify([sub.zones.map((z) => [z.id, z.label, z.parent]), sub.nodes.map((n) => [n.id, n.zone, n.title, n.sub, n.paths]), sub.edges.map((e) => [e.from, e.to])]);
-    if (!groupsOf.has(key)) groupsOf.set(key, await layoutGroups(sub));
+    const key = JSON.stringify([sub.zones.map((z) => [z.id, z.label, z.parent]), sub.nodes.map((n) => [n.id, n.zone, n.title, n.sub, n.paths]), sub.edges.map((e) => [e.from, e.to, e.type])]);
+    if (!groupsOf.has(key)) groupsOf.set(key, await layoutGroups(sub, order));
     const groups = groupsOf.get(key);
     if (groups) out[v.id].groups = structuredClone(groups);
   }
@@ -500,12 +500,14 @@ async function layoutViews(drawn) {
 // collapsed places every group box (keyed by group id) and every ungrouped node; open[g] is the same view with group g
 // open - its frame (keyed by g) holding its members - and every other group still a box. One group is open at a time,
 // so the viewer reads every state it can show from the file and never runs ELK. Edge routes in a group state are keyed
-// "<from>><to>" by the drawn ends (a group id, or a node id for a node that is shown), one route per ordered pair.
+// "<from>><to>" by the drawn ends (a group id, or a node id for a node that is shown), one route per ordered pair; a route whose
+// lines carry a count badge also holds badges: {relationType: {x, y}}, the badge centre of the line of that type (BUG-69).
 //
 // BUG-66: a group state is not laid out by ELK layered. On a real frontend (15 groups, 74 lines) layered placement spread the
 // boxes over a 2832px canvas and its orthogonal routes ran as long parallel buses across the figure. A group state is packed
 // instead (packGroupState below): every container (the root, a zone, the open group's frame) puts its children in balanced
-// rows no wider than PACK_W, the sources of the container's lines first (net out-degree, then id), so the grouped overview
+// rows no wider than PACK_W, the sources of the container's lines first (net out-degree, then id; since BUG-69 a container of
+// boxes is placed by relation weight instead, below), so the grouped overview
 // fits a ~1568px panel at or above the legibility floor. Its lines are direct: one curve per ordered pair from the side of one
 // box to the side of the other, written as a section whose single bend point is the curve's midpoint; the bow (to the left of
 // the line's direction, so the two directions of a pair never overlap) is the smallest that keeps the line off every other box.
@@ -517,9 +519,15 @@ async function layoutViews(drawn) {
 // the channels between the rows and columns of boxes, into the other box square to a side, its stretches set apart in lanes
 // where detours share a channel (laneDetours). Every line meets its box at a port of its own along the side (fan-in), a pair
 // with several relation types reserving room for the viewer to set its lines apart. A detour is a section with two or more bend
-// points; the viewer draws it as a rounded polyline. Placing the hubs centrally was weighed and left: it removes detours only
-// where the hubs' lines all come from the two rows beside them, and a cross-zone line (to the API, the stores) still crosses
-// rows.
+// points; the viewer draws it as a rounded polyline.
+//
+// BUG-69: with the boxes in flow order the hub groups (the sinks of most lines) landed in the bottom row of their zone, so their
+// lines took long detours around it and the count badges near them overlapped. A container of boxes (a zone holding no zone, the
+// open group's frame) now places its boxes by relation weight (weightedRows): the rows keep the balanced packing's count per row,
+// the heaviest box takes the middle of the grid, each next one (by weight) the free place nearest the boxes it is joined to, then
+// pairwise swaps shorten the weighted distances; the rows are drawn centred. The root and a zone holding zones keep flow order,
+// so the zones still read top down along their lines. The routing above is unchanged, so no line crosses a box. Each count badge
+// gets its point from the layout (route.badges, placeBadges) clear of every other badge of the state.
 export const GROUP_NODES_MIN = 40;
 export const GROUP_EDGES_MIN = 80;
 export const GROUP_TARGET = [4, 15];
@@ -627,8 +635,8 @@ const PORT_STEP = 14; // the lines on one side of a box meet it this far apart w
 const PORT_MIN = 5; // ... and never closer than this
 
 // Balanced rows, in the items' order: as many rows as greedy filling to maxW needs, then as even a count per row as the width
-// allows (12 boxes that fill 5 + 5 + 2 become 4 + 4 + 4). Sets each item's x and y (top-aligned in its row); returns the size.
-function packRows(items, maxW, gap) {
+// allows (12 boxes that fill 5 + 5 + 2 become 4 + 4 + 4).
+function rowsOf(items, maxW, gap) {
   const fill = (perRow) => {
     const rows = [];
     let row = [], w = 0;
@@ -640,17 +648,75 @@ function packRows(items, maxW, gap) {
     if (row.length) rows.push(row);
     return rows;
   };
-  let rows = fill(Infinity);
+  const rows = fill(Infinity);
   const even = rows.length > 1 ? fill(Math.ceil(items.length / rows.length)) : rows;
-  if (even.length === rows.length) rows = even;
-  let y = 0, w = 0;
+  return even.length === rows.length ? even : rows;
+}
+const rowWidth = (row, gap) => row.reduce((s, it) => s + it.w, 0) + gap.x * (row.length - 1);
+// Sets each item's x and y (top-aligned in its row; each row centred in the widest when `centre`); returns the size.
+function setRows(rows, gap, centre = false) {
+  const W = Math.max(0, ...rows.map((row) => rowWidth(row, gap)));
+  let y = 0;
   for (const row of rows) {
-    let x = 0;
+    let x = centre ? (W - rowWidth(row, gap)) / 2 : 0;
     for (const it of row) { it.x = x; it.y = y; x += it.w + gap.x; }
-    w = Math.max(w, x - gap.x);
     y += Math.max(...row.map((it) => it.h)) + gap.y;
   }
-  return { w, h: rows.length ? y - gap.y : 0 };
+  return { w: W, h: rows.length ? y - gap.y : 0 };
+}
+function packRows(items, maxW, gap) { return setRows(rowsOf(items, maxW, gap), gap); }
+
+// BUG-69: the placement of the boxes of a container that holds no zone (a zone's group boxes and nodes, the open group's frame and
+// members). The rows keep the count per row of the balanced packing; which box takes which place is decided by relation weight, so
+// a hub's lines are short:
+//   1. weight: a child's relations (the view's edges with one end inside it and the other outside it); between two children,
+//      the edges joining them, either direction.
+//   2. the places, centre out: by distance from the middle of the grid in grid units (rows and places in a row count alike,
+//      the rows centred), nearer the middle row first, then top to bottom, left to right.
+//   3. the children by weight, heaviest first (then id), each on the free place with the least pull - the sum over the children
+//      already placed of the edges joining them times the distance between the two places - ties to the place nearer the middle.
+//      The heaviest child takes the middle; a child joined to nothing placed yet takes the next place out.
+//   4. swaps: two children trade places while that shortens the weighted sum of distances between joined children (each pair
+//      in order, a bounded number of passes).
+// A row the new order makes wider than the container allows is re-split greedily. The rows are drawn centred. Deterministic: every
+// tie falls to the order of the places or of the ids.
+const SWAP_PASSES = 4;
+function weightedRows(children, base, maxW, gap, joins, weight) {
+  const rows = rowsOf(base, maxW, gap);
+  if (children.length < 3) return { rows, centre: false };
+  const slots = [], R = rows.length;
+  rows.forEach((row, r) => row.forEach((it, j) => slots.push({ r, gx: j - (row.length - 1) / 2, gy: r - (R - 1) / 2 })));
+  const ring = (s) => Math.hypot(s.gx, s.gy);
+  const out = slots.map((s, i) => i).sort((a, b) => ring(slots[a]) - ring(slots[b]) || Math.abs(slots[a].gy) - Math.abs(slots[b].gy) || slots[a].r - slots[b].r || slots[a].gx - slots[b].gx);
+  const dist = (a, b) => Math.hypot(slots[a].gx - slots[b].gx, slots[a].gy - slots[b].gy);
+  const kids = [...children].sort((a, b) => weight(b) - weight(a) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const at = new Map(), taken = new Set();
+  for (const k of kids) {
+    let best = -1, bestCost = Infinity;
+    for (const s of out) {
+      if (taken.has(s)) continue;
+      let cost = 0;
+      for (const [o, s2] of at) cost += joins(k, o) * dist(s, s2);
+      if (cost < bestCost - 1e-9) { best = s; bestCost = cost; }
+    }
+    at.set(k, best); taken.add(best);
+  }
+  const pull = (k, s) => { let c = 0; for (const [o, s2] of at) if (o !== k) c += joins(k, o) * dist(s, s2); return c; };
+  for (let pass = 0; pass < SWAP_PASSES; pass++) {
+    let moved = false;
+    for (let i = 0; i < kids.length; i++) for (let j = i + 1; j < kids.length; j++) {
+      const a = kids[i], b = kids[j], sa = at.get(a), sb = at.get(b);
+      const before = pull(a, sa) + pull(b, sb);
+      at.set(a, sb); at.set(b, sa);
+      const after = pull(a, sb) + pull(b, sa);
+      if (after < before - 1e-6) moved = true; else { at.set(a, sa); at.set(b, sb); }
+    }
+    if (!moved) break;
+  }
+  const bySlot = new Map([...at].map(([k, s]) => [s, k]));
+  let i = 0;
+  const placed = rows.map((row) => row.map(() => bySlot.get(i++)));
+  return { rows: placed.every((row) => rowWidth(row, gap) <= maxW + EPS) ? placed : rowsOf(placed.flat(), maxW, gap), centre: true };
 }
 
 // the ends of a direct line on the sides of its boxes: by default side to side as the viewer's sidesFor / anchor pick them (the
@@ -947,7 +1013,7 @@ function flowOrder(children, ends, holds) {
 
 // One group state: the view's zones, its ungrouped nodes, a box per closed group and, for the open group, a frame holding its
 // members, packed in balanced rows per container; one direct line per ordered pair of drawn ends.
-async function layoutGroupState(sub, g, open) {
+async function layoutGroupState(sub, g, open, order = 'weight') {
   const of = g.of;
   const shownAs = (id) => (of[id] && of[id] !== open ? of[id] : id);
   const members = new Set(open ? g.list.find((x) => x.id === open).nodes : []);
@@ -970,11 +1036,16 @@ async function layoutGroupState(sub, g, open) {
   const nodes = [...sub.nodes].sort(byId).filter((n) => !of[n.id] || members.has(n.id));
   for (const n of nodes) (members.has(n.id) ? frame : zoneNode.get(n.zone) ?? root).children.push(leaf(n.id, nodeSize(n)));
   const pairs = new Map(); // "<from>><to>" -> the relation types between them (the viewer draws one line per type)
+  const typeN = new Map(); // "<from>><to>" -> {type: how many relations} (the count on the line's badge)
+  const edgeN = new Map(); // "<from>><to>" -> how many relations
   for (const e of sub.edges) {
     const a = shownAs(e.from), b = shownAs(e.to);
     if (a === b) continue;
-    if (!pairs.has(`${a}>${b}`)) pairs.set(`${a}>${b}`, new Set());
-    pairs.get(`${a}>${b}`).add(e.type);
+    const k = `${a}>${b}`;
+    if (!pairs.has(k)) { pairs.set(k, new Set()); typeN.set(k, new Map()); }
+    pairs.get(k).add(e.type);
+    typeN.get(k).set(e.type, (typeN.get(k).get(e.type) ?? 0) + 1);
+    edgeN.set(k, (edgeN.get(k) ?? 0) + 1);
   }
   const keys = [...pairs.keys()].sort();
   const ends = keys.map((k) => k.split('>'));
@@ -986,12 +1057,38 @@ async function layoutGroupState(sub, g, open) {
     return ids;
   };
   collectIds(root);
+  // the edges between two children of a container, and a child's relations (its edges to anything outside it), for BUG-69's
+  // placement by weight
+  const holder = new Map(); // container child -> the drawn ends inside it
+  const joined = new Map();
+  const joins = (x, y) => {
+    const key = x.id < y.id ? `${x.id}\0${y.id}` : `${y.id}\0${x.id}`;
+    if (joined.has(key)) return joined.get(key);
+    let n = 0;
+    for (const [k, c] of edgeN) { const [a, b] = k.split('>'); if ((holder.get(x).has(a) && holder.get(y).has(b)) || (holder.get(y).has(a) && holder.get(x).has(b))) n += c; }
+    joined.set(key, n);
+    return n;
+  };
+  const weight = (x) => {
+    let n = 0;
+    for (const [k, c] of edgeN) { const [a, b] = k.split('>'); if (holder.get(x).has(a) !== holder.get(x).has(b)) n += c; }
+    return n;
+  };
   const measure = (c, maxW) => {
     if (!c.children) return;
     const innerW = maxW - c.pad.left - c.pad.right;
     for (const k of c.children) measure(k, innerW);
-    const order = flowOrder(c.children, ends, (k, id) => inside.get(k).has(id));
-    const size = packRows(order, innerW, c.children.some((k) => k.children && k !== frame) ? PACK_ZONE_GAP : PACK_GAP);
+    const flow = flowOrder(c.children, ends, (k, id) => inside.get(k).has(id));
+    const gap = c.children.some((k) => k.children && k !== frame) ? PACK_ZONE_GAP : PACK_GAP;
+    // a container of boxes (no zone inside it) is placed by relation weight (BUG-69); 'name' and 'flow' keep the earlier packings,
+    // for comparison
+    const boxesOnly = c !== root && c.children.every((k) => !k.children || k === frame);
+    let size;
+    if (boxesOnly && order === 'weight') {
+      for (const k of c.children) holder.set(k, inside.get(k));
+      const w = weightedRows(c.children, flow, innerW, gap, joins, weight);
+      size = setRows(w.rows, gap, w.centre);
+    } else size = packRows(boxesOnly && order === 'name' ? [...c.children].sort(byId) : flow, innerW, gap);
     c.w = Math.max(size.w + c.pad.left + c.pad.right, c.minW);
     c.h = size.h + c.pad.top + c.pad.bottom;
   };
@@ -1067,16 +1164,95 @@ async function layoutGroupState(sub, g, open) {
     if (bends.length < 2) bends.push(pt({ x: (bends[0].x + q.x) / 2, y: (bends[0].y + q.y) / 2 }));
     out.edges[d.key] = { sections: [{ startPoint: p, endPoint: q, bendPoints: bends }] };
   }
+  placeBadges(out.edges, typeN, new Set(g.list.map((x) => x.id)), [...boxes, ...labels]);
   return { nodes: sorted(out.nodes), zones: sorted(out.zones), edges: sorted(out.edges) };
 }
 
-async function layoutGroups(sub) {
+// BUG-69: the count badges of a group state. The viewer draws a count in a pill (BADGE_H tall, 10px plus BADGE_CHAR a digit wide)
+// on every line that is not one relation between two shown nodes; at the middle of each line the pills near a hub piled on each
+// other. Each such line of a route (one per relation type, the viewer setting them PEER_GAP apart across the route in type order)
+// gets the point its badge is drawn at, written as route.badges = {type: {x, y}}: the heaviest lines first (then key, type), each
+// on the first point along its line - the middle, then BADGE_STEP of its length either way, out to a tenth from its ends - whose
+// pill keeps BADGE_GAP off every pill placed before it and off the boxes and zone labels; failing that, the first one clear of
+// the pills only; failing that, the one overlapping them least. A point is the route's (a bowed line's drawn curve, a detour's
+// polyline) at that share of its length, moved across it by the type's offset, as the viewer moves the line.
+const BADGE_H = 17;
+const BADGE_CHAR = 6.4;
+const BADGE_GAP = 2;
+const BADGE_STEP = 0.04;
+const badgeWidth = (count) => 10 + BADGE_CHAR * String(count).length; // the viewer's drawAgg pill
+function routeDrawn(route) {
+  const s = route.sections[0], b = s.bendPoints ?? [];
+  return b.length === 1 ? curvePoints(s.startPoint, s.endPoint, b[0]) : [s.startPoint, ...b, s.endPoint];
+}
+// the point at share f of the length of polyline pts, and the left normal of its stretch there
+function alongPoly(pts, f) {
+  const lens = pts.slice(1).map((q, i) => Math.hypot(q.x - pts[i].x, q.y - pts[i].y));
+  let left = lens.reduce((s, l) => s + l, 0) * f;
+  for (let i = 0; i < lens.length; i++) {
+    if (left <= lens[i] || i === lens.length - 1) {
+      const p = pts[i], q = pts[i + 1], L = lens[i] || 1, t = Math.min(1, left / L);
+      return { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t, nx: -(q.y - p.y) / L, ny: (q.x - p.x) / L };
+    }
+    left -= lens[i];
+  }
+  return { x: pts[0].x, y: pts[0].y, nx: 0, ny: 0 };
+}
+const pillOverlap = (a, b, g) => Math.max(0, Math.min(a.x + a.w + g, b.x + b.w) - Math.max(a.x - g, b.x)) * Math.max(0, Math.min(a.y + a.h + g, b.y + b.h) - Math.max(a.y - g, b.y));
+function placeBadges(edges, typeN, groupIds, obstacles) {
+  const want = [];
+  for (const key of Object.keys(edges).sort()) {
+    const [a, b] = key.split('>'), types = [...typeN.get(key).keys()].sort();
+    types.forEach((type, j) => {
+      const count = typeN.get(key).get(type);
+      if (count === 1 && !groupIds.has(a) && !groupIds.has(b)) return; // drawn as the relation itself, with no badge
+      want.push({ key, type, count, off: (j - (types.length - 1) / 2) * PEER_GAP });
+    });
+  }
+  want.sort((u, v) => v.count - u.count || (u.key < v.key ? -1 : u.key > v.key ? 1 : 0) || (u.type < v.type ? -1 : 1));
+  const shares = [0.5];
+  for (let k = 1; 0.5 - k * BADGE_STEP >= 0.1 - 1e-9; k++) shares.push(0.5 - k * BADGE_STEP, 0.5 + k * BADGE_STEP);
+  const placed = []; // [{w, c}] in placing order
+  const onBox = (r) => obstacles.some((o) => pillOverlap(r, o, 0) > 0);
+  const clash = (r, skip) => placed.reduce((s, o) => s + (o === skip ? 0 : pillOverlap(r, o.c.r, BADGE_GAP)), 0);
+  for (const w of want) {
+    const pts = routeDrawn(edges[w.key]), bw = badgeWidth(w.count);
+    w.cands = shares.map((f) => {
+      const p = alongPoly(pts, f), x = p.x + p.nx * w.off, y = p.y + p.ny * w.off;
+      const r = { x: x - bw / 2, y: y - BADGE_H / 2, w: bw, h: BADGE_H };
+      return { x, y, r, boxes: onBox(r) };
+    });
+    let pick = w.cands.find((c) => !c.boxes && !clash(c.r)) ?? w.cands.find((c) => !clash(c.r));
+    // no free point: a point whose only clash is one pill placed before, when that pill has another point clear of the rest and of
+    // this one (two short lines between neighbouring boxes cannot both take the middle)
+    if (!pick) {
+      for (const c of w.cands) {
+        const hit = placed.filter((o) => pillOverlap(c.r, o.c.r, BADGE_GAP) > 0);
+        if (hit.length !== 1) continue;
+        const o = hit[0], free = (c2) => !clash(c2.r, o) && !pillOverlap(c2.r, c.r, BADGE_GAP);
+        const move = o.w.cands.find((c2) => !c2.boxes && free(c2)) ?? o.w.cands.find(free);
+        if (move) { o.c = move; pick = c; break; }
+      }
+    }
+    pick ??= w.cands.reduce((m, c) => (clash(c.r) < clash(m.r) ? c : m));
+    placed.push({ w, c: pick });
+  }
+  for (const { w, c } of placed) {
+    const route = edges[w.key];
+    route.badges = { ...(route.badges ?? {}), [w.type]: { x: r2(c.x), y: r2(c.y) } };
+  }
+  for (const route of Object.values(edges)) {
+    if (route.badges) route.badges = Object.fromEntries(Object.keys(route.badges).sort().map((t) => [t, route.badges[t]]));
+  }
+}
+
+async function layoutGroups(sub, order) {
   if (sub.nodes.length <= GROUP_NODES_MIN || sub.edges.length <= GROUP_EDGES_MIN) return null;
   const g = folderGroups(sub.nodes);
   if (g.rule === 'node') return null;
-  const collapsed = await layoutGroupState(sub, g, null);
+  const collapsed = await layoutGroupState(sub, g, null, order);
   const open = {};
-  for (const grp of g.list) open[grp.id] = await layoutGroupState(sub, g, grp.id);
+  for (const grp of g.list) open[grp.id] = await layoutGroupState(sub, g, grp.id, order);
   return { ...g, collapsed, open };
 }
 
@@ -1162,10 +1338,13 @@ function portPoint(model, rectOf, side, sides) {
 /**
  * Lay out a model. The model is assumed valid (the CLI validates first).
  * @param {object} model parsed architecture.model.json
- * @param {{layout?: object}} [opts] layout = a previous architecture.layout.json, used as seeds
+ * @param {{layout?: object, groupOrder?: 'weight'|'name'|'flow'}} [opts] layout = a previous architecture.layout.json, used as
+ *   seeds; groupOrder = how a grouped view's boxes are placed in their zone: by relation weight (the default, BUG-69), or the
+ *   earlier packings in rows by name or in the order of the lines (BUG-66), kept for comparison
  * @returns {Promise<object>} the architecture.layout.json content
  */
-export async function layoutModel(model, { layout } = {}) {
+export async function layoutModel(model, { layout, groupOrder = 'weight' } = {}) {
+  const order = ['weight', 'name', 'flow'].includes(groupOrder) ? groupOrder : 'weight';
   const seed = seedOf(layout);
   // a section node (BUG-22, `parent` set) is listed in its parent's detail panel and drawn in no view, so it takes no
   // room on the graph: no box of its own, and none in its zone
@@ -1177,7 +1356,7 @@ export async function layoutModel(model, { layout } = {}) {
   const er = await layoutEr(model, seed);
   const out = { schemaVersion: LAYOUT_SCHEMA_VERSION, graph, er };
   // each model view laid out on its own (BUG-51); a model without views keeps the old three-key file
-  if (Array.isArray(model.views) && model.views.length) out.views = await layoutViews(drawn);
+  if (Array.isArray(model.views) && model.views.length) out.views = await layoutViews(drawn, order);
   return out;
 }
 

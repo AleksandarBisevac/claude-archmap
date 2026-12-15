@@ -175,6 +175,7 @@ Readable views (bugfix batch 8):
 - **Folder grouping.** A dense view is grouped by the folder of its nodes' paths. Groups open collapsed, one group is open at a time, and the boxes of a group are packed in rows.
 - **Show all control.** Lighter lines are hidden behind a "Show all N relations" control, which brings the rest back.
 - **Overview lines.** Overview lines are routed clear of the boxes and fan into hubs through fan-in ports, so they do not cross a node they do not touch.
+- **Hub placement.** The boxes in a zone are placed by relation weight: the box with the most relations takes the middle of the grid, each next one the free place nearest the boxes it is joined to, ties broken by place and by id. Hub groups therefore sit in the central rows and columns and their lines stay short. Each count badge gets its point from the layout, clear of every other badge.
 - **Node detail.** A node's `notes` and `locked` are shown in its detail panel.
 - **Coverage and sources.** A coverage and sources section lists what was read and what was left out; binary, oversize, lockfile, minified and source-map files are skipped and counted, each with its reason.
 

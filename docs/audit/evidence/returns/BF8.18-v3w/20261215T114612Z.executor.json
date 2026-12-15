@@ -1,0 +1,41 @@
+{
+  "gates": {
+    "test": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-15T11:58:26Z",
+    "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=^(l11|v45|v47)  tests/layout.test.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/layout.mjs: packRows split into rowsOf (balanced row split) + setRows (placement, optional centring). New weightedRows (BUG-69): a container of boxes (a zone holding no zone, the open group's frame) keeps the balanced packing's count per row but assigns places by relation weight - places ordered centre-out in grid units (middle row first), children heaviest first (edges with one end inside), each on the free place with least pull (sum of joining edges x grid distance to placed children), then bounded pairwise swaps; rows drawn centred; a row the new order makes too wide is re-split. Root and zones holding zones keep flowOrder. layoutModel takes groupOrder: 'weight' (default) | 'name' | 'flow' (the earlier packings, kept for comparison), threaded through layoutViews/layoutGroups/layoutGroupState; the group-state cache key now includes edge type. New placeBadges: every badge-carrying line (count >= 2 or a group end) of every group state gets route.badges[type] = {x,y}: heaviest first, first point along the drawn route (middle, then +-0.04 steps to 0.1/0.9 of its length, moved across by the viewer's per-type PEER_GAP offset) clear of placed pills by 2px and of boxes/zone labels, else clear of pills, else a one-pill repair (move an earlier pill to another clear point), else least overlap. Routing (BF8.16) untouched. assets/viewer/viewer.js: sceneRoute passes route.badges[a.type] as route.badge and the scene loop draws the badge there (falls back to the old along-the-line point when a layout has none). Doc comments in layout.mjs updated (BUG-66/67 notes, new BUG-69 note and the placement rule). docs/design.md (scope widened by the orchestrator): one 'Hub placement' bullet under Readable views. Regenerated docs/architecture/architecture.layout.json (byte-unchanged: the repo's own model has no grouped view) and docs/architecture/archmap.html (embeds the new viewer.js). Tests: tests/layout.test.mjs l11 (hub fixture: 11 long-named feature folders, shared/core hubs of 11 nodes, API and stores folders) - first run on HEAD code failed 'grp:zb-web:src/shared sits in row 3 of 3, not a central one'; tests/viewer.test.mjs v47 (folder and spread fixtures: drawn agg-b pills sit at the layout's badge point, none overlap). viewer.css not changed; its 13 parity entries are carried by the existing v45 (real-browser hover/focus parity of every listed control incl. .grp and .btn.allrel), which passes. Full gate: TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs -> ALL PASS 706/706, exit 0 (Chrome present, browser cases v27/v44/v45 ran). Dependants: scripts/export.mjs reads no group states or badges (grep groups|collapsed|badge: no hit) - still correct; tests/export, golden, issues-overlay, render, readme, commands tests pass in the full gate; the layout file's new key is optional and additive (no layout schema; a viewer without it falls back); README/commands/SKILL/model-schema references to architecture.layout.json and archmap.html stay correct since paths and CLI are unchanged.",
+    "descriptive": "Grouped overview places hub groups in the central rows/columns by relation weight, shortening lines, and the layout places count badges so none overlap."
+  },
+  "testsAdded": [
+    "l11 hub fixture: the two groups with the most relations sit in a central row and column of the web zone, total collapsed line length is below the same model packed by name, no route crosses a box, and every count badge (collapsed and every open state) has a layout point on its line with no two pills overlapping",
+    "v47 the viewer draws each count badge of the folder and spread fixtures at the layout's point and no two drawn pills overlap"
+  ],
+  "casesAdded": [
+    [
+      "l11",
+      "v47"
+    ],
+    "v45",
+    "v45",
+    "v45",
+    "v45",
+    "v45",
+    "v45",
+    "v45",
+    "v45",
+    "v45",
+    "v45",
+    "v45",
+    "v45",
+    "v45"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:f52c5f48487c3aaf1d6447ec791aeca149bc54517cc80e9a7c4dbd8f7fbd42e1\",\"dirtyDigest\":\"sha256:631be9563de57be5cab2a9bdcfa7562a137c6d773f7ec606fa95afde8e64557c\",\"dirtyPaths\":{\"assets/viewer/viewer.js\":\"36c23796f52fc50a\",\"docs/architecture/archmap.html\":\"e98d1140b4c089c1\",\"docs/design.md\":\"aa2125b7fc5f0cb9\",\"scripts/layout.mjs\":\"7f0872ccf9145b3d\",\"tests/layout.test.mjs\":\"744154bbbe43c5a3\",\"tests/viewer.test.mjs\":\"488c72fb8daf461d\"},\"head\":\"b9a257c\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"assets/viewer/viewer.css\",\"assets/viewer/viewer.js\",\"docs/architecture/architecture.layout.json\",\"docs/architecture/archmap.html\",\"docs/design.md\",\"scripts/layout.mjs\",\"tests/layout.test.mjs\",\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:cff9f87dca8596adbb9de182ed841e7fcb510a4e9411aa98b3ab9e2331d0736e\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}
