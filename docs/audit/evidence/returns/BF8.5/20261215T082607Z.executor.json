@@ -1,0 +1,25 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs (full, TMPDIR=/tmp)": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-15T08:32:37Z",
+    "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/merge.test.mjs tests/agents.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases a11 (house FAIL), m52 (house FAIL), but none is the task's own (a11 the explorer cites an edge at the caller's use site, not at the callee's definition or a comment, and says merge downgrades it: the runner locates it in no declared test file; m52 a verified edge whose evidence lies only in the to-node files, or only on a comment, is downgraded to inferred and counted; evidence of the caller keeps it verified: the runner locates it in no declared test file) - a case is the task's only when the runner locates it in a declared test file (tests/merge.test.mjs, tests/agents.test.mjs) whose named class defines it, with no identical def in HEAD's test files - SELFTEST FAILED: 120/122 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/merge.mjs: new exported commentOnly(text,start,end) and a downgrade block after the self-loop step: for edges brought by this run's fragments (origin.edges) with confidence verified, not foundBy static/introspection, from-node (section -> parent) having paths, if no evidence cite is in a file owned by the from-node (lib/owner.mjs nodeResolver) or all cites are comment-only (read via the evidence reader, needs --repo and meta.commit) the edge becomes inferred, evidence kept, one reason + count in the area's explorer skipped row ('downgraded to inferred: edge X ...'). skipReason helper extracted from the self-loop code and reused. Header doc added. agents/archmap-explorer.md step 4: edge evidence is the caller's use site, never callee definition or a comment, merge downgrades to inferred; trimmed some prose elsewhere in that file so pc9/pc11 (agent file + summary under 12000 with 400 room) stay green. tests/merge.test.mjs: m52 (ownership cases: to-only, caller, mixed, static, already inferred; determinism; comment cases with a real git repo: block, line, code, trailing comment, mixed) and fixed m50 fixture (its verified edge cited a file no node owns, x/web.js, now web/app.js). tests/agents.test.mjs: a11. Full gate with TMPDIR=/tmp: ALL PASS 687/687, exit 0; goldens unchanged. Dependants: scripts/pipeline.mjs, tests/golden.test.mjs, tests/pipeline.test.mjs, e2e - still correct, full suite green with no golden change; docs/architecture model/html are generated outputs not regenerated here; README/CHANGELOG/readme.test reference the explorer agent and still pass. Not touched (out of scope): skills/architecture-map/references/model-schema.md could mention the downgrade.",
+    "descriptive": "Explorer call edges whose evidence is only in the callee's file or on comments are kept but downgraded to inferred and counted in skipped; the explorer brief now requires use-site evidence."
+  },
+  "testsAdded": [
+    "m52: ownership and comment-only downgrade, static/mixed/inferred unchanged, counted with reason, deterministic",
+    "a11: explorer agent text requires caller use-site evidence"
+  ],
+  "casesAdded": [
+    "m52"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:7fd589c2675cc820ba1831cbbe182b2d8acaf5de1fbecc5a9a8a9a00d799ec46\",\"dirtyDigest\":\"sha256:9d8d923145e82fa4e9a75d3789aca04cdece246856c99c877f1d49fe0801506a\",\"dirtyPaths\":{\"agents/archmap-explorer.md\":\"53c478fb09c1661e\",\"scripts/merge.mjs\":\"05aae118662a0b3b\",\"tests/agents.test.mjs\":\"b9e543f414ea9461\",\"tests/merge.test.mjs\":\"0c6bad21dd9a23fc\"},\"head\":\"a09fc79\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"agents/archmap-explorer.md\",\"scripts/merge.mjs\",\"tests/agents.test.mjs\",\"tests/merge.test.mjs\"],\"scopeDigest\":\"sha256:e5f8aa1efe9c4d8589cd7215870dca9e3d8ce86e6cd25a631326d6b99f7d8929\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

@@ -170,6 +170,15 @@ test('a10 the synthesizer says a step merge cannot place is dropped and recorded
   assert.match(body, /step grammar|sequences\.md/i);
 });
 
+// BUG-54: edge evidence is the caller's use site, and merge.mjs downgrades one that is not.
+test('a11 the explorer cites an edge at the caller\'s use site, not at the callee\'s definition or a comment, and says merge downgrades it', () => {
+  const { body } = load('archmap-explorer');
+  assert.match(body, /edge[^\n]*evidence[^\n]*(caller|use site)|(caller|use site)[^\n]*edge[^\n]*evidence/i, 'edge evidence is the caller\'s use site');
+  assert.match(body, /(definition|declaration)s? (of|in) the (callee|target|to-node|node it (calls|reaches))|callee's (own )?(file|definition)/i, 'the callee\'s definition is not the evidence');
+  assert.match(body, /comment/i, 'a comment is not the evidence');
+  assert.match(body, /(merge\.mjs|the script)[^\n]*downgrad[^\n]*inferred|downgrad[^\n]*inferred/i, 'merge downgrades it to inferred');
+});
+
 // P10.13: the script makes the tables the summary lists, but a table, dataset or collection it lacks is the explorer's to add.
 test('a10 the explorer adds the entities the summary lacks, each with evidence, and never re-lists the ones the summary shows', () => {
   const { body } = load('archmap-explorer');

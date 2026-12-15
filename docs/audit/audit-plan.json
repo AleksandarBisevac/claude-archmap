@@ -17191,7 +17191,7 @@
         {
           "id": "BF8.4",
           "title": "Fix BUG-52: aggregate dense edges",
-          "status": "in_progress",
+          "status": "done",
           "description": "Write one shared aggregateEdges(edges, groupOf) helper; the coming Explorer tree will reuse it for folder-level dependencies, so group by area/zone/folder must be pluggable.",
           "files": [
             "assets/viewer/viewer.js",
@@ -17220,14 +17220,17 @@
           ],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "a09fc791dd33",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "assets/viewer/viewer.js: new pure helpers aggregateEdges(edges, groupOf). It returns one entry per (from group, to group, raw relation type) with count, sorted member ids, inferred count and confidence verified|inferred|mixed. Entries are sorted by from/to/type, the result does not depend on input order, and an endpoint without a group leaves its edge out. The grouping is pluggable (node, zone/area, folder). Other new pure helpers: EDGE_DENSE_MIN=80 (documented: golden 51 and own map 41 relations stay edge by edge; 80 is where 30-40 boxes carry more than 2 lines each), aggDash (mixed gets its own dot-dash '1 3 7 3', unlike every type's verified and inferred dash), aggWidth (log-scaled and capped) and aggregateDetailHtml (lists each member with a data-edge button, confidence, desc and evidence chips). All are exported. DOM side: viewAggregates(view) groups a dense view's edges by the node's drawn zone (else the node) and keeps cross-group entries of count >= 2. renderGraph draws member edges and their labels as before but with class agg-hide. Each aggregate is drawn as g.edge.agg[data-from,data-to,data-k,data-count,data-ids], a straight side-to-side line between the group boxes. Aggregates on the same pair are offset. The line is thicker with the count, has a count pill (.agg-n) and an open arrowhead plus inferred or mixed dash when not all verified, a cross halo in trust views, a title/aria-label naming the counts, and is keyboard-focusable. Click or Enter toggles open: members drawn, detail panel lists them, member buttons focus the edge. edgeVisibility(svg) is now the one place that decides shown/hidden (type filter, folded unless pinned, flow-lit or hovered). It is called from applyHidden, applyPin, clearFocus/focusNode (so hovering a component shows its own folded edges) and flowApply/flowClear. Caption says how many relations are folded into how many lines; zone key explains the aggregate. tests/viewer.test.mjs: v36 (pure helper by folder, node and area map; order-independence; no input mutation; types never merged) and v37 (golden draws no aggregate; a dense copy of the golden map, 147 relations, draws one aggregate per group pair+type with matching data-count, badge, confidence classes, dash and thicker stroke; web-to-api call vs api lines kept apart; members drawn but hidden; click opens, the panel lists every member with its evidence path, a second click folds; render deterministic). The DOM stub's class attribute and classList now stay in sync, as in a real DOM. Re-rendered docs/architecture/archmap.html with the brief's command (exit 0). It is not dense (41 relations), so only the inlined viewer code changed. Ad-hoc headless Chrome probe on the dense map: 153 .edge, 6 aggregates, 39 edges shown before and 135 after opening the 96-member mixed call line. The detail panel listed members. Caption: '34 components, 147 relations (108 of them drawn as 6 lines with a count: a dense view)'. Full gate `TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs`: exit 0, ALL PASS 685/685. scripts/layout.mjs and tests/layout.test.mjs NOT changed: aggregate lines are computed in the viewer from the group boxes, deterministically, so no routing was needed. Dependants: render.mjs still inlines viewer.js unchanged (still correct). export.mjs and export.test.mjs name it only by basename (still correct, gate green). viewer.css is unchanged: aggregates carry the .edge class for stroke/dim/pin rules and inline styles for badge and mixed opacity, as the v19 hollow marker does. readme.test.mjs and the docs naming archmap.html are still correct (re-rendered, gate green). architecture.model.json is unchanged. Findings for the orchestrator to log (not fixed here, outside this task's scope): (1) the layout of a dense view still lays out and routes every member edge in ELK, so the canvas stays as large as before (the dense test map opens at the floor, scrolled); laying dense views out over aggregated edges in layout.mjs is a possible follow-up. (2) Edges inside one zone are not aggregated; a dense view whose relations are mostly intra-zone (this repo's own map has 36 of 41 inside 'delivery') would gain little. Grouping by sub-zone/folder is the natural next step with the same helper. (3) v37 drives the aggregate through the DOM stub; the real-browser click/hover check was an ad-hoc probe, not a suite case.",
+            "descriptive": "Dense views (over 80 relations) now draw the relations of one type between two zones as one thicker line with a count, honest about inferred members. A click lists and shows its member edges, and the shared aggregateEdges helper is ready for folder-level grouping."
           },
           "startedAt": "2026-12-15T08:16:13Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-15T08:26:05Z",
+          "verifiedBy": [
+            "v36 aggregateEdges: pluggable groupOf (folder, node, area map), one entry per group pair and type with count, sorted ids, verified/inferred/mixed confidence, order-independent, ungrouped endpoints dropped",
+            "v37 a dense copy of the golden map draws one aggregate per zone pair and type with count badge, thicker stroke and honest dash/class for mixed and inferred; members stay drawn but folded; click opens them and lists each with its evidence; second click folds; golden map draws none"
+          ],
           "bugId": "BUG-52",
           "notes": [
             {
@@ -17241,12 +17244,23 @@
             "runId": "2026-12-15T08:26:04Z.20c592",
             "status": "passed",
             "at": "2026-12-15T08:26:04Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "a09fc791dd33",
+            "at": "2026-12-15T08:26:05Z"
+          },
+          "redFirst": {
+            "at": "2026-12-15T08:25:00Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=^v3[67]  tests/viewer.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases v36 (house FAIL), v37 (house FAIL), but none is the task's own (v36 aggregateEdges groups edges by a pluggable groupOf into one entry per group pair and relation type, with a count, the member ids and an honest confidence, in a deterministic order: the runner locates it in no declared test file; v37 a dense view draws parallel edges between the same groups once, with a count badge and a thicker line, keeps mixed confidence visible, and expands its members on demand: the runner locates it in no declared test file) - a case is the task's only when the runner locates it in a declared test file (tests/viewer.test.mjs, tests/layout.test.mjs) whose named class defines it, with no identical def in HEAD's test files - SELFTEST FAILED: 0/2 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF8.5",
           "title": "Fix BUG-54: edge evidence at the caller use site",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "scripts/merge.mjs",
@@ -17272,17 +17286,23 @@
           "dependsOn": [
             "BF8.1"
           ],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-15T08:26:07Z",
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-54"
+          "bugId": "BUG-54",
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-15T08:33:53Z.83f855",
+            "status": "passed",
+            "at": "2026-12-15T08:33:53Z"
+          }
         },
         {
           "id": "BF8.6",
@@ -17494,6 +17514,95 @@
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-60-v3w"
+        },
+        {
+          "id": "BF8.11-v3w",
+          "title": "Fix BUG-61-v3w: group dense views by folder, collapsible groups",
+          "status": "pending",
+          "description": "Real case: an 81-node frontend, 71 nodes in one browser zone, 246 edges; after BF8.4 the trust view still draws 248 edge groups on a 5624x3716 canvas. Group key: the common folder prefix of node paths (e.g. src/feature-x), falling back to zone then node; reuse aggregateEdges(edges, groupOf) from BF8.4. Dense whole-system views open collapsed to groups (boxes with node counts) and expand one group at a time; layout.mjs lays out the collapsed graph deterministically in the per-view section. The future Explorer tree will drive the same expand/collapse.",
+          "files": [
+            "assets/viewer/viewer.js",
+            "scripts/layout.mjs",
+            "tests/viewer.test.mjs",
+            "tests/layout.test.mjs",
+            "docs/architecture/archmap.html",
+            "docs/architecture/architecture.layout.json"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/viewer.test.mjs: a dense single-zone view groups nodes by the common folder of their paths, draws collapsed groups with aggregated edges, and expands a group on demand"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "opus",
+          "skills": [],
+          "risk": "med",
+          "blockedBy": [],
+          "dependsOn": [
+            "BF8.8"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-61-v3w",
+          "notes": [
+            {
+              "at": "2026-12-15T08:27:08Z",
+              "text": "it only quotes the existing 'Play on graph' label, which this task does not rename",
+              "waives": "tests/readme.test.mjs"
+            }
+          ]
+        },
+        {
+          "id": "BF8.12-v3w",
+          "title": "Fix BUG-62-v3w: document the evidence-site downgrade",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "skills/architecture-map/references/model-schema.md",
+            "tests/skill-references.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/skill-references.test.mjs: the model schema reference describes the evidence-site downgrade"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [
+            "BF8.5"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-62-v3w"
         }
       ],
       "area": "viewer",
@@ -17566,14 +17675,16 @@
       "BF4.24-p5e",
       "BF4.25-p5e",
       "BF8.3",
-      "BF8.4"
+      "BF8.4",
+      "BF8.11-v3w"
     ],
     "tests/layout.test.mjs": [
       "P2.2",
       "BF4.24-p5e",
       "BF4.25-p5e",
       "BF8.3",
-      "BF8.4"
+      "BF8.4",
+      "BF8.11-v3w"
     ],
     "assets/viewer/template.html": [
       "P2.3",
@@ -17613,7 +17724,8 @@
       "BF8.3",
       "BF8.4",
       "BF8.7",
-      "BF8.8"
+      "BF8.8",
+      "BF8.11-v3w"
     ],
     "scripts/render.mjs": [
       "P2.3",
@@ -17647,7 +17759,8 @@
       "BF8.3",
       "BF8.4",
       "BF8.7",
-      "BF8.8"
+      "BF8.8",
+      "BF8.11-v3w"
     ],
     "tests/visual/screenshots.py": [
       "P2.5",
@@ -18014,7 +18127,8 @@
       "BF4.22-p5e",
       "BF4.28-p5e",
       "BF4.26-p5e",
-      "BF4.29-p5e"
+      "BF4.29-p5e",
+      "BF8.12-v3w"
     ],
     "skills/architecture-map/references/relation-taxonomy.md": [
       "P4.1",
@@ -18030,7 +18144,8 @@
       "P4.1",
       "P13.5",
       "P13.14-exy",
-      "P13.16-exy"
+      "P13.16-exy",
+      "BF8.12-v3w"
     ],
     "skills/architecture-map/references/discovery-generic.md": [
       "P4.2",
@@ -18750,7 +18865,8 @@
     ],
     "docs/architecture/architecture.layout.json": [
       "BF2.2-8q4",
-      "BF8.3"
+      "BF8.3",
+      "BF8.11-v3w"
     ],
     "docs/architecture/archmap.html": [
       "BF2.2-8q4",
@@ -18767,7 +18883,8 @@
       "BF8.3",
       "BF8.4",
       "BF8.7",
-      "BF8.8"
+      "BF8.8",
+      "BF8.11-v3w"
     ],
     "scripts/lib/prescan/containers.mjs": [
       "P13.1",
@@ -19842,7 +19959,7 @@
     {
       "id": "BUG-52",
       "title": "Dense import graphs are drawn edge by edge and become unreadable",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "med",
       "reportedAt": "2026-12-14T22:15:53Z",
       "reportedBy": null,
@@ -19855,7 +19972,7 @@
         "scripts/layout.mjs"
       ],
       "taskId": "BF8.4",
-      "fixedIn": null,
+      "fixedIn": "a09fc791dd33",
       "notes": null
     },
     {
@@ -20004,6 +20121,44 @@
         "tests/export.test.mjs"
       ],
       "taskId": "BF8.10-v3w",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-61-v3w",
+      "title": "Edge aggregation groups by zone, so a single-zone frontend stays unreadable",
+      "status": "in_progress",
+      "severity": "med",
+      "reportedAt": "2026-12-15T08:26:55Z",
+      "reportedBy": null,
+      "description": "The BF8.4 aggregation groups a dense view edges by the drawn zone. In a frontend map 71 of 81 nodes share one browser zone, so almost nothing is folded: the trust view still draws 248 edge groups (1 aggregate, 2 folded members) and the deployment view 246 (none folded), on a 5624x3716 canvas.",
+      "repro": "Re-layout and render an 81-node single-zone frontend map with the current viewer; count edge groups and aggregates in the trust and deployment views.",
+      "expected": "Dense whole-system views group nodes by a finer key than zone (the common folder of node paths, for example src/feature-x, falling back to zone), show collapsed groups as boxes with aggregated edges, and expand a group on demand; the canvas fits a wide panel at a legible scale.",
+      "actual": "Every intra-zone edge is drawn individually and the canvas keeps the whole-system size.",
+      "files": [
+        "assets/viewer/viewer.js",
+        "scripts/layout.mjs",
+        "tests/viewer.test.mjs"
+      ],
+      "taskId": "BF8.11-v3w",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-62-v3w",
+      "title": "Model schema reference does not mention the evidence-site downgrade",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-15T08:32:53Z",
+      "reportedBy": null,
+      "description": "Since BF8.5 merge downgrades a verified agent edge to inferred when none of its evidence is in a file the from-node owns, or all of it is comment-only. The model schema reference that explains confidence does not say so.",
+      "repro": "Read the confidence section of the model schema reference.",
+      "expected": "It states the downgrade rule and that the reason is recorded in the explorer skipped row.",
+      "actual": "No mention.",
+      "files": [
+        "skills/architecture-map/references/model-schema.md"
+      ],
+      "taskId": "BF8.12-v3w",
       "fixedIn": null,
       "notes": null
     }

@@ -98,6 +98,12 @@
 // is unreadable keeps its previous elements (a conflict, and its explorer row marked skipped), and `area:<id>` of an
 // area with no fragment this run resolves to its level-2 node among the previous model's nodes of that area.
 //
+// Edge evidence is the caller's use site (BUG-54): a `verified` edge from a fragment whose every evidence location lies
+// outside the files its `from` node owns (lib/owner.mjs; a section node counts as its parent), or, with --repo, on
+// comment-only lines (every non-blank line starts with //, /*, *, # or <!--; see commentOnly), is kept with its evidence
+// but made `inferred`, one reason in the skipped tally of the area that reported it. `foundBy` static and introspection
+// edges, a `from` node with no paths, and edges kept from --previous never change.
+//
 // Synthesizer object (--synth): sequences and views merge by id; notes and conflicts are passed through. The
 // synthesizer may not add nodes, edges, entities, access rows or relations: any it carries are ignored and each
 // kind is reported as a conflict. Conflicts are reported and never resolved silently. A sequence step that matches no
@@ -1645,6 +1651,24 @@ export function evidenceReader(repo, commit) {
 }
 
 /**
+ * Whether lines `start`-`end` (1-based, inclusive) of `text` are comment only: at least one non-blank line, and every
+ * non-blank line begins (after its indentation) with a comment marker: `//`, `/*`, `*` (a block comment's body or end),
+ * `#`, or `<!--`. A simple, language-blind heuristic: a line that holds code before a trailing comment is code, and a
+ * block comment's body written without a leading `*` reads as code (so the edge is not downgraded on a guess).
+ */
+export function commentOnly(text, start, end) {
+  const lines = String(text).split('\n').slice(Math.max(start, 1) - 1, Math.max(end, start));
+  let seen = 0;
+  for (const raw of lines) {
+    const t = raw.trim();
+    if (t === '') continue;
+    if (!/^(\/\/|\/\*|\*(\s|\/|$)|#|<!--)/.test(t)) return false;
+    seen++;
+  }
+  return seen > 0;
+}
+
+/**
  * Clamp and drop the evidence entries of one element in place. Returns false when the element is left without any
  * (and `required`), so the caller drops it. Rows go to `rows`.
  */
@@ -2238,14 +2262,8 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
       addAccess(access, { ...a, node });
     }
   }
-  // --- an edge whose ends resolved (area:<id>, a renamed id, a collapsed duplicate) to one node is not a relation
-  // between two nodes: dropped, and counted in the skipped tally of the area that reported it with a reason. No node
-  // is invented for a third party the explorer meant by it.
-  for (const [id, e] of [...edges].sort((a, b) => cmp(a[0], b[0]))) {
-    if (e.from !== e.to) continue;
-    edges.delete(id);
-    const area = areaOf(origin.edges, id);
-    const reason = `self-loop after resolution: edge ${id} runs from "${e.from}" to itself`;
+  // one skipped-tally entry (count + reason) on the explorer row of `area`
+  const skipReason = (area, reason) => {
     let row = sources.find((s) => isObj(s) && s.type === 'explorer' && s.area === area && isObj(s.skipped));
     if (row === undefined) {
       row = { area, type: 'explorer', skipped: { count: 0, reasons: [] } };
@@ -2253,6 +2271,47 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
     }
     row.skipped.count += 1;
     row.skipped.reasons.push(reason);
+  };
+
+  // --- an edge whose ends resolved (area:<id>, a renamed id, a collapsed duplicate) to one node is not a relation
+  // between two nodes: dropped, and counted in the skipped tally of the area that reported it with a reason. No node
+  // is invented for a third party the explorer meant by it.
+  for (const [id, e] of [...edges].sort((a, b) => cmp(a[0], b[0]))) {
+    if (e.from !== e.to) continue;
+    edges.delete(id);
+    const area = areaOf(origin.edges, id);
+    skipReason(area, `self-loop after resolution: edge ${id} runs from "${e.from}" to itself`);
+  }
+
+  // --- BUG-54: an edge an explorer marked verified is verified at the caller's use site. When every location of its
+  // evidence lies outside the files the `from` node owns (the callee's own file: an endpoint definition, not a call),
+  // or on comment lines only, the edge is kept with its evidence but downgraded to `inferred`, counted in the skipped
+  // tally of the area that reported it with a reason. Only edges this run's fragments brought are looked at; `foundBy`
+  // static and introspection edges (made at the use site or from a database) and a `from` node that owns no path (so
+  // owns no file to cite) never change. Comment-only is read with --repo and meta.commit (reader); without them only the
+  // ownership rule applies.
+  {
+    const owner = nodeResolver(nodes);
+    const home = (id) => {
+      const n = nodes.get(id);
+      return isSection(n) && nodes.has(n.parent) ? n.parent : id; // a section owns no file; its parent does
+    };
+    const atUseSite = (from, cite) => {
+      if (!isObj(cite) || typeof cite.path !== 'string') return false;
+      const path = cite.path.replace(/^(\.\/)+/, '');
+      if (owner(path) !== from) return false;
+      const m = typeof cite.lines === 'string' ? LINES.exec(cite.lines) : null;
+      const text = reader !== null && m !== null ? reader.text(path) : null;
+      return text === null || !commentOnly(text, Number(m[1]), m[2] === undefined ? Number(m[1]) : Number(m[2]));
+    };
+    for (const [id, e] of [...edges].sort((a, b) => cmp(a[0], b[0]))) {
+      if (!origin.edges.has(id) || e.confidence !== 'verified' || e.foundBy === 'static' || e.foundBy === 'introspection') continue;
+      const from = home(e.from);
+      if (list(nodes.get(from)?.paths).length === 0 || list(e.evidence).length === 0) continue;
+      if (list(e.evidence).some((cite) => atUseSite(from, cite))) continue;
+      e.confidence = 'inferred';
+      skipReason(origin.edges.get(id), `downgraded to inferred: edge ${id} from "${e.from}" cites no use site (evidence only in files of "${e.to}" or other nodes, or on comment lines)`);
+    }
   }
 
   // --- user-authored fields of the nodes the affected areas owned

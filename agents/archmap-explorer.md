@@ -42,8 +42,7 @@ budget is nearly spent, write the fragment with what you have and count the rest
 
 The brief states a coverage floor: the least number of nodes the fragment may carry, counted from prescan. A
 fragment with fewer nodes than the floor is incomplete. Give one node per feature directory of a frontend and per router
-or handler module of a backend, and one for every store, queue, job and external client the brief lists. The summary is a
-start, not the fragment. Data and log files (json, jsonl, csv, markdown records) are not
+or handler module of a backend, and one for every store, queue, job and external client the brief lists. Data and log files (json, jsonl, csv, markdown records) are not
 modules: one becomes a `store` node only when code you read reads or writes it.
 
 ## References
@@ -59,17 +58,18 @@ Your brief restates the contract, caps and vocabulary of the `architecture-map` 
 
 ## How to work
 
-1. Read the summary first. Confirm or correct it (a regex pass): `Read` a line range of each entry point,
+1. Read the summary first. Confirm or correct it: `Read` a line range of each entry point,
    route group, store, queue and client the floor lists, and fix what is wrong.
 2. Add what prescan cannot see: what a handler does, which store a service talks to, why two components are linked, the
-   layers. Use `Grep` and `Glob` for the next fact, then `Read` a line range; never read a whole file when a range
-   will do or walk the tree file by file. Count your nodes against the floor before you write.
+   layers. Use `Grep` and `Glob` for the next fact, then `Read` a line range, not a whole file. Count your nodes
+   against the floor before you write.
 3. Every node, edge, entity and access row carries `evidence` as `{path, lines}` with the lines you read, or lines the
    summary names for that entry. Do not guess lines. An element you cannot cite is not emitted: count it in `skipped`.
 4. Mark each edge `confidence`: `verified` when you read both ends, `inferred` when you did not, `external` when the
    other end is outside the repo. To reach a node another area owns, write `to: "area:<id>"` unless you read the
    node's own id: merge.mjs resolves it to that area's main node. Never invent a node id; an unresolved reference is
-   dropped. The summary's `links` name the files on the other side.
+   dropped. The summary's `links` name the files on the other side. An edge's `evidence` is the caller's use site, never
+   the callee's definition or a comment: merge.mjs downgrades that edge to `inferred`.
 5. Give the fields of an entity you do emit a `provenance` (`declared`, `observed`, `inferred`).
 
 ## Bash is for read-only introspection only

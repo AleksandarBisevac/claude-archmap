@@ -2914,7 +2914,7 @@ test('m50 an edge whose ends resolve to the same node is dropped after resolutio
       edges: [
         { id: 'w-self-area', from: 'web-app', to: 'area:web', type: 'call', desc: 'third party named in desc', evidence: ev('x/web.js', '1-2'), confidence: 'inferred' },
         { id: 'w-self-id', from: 'web-app', to: 'web-app', type: 'call', desc: 'same id', evidence: ev('x/web.js', '3-4'), confidence: 'inferred' },
-        { id: 'w-ok', from: 'web-app', to: 'web-lib', type: 'call', desc: 'two nodes', evidence: ev('x/web.js', '5-6'), confidence: 'verified' },
+        { id: 'w-ok', from: 'web-app', to: 'web-lib', type: 'call', desc: 'two nodes', evidence: ev('web/app.js', '5-6'), confidence: 'verified' },
       ],
       skipped: { count: 1, reasons: ['generated client'] },
     }),
@@ -2946,4 +2946,79 @@ test('m51 the file-to-owner resolver is exported from scripts/lib/owner.mjs, res
   const src = readFileSync(fileURLToPath(new URL('../scripts/merge.mjs', import.meta.url)), 'utf8');
   assert.match(src, /from ['"]\.\/lib\/owner\.mjs['"]/, 'merge.mjs imports the shared resolver');
   assert.doesNotMatch(src, /^function nodeResolver\(/m, 'merge.mjs keeps no private copy');
+});
+
+// BUG-54: an explorer edge is verified only where its evidence sits at the caller's use site.
+const useSiteFrag = (edges) =>
+  frag('web', {
+    coverage: ['web/**'],
+    nodes: [
+      node('form', { zone: 'z', paths: ['web/form/**'], evidence: ev('web/form/form.js', '1-5') }),
+      node('api-slice', { zone: 'z', paths: ['web/api/**'], evidence: ev('web/api/slice.js', '1-5') }),
+    ],
+    edges,
+  });
+const useSiteEdge = (id, evidence, extra = {}) => ({ id, from: 'form', to: 'api-slice', type: 'call', desc: id, evidence, confidence: 'verified', ...extra });
+const webRow = (model) => model.meta.sources.find((s) => s.area === 'web' && s.type === 'explorer');
+
+test('m52 a verified edge whose evidence lies only in the to-node files, or only on a comment, is downgraded to inferred and counted; evidence of the caller keeps it verified', () => {
+  // ownership: only the to-node's file is cited
+  const { model } = merge({
+    fragments: [useSiteFrag([
+      useSiteEdge('e-to-only', ev('web/api/slice.js', '2-3')),
+      useSiteEdge('e-from', ev('web/form/form.js', '2-3')),
+      useSiteEdge('e-mixed', [...ev('web/api/slice.js', '2-3'), ...ev('web/form/form.js', '4-5')]),
+      useSiteEdge('e-static', ev('web/api/slice.js', '2-3'), { foundBy: 'static' }),
+      useSiteEdge('e-inferred', ev('web/api/slice.js', '4-5'), { confidence: 'inferred' }),
+    ])],
+    meta: META,
+  });
+  const by = Object.fromEntries(model.edges.map((e) => [e.id, e]));
+  assert.equal(by['e-to-only'].confidence, 'inferred', 'evidence only in the to-node: downgraded');
+  assert.deepEqual(by['e-to-only'].evidence, ev('web/api/slice.js', '2-3'), 'the evidence is kept');
+  assert.equal(by['e-to-only'].from, 'form');
+  assert.equal(by['e-to-only'].to, 'api-slice');
+  assert.equal(by['e-from'].confidence, 'verified', 'caller evidence stays verified');
+  assert.equal(by['e-mixed'].confidence, 'verified', 'one evidence location at the caller keeps it verified');
+  assert.equal(by['e-static'].confidence, 'verified', 'a static edge is already at the use site and does not change');
+  assert.equal(by['e-inferred'].confidence, 'inferred');
+  assert.equal(validate(model).ok, true, JSON.stringify(validate(model).findings));
+  const row = webRow(model);
+  assert.equal(row.skipped.count, 1, JSON.stringify(row.skipped));
+  assert.equal(row.skipped.reasons.length, 1);
+  assert.match(row.skipped.reasons[0], /downgraded to inferred/);
+  assert.match(row.skipped.reasons[0], /e-to-only/);
+  // deterministic
+  assert.deepEqual(merge({
+    fragments: [useSiteFrag([useSiteEdge('e-to-only', ev('web/api/slice.js', '2-3'))])], meta: META,
+  }).model.edges, merge({
+    fragments: [useSiteFrag([useSiteEdge('e-to-only', ev('web/api/slice.js', '2-3'))])], meta: META,
+  }).model.edges);
+
+  // comment-only evidence in the caller's own file, read with --repo
+  const dir = tmp();
+  mkdirSync(join(dir, 'web', 'form'), { recursive: true });
+  mkdirSync(join(dir, 'web', 'api'), { recursive: true });
+  writeFileSync(join(dir, 'web', 'form', 'form.js'), [
+    '/**', ' * Calls the api slice endpoints.', ' */', '// see api-slice', 'export const x = fetch("/api/orders");', 'const y = 1; // trailing note',
+  ].join('\n') + '\n');
+  writeFileSync(join(dir, 'web', 'api', 'slice.js'), 'export const a = 1;\nexport const b = 2;\nexport const c = 3;\nexport const d = 4;\nexport const e = 5;\n');
+  assert.equal(git(dir, 'init', '-q').status, 0);
+  assert.equal(git(dir, 'add', '-A').status, 0);
+  assert.equal(git(dir, 'commit', '-q', '-m', 'init').status, 0);
+  const sha = git(dir, 'rev-parse', 'HEAD').stdout.trim();
+  const withRepo = merge({
+    fragments: [useSiteFrag([
+      useSiteEdge('c-block', ev('web/form/form.js', '1-3')),
+      useSiteEdge('c-line', ev('web/form/form.js', '4')),
+      useSiteEdge('c-code', ev('web/form/form.js', '5')),
+      useSiteEdge('c-trailing', ev('web/form/form.js', '6')),
+      useSiteEdge('c-both', [...ev('web/form/form.js', '1-3'), ...ev('web/form/form.js', '5')]),
+    ])],
+    repo: dir, meta: { ...META, commit: sha },
+  });
+  const cby = Object.fromEntries(withRepo.model.edges.map((e) => [e.id, e.confidence]));
+  assert.deepEqual(cby, { 'c-block': 'inferred', 'c-both': 'verified', 'c-code': 'verified', 'c-line': 'inferred', 'c-trailing': 'verified' });
+  assert.equal(webRow(withRepo.model).skipped.count, 2, JSON.stringify(webRow(withRepo.model).skipped));
+  rmSync(dir, { recursive: true, force: true });
 });
