@@ -101,13 +101,16 @@ function listGit(root, scope) {
  * Build the inventory of `root`.
  * Returns { root, files, sources, skipped, read } - `files` sorted repo-relative paths that survive every
  * filter, `sources` the DB files found (sorted), `skipped` the text files under a test data directory as
- * {path, reason, dir} (sorted; `dir` the test data directory, see testDataOf; they reach no stack, no area and no extract), `read(rel)` a utf8 reader (null when unreadable).
+ * {path, reason, dir} (sorted; `dir` the test data directory, see testDataOf; they reach no stack, no area and no extract),
+ * `dropped` {binary, oversize} the counts of binary files (by extension) and files over `maxBytes` left out (counted from
+ * the file listing and lstat size, never opened), `read(rel)` a utf8 reader (null when unreadable).
  */
 export function buildInventory(root, { scope = '', maxBytes = MAX_FILE_BYTES } = {}) {
   const abs = resolve(root);
   const files = [];
   const sources = [];
   const skipped = [];
+  const dropped = { binary: 0, oversize: 0 };
   for (const rel of [...new Set(listGit(abs, scope))].sort(byCodeUnit)) {
     let st;
     try {
@@ -141,8 +144,15 @@ export function buildInventory(root, { scope = '', maxBytes = MAX_FILE_BYTES } =
       continue;
     }
     const base = rel.slice(rel.lastIndexOf('/') + 1);
-    if (BINARY_EXT.has(ext(rel)) || LOCKFILES.has(base) || /\.min\.(js|css)$/.test(base) || base.endsWith('.map')) continue;
-    if (st.size > maxBytes) continue;
+    if (BINARY_EXT.has(ext(rel))) {
+      dropped.binary++; // counted, never opened
+      continue;
+    }
+    if (LOCKFILES.has(base) || /\.min\.(js|css)$/.test(base) || base.endsWith('.map')) continue;
+    if (st.size > maxBytes) {
+      dropped.oversize++;
+      continue;
+    }
     files.push(rel);
   }
   const read = (rel) => {
@@ -154,7 +164,7 @@ export function buildInventory(root, { scope = '', maxBytes = MAX_FILE_BYTES } =
       return null;
     }
   };
-  return { root: abs, files, sources, skipped, read };
+  return { root: abs, files, sources, skipped, dropped, read };
 }
 
 // ---------------------------------------------------------------------------------------------

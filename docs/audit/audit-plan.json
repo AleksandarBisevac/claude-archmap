@@ -17452,7 +17452,7 @@
         {
           "id": "BF8.8",
           "title": "Fix BUG-56: show coverage and sources",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "assets/viewer/viewer.js",
@@ -17480,14 +17480,16 @@
           ],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "9bd95f55490b",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "viewer.js: new pure coverageSourcesHtml(meta) (exported for tests) builds a Coverage and sources section: one row per coverage area with its globs, one row per meta.sources entry with its type/kind, area/id/path, status, numeric counts (top-level, derived.*, skipped count), note/reason and the list of skipped reasons; all text via esc(); returns '' when neither key is a usable shape. Boot code mounts it as a <details id=coverage class=cov open> appended to the footer wrap (no template.html change needed), only when non-empty. viewer.css: .cov rules with theme variables only. tests/viewer.test.mjs: case v39. Re-rendered docs/architecture/archmap.html with the given render command (exit 0; the section is present). Full gate re-run after the reboot: 691/691 pass, exit 0. Dependants: render.mjs/export.mjs/tests consuming viewer.js/css still correct since only additive functions/rules were added and the old-model path emits nothing; docs and README referencing archmap.html unaffected (a regenerated example only).",
+            "descriptive": "The page now shows meta.coverage and every meta.sources row, with counts and skipped reasons, in an escaped, theme-styled footer section; old models render unchanged."
           },
           "startedAt": "2026-12-15T08:46:52Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-15T10:21:13Z",
+          "verifiedBy": [
+            "v39: coverage areas and globs, one row per source with counts and skipped reasons, escaping, old-model omission, mounted on load, theme-variable-only CSS"
+          ],
           "bugId": "BUG-56",
           "notes": [
             {
@@ -17501,12 +17503,23 @@
             "runId": "2026-12-15T10:21:12Z.acc843",
             "status": "passed",
             "at": "2026-12-15T10:21:12Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "9bd95f55490b",
+            "at": "2026-12-15T10:21:13Z"
+          },
+          "redFirst": {
+            "at": "2026-12-15T10:20:08Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases v29 (house FAIL), v30 (house FAIL), v32 (house FAIL), v33 (house FAIL), v35 (house FAIL), v39 (house FAIL), but HEAD's own tests on HEAD's code are not green (SELFTEST FAILED: 37/38 cases passed) - the command is already red (or unreadable) at HEAD - narrow it to the task's cases - SELFTEST FAILED: 33/39 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF8.9",
           "title": "Fix BUG-57: count binary and oversize skips",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "scripts/lib/prescan/inventory.mjs",
@@ -17529,17 +17542,23 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-15T10:21:14Z",
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-57"
+          "bugId": "BUG-57",
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-15T10:24:34Z.382def",
+            "status": "passed",
+            "at": "2026-12-15T10:24:34Z"
+          }
         },
         {
           "id": "BF8.10-v3w",
@@ -17706,6 +17725,46 @@
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-63-v3w"
+        },
+        {
+          "id": "BF8.14-v3w",
+          "title": "Fix BUG-64-v3w: count lockfile, min and map drops",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "scripts/lib/prescan/inventory.mjs",
+            "scripts/prescan.mjs",
+            "tests/prescan-core.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/prescan-core.test.mjs: skipped reports lockfile, minified and source-map counts with reasons"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [
+            "BF8.13-v3w"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-64-v3w"
         }
       ],
       "area": "viewer",
@@ -17903,7 +17962,8 @@
       "BF6.13-446",
       "BF7.4-2fl",
       "BF8.6",
-      "BF8.9"
+      "BF8.9",
+      "BF8.14-v3w"
     ],
     "scripts/lib/prescan/inventory.mjs": [
       "P3.1",
@@ -17915,7 +17975,8 @@
       "P8.9",
       "BF6.2",
       "BF6.14-446",
-      "BF8.9"
+      "BF8.9",
+      "BF8.14-v3w"
     ],
     "scripts/lib/prescan/partition.mjs": [
       "P3.1",
@@ -17971,7 +18032,8 @@
       "P17.1",
       "BF7.4-2fl",
       "P18.1",
-      "BF8.9"
+      "BF8.9",
+      "BF8.14-v3w"
     ],
     "scripts/lib/prescan/python.mjs": [
       "P3.2",
@@ -20142,7 +20204,7 @@
     {
       "id": "BUG-56",
       "title": "Coverage and most source rows are not shown in the HTML",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-14T22:46:19Z",
       "reportedBy": null,
@@ -20154,7 +20216,7 @@
         "assets/viewer/viewer.js"
       ],
       "taskId": "BF8.8",
-      "fixedIn": null,
+      "fixedIn": "9bd95f55490b",
       "notes": null
     },
     {
@@ -20286,6 +20348,26 @@
         "tests/prescan-ts-frontend.test.mjs"
       ],
       "taskId": "BF8.13-v3w",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-64-v3w",
+      "title": "Lockfile, min and map drops are still uncounted",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-15T10:23:39Z",
+      "reportedBy": null,
+      "description": "After BF8.9 binary and oversize drops are counted, but lockfiles, .min files and source maps are still dropped by the inventory with no count or reason in skipped.",
+      "repro": "Prescan a repo with package-lock.json, app.min.js and app.js.map; read skipped.",
+      "expected": "skipped lists each class with a count and reason, only when non-zero.",
+      "actual": "They vanish silently.",
+      "files": [
+        "scripts/lib/prescan/inventory.mjs",
+        "scripts/prescan.mjs",
+        "tests/prescan-core.test.mjs"
+      ],
+      "taskId": "BF8.14-v3w",
       "fixedIn": null,
       "notes": null
     }

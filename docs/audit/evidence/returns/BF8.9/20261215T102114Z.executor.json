@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs (full, TMPDIR=/tmp)": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-15T10:23:27Z",
+    "basis": "`node --test tests/prescan-core.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: {\"count\":0,\"files\":[],\"dirs\":[]}; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "inventory.mjs buildInventory now counts files dropped for a binary extension (BINARY_EXT) and files over maxBytes (512 KB) into a returned `dropped` {binary, oversize} (no file opened; a binary that is also large counts as binary only). prescan.mjs skippedBlock takes dropped and adds skipped.binary {count, reason:'binary'} and skipped.oversize {count, reason:'over 512 KB'} only when above zero; count, files, dirs, audit unchanged. Lockfile/min/map drops unchanged. Full gate 692/692 PASS (exit 0); no golden fixture changed. Dependants: prescan.mjs consumers read skipped.count/files/dirs/audit, which are unchanged, so still correct; other inventory importers ignore the added `dropped` key.",
+    "descriptive": "Prescan now reports how many binary and oversize files it left out, with reasons, deterministically."
+  },
+  "testsAdded": [
+    "pc30: a repo with two binary-extension files and one 600 KB file reports skipped.binary and skipped.oversize with counts and reasons, leaves count/files/dirs unchanged, is byte-identical across runs, and omits both keys when there are none"
+  ],
+  "casesAdded": [
+    "pc30"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:00374ece2e2f43aea2a4641f3f056f0530fe67f011e0e368085021b9b6965ddc\",\"dirtyDigest\":\"sha256:5c349b6a51b068220b18461bf557f008a715e2e9a943a828d52134b13fbe5030\",\"dirtyPaths\":{\"scripts/lib/prescan/inventory.mjs\":\"e6f94ef753d8d80d\",\"scripts/prescan.mjs\":\"592b12298fc4a780\",\"tests/prescan-core.test.mjs\":\"981aee26047e1e73\"},\"head\":\"9bd95f5\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/lib/prescan/inventory.mjs\",\"scripts/prescan.mjs\",\"tests/prescan-core.test.mjs\"],\"scopeDigest\":\"sha256:4f882384113131b352c8e4ae9d75200bed6fc0c667d8dbb1ae1fcf5f059134a0\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

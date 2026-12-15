@@ -1021,3 +1021,31 @@ test('pc29 prescan output records skipped.audit as the count of docs/audit files
   assert.equal(none.skipped.count, 1);
   assert.ok(!('audit' in none.skipped), `no audit key without audit records: ${JSON.stringify(none.skipped)}`);
 });
+
+// BF8.9 (BUG-57): binary files and files over 512 KB were dropped silently; they are now counted with a reason.
+test('pc30 skipped reports binary and oversize counts with reasons, only when there are some, leaving count, files, dirs and audit unchanged; two runs are byte-identical', () => {
+  const product = {
+    'package.json': JSON.stringify({ name: 'relay', main: 'src/server.js', dependencies: { express: '4.19.0' } }),
+    'src/server.js': 'const express = require("express");\n',
+  };
+  const big = Buffer.alloc(600 * 1024, 'a');
+  const repo = makeRepo({
+    ...product,
+    'assets/logo.bin': Buffer.from([0x89, 0x50, 0x00, 0x01, 0x02, 0x00, 0x03]),
+    'assets/blob.dat': Buffer.from([0x00, 0xff, 0x00, 0xfe]),
+    'src/generated.js': big,
+  });
+  const r1 = run(repo);
+  assert.equal(r1.status, 0, r1.stderr);
+  const out = JSON.parse(r1.stdout);
+  assert.deepEqual(out.skipped.binary, { count: 2, reason: 'binary' }, JSON.stringify(out.skipped));
+  assert.deepEqual(out.skipped.oversize, { count: 1, reason: 'over 512 KB' }, JSON.stringify(out.skipped));
+  assert.equal(out.skipped.count, 0, 'the listed skipped count is unchanged by the new classes');
+  assert.deepEqual(out.skipped.files, []);
+  assert.deepEqual(out.skipped.dirs, []);
+  assert.equal(run(repo).stdout, r1.stdout, 'byte-identical across runs');
+
+  const none = scan(makeRepo({ ...product }));
+  assert.ok(!('binary' in none.skipped) && !('oversize' in none.skipped), `no keys without such files: ${JSON.stringify(none.skipped)}`);
+  assert.deepEqual(none.skipped, { count: 0, files: [], dirs: [] });
+});

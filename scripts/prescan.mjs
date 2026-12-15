@@ -6,7 +6,9 @@
 // Prints (or writes to --out) JSON:
 //   { schemaVersion, repo, commit, stacks[], areas[{id,title,globs[],files,stacks[],extract,summary}],
 //     workspaceApps[{name,dir,manifest}], sources[{kind,path,status,reason?}],
-//     skipped{count, audit?, files[{path,reason}], dirs[{dir,reason,files}]}, extracts{<stackId>: fragment} }
+//     skipped{count, audit?, files[{path,reason}], dirs[{dir,reason,files}], binary?{count,reason}, oversize?{count,reason}},
+//     extracts{<stackId>: fragment} }
+// binary and oversize (binary files by extension, files over 512 KB) are counts only, each with its reason, present only above zero.
 // skipped is what the inventory left out as test data (a fixtures, __fixtures__ or testdata directory, or an examples
 // or samples one below a tests directory) or as the audit plugin's records (docs/audit/**): every such file counted, the first SKIPPED_CAP in path order listed with
 // their reason (audit, only when above zero, is how many of the count are audit records), and one row per test data directory with its file count, so nothing is dropped from the map silently.
@@ -34,7 +36,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { buildInventory, byCodeUnit, isAuditPath, joinMiddleware, middlewareModules, workspaceApps } from './lib/prescan/inventory.mjs';
+import { MAX_FILE_BYTES, buildInventory, byCodeUnit, isAuditPath, joinMiddleware, middlewareModules, workspaceApps } from './lib/prescan/inventory.mjs';
 import { detectStacks, genericRecipe, importEdges, repoStackFiles, workspaceContainers } from './lib/prescan/generic.mjs';
 import { matchAny } from './lib/glob.mjs';
 import { partition } from './lib/prescan/partition.mjs';
@@ -192,13 +194,13 @@ export async function prescan(repoDir, { scope = '', extractors } = {}) {
     areas,
     workspaceApps: apps.map((a) => ({ name: a.name, dir: pre + a.dir, manifest: pre + a.manifest })),
     sources: inv.sources,
-    skipped: skippedBlock(inv.skipped),
+    skipped: skippedBlock(inv.skipped, SKIPPED_CAP, inv.dropped),
     extracts: sorted,
   };
 }
 
 /** The test data and audit records the inventory left out: the total, the first SKIPPED_CAP files and a row per skipped directory. */
-export function skippedBlock(skipped, cap = SKIPPED_CAP) {
+export function skippedBlock(skipped, cap = SKIPPED_CAP, dropped = {}) {
   const rows = [...skipped].sort((a, b) => byCodeUnit(a.path, b.path));
   const dirs = new Map();
   for (const s of rows) {
@@ -213,6 +215,9 @@ export function skippedBlock(skipped, cap = SKIPPED_CAP) {
     ...(audit > 0 ? { audit } : {}),
     files: rows.slice(0, cap).map(({ path, reason }) => ({ path, reason })),
     dirs: [...dirs.values()].sort((a, b) => byCodeUnit(a.dir, b.dir)),
+    // binary and oversize files are dropped by the inventory, not listed: counted with a reason, present only when above zero
+    ...(dropped.binary > 0 ? { binary: { count: dropped.binary, reason: 'binary' } } : {}),
+    ...(dropped.oversize > 0 ? { oversize: { count: dropped.oversize, reason: `over ${MAX_FILE_BYTES / 1024} KB` } } : {}),
   };
 }
 
