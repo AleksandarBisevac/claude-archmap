@@ -73,6 +73,23 @@ test('r5 the four platform stack references describe the edge types the taxonomy
   }
 });
 
+test('r7 the confidence part of model-schema.md describes the evidence-site downgrade: owned files, comment-only lines, the exempt edges, and where it is counted', () => {
+  const part = modelSchemaMd.split(/\n\s*\n/).find((p) => /separate `confidence` scale/.test(p)) ?? '';
+  assert.notEqual(part, '', 'the paragraph about the confidence scale');
+  assert.match(part, /downgrad/i, 'says the merge downgrades');
+  assert.match(part, /`verified`[^.]*`inferred`|`inferred`[^.]*`verified`/, 'names the verified to inferred change');
+  assert.match(part, /own(s|ed)?\b[^.]*\bfrom\b|\bfrom\b[^.]*\bown(s|ed)?\b/i, 'ties the evidence to a file the from node owns');
+  assert.match(part, /no node owns|owned by no node|owns no/i, 'says evidence in a file no node owns counts as outside');
+  assert.match(part, /comment/i, 'names comment-only ranges');
+  assert.match(part, /--repo/, 'comment check needs --repo');
+  assert.match(part, /meta\.commit|`commit`/, 'comment check needs the commit');
+  assert.match(part, /`static`/, 'static edges are exempt');
+  assert.match(part, /introspection/, 'introspection edges are exempt');
+  assert.match(part, /kept/i, 'the edge and its evidence are kept');
+  assert.match(part, /`skipped`/, 'the reason and count go into the skipped row');
+  assert.match(part, /explorer/i, 'the row is the area explorer row');
+});
+
 test('r6 the Nodes item of the four platform stack references says merge already makes the level-3 nodes and tells the explorer to cite the same block', () => {
   const refs = ['containers', 'pipelines', 'iac', 'data-platform'];
   for (const stack of refs) {

@@ -52,6 +52,7 @@ Entity fields and relations carry `provenance`:
 - `inferred`: concluded from names or usage (for example a `user_id` column with no declared FK).
 
 Edges carry the separate `confidence` scale (`verified`, `inferred`, `external`), explained in relation-taxonomy.md.
+An edge is verified at the caller's use site: the merge downgrades an agent-found `verified` edge to `inferred` when none of its evidence is in a file the `from` node owns (a section node counts as its parent; evidence in a file no node owns is outside too), or, with `--repo` and `meta.commit`, when every cited range is comment-only. The edge and its evidence are kept; the reason and a count go into the `skipped` row of the explorer that reported it. Edges with `foundBy` `static` or `introspection` and edges kept from the previous model are exempt.
 
 ## User-authored fields
 

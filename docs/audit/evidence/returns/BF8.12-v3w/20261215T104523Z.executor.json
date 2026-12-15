@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "node --test tests/skill-references.test.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-15T10:47:09Z",
+    "basis": "`node --test tests/skill-references.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: says the merge downgrades; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "Wrote case r7 in tests/skill-references.test.mjs first; it failed on the unchanged reference (r7 red in the first run, exit non-zero). Then added a second paragraph line after the confidence-scale sentence in skills/architecture-map/references/model-schema.md (+1 line, ~620 bytes; file 16449 -> ~17070 bytes; no size budget test applies to references - only SKILL.md has a 500-line cap, untouched): the merge downgrades an agent-found verified edge to inferred when none of its evidence is in a file the from node owns (section counts as parent; a file no node owns is outside), or with --repo and meta.commit when every cited range is comment-only; edge and evidence kept; reason and count in the area explorer's skipped row; foundBy static/introspection and edges kept from previous exempt. After the change: node --test tests/skill-references.test.mjs exit 0 with r1-r7 all passing; node --test over skill-references, skill, agents, merge, pipeline test files together exit 0. Dependants: scripts/merge.mjs, tests/merge.test.mjs (m36 reads only the sources row of the meta table, untouched), tests/agents.test.mjs (a4 reads the coverage-glob text, untouched), tests/pipeline.test.mjs, tests/skill.test.mjs, agents/archmap-explorer.md all still correct: the edit only adds prose after the confidence sentence and changes no table row, heading or existing wording.",
+    "descriptive": "model-schema.md now documents the BUG-54 evidence-site downgrade of verified edges, locked by test r7."
+  },
+  "testsAdded": [
+    "r7: the confidence paragraph of model-schema.md describes the downgrade (owned files, no-owner files, comment-only with --repo and meta.commit, static/introspection exempt, edge kept, skipped row of the explorer)"
+  ],
+  "casesAdded": [
+    "r7"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:6c3a1c542be9a82441bb2ed1ee19a04c10344df85046846a99212126bac8ac93\",\"dirtyDigest\":\"sha256:8e508f7b7a327b7ce1f64b525dfd1cc092edcf5a0306a2b8c38dbf1f28d188e6\",\"dirtyPaths\":{\"skills/architecture-map/references/model-schema.md\":\"31d2013ac69f0c9b\",\"tests/skill-references.test.mjs\":\"53746012c8a35437\"},\"head\":\"21e9280\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"skills/architecture-map/references/model-schema.md\",\"tests/skill-references.test.mjs\"],\"scopeDigest\":\"sha256:2db02b98219eded750061c2f9598ee96c29069c8733138ff4f6a9c6ed6d04cda\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}
