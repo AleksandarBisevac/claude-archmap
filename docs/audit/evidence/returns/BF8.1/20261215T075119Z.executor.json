@@ -1,0 +1,25 @@
+{
+  "gates": {
+    "node --test tests/merge.test.mjs": "pass",
+    "node --test tests/golden.test.mjs tests/pipeline.test.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-15T07:53:16Z",
+    "basis": "`env TMPDIR=/tmp node --test --test-name-pattern=m51 tests/merge.test.mjs` in a throwaway tree at HEAD exited 1 on \"Cannot find module '<outside-repo>' imported from <outside-repo>\" (read as node), and the missing module is scripts/lib/owner.mjs, which the task declares: scripts/lib/owner.mjs is absent from HEAD and present in the working tree; a second run with the working tree's implementation copied in exited 0 without that error, its tests reaching their assertions; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "proved",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "Moved nodeResolver out of scripts/merge.mjs into the new scripts/lib/owner.mjs (exported, logic unchanged) and imported it in merge.mjs. Added test m51 in tests/merge.test.mjs: exports nodeResolver, most specific glob wins, unowned file gives null, merge.mjs imports ./lib/owner.mjs and has no private copy. Ran node --test tests/merge.test.mjs: 109 pass, 0 fail; tests/golden.test.mjs + tests/pipeline.test.mjs: 60 pass. Dependants: merge.mjs importers (pipeline, golden, merge tests) still correct as merge's exports and behaviour are unchanged; owner.mjs has no other referrers; docs/model/html paths naming merge.mjs/merge.test.mjs are unaffected (no output change, golden green).",
+    "descriptive": "The file-to-owner rule now lives in one shared module scripts/lib/owner.mjs that merge uses and render/checks can import."
+  },
+  "testsAdded": [
+    "m51: owner resolver exported from scripts/lib/owner.mjs resolves deepest/longest owner and merge.mjs uses it with no private copy"
+  ],
+  "casesAdded": [
+    "m51"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:093a68e82b8c42b247a8db99651f5d85fe58f2d126088df185fa2857bffb895a\",\"dirtyDigest\":\"sha256:48a20700aa27d784019ec466493cb48d150badb0a6e1ab5e64aeb472c589c521\",\"dirtyPaths\":{\"scripts/lib/owner.mjs\":\"31bde0801e943fc8\",\"scripts/merge.mjs\":\"647ac96de87a8f72\",\"tests/merge.test.mjs\":\"19f32e8b0510c743\"},\"head\":\"ddbee7a\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/lib/owner.mjs\",\"scripts/merge.mjs\",\"tests/merge.test.mjs\"],\"scopeDigest\":\"sha256:0dea23d333d9da1ac40802994bb306e6f64227e0c2a4ff2304bb069c5f4a8020\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

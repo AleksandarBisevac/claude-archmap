@@ -2929,3 +2929,21 @@ test('m50 an edge whose ends resolve to the same node is dropped after resolutio
   assert.ok(row.skipped.reasons.some((r) => /self-loop after resolution/.test(r)), JSON.stringify(row.skipped));
   assert.ok(row.skipped.reasons.some((r) => /w-self-area/.test(r)) && row.skipped.reasons.some((r) => /w-self-id/.test(r)), JSON.stringify(row.skipped));
 });
+
+test('m51 the file-to-owner resolver is exported from scripts/lib/owner.mjs, resolves the most specific owning node, and merge.mjs uses it instead of a private copy', async () => {
+  const mod = await import('../scripts/lib/owner.mjs');
+  assert.equal(typeof mod.nodeResolver, 'function', 'owner.mjs exports nodeResolver');
+  const nodes = new Map([
+    ['api', node('api', { paths: ['src/api/**'] })],
+    ['api-auth', node('api-auth', { paths: ['src/api/auth/**'] })],
+    ['web', node('web', { paths: ['src/web/**'] })],
+  ]);
+  const owner = mod.nodeResolver(nodes);
+  assert.equal(owner('src/api/auth/login.js'), 'api-auth', 'the narrower glob wins');
+  assert.equal(owner('src/api/users.js'), 'api');
+  assert.equal(owner('src/web/app.js'), 'web');
+  assert.equal(owner('docs/readme.md'), null, 'an unowned file resolves to null');
+  const src = readFileSync(fileURLToPath(new URL('../scripts/merge.mjs', import.meta.url)), 'utf8');
+  assert.match(src, /from ['"]\.\/lib\/owner\.mjs['"]/, 'merge.mjs imports the shared resolver');
+  assert.doesNotMatch(src, /^function nodeResolver\(/m, 'merge.mjs keeps no private copy');
+});

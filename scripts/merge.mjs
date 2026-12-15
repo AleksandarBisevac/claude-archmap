@@ -124,6 +124,7 @@ import { fileURLToPath } from 'node:url';
 import { validate } from './validate.mjs';
 import { validateSchema } from './lib/jsonschema.mjs';
 import { matchAny } from './lib/glob.mjs';
+import { nodeResolver } from './lib/owner.mjs'; // file path -> owning node id, shared with the viewer and checks
 
 export const SCHEMA_VERSION = '1.0';
 
@@ -402,31 +403,6 @@ const splitLoc = (loc) => {
   return m ? { path: m[1], lines: m[2] } : { path: String(loc), lines: null };
 };
 const locText = (e) => `${e.path}:${e.lines}`;
-
-/** file path -> id of the node that owns it: the deepest level, then the longest glob; evidence paths only as a fallback. */
-function nodeResolver(nodes) {
-  const all = [...nodes.values()].filter((n) => !isSection(n)).sort(byId);
-  const cache = new Map();
-  return (path) => {
-    if (cache.has(path)) return cache.get(path);
-    let best = null;
-    let score = null;
-    let fallback = null;
-    for (const n of all) {
-      const hits = list(n.paths).filter((g) => typeof g === 'string' && matchAny([g], path));
-      if (hits.length) {
-        const s = [Number(n.level) || 0, Math.max(...hits.map((g) => g.length))];
-        if (score === null || s[0] > score[0] || (s[0] === score[0] && s[1] > score[1])) {
-          best = n.id;
-          score = s;
-        }
-      } else if (fallback === null && list(n.evidence).some((e) => isObj(e) && e.path === path)) fallback = n.id;
-    }
-    const id = best ?? fallback;
-    cache.set(path, id);
-    return id;
-  };
-}
 
 /**
  * The line of the import statement in `from` that names `to`, read as text under `repo`, as {line, exact}; null when

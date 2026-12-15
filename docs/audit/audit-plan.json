@@ -16956,6 +16956,405 @@
         "at": "2026-12-14T01:45:24Z"
       },
       "mergedHead": "0d9577a3d18c72d11c4b8e3e1475f2dcc04b8040"
+    },
+    {
+      "id": "BF8",
+      "title": "Bugfix batch 8: viewer readability and evidence",
+      "status": "in_progress",
+      "description": "",
+      "desiredOutcome": "Each view is laid out on its own, dense edges are aggregated, figures open fitted in a wide panel, edge evidence shows the use site, alias imports resolve, and notes, coverage and skipped files are visible.",
+      "testGate": [
+        "test"
+      ],
+      "blockedBy": [],
+      "baseRef": "ddbee7ac608f400ef87582fad1eea70d3b7e6fba",
+      "branch": "audit/bf8-bugfix-batch-8-viewer-readabil",
+      "mergedAt": null,
+      "review": {
+        "tool": null,
+        "model": "sonnet",
+        "status": "pending",
+        "findings": []
+      },
+      "summary": null,
+      "tasks": [
+        {
+          "id": "BF8.1",
+          "title": "Fix BUG-58: shared file-to-owner resolver",
+          "status": "in_progress",
+          "description": "",
+          "files": [
+            "scripts/merge.mjs",
+            "scripts/lib/owner.mjs",
+            "tests/merge.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/merge.test.mjs: owner resolver is exported from scripts/lib and merge uses it"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 1,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": "2026-12-15T07:51:19Z",
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-58",
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-15T07:54:21Z.c366ef",
+            "status": "passed",
+            "at": "2026-12-15T07:54:21Z"
+          }
+        },
+        {
+          "id": "BF8.2",
+          "title": "Fix BUG-53: wide figure panel and fitted opening",
+          "status": "pending",
+          "description": "Owner decision 2026-12-14: diagram panels may use nearly the full screen width (about 80% of the viewport); text stays in the readable column. Lay the panel out as a CSS grid so a docked side panel (the coming Explorer tree, about 320px, open by default) can sit left of the graph later. The first screen must show diagram content, not an empty zone corner.",
+          "files": [
+            "assets/viewer/viewer.js",
+            "assets/viewer/viewer.css",
+            "tests/viewer.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/viewer.test.mjs: figure panels are not capped by the 1280px column and open fitted to content",
+              "assets/viewer/viewer.css: #qres li interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .btn interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .ent interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .evchip interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .fld interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .ilink interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .lnk interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .node interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .opb interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .tab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: a interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: nav.sections .navtab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-53"
+        },
+        {
+          "id": "BF8.3",
+          "title": "Fix BUG-51: lay out each view on its own",
+          "status": "pending",
+          "description": "The layout file may gain an optional per-view section; old layout files without it must still render (fall back to the global layout). Keep output deterministic.",
+          "files": [
+            "scripts/layout.mjs",
+            "assets/viewer/viewer.js",
+            "tests/layout.test.mjs",
+            "tests/viewer.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/layout.test.mjs: a sub-view gets its own positions and a bounding box sized to its nodes, not the whole-system canvas"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "opus",
+          "skills": [],
+          "risk": "med",
+          "blockedBy": [],
+          "dependsOn": [
+            "BF8.2"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-51"
+        },
+        {
+          "id": "BF8.4",
+          "title": "Fix BUG-52: aggregate dense edges",
+          "status": "pending",
+          "description": "Write one shared aggregateEdges(edges, groupOf) helper; the coming Explorer tree will reuse it for folder-level dependencies, so group by area/zone/folder must be pluggable.",
+          "files": [
+            "assets/viewer/viewer.js",
+            "scripts/layout.mjs",
+            "tests/viewer.test.mjs",
+            "tests/layout.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/viewer.test.mjs: parallel edges between the same groups are drawn as one aggregated edge with a count, expandable on demand"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "opus",
+          "skills": [],
+          "risk": "med",
+          "blockedBy": [],
+          "dependsOn": [
+            "BF8.3"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-52"
+        },
+        {
+          "id": "BF8.5",
+          "title": "Fix BUG-54: edge evidence at the caller use site",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "scripts/merge.mjs",
+            "agents/archmap-explorer.md",
+            "tests/merge.test.mjs",
+            "tests/agents.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/merge.test.mjs: a verified edge whose evidence lies only in the to-node files or on a comment is downgraded to inferred and counted"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [
+            "BF8.1"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-54"
+        },
+        {
+          "id": "BF8.6",
+          "title": "Fix BUG-59: resolve tsconfig path aliases",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "scripts/lib/prescan/generic.mjs",
+            "scripts/prescan.mjs",
+            "tests/prescan-ts-frontend.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/prescan-ts-frontend.test.mjs: imports through compilerOptions.paths and baseUrl aliases produce edges"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [
+            "BF8.4"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-59"
+        },
+        {
+          "id": "BF8.7",
+          "title": "Fix BUG-55: show node notes and locked state",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "assets/viewer/viewer.js",
+            "tests/viewer.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/viewer.test.mjs: node details show notes and a locked marker"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [
+            "BF8.4"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-55"
+        },
+        {
+          "id": "BF8.8",
+          "title": "Fix BUG-56: show coverage and sources",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "assets/viewer/viewer.js",
+            "tests/viewer.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/viewer.test.mjs: the page shows meta.coverage and meta.sources"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [
+            "BF8.7"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-56"
+        },
+        {
+          "id": "BF8.9",
+          "title": "Fix BUG-57: count binary and oversize skips",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "scripts/lib/prescan/inventory.mjs",
+            "scripts/prescan.mjs",
+            "tests/prescan-core.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/prescan-core.test.mjs: skipped reports binary and oversize counts with reasons"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-57"
+        }
+      ],
+      "area": "viewer",
+      "reviewPerTask": "phase",
+      "startedAt": "2026-12-15T07:51:19Z"
     }
   ],
   "fileIndex": {
@@ -17021,12 +17420,16 @@
       "P2.2",
       "BF4.20-p5e",
       "BF4.24-p5e",
-      "BF4.25-p5e"
+      "BF4.25-p5e",
+      "BF8.3",
+      "BF8.4"
     ],
     "tests/layout.test.mjs": [
       "P2.2",
       "BF4.24-p5e",
-      "BF4.25-p5e"
+      "BF4.25-p5e",
+      "BF8.3",
+      "BF8.4"
     ],
     "assets/viewer/template.html": [
       "P2.3",
@@ -17041,7 +17444,8 @@
       "BF4.6",
       "BF4.11-p5e",
       "BF4.16-p5e",
-      "BF4.20-p5e"
+      "BF4.20-p5e",
+      "BF8.2"
     ],
     "assets/viewer/viewer.js": [
       "P2.3",
@@ -17060,7 +17464,12 @@
       "BF4.7",
       "BF4.11-p5e",
       "BF4.20-p5e",
-      "BF4.27-p5e"
+      "BF4.27-p5e",
+      "BF8.2",
+      "BF8.3",
+      "BF8.4",
+      "BF8.7",
+      "BF8.8"
     ],
     "scripts/render.mjs": [
       "P2.3",
@@ -17089,7 +17498,12 @@
       "BF4.20-p5e",
       "BF4.21-p5e",
       "BF4.31-p5e",
-      "BF4.27-p5e"
+      "BF4.27-p5e",
+      "BF8.2",
+      "BF8.3",
+      "BF8.4",
+      "BF8.7",
+      "BF8.8"
     ],
     "tests/visual/screenshots.py": [
       "P2.5",
@@ -17124,7 +17538,9 @@
       "BF6.8-446",
       "BF6.10-446",
       "BF6.13-446",
-      "BF7.4-2fl"
+      "BF7.4-2fl",
+      "BF8.6",
+      "BF8.9"
     ],
     "scripts/lib/prescan/inventory.mjs": [
       "P3.1",
@@ -17135,7 +17551,8 @@
       "P8.5",
       "P8.9",
       "BF6.2",
-      "BF6.14-446"
+      "BF6.14-446",
+      "BF8.9"
     ],
     "scripts/lib/prescan/partition.mjs": [
       "P3.1",
@@ -17158,7 +17575,8 @@
       "P10.18-6rm",
       "P10.20-6rm",
       "BF6.5",
-      "BF6.7"
+      "BF6.7",
+      "BF8.6"
     ],
     "tests/prescan-core.test.mjs": [
       "P3.1",
@@ -17188,7 +17606,8 @@
       "BF6.14-446",
       "P17.1",
       "BF7.4-2fl",
-      "P18.1"
+      "P18.1",
+      "BF8.9"
     ],
     "scripts/lib/prescan/python.mjs": [
       "P3.2",
@@ -17227,7 +17646,8 @@
     "tests/prescan-ts-frontend.test.mjs": [
       "P3.3",
       "P10.2-2xj",
-      "P10.11-6rm"
+      "P10.11-6rm",
+      "BF8.6"
     ],
     "scripts/lib/prescan/node-backend.mjs": [
       "P3.4",
@@ -17568,7 +17988,8 @@
       "BF4.7",
       "BF4.20-p5e",
       "BF4.23-p5e",
-      "BF4.30-p5e"
+      "BF4.30-p5e",
+      "BF8.5"
     ],
     "agents/archmap-synthesizer.md": [
       "P4.5",
@@ -17593,7 +18014,8 @@
       "P10.13-6rm",
       "P10.19-6rm",
       "P8.5",
-      "BF4.30-p5e"
+      "BF4.30-p5e",
+      "BF8.5"
     ],
     "scripts/merge.mjs": [
       "P5.1",
@@ -17634,7 +18056,9 @@
       "BF6.11-446",
       "BF7.1",
       "BF7.3",
-      "BF7.5-2fl"
+      "BF7.5-2fl",
+      "BF8.1",
+      "BF8.5"
     ],
     "tests/merge.test.mjs": [
       "P5.1",
@@ -17675,7 +18099,9 @@
       "BF6.10-446",
       "BF7.1",
       "BF7.3",
-      "BF7.5-2fl"
+      "BF7.5-2fl",
+      "BF8.1",
+      "BF8.5"
     ],
     "tests/fixtures/merge/": [
       "P5.1"
@@ -18297,6 +18723,9 @@
     "tests/audit-reporter.test.mjs": [
       "BF4.8",
       "BF4.18-p5e"
+    ],
+    "scripts/lib/owner.mjs": [
+      "BF8.1"
     ]
   },
   "bugs": [
@@ -19237,6 +19666,174 @@
       ],
       "taskId": "BF7.4-2fl",
       "fixedIn": "462d60ed1559",
+      "notes": null
+    },
+    {
+      "id": "BUG-51",
+      "title": "Every view is drawn on the whole-system layout",
+      "status": "in_progress",
+      "severity": "med",
+      "reportedAt": "2026-12-14T22:15:52Z",
+      "reportedBy": null,
+      "description": "The layout step runs one ELK layout of the whole graph and every view (feature sub-views, deployment, trust) reuses those node positions, zone rectangles and edge routes. A sub-view of about 10 nodes is drawn on the full canvas.",
+      "repro": "Map an 81-node frontend with 248 edges, open the viewer, pick a feature view with 9 nodes.",
+      "expected": "A feature view is laid out on its own and fills its panel at a legible scale.",
+      "actual": "The view viewBox is 5776x3607 (the whole-system size), the 9 nodes sit far apart inside the full browser zone and their edges detour around nodes that are not shown.",
+      "files": [
+        "scripts/layout.mjs",
+        "assets/viewer/viewer.js"
+      ],
+      "taskId": "BF8.3",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-52",
+      "title": "Dense import graphs are drawn edge by edge and become unreadable",
+      "status": "in_progress",
+      "severity": "med",
+      "reportedAt": "2026-12-14T22:15:53Z",
+      "reportedBy": null,
+      "description": "A frontend map with 218 static import edges among 71 nodes draws every edge as its own orthogonal route. The whole-system, deployment and trust views are a mesh of parallel lines; labels are unreadable at Fit and only a corner is visible at 100%.",
+      "repro": "Same 81-node map; open the Trust or Deployment view and press Fit.",
+      "expected": "Edges between the same groups are bundled or aggregated (for example group-to-group with a count), with detail on demand.",
+      "actual": "537 edge paths in one figure; node labels about 3px high at Fit.",
+      "files": [
+        "assets/viewer/viewer.js",
+        "scripts/layout.mjs"
+      ],
+      "taskId": "BF8.4",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-53",
+      "title": "Large figures open on an empty corner in a narrow column",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-14T22:15:54Z",
+      "reportedBy": null,
+      "description": "When the fit scale is below the legibility floor the figure opens at the floor with sideways scroll. With a 5800-unit drawing in a 1280px page column (also on a 2560px screen) the first screen shows an empty zone corner and no nodes.",
+      "repro": "Open the Graph tab of the 81-node map on a wide screen.",
+      "expected": "The first screen shows the diagram content: fitted to a wider panel, or centred on the nodes, with zoom and pan.",
+      "actual": "An empty browser zone fills the first screen; the page column is capped at 1280px whatever the screen width.",
+      "files": [
+        "assets/viewer/viewer.js",
+        "assets/viewer/viewer.css"
+      ],
+      "taskId": "BF8.2",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-54",
+      "title": "Agent-found edges cite the callee definition instead of the caller use site",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-14T22:15:55Z",
+      "reportedBy": null,
+      "description": "Some explorer-found call edges carry evidence in the target node own file (for example an edge from a feature form to its API slice cites the API slice endpoint definitions), and a few cite only a doc comment. The evidence exists but does not show that the source calls the target.",
+      "repro": "In the 81-node frontend map, 16 of 218 call edges have evidence whose first line is not an import; several point into the target file.",
+      "expected": "Edge evidence points at a line in a file that belongs to the from-node (the use site), or the edge is marked inferred.",
+      "actual": "Evidence sits in the to-node file or on a comment block while the edge reads verified.",
+      "files": [
+        "agents/archmap-explorer.md",
+        "scripts/merge.mjs"
+      ],
+      "taskId": "BF8.5",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-55",
+      "title": "Viewer never shows node notes or locked state",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-14T22:46:18Z",
+      "reportedBy": null,
+      "description": "The model carries per-node notes and locked flags that survive updates, but the viewer detail panel shows neither.",
+      "repro": "Add notes and locked to a node, render, open the node details.",
+      "expected": "Notes and a locked marker appear in the node detail panel.",
+      "actual": "Neither is shown.",
+      "files": [
+        "assets/viewer/viewer.js"
+      ],
+      "taskId": "BF8.7",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-56",
+      "title": "Coverage and most source rows are not shown in the HTML",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-14T22:46:19Z",
+      "reportedBy": null,
+      "description": "meta.coverage and most meta.sources rows are written to the model but appear nowhere in the rendered page, so a reader cannot see what was read or skipped.",
+      "repro": "Render a map and search the page for the coverage figures from the model.",
+      "expected": "A coverage and sources summary is visible (for example in the trust or about section).",
+      "actual": "Not rendered.",
+      "files": [
+        "assets/viewer/viewer.js"
+      ],
+      "taskId": "BF8.8",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-57",
+      "title": "Inventory drops binaries and large files without a count or reason",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-14T22:46:20Z",
+      "reportedBy": null,
+      "description": "Binary files and files over 512 KB are skipped by the inventory without being counted in skipped and without a reason, unlike other skipped classes.",
+      "repro": "Prescan a repo containing an image and a 600 KB source file; read the skipped summary.",
+      "expected": "skipped lists binary and oversize counts with their reason.",
+      "actual": "They vanish silently.",
+      "files": [
+        "scripts/lib/prescan/inventory.mjs",
+        "scripts/prescan.mjs"
+      ],
+      "taskId": "BF8.9",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-58",
+      "title": "The file-to-owner rule exists only inside merge.mjs",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-14T22:46:21Z",
+      "reportedBy": null,
+      "description": "The rule that maps a file to the node that owns it is implemented privately in merge.mjs; the viewer, a future file index and an evidence check (BUG-54) would each need it, which invites drift.",
+      "repro": "Search scripts and the viewer for the owner resolution logic.",
+      "expected": "One shared module (scripts/lib) used by merge and exported for render and checks.",
+      "actual": "A private helper inside merge.mjs only.",
+      "files": [
+        "scripts/merge.mjs"
+      ],
+      "taskId": "BF8.1",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-59",
+      "title": "Static import edges ignore tsconfig path aliases",
+      "status": "in_progress",
+      "severity": "med",
+      "reportedAt": "2026-12-14T22:46:26Z",
+      "reportedBy": null,
+      "description": "importEdges resolves only relative specifiers; aliases declared in tsconfig or jsconfig compilerOptions.paths (for example an at-sign prefix) are not resolved, so most imports in alias-heavy TypeScript repos produce no edge. Suspected: no code reads tsconfig paths. Must land after edge aggregation (BUG-52), otherwise the denser graph is harder to read.",
+      "repro": "Prescan a TypeScript backend and frontend that import through path aliases and count resolved against unresolved import specifiers.",
+      "expected": "Alias imports resolve through compilerOptions.paths and baseUrl to repo files.",
+      "actual": "Backend: 174 resolved, 1313 missed. Frontend: 2732 resolved, 557 missed.",
+      "files": [
+        "scripts/lib/prescan/generic.mjs",
+        "scripts/prescan.mjs"
+      ],
+      "taskId": "BF8.6",
+      "fixedIn": null,
       "notes": null
     }
   ],
