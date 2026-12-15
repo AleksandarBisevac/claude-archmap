@@ -8,7 +8,15 @@
 //
 //   { schemaVersion: 1,
 //     graph: { nodes: {id: {x,y,w,h,pinned?}}, zones: {id: {x,y,w,h}}, edges: {id: {sections}} },
-//     er:    { entities: {id: {x,y,w,h,pinned?,ports:{field:{x,y,side}}}}, relations: {key: {sections}} } }
+//     er:    { entities: {id: {x,y,w,h,pinned?,ports:{field:{x,y,side}}}}, relations: {key: {sections}} },
+//     views: { viewId: { nodes: {id: {x,y,w,h}}, zones: {id: {x,y,w,h}}, edges: {id: {sections}} } } }
+//
+// views (optional; written when the model declares views) lays out each model view on its own: only the
+// nodes, zones and edges that view draws (the viewer's projection rule, viewProjection below), in a frame of
+// its own that starts at the origin, so a small view is sized to its few nodes instead of inheriting the
+// whole-system canvas. Views are laid out fresh by ELK on every run (deterministic, like the fresh graph);
+// seeds and pins shape the global graph only. A viewer given a layout without views (or without an entry
+// for a view) draws that view from the global graph, as before.
 //
 // All graph coordinates are absolute (zones, nodes, edge points share one frame). Entity ports are
 // relative to their entity. A relation key is "<from.entity>.<from.field>-><to.entity>.<to.field>".
@@ -418,6 +426,51 @@ async function layoutGraph(model, seed) {
 }
 
 // ---------------------------------------------------------------------------
+// per-view layouts
+
+// What a model view draws, by the viewer's buildViews rule: its listed nodes, else every node in or under its
+// zones, else every node; the zones of those nodes with their ancestors, plus the view's own zones with theirs
+// (every zone for a view that names neither); the edges between two of its nodes, self-loops left out.
+// `model` is the drawn model (section nodes already removed).
+export function viewProjection(model, view) {
+  const zones = new Zones(model);
+  const all = model.nodes ?? [];
+  let nodes;
+  if (view.nodes) { const s = new Set(view.nodes); nodes = all.filter((n) => s.has(n.id)); }
+  else if (view.zones) { const s = new Set(view.zones); nodes = all.filter((n) => zones.chain(n.zone).some((z) => s.has(z))); }
+  else nodes = all.slice();
+  const zs = new Set();
+  if (!view.zones && !view.nodes) zones.ids.forEach((z) => zs.add(z));
+  for (const z of view.zones ?? []) zones.chain(z).forEach((a) => zs.add(a));
+  for (const n of nodes) zones.chain(n.zone).forEach((a) => zs.add(a));
+  const ids = new Set(nodes.map((n) => n.id));
+  return {
+    zones: (model.zones ?? []).filter((z) => zs.has(z.id)),
+    nodes,
+    edges: (model.edges ?? []).filter((e) => ids.has(e.from) && ids.has(e.to) && e.from !== e.to),
+  };
+}
+
+async function layoutView(sub) {
+  const nodes = [...sub.nodes].sort(byId);
+  const sizes = { nodes: new Map(nodes.map((n) => [n.id, nodeSize(n)])) };
+  const { abs, routes } = await elkGraphLayout(sub, sizes);
+  const box = (r) => ({ x: r2(r.x), y: r2(r.y), w: r2(r.w), h: r2(r.h) });
+  const out = { nodes: {}, zones: {}, edges: {} };
+  for (const n of nodes) out.nodes[n.id] = box(abs.get(`n:${n.id}`));
+  for (const z of [...sub.zones].sort(byId)) out.zones[z.id] = box(abs.get(`z:${z.id}`));
+  for (const e of [...sub.edges].sort(byId)) out.edges[e.id] = { sections: routes.get(`e:${e.id}`) ?? [] };
+  return out;
+}
+
+async function layoutViews(drawn) {
+  const views = (Array.isArray(drawn.views) ? drawn.views : []).filter((v) => isObj(v) && typeof v.id === 'string');
+  const out = {};
+  for (const v of [...views].sort(byId)) out[v.id] = await layoutView(viewProjection(drawn, v));
+  return out;
+}
+
+// ---------------------------------------------------------------------------
 // ER view
 
 async function layoutEr(model, seed) {
@@ -512,7 +565,10 @@ export async function layoutModel(model, { layout } = {}) {
     : model;
   const graph = await layoutGraph(drawn, seed);
   const er = await layoutEr(model, seed);
-  return { schemaVersion: LAYOUT_SCHEMA_VERSION, graph, er };
+  const out = { schemaVersion: LAYOUT_SCHEMA_VERSION, graph, er };
+  // each model view laid out on its own (BUG-51); a model without views keeps the old three-key file
+  if (Array.isArray(model.views) && model.views.length) out.views = await layoutViews(drawn);
+  return out;
 }
 
 // ---------------------------------------------------------------------------

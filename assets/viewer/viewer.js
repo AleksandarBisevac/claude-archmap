@@ -356,6 +356,18 @@ function erMarkup(model, erLayout, opts){
   return {viewBox:sc.box.x + " " + sc.box.y + " " + sc.box.w + " " + sc.box.h, width:sc.box.w, inner:h + '</g>', scene:sc};
 }
 
+/* The position maps a view is drawn from (BUG-51): the view's own entry in the layout's `views` section when it places every
+   node and zone the view draws, else the global graph - a layout written before per-view layouts, or one older than the model,
+   still renders as it did. Returns {n, z, e, own}: node rects, zone rects, edge routes by id, and whether they are the view's own. */
+function viewPositions(layout, viewId, nodeIds, zoneIds){
+  const g = (layout && layout.graph) || {};
+  const views = layout && layout.views && typeof layout.views === "object" ? layout.views : {};
+  const own = Object.prototype.hasOwnProperty.call(views, viewId) ? views[viewId] : null;
+  if (own && own.nodes && own.zones && nodeIds.every(id => own.nodes[id]) && zoneIds.every(id => own.zones[id]))
+    return {n:own.nodes, z:own.zones, e:own.edges || {}, own:true};
+  return {n:g.nodes || {}, z:g.zones || {}, e:g.edges || {}, own:false};
+}
+
 /* trust boundaries: one dashed enclosure around each top-level zone of a view. A zone flagged `outside` is
    untrusted; the rest are inside the boundary. A relation crosses a boundary when its two ends differ in trust. */
 function trustBoundaries(zones, rects, zoneById){
@@ -480,7 +492,7 @@ if (typeof document === "undefined"){
   if (typeof module !== "undefined" && module && typeof module === "object") {
     module.exports = {monolithRows:monolithRows, monolithNoteHtml:monolithNoteHtml, sectionsOf:sectionsOf, sectionsHtml:sectionsHtml, parentLinkHtml:parentLinkHtml, findPath:findPath, lineageOf:lineageOf, searchModel:searchModel, crudMatrix:crudMatrix, crudHtml:crudHtml,
       erScene:erScene, erMarkup:erMarkup, crowFoot:crowFoot, manyEnds:manyEnds, relationKeys:relationKeys, evidenceUrl:evidenceUrl,
-      evidenceChipHtml:evidenceChipHtml, viewRole:viewRole, figureScale:figureScale, figureStart:figureStart,FIG_MIN_SCALE:FIG_MIN_SCALE, MIN_FONT_PX:MIN_FONT_PX, SMALLEST_FIG_FONT:SMALLEST_FIG_FONT, trustBoundaries:trustBoundaries, crossesTrust:crossesTrust,
+      evidenceChipHtml:evidenceChipHtml, viewRole:viewRole, viewPositions:viewPositions, figureScale:figureScale, figureStart:figureStart,FIG_MIN_SCALE:FIG_MIN_SCALE, MIN_FONT_PX:MIN_FONT_PX, SMALLEST_FIG_FONT:SMALLEST_FIG_FONT, trustBoundaries:trustBoundaries, crossesTrust:crossesTrust,
       flowFrames:flowFrames, flowMarks:flowMarks, flowMove:flowMove, flowKeyAction:flowKeyAction, flowTick:flowTick, flowStepHtml:flowStepHtml, FLOW_TICK_MS:FLOW_TICK_MS,
       REL:REL, relOf:relOf, edgeDash:edgeDash, edgeMarkerId:edgeMarkerId};
   }
@@ -503,8 +515,7 @@ const ZONES = MODEL.zones || [], NODES = MODEL.nodes || [], EDGES = MODEL.edges 
 const ENTITIES = MODEL.entities || [], ACCESS = MODEL.access || [];
 const MONO = monolithRows(MODEL);
 const SECTIONS = sectionsOf(MODEL);
-const GRAPH = LAYOUT.graph || {};
-const NP = GRAPH.nodes || {}, ZP = GRAPH.zones || {}, EP = GRAPH.edges || {};
+// graph positions are read per view (viewPositions): the view's own layout, else LAYOUT.graph
 const ISSUES = ((ISSUE_DATA && ISSUE_DATA.issues) || []).slice();
 const HAS_ISSUES = !!ISSUE_DATA;
 
@@ -570,8 +581,9 @@ function sidesFor(a, b){
   return (b.y + b.h/2) > (a.y + a.h/2) ? ["b","t"] : ["t","b"];
 }
 // The routed polyline of an edge: ELK's sections when the layout has them, else a straight
-// side-to-side segment (a layout older than the model).
-function edgePoints(e){
+// side-to-side segment (a layout older than the model). pos is the view's position maps (viewPositions).
+function edgePoints(e, pos){
+  const EP = pos.e, NP = pos.n;
   const secs = EP[e.id] && EP[e.id].sections;
   const pts = [];
   if (secs && secs.length){
@@ -588,8 +600,8 @@ function edgePoints(e){
   const s = sidesFor(a, b);
   return [anchor(a, s[0]), anchor(b, s[1])];
 }
-function edgeGeom(e){
-  const pts = edgePoints(e);
+function edgeGeom(e, pos){
+  const pts = edgePoints(e, pos);
   let best = -1, bi = 0;
   for (let i = 0; i < pts.length - 1; i++){ const L = Math.hypot(pts[i+1][0]-pts[i][0], pts[i+1][1]-pts[i][1]); if (L > best){ best = L; bi = i; } }
   const mid = [(pts[bi][0] + pts[bi+1][0])/2, (pts[bi][1] + pts[bi+1][1])/2];
@@ -610,25 +622,33 @@ function buildViews(){
     if (v.nodes){ const s = new Set(v.nodes); nodes = NODES.filter(n => s.has(n.id)); }
     else if (zoneSet) nodes = NODES.filter(n => zoneChain(n.zone).some(z => zoneSet.has(z)));
     else nodes = NODES.slice();
-    nodes = nodes.filter(n => NP[n.id] && !isSection(n));
-    const zs = new Set();
-    if (!v.zones && !v.nodes) ZONES.forEach(z => zs.add(z.id));
-    (v.zones || []).forEach(z => zoneChain(z).forEach(a => zs.add(a)));
-    nodes.forEach(n => zoneChain(n.zone).forEach(a => zs.add(a)));
-    const zones = ZONES.filter(z => zs.has(z.id) && ZP[z.id]).map((z, i) => ({z:z, i:i, d:zoneDepth(z.id)}))
+    nodes = nodes.filter(n => !isSection(n));
+    const zoneIdsOf = list => {
+      const zs = new Set();
+      if (!v.zones && !v.nodes) ZONES.forEach(z => zs.add(z.id));
+      (v.zones || []).forEach(z => zoneChain(z).forEach(a => zs.add(a)));
+      list.forEach(n => zoneChain(n.zone).forEach(a => zs.add(a)));
+      return zs;
+    };
+    // the view's own layout when the layout file has one that places all of it, else the global graph (BUG-51)
+    const pos = viewPositions(LAYOUT, v.id, nodes.map(n => n.id), [...zoneIdsOf(nodes)]);
+    if (!pos.own) nodes = nodes.filter(n => pos.n[n.id]);
+    const zs = zoneIdsOf(nodes);
+    const zones = ZONES.filter(z => zs.has(z.id) && pos.z[z.id]).map((z, i) => ({z:z, i:i, d:zoneDepth(z.id)}))
       .sort((a, b) => (a.d - b.d) || (a.i - b.i)).map(o => o.z);
     const ids = new Set(nodes.map(n => n.id));
     const edges = EDGES.filter(e => ids.has(e.from) && ids.has(e.to) && e.from !== e.to);
-    return {id:v.id, title:v.title || v.id, role:viewRole(v), nodes:nodes, zones:zones, edges:edges, box:null};
+    return {id:v.id, title:v.title || v.id, role:viewRole(v), nodes:nodes, zones:zones, edges:edges, pos:pos, box:null};
   });
 }
 // The drawing box of a view; trust views leave room for the enclosures around their zones.
 function viewBox(view, extra){
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   const grow = (x, y, w, h) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + w); y1 = Math.max(y1, y + h); };
-  view.zones.forEach(z => { const r = ZP[z.id]; grow(r.x, r.y, r.w, r.h); });
-  view.nodes.forEach(n => { const r = NP[n.id]; grow(r.x, r.y, r.w, r.h); });
-  view.edges.forEach(e => edgePoints(e).forEach(p => grow(p[0], p[1], 0, 0)));
+  const pos = view.pos;
+  view.zones.forEach(z => { const r = pos.z[z.id]; grow(r.x, r.y, r.w, r.h); });
+  view.nodes.forEach(n => { const r = pos.n[n.id]; grow(r.x, r.y, r.w, r.h); });
+  view.edges.forEach(e => edgePoints(e, pos).forEach(p => grow(p[0], p[1], 0, 0)));
   if (!isFinite(x0)){ x0 = 0; y0 = 0; x1 = 400; y1 = 120; }
   const pad = 16 + (extra || 0);
   return {x:x0 - pad, y:y0 - pad, w:(x1 - x0) + 2*pad, h:(y1 - y0) + 2*pad};
@@ -697,6 +717,7 @@ function applyFigureScale(svg){
 function renderGraph(svg, view, opt){
   opt = opt || {};
   while (svg.firstChild) svg.removeChild(svg.firstChild);
+  const NP = view.pos.n, ZP = view.pos.z; // the view's own positions, or the global graph's (buildViews)
   const b = viewBox(view, opt.trust ? 14 : 0);
   svg.setAttribute("viewBox", b.x + " " + b.y + " " + b.w + " " + b.h);
   setFigureScale(svg, b.w, view.nodes.map(n => ({x:NP[n.id].x - b.x, w:NP[n.id].w})));
@@ -718,7 +739,7 @@ function renderGraph(svg, view, opt){
     const t = S("text", {x:r.x + 12, y:r.y + (sub ? 17 : 21), class:"zl"}, lg); t.textContent = z.label || z.id;
   });
   view.edges.forEach((e, i) => {
-    const k = relOf(e.type), ty = REL[k], geo = edgeGeom(e);
+    const k = relOf(e.type), ty = REL[k], geo = edgeGeom(e, view.pos);
     const cross = !!opt.trust && crossesTrust(NODE[e.from].zone, NODE[e.to].zone, ZONE);
     const g = S("g", {class:"edge t-" + k + (e.confidence === "inferred" ? " inferred" : "") + (cross ? " cross" : ""), "data-f":e.from, "data-t":e.to, "data-i":i, "data-k":k, "data-id":e.id}, gE);
     g.style.setProperty("--w", ty.w + "px");

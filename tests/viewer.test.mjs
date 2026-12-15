@@ -1249,3 +1249,39 @@ test('v34 a floor-opened figure opens on the densest window of components, never
   assert.equal(V.figureStart([], 900, 3000), 0);
   assert.equal(V.figureStart(at([100]), 900, 800), 0, 'a drawing narrower than the window does not scroll');
 });
+
+// BUG-51: each view is drawn from its own layout (layout.views) when the layout file has one, and from the global graph when it does not
+test('v35 a view draws from its own layout when the layout file has one that places all of it, and falls back to the global graph for an older layout file', (t) => {
+  // worker-components (a graph-role view, a tab of the architecture pane): 10 nodes spread over the whole-system canvas by the global layout
+  const v = model.views.find((x) => x.id === 'worker-components');
+  const zoneIds = Object.keys(layout.views[v.id].zones);
+  const own = V.viewPositions(layout, v.id, v.nodes, zoneIds);
+  assert.equal(own.own, true, 'a layout with a views entry for the view is not used');
+  assert.equal(own.n, layout.views[v.id].nodes);
+  assert.equal(own.e, layout.views[v.id].edges);
+  // an older layout file (no views section), a view the section does not list, and an entry that misses a node: the global graph
+  const { views: _drop, ...old } = layout;
+  for (const [why, pos] of [
+    ['no views section', V.viewPositions(old, v.id, v.nodes, zoneIds)],
+    ['no entry for the view', V.viewPositions(layout, 'no-such-view', v.nodes, zoneIds)],
+    ['an entry that misses a node', V.viewPositions(layout, v.id, [...v.nodes, 'rating-service'], zoneIds)],
+    ['an entry that misses a zone', V.viewPositions(layout, v.id, v.nodes, [...zoneIds, 'zb-web'])],
+  ]) {
+    assert.equal(pos.own, false, `${why}: not the global graph`);
+    assert.equal(pos.n, layout.graph.nodes, `${why}: node positions are not the global graph's`);
+    assert.equal(pos.z, layout.graph.zones);
+  }
+  // in a real browser the view's drawing box is its own small frame; the old layout file still draws it, on the global canvas
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const scenario = `
+      var b = document.querySelector('#arch-tabs .tab[data-view="worker-components"]'); b.click();
+      var vb = svg.getAttribute('viewBox').split(' ').map(Number);
+      out.view = { w: vb[2], h: vb[3], nodes: svg.querySelectorAll('.node').length };`;
+  const area = (r) => r.w * r.h;
+  const mine = probeInBrowser(clean, chrome, scenario).view;
+  const older = probeInBrowser(renderHtml({ model, layout: old, mode: 'clean' }), chrome, scenario).view;
+  assert.equal(mine.nodes, v.nodes.length, 'the view draws all of its nodes');
+  assert.equal(older.nodes, v.nodes.length, 'a layout without views still draws every node of the view');
+  assert.ok(area(mine) < 0.6 * area(older), `the own-layout box ${mine.w}x${mine.h} is not smaller than the global-graph box ${older.w}x${older.h}`);
+});

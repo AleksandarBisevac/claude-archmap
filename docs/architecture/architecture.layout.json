@@ -1099,5 +1099,3249 @@
       }
     },
     "relations": {}
+  },
+  "views": {
+    "component-agents": {
+      "nodes": {
+        "misc2-agents": {
+          "x": 80,
+          "y": 200,
+          "w": 200,
+          "h": 56
+        },
+        "misc2-explorer": {
+          "x": 300,
+          "y": 200,
+          "w": 220,
+          "h": 56
+        },
+        "misc2-reviewer": {
+          "x": 45,
+          "y": 124,
+          "w": 220,
+          "h": 56
+        },
+        "misc2-synthesizer": {
+          "x": 30,
+          "y": 48,
+          "w": 250,
+          "h": 56
+        }
+      },
+      "zones": {
+        "delivery": {
+          "x": 12,
+          "y": 12,
+          "w": 526,
+          "h": 262
+        }
+      },
+      "edges": {
+        "misc2-agents-explorer": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 280,
+                "y": 228
+              },
+              "endPoint": {
+                "x": 300,
+                "y": 228
+              }
+            }
+          ]
+        }
+      }
+    },
+    "component-evals": {
+      "nodes": {
+        "skills-evals": {
+          "x": 30,
+          "y": 66.67,
+          "w": 250,
+          "h": 56
+        },
+        "skills-grade-benchmark": {
+          "x": 330,
+          "y": 124,
+          "w": 200,
+          "h": 56
+        },
+        "skills-run-candidate": {
+          "x": 330,
+          "y": 200,
+          "w": 170,
+          "h": 56
+        },
+        "skills-score-recall": {
+          "x": 330,
+          "y": 48,
+          "w": 170,
+          "h": 56
+        }
+      },
+      "zones": {
+        "delivery": {
+          "x": 12,
+          "y": 12,
+          "w": 536,
+          "h": 262
+        }
+      },
+      "edges": {
+        "skills-evals-grade": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 280,
+                "y": 94.67
+              },
+              "endPoint": {
+                "x": 330,
+                "y": 161.33
+              },
+              "bendPoints": [
+                {
+                  "x": 310,
+                  "y": 94.67
+                },
+                {
+                  "x": 310,
+                  "y": 161.33
+                }
+              ]
+            }
+          ]
+        },
+        "skills-evals-grade-skills": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 280,
+                "y": 85.33
+              },
+              "endPoint": {
+                "x": 330,
+                "y": 142.67
+              },
+              "bendPoints": [
+                {
+                  "x": 320,
+                  "y": 85.33
+                },
+                {
+                  "x": 320,
+                  "y": 142.67
+                }
+              ]
+            }
+          ]
+        },
+        "skills-evals-run": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 280,
+                "y": 113.33
+              },
+              "endPoint": {
+                "x": 330,
+                "y": 237.33
+              },
+              "bendPoints": [
+                {
+                  "x": 290,
+                  "y": 113.33
+                },
+                {
+                  "x": 290,
+                  "y": 237.33
+                }
+              ]
+            }
+          ]
+        },
+        "skills-evals-run-skills": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 280,
+                "y": 104
+              },
+              "endPoint": {
+                "x": 330,
+                "y": 218.67
+              },
+              "bendPoints": [
+                {
+                  "x": 300,
+                  "y": 104
+                },
+                {
+                  "x": 300,
+                  "y": 218.67
+                }
+              ]
+            }
+          ]
+        },
+        "skills-evals-score": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 280,
+                "y": 76
+              },
+              "endPoint": {
+                "x": 330,
+                "y": 76
+              }
+            }
+          ]
+        }
+      }
+    },
+    "component-scripts": {
+      "nodes": {
+        "scripts-cost-profile": {
+          "x": 30,
+          "y": 514.33,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-diffmap": {
+          "x": 400,
+          "y": 48,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-export": {
+          "x": 30,
+          "y": 95.33,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-issues": {
+          "x": 210,
+          "y": 201,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-layout": {
+          "x": 210,
+          "y": 125,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-lib-prescan": {
+          "x": 30,
+          "y": 362.33,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-lib-shared": {
+          "x": 590,
+          "y": 130.6,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-merge": {
+          "x": 210,
+          "y": 429,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-pipeline": {
+          "x": 30,
+          "y": 286.33,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-prescan": {
+          "x": 210,
+          "y": 277,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-render": {
+          "x": 210,
+          "y": 353,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-staleness": {
+          "x": 210,
+          "y": 48,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-usage": {
+          "x": 30,
+          "y": 438.33,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-validate": {
+          "x": 400,
+          "y": 130.6,
+          "w": 160,
+          "h": 56
+        }
+      },
+      "zones": {
+        "delivery": {
+          "x": 12,
+          "y": 12,
+          "w": 756,
+          "h": 576.33
+        }
+      },
+      "edges": {
+        "e-diffmap-lib-shared": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 560,
+                "y": 66.67
+              },
+              "endPoint": {
+                "x": 590,
+                "y": 139.93
+              },
+              "bendPoints": [
+                {
+                  "x": 580,
+                  "y": 66.67
+                },
+                {
+                  "x": 580,
+                  "y": 139.93
+                }
+              ]
+            }
+          ]
+        },
+        "e-diffmap-shared": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 560,
+                "y": 85.33
+              },
+              "endPoint": {
+                "x": 590,
+                "y": 149.27
+              },
+              "bendPoints": [
+                {
+                  "x": 570,
+                  "y": 85.33
+                },
+                {
+                  "x": 570,
+                  "y": 149.27
+                }
+              ]
+            }
+          ]
+        },
+        "e-export-layout": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 190,
+                "y": 132.67
+              },
+              "endPoint": {
+                "x": 210,
+                "y": 153
+              },
+              "bendPoints": [
+                {
+                  "x": 200,
+                  "y": 132.67
+                },
+                {
+                  "x": 200,
+                  "y": 153
+                }
+              ]
+            }
+          ]
+        },
+        "e-export-validate": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 190,
+                "y": 114
+              },
+              "endPoint": {
+                "x": 400,
+                "y": 141.8
+              },
+              "bendPoints": [
+                {
+                  "x": 380,
+                  "y": 114
+                },
+                {
+                  "x": 380,
+                  "y": 141.8
+                }
+              ]
+            }
+          ]
+        },
+        "e-issues-shared": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 370,
+                "y": 238.33
+              },
+              "endPoint": {
+                "x": 590,
+                "y": 167.93
+              },
+              "bendPoints": [
+                {
+                  "x": 570,
+                  "y": 238.33
+                },
+                {
+                  "x": 570,
+                  "y": 167.93
+                }
+              ]
+            }
+          ]
+        },
+        "e-issues-validate": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 370,
+                "y": 219.67
+              },
+              "endPoint": {
+                "x": 400,
+                "y": 164.2
+              },
+              "bendPoints": [
+                {
+                  "x": 380,
+                  "y": 219.67
+                },
+                {
+                  "x": 380,
+                  "y": 164.2
+                }
+              ]
+            }
+          ]
+        },
+        "e-layout-validate": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 370,
+                "y": 153
+              },
+              "endPoint": {
+                "x": 400,
+                "y": 153
+              }
+            }
+          ]
+        },
+        "e-pipeline-merge": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 190,
+                "y": 323.67
+              },
+              "endPoint": {
+                "x": 210,
+                "y": 457
+              },
+              "bendPoints": [
+                {
+                  "x": 200,
+                  "y": 323.67
+                },
+                {
+                  "x": 200,
+                  "y": 457
+                }
+              ]
+            }
+          ]
+        },
+        "e-pipeline-prescan": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 190,
+                "y": 305
+              },
+              "endPoint": {
+                "x": 210,
+                "y": 305
+              }
+            }
+          ]
+        },
+        "e-render-shared": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 370,
+                "y": 390.33
+              },
+              "endPoint": {
+                "x": 590,
+                "y": 177.27
+              },
+              "bendPoints": [
+                {
+                  "x": 580,
+                  "y": 390.33
+                },
+                {
+                  "x": 580,
+                  "y": 177.27
+                }
+              ]
+            }
+          ]
+        },
+        "e-render-validate": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 370,
+                "y": 371.67
+              },
+              "endPoint": {
+                "x": 400,
+                "y": 175.4
+              },
+              "bendPoints": [
+                {
+                  "x": 390,
+                  "y": 371.67
+                },
+                {
+                  "x": 390,
+                  "y": 175.4
+                }
+              ]
+            }
+          ]
+        },
+        "e-staleness-diffmap": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 370,
+                "y": 76
+              },
+              "endPoint": {
+                "x": 400,
+                "y": 76
+              }
+            }
+          ]
+        },
+        "e-validate-lib-shared": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 560,
+                "y": 158.6
+              },
+              "endPoint": {
+                "x": 590,
+                "y": 158.6
+              }
+            }
+          ]
+        }
+      }
+    },
+    "deployment": {
+      "nodes": {
+        "agents-local-dev-server": {
+          "x": 1901,
+          "y": 1321,
+          "w": 300,
+          "h": 56
+        },
+        "agents-node-skill": {
+          "x": 1373,
+          "y": 1321,
+          "w": 160,
+          "h": 56
+        },
+        "agents-webapp-testing": {
+          "x": 1583,
+          "y": 1321,
+          "w": 200,
+          "h": 56
+        },
+        "docs-architecture": {
+          "x": 45,
+          "y": 916.87,
+          "w": 270,
+          "h": 56
+        },
+        "docs-audit": {
+          "x": 55,
+          "y": 1220.87,
+          "w": 250,
+          "h": 56
+        },
+        "docs-design": {
+          "x": 65,
+          "y": 284.67,
+          "w": 230,
+          "h": 56
+        },
+        "docs-release": {
+          "x": 55,
+          "y": 839.87,
+          "w": 250,
+          "h": 56
+        },
+        "misc-ci": {
+          "x": 1065,
+          "y": 1021.53,
+          "w": 160,
+          "h": 56
+        },
+        "misc-ci-test": {
+          "x": 100,
+          "y": 1144.87,
+          "w": 160,
+          "h": 56
+        },
+        "misc-plugin-manifest": {
+          "x": 1343,
+          "y": 1397,
+          "w": 160,
+          "h": 56
+        },
+        "misc-session-hook": {
+          "x": 1603,
+          "y": 1397,
+          "w": 180,
+          "h": 56
+        },
+        "misc2-agents": {
+          "x": 365,
+          "y": 1358.87,
+          "w": 200,
+          "h": 56
+        },
+        "misc2-commands": {
+          "x": 155,
+          "y": 1372.87,
+          "w": 160,
+          "h": 56
+        },
+        "misc2-explorer": {
+          "x": 605,
+          "y": 1358.87,
+          "w": 220,
+          "h": 56
+        },
+        "misc2-reviewer": {
+          "x": 70,
+          "y": 1524.87,
+          "w": 220,
+          "h": 56
+        },
+        "misc2-schema": {
+          "x": 100,
+          "y": 1448.87,
+          "w": 160,
+          "h": 56
+        },
+        "misc2-synthesizer": {
+          "x": 55,
+          "y": 1600.87,
+          "w": 250,
+          "h": 56
+        },
+        "misc3-audit-config": {
+          "x": 80,
+          "y": 763.87,
+          "w": 200,
+          "h": 56
+        },
+        "misc3-review-skill": {
+          "x": 80,
+          "y": 1068.87,
+          "w": 200,
+          "h": 56
+        },
+        "misc3-viewer": {
+          "x": 100,
+          "y": 992.87,
+          "w": 160,
+          "h": 56
+        },
+        "scripts": {
+          "x": 365,
+          "y": 1434.87,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-cost-profile": {
+          "x": 100,
+          "y": 360.67,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-db": {
+          "x": 550,
+          "y": 48,
+          "w": 170,
+          "h": 56
+        },
+        "scripts-diffmap": {
+          "x": 875,
+          "y": 877.87,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-diffmap-scripts": {
+          "x": 665,
+          "y": 372.53,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-export": {
+          "x": 405,
+          "y": 1008.67,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-issues": {
+          "x": 665,
+          "y": 1434.87,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-issues-scripts": {
+          "x": 665,
+          "y": 953.87,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-layout": {
+          "x": 635,
+          "y": 1183.87,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-layout-scripts": {
+          "x": 635,
+          "y": 1030.87,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-lib-prescan": {
+          "x": 100,
+          "y": 687.87,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-lib-prescan-scripts": {
+          "x": 635,
+          "y": 449.53,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-lib-shared": {
+          "x": 1065,
+          "y": 1097.53,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-lib-shared-scripts": {
+          "x": 875,
+          "y": 453.53,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-merge": {
+          "x": 645,
+          "y": 572.87,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-pipeline": {
+          "x": 155,
+          "y": 436.67,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-prescan": {
+          "x": 391.67,
+          "y": 419.87,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-render": {
+          "x": 665,
+          "y": 1106.87,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-staleness": {
+          "x": 635,
+          "y": 877.87,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-usage": {
+          "x": 100,
+          "y": 1296.87,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-usage-scripts": {
+          "x": 365,
+          "y": 495.87,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-validate": {
+          "x": 875,
+          "y": 1150.47,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-validate-scripts": {
+          "x": 875,
+          "y": 968.8,
+          "w": 160,
+          "h": 56
+        },
+        "skills-architecture-map": {
+          "x": 1343,
+          "y": 1473,
+          "w": 220,
+          "h": 56
+        },
+        "skills-evals": {
+          "x": 65,
+          "y": 208.67,
+          "w": 250,
+          "h": 56
+        },
+        "skills-grade-benchmark": {
+          "x": 365,
+          "y": 266,
+          "w": 200,
+          "h": 56
+        },
+        "skills-references": {
+          "x": 1583,
+          "y": 1473,
+          "w": 170,
+          "h": 56
+        },
+        "skills-run-candidate": {
+          "x": 365,
+          "y": 342,
+          "w": 170,
+          "h": 56
+        },
+        "skills-score-recall": {
+          "x": 365,
+          "y": 190,
+          "w": 170,
+          "h": 56
+        },
+        "tests-e2e": {
+          "x": 365,
+          "y": 611.87,
+          "w": 170,
+          "h": 56
+        },
+        "tests-suite": {
+          "x": 155,
+          "y": 611.87,
+          "w": 160,
+          "h": 56
+        }
+      },
+      "zones": {
+        "data": {
+          "x": 532,
+          "y": 12,
+          "w": 206,
+          "h": 110
+        },
+        "delivery": {
+          "x": 27,
+          "y": 154,
+          "w": 1216,
+          "h": 1520.87
+        },
+        "external": {
+          "x": 1883,
+          "y": 1285,
+          "w": 336,
+          "h": 110
+        },
+        "platform": {
+          "x": 1325,
+          "y": 1285,
+          "w": 476,
+          "h": 262
+        }
+      },
+      "edges": {
+        "agents-webapp-testing-to-dev-server": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1783,
+                "y": 1349
+              },
+              "endPoint": {
+                "x": 1901,
+                "y": 1349
+              }
+            }
+          ]
+        },
+        "e-diffmap-lib-shared": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1035,
+                "y": 896.53
+              },
+              "endPoint": {
+                "x": 1065,
+                "y": 1106.87
+              },
+              "bendPoints": [
+                {
+                  "x": 1055,
+                  "y": 896.53
+                },
+                {
+                  "x": 1055,
+                  "y": 1106.87
+                }
+              ]
+            }
+          ]
+        },
+        "e-diffmap-shared": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1035,
+                "y": 915.2
+              },
+              "endPoint": {
+                "x": 1065,
+                "y": 1116.2
+              },
+              "bendPoints": [
+                {
+                  "x": 1045,
+                  "y": 915.2
+                },
+                {
+                  "x": 1045,
+                  "y": 1116.2
+                }
+              ]
+            }
+          ]
+        },
+        "e-diffmap-shared-scripts": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 825,
+                "y": 400.53
+              },
+              "endPoint": {
+                "x": 875,
+                "y": 461.53
+              },
+              "bendPoints": [
+                {
+                  "x": 845,
+                  "y": 400.53
+                },
+                {
+                  "x": 845,
+                  "y": 461.53
+                }
+              ]
+            }
+          ]
+        },
+        "e-export-layout": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 565,
+                "y": 1053.47
+              },
+              "endPoint": {
+                "x": 635,
+                "y": 1211.87
+              },
+              "bendPoints": [
+                {
+                  "x": 575,
+                  "y": 1053.47
+                },
+                {
+                  "x": 575,
+                  "y": 1211.87
+                }
+              ]
+            }
+          ]
+        },
+        "e-export-layout-scripts": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 565,
+                "y": 1031.07
+              },
+              "endPoint": {
+                "x": 635,
+                "y": 1058.87
+              },
+              "bendPoints": [
+                {
+                  "x": 595,
+                  "y": 1031.07
+                },
+                {
+                  "x": 595,
+                  "y": 1058.87
+                }
+              ]
+            }
+          ]
+        },
+        "e-export-validate": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 565,
+                "y": 1042.27
+              },
+              "endPoint": {
+                "x": 875,
+                "y": 1172.87
+              },
+              "bendPoints": [
+                {
+                  "x": 585,
+                  "y": 1042.27
+                },
+                {
+                  "x": 585,
+                  "y": 1172.87
+                }
+              ]
+            }
+          ]
+        },
+        "e-export-validate-scripts": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 565,
+                "y": 1019.87
+              },
+              "endPoint": {
+                "x": 875,
+                "y": 1002.4
+              },
+              "bendPoints": [
+                {
+                  "x": 835,
+                  "y": 1019.87
+                },
+                {
+                  "x": 835,
+                  "y": 1002.4
+                }
+              ]
+            }
+          ]
+        },
+        "e-issues-shared": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 825,
+                "y": 1472.2
+              },
+              "endPoint": {
+                "x": 1065,
+                "y": 1144.2
+              },
+              "bendPoints": [
+                {
+                  "x": 1055,
+                  "y": 1472.2
+                },
+                {
+                  "x": 1055,
+                  "y": 1144.2
+                }
+              ]
+            }
+          ]
+        },
+        "e-issues-shared-scripts": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 825,
+                "y": 972.53
+              },
+              "endPoint": {
+                "x": 875,
+                "y": 501.53
+              },
+              "bendPoints": [
+                {
+                  "x": 855,
+                  "y": 972.53
+                },
+                {
+                  "x": 855,
+                  "y": 501.53
+                }
+              ]
+            }
+          ]
+        },
+        "e-issues-validate": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 825,
+                "y": 1453.53
+              },
+              "endPoint": {
+                "x": 875,
+                "y": 1195.27
+              },
+              "bendPoints": [
+                {
+                  "x": 845,
+                  "y": 1453.53
+                },
+                {
+                  "x": 845,
+                  "y": 1195.27
+                }
+              ]
+            }
+          ]
+        },
+        "e-issues-validate-scripts": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 825,
+                "y": 991.2
+              },
+              "endPoint": {
+                "x": 875,
+                "y": 991.2
+              }
+            }
+          ]
+        },
+        "e-layout-validate": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 795,
+                "y": 1211.87
+              },
+              "endPoint": {
+                "x": 875,
+                "y": 1184.07
+              },
+              "bendPoints": [
+                {
+                  "x": 835,
+                  "y": 1211.87
+                },
+                {
+                  "x": 835,
+                  "y": 1184.07
+                }
+              ]
+            }
+          ]
+        },
+        "e-layout-validate-scripts": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 795,
+                "y": 1058.87
+              },
+              "endPoint": {
+                "x": 875,
+                "y": 1013.6
+              },
+              "bendPoints": [
+                {
+                  "x": 845,
+                  "y": 1058.87
+                },
+                {
+                  "x": 845,
+                  "y": 1013.6
+                }
+              ]
+            }
+          ]
+        },
+        "e-lib-prescan-glob": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 795,
+                "y": 477.53
+              },
+              "endPoint": {
+                "x": 875,
+                "y": 477.53
+              }
+            }
+          ]
+        },
+        "e-merge-shared": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 805,
+                "y": 591.53
+              },
+              "endPoint": {
+                "x": 875,
+                "y": 493.53
+              },
+              "bendPoints": [
+                {
+                  "x": 845,
+                  "y": 591.53
+                },
+                {
+                  "x": 845,
+                  "y": 493.53
+                }
+              ]
+            }
+          ]
+        },
+        "e-merge-validate": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 805,
+                "y": 610.2
+              },
+              "endPoint": {
+                "x": 875,
+                "y": 980
+              },
+              "bendPoints": [
+                {
+                  "x": 865,
+                  "y": 610.2
+                },
+                {
+                  "x": 865,
+                  "y": 980
+                }
+              ]
+            }
+          ]
+        },
+        "e-pipeline-glob": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 315,
+                "y": 470.27
+              },
+              "endPoint": {
+                "x": 875,
+                "y": 485.53
+              },
+              "bendPoints": [
+                {
+                  "x": 335,
+                  "y": 470.27
+                },
+                {
+                  "x": 335,
+                  "y": 561.87
+                },
+                {
+                  "x": 835,
+                  "y": 561.87
+                },
+                {
+                  "x": 835,
+                  "y": 485.53
+                }
+              ]
+            }
+          ]
+        },
+        "e-pipeline-merge": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 315,
+                "y": 481.47
+              },
+              "endPoint": {
+                "x": 645,
+                "y": 600.87
+              },
+              "bendPoints": [
+                {
+                  "x": 325,
+                  "y": 481.47
+                },
+                {
+                  "x": 325,
+                  "y": 600.87
+                }
+              ]
+            }
+          ]
+        },
+        "e-pipeline-prescan": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 315,
+                "y": 447.87
+              },
+              "endPoint": {
+                "x": 391.67,
+                "y": 447.87
+              }
+            }
+          ]
+        },
+        "e-pipeline-usage": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 315,
+                "y": 459.07
+              },
+              "endPoint": {
+                "x": 365,
+                "y": 523.87
+              },
+              "bendPoints": [
+                {
+                  "x": 345,
+                  "y": 459.07
+                },
+                {
+                  "x": 345,
+                  "y": 523.87
+                }
+              ]
+            }
+          ]
+        },
+        "e-prescan-glob": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 551.67,
+                "y": 438.53
+              },
+              "endPoint": {
+                "x": 875,
+                "y": 469.53
+              },
+              "bendPoints": [
+                {
+                  "x": 835,
+                  "y": 438.53
+                },
+                {
+                  "x": 835,
+                  "y": 469.53
+                }
+              ]
+            }
+          ]
+        },
+        "e-prescan-lib": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 551.67,
+                "y": 457.2
+              },
+              "endPoint": {
+                "x": 635,
+                "y": 477.53
+              },
+              "bendPoints": [
+                {
+                  "x": 575,
+                  "y": 457.2
+                },
+                {
+                  "x": 575,
+                  "y": 477.53
+                }
+              ]
+            }
+          ]
+        },
+        "e-render-shared": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 825,
+                "y": 1125.53
+              },
+              "endPoint": {
+                "x": 1065,
+                "y": 1125.53
+              }
+            }
+          ]
+        },
+        "e-render-validate": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 825,
+                "y": 1144.2
+              },
+              "endPoint": {
+                "x": 875,
+                "y": 1161.67
+              },
+              "bendPoints": [
+                {
+                  "x": 835,
+                  "y": 1144.2
+                },
+                {
+                  "x": 835,
+                  "y": 1161.67
+                }
+              ]
+            }
+          ]
+        },
+        "e-staleness-diffmap": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 795,
+                "y": 905.87
+              },
+              "endPoint": {
+                "x": 875,
+                "y": 905.87
+              }
+            }
+          ]
+        },
+        "e-validate-lib-shared": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1035,
+                "y": 1178.47
+              },
+              "endPoint": {
+                "x": 1065,
+                "y": 1134.87
+              },
+              "bendPoints": [
+                {
+                  "x": 1045,
+                  "y": 1178.47
+                },
+                {
+                  "x": 1045,
+                  "y": 1134.87
+                }
+              ]
+            }
+          ]
+        },
+        "misc-ci-manifest": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1225,
+                "y": 1040.2
+              },
+              "endPoint": {
+                "x": 1343,
+                "y": 1415.67
+              },
+              "bendPoints": [
+                {
+                  "x": 1248,
+                  "y": 1040
+                },
+                {
+                  "x": 1268,
+                  "y": 1040
+                },
+                {
+                  "x": 1268,
+                  "y": 1416
+                },
+                {
+                  "x": 1320,
+                  "y": 1415.67
+                }
+              ]
+            }
+          ]
+        },
+        "misc-ci-validates-manifest": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1225,
+                "y": 1058.87
+              },
+              "endPoint": {
+                "x": 1343,
+                "y": 1434.33
+              },
+              "bendPoints": [
+                {
+                  "x": 1248,
+                  "y": 1059
+                },
+                {
+                  "x": 1258,
+                  "y": 1059
+                },
+                {
+                  "x": 1258,
+                  "y": 1434
+                },
+                {
+                  "x": 1320,
+                  "y": 1434.33
+                }
+              ]
+            }
+          ]
+        },
+        "misc-hook-staleness": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1783,
+                "y": 1425
+              },
+              "endPoint": {
+                "x": 635,
+                "y": 905.87
+              },
+              "bendPoints": [
+                {
+                  "x": 1816,
+                  "y": 1425
+                },
+                {
+                  "x": 1816,
+                  "y": 1695
+                },
+                {
+                  "x": 12,
+                  "y": 1695
+                },
+                {
+                  "x": 12,
+                  "y": 906
+                },
+                {
+                  "x": 22,
+                  "y": 905.87
+                }
+              ]
+            }
+          ]
+        },
+        "misc2-agents-explorer": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 565,
+                "y": 1386.87
+              },
+              "endPoint": {
+                "x": 605,
+                "y": 1386.87
+              }
+            }
+          ]
+        },
+        "misc2-commands-build": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 315,
+                "y": 1414.87
+              },
+              "endPoint": {
+                "x": 1343,
+                "y": 1501
+              },
+              "bendPoints": [
+                {
+                  "x": 325,
+                  "y": 1414.87
+                },
+                {
+                  "x": 325,
+                  "y": 1500.87
+                },
+                {
+                  "x": 1248,
+                  "y": 1501
+                }
+              ]
+            }
+          ]
+        },
+        "misc2-e-build-explorer": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 315,
+                "y": 1386.87
+              },
+              "endPoint": {
+                "x": 365,
+                "y": 1386.87
+              }
+            }
+          ]
+        },
+        "misc2-e-commands-scripts": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 315,
+                "y": 1400.87
+              },
+              "endPoint": {
+                "x": 365,
+                "y": 1462.87
+              },
+              "bendPoints": [
+                {
+                  "x": 335,
+                  "y": 1400.87
+                },
+                {
+                  "x": 335,
+                  "y": 1462.87
+                }
+              ]
+            }
+          ]
+        },
+        "skills-architecture-map-reads-skills-references": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1563,
+                "y": 1501
+              },
+              "endPoint": {
+                "x": 1583,
+                "y": 1501
+              }
+            }
+          ]
+        },
+        "skills-evals-grade": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 315,
+                "y": 236.67
+              },
+              "endPoint": {
+                "x": 365,
+                "y": 303.33
+              },
+              "bendPoints": [
+                {
+                  "x": 345,
+                  "y": 236.67
+                },
+                {
+                  "x": 345,
+                  "y": 303.33
+                }
+              ]
+            }
+          ]
+        },
+        "skills-evals-grade-skills": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 315,
+                "y": 227.33
+              },
+              "endPoint": {
+                "x": 365,
+                "y": 284.67
+              },
+              "bendPoints": [
+                {
+                  "x": 355,
+                  "y": 227.33
+                },
+                {
+                  "x": 355,
+                  "y": 284.67
+                }
+              ]
+            }
+          ]
+        },
+        "skills-evals-run": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 315,
+                "y": 255.33
+              },
+              "endPoint": {
+                "x": 365,
+                "y": 379.33
+              },
+              "bendPoints": [
+                {
+                  "x": 325,
+                  "y": 255.33
+                },
+                {
+                  "x": 325,
+                  "y": 379.33
+                }
+              ]
+            }
+          ]
+        },
+        "skills-evals-run-skills": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 315,
+                "y": 246
+              },
+              "endPoint": {
+                "x": 365,
+                "y": 360.67
+              },
+              "bendPoints": [
+                {
+                  "x": 335,
+                  "y": 246
+                },
+                {
+                  "x": 335,
+                  "y": 360.67
+                }
+              ]
+            }
+          ]
+        },
+        "skills-evals-score": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 315,
+                "y": 218
+              },
+              "endPoint": {
+                "x": 365,
+                "y": 218
+              }
+            }
+          ]
+        },
+        "tests-suite-to-e2e": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 315,
+                "y": 639.87
+              },
+              "endPoint": {
+                "x": 365,
+                "y": 639.87
+              }
+            }
+          ]
+        }
+      }
+    },
+    "system": {
+      "nodes": {
+        "misc-ci": {
+          "x": 75,
+          "y": 266,
+          "w": 160,
+          "h": 56
+        },
+        "misc2-agents": {
+          "x": 310,
+          "y": 480,
+          "w": 200,
+          "h": 56
+        },
+        "misc2-commands": {
+          "x": 120,
+          "y": 418,
+          "w": 160,
+          "h": 56
+        },
+        "misc2-schema": {
+          "x": 75,
+          "y": 494,
+          "w": 160,
+          "h": 56
+        },
+        "scripts": {
+          "x": 310,
+          "y": 404,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-db": {
+          "x": 187.5,
+          "y": 48,
+          "w": 170,
+          "h": 56
+        },
+        "skills-architecture-map": {
+          "x": 628,
+          "y": 518,
+          "w": 220,
+          "h": 56
+        },
+        "skills-evals": {
+          "x": 30,
+          "y": 342,
+          "w": 250,
+          "h": 56
+        },
+        "skills-references": {
+          "x": 868,
+          "y": 518,
+          "w": 170,
+          "h": 56
+        },
+        "tests-suite": {
+          "x": 75,
+          "y": 190,
+          "w": 160,
+          "h": 56
+        }
+      },
+      "zones": {
+        "data": {
+          "x": 169.5,
+          "y": 12,
+          "w": 206,
+          "h": 110
+        },
+        "delivery": {
+          "x": 12,
+          "y": 154,
+          "w": 516,
+          "h": 414
+        },
+        "platform": {
+          "x": 610,
+          "y": 482,
+          "w": 446,
+          "h": 110
+        }
+      },
+      "edges": {
+        "misc2-commands-build": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 280,
+                "y": 460
+              },
+              "endPoint": {
+                "x": 628,
+                "y": 546
+              },
+              "bendPoints": [
+                {
+                  "x": 290,
+                  "y": 460
+                },
+                {
+                  "x": 290,
+                  "y": 546
+                }
+              ]
+            }
+          ]
+        },
+        "misc2-e-build-explorer": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 280,
+                "y": 446
+              },
+              "endPoint": {
+                "x": 310,
+                "y": 508
+              },
+              "bendPoints": [
+                {
+                  "x": 300,
+                  "y": 446
+                },
+                {
+                  "x": 300,
+                  "y": 508
+                }
+              ]
+            }
+          ]
+        },
+        "misc2-e-commands-scripts": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 280,
+                "y": 432
+              },
+              "endPoint": {
+                "x": 310,
+                "y": 432
+              }
+            }
+          ]
+        },
+        "skills-architecture-map-reads-skills-references": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 848,
+                "y": 546
+              },
+              "endPoint": {
+                "x": 868,
+                "y": 546
+              }
+            }
+          ]
+        }
+      }
+    },
+    "trust": {
+      "nodes": {
+        "agents-local-dev-server": {
+          "x": 1901,
+          "y": 1353,
+          "w": 300,
+          "h": 56
+        },
+        "agents-node-skill": {
+          "x": 1373,
+          "y": 1353,
+          "w": 160,
+          "h": 56
+        },
+        "agents-webapp-testing": {
+          "x": 1583,
+          "y": 1353,
+          "w": 200,
+          "h": 56
+        },
+        "docs-architecture": {
+          "x": 45,
+          "y": 948.87,
+          "w": 270,
+          "h": 56
+        },
+        "docs-audit": {
+          "x": 55,
+          "y": 1252.87,
+          "w": 250,
+          "h": 56
+        },
+        "docs-design": {
+          "x": 65,
+          "y": 316.67,
+          "w": 230,
+          "h": 56
+        },
+        "docs-release": {
+          "x": 55,
+          "y": 871.87,
+          "w": 250,
+          "h": 56
+        },
+        "misc-ci": {
+          "x": 1065,
+          "y": 1053.53,
+          "w": 160,
+          "h": 56
+        },
+        "misc-ci-test": {
+          "x": 100,
+          "y": 1176.87,
+          "w": 160,
+          "h": 56
+        },
+        "misc-plugin-manifest": {
+          "x": 1343,
+          "y": 1429,
+          "w": 160,
+          "h": 56
+        },
+        "misc-session-hook": {
+          "x": 1603,
+          "y": 1429,
+          "w": 180,
+          "h": 56
+        },
+        "misc2-agents": {
+          "x": 365,
+          "y": 1390.87,
+          "w": 200,
+          "h": 56
+        },
+        "misc2-commands": {
+          "x": 155,
+          "y": 1404.87,
+          "w": 160,
+          "h": 56
+        },
+        "misc2-explorer": {
+          "x": 605,
+          "y": 1390.87,
+          "w": 220,
+          "h": 56
+        },
+        "misc2-reviewer": {
+          "x": 70,
+          "y": 1556.87,
+          "w": 220,
+          "h": 56
+        },
+        "misc2-schema": {
+          "x": 100,
+          "y": 1480.87,
+          "w": 160,
+          "h": 56
+        },
+        "misc2-synthesizer": {
+          "x": 55,
+          "y": 1632.87,
+          "w": 250,
+          "h": 56
+        },
+        "misc3-audit-config": {
+          "x": 80,
+          "y": 795.87,
+          "w": 200,
+          "h": 56
+        },
+        "misc3-review-skill": {
+          "x": 80,
+          "y": 1100.87,
+          "w": 200,
+          "h": 56
+        },
+        "misc3-viewer": {
+          "x": 100,
+          "y": 1024.87,
+          "w": 160,
+          "h": 56
+        },
+        "scripts": {
+          "x": 365,
+          "y": 1466.87,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-cost-profile": {
+          "x": 100,
+          "y": 392.67,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-db": {
+          "x": 550,
+          "y": 80,
+          "w": 170,
+          "h": 56
+        },
+        "scripts-diffmap": {
+          "x": 875,
+          "y": 909.87,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-diffmap-scripts": {
+          "x": 665,
+          "y": 404.53,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-export": {
+          "x": 405,
+          "y": 1040.67,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-issues": {
+          "x": 665,
+          "y": 1466.87,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-issues-scripts": {
+          "x": 665,
+          "y": 985.87,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-layout": {
+          "x": 635,
+          "y": 1215.87,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-layout-scripts": {
+          "x": 635,
+          "y": 1062.87,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-lib-prescan": {
+          "x": 100,
+          "y": 719.87,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-lib-prescan-scripts": {
+          "x": 635,
+          "y": 481.53,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-lib-shared": {
+          "x": 1065,
+          "y": 1129.53,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-lib-shared-scripts": {
+          "x": 875,
+          "y": 485.53,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-merge": {
+          "x": 645,
+          "y": 604.87,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-pipeline": {
+          "x": 155,
+          "y": 468.67,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-prescan": {
+          "x": 391.67,
+          "y": 451.87,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-render": {
+          "x": 665,
+          "y": 1138.87,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-staleness": {
+          "x": 635,
+          "y": 909.87,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-usage": {
+          "x": 100,
+          "y": 1328.87,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-usage-scripts": {
+          "x": 365,
+          "y": 527.87,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-validate": {
+          "x": 875,
+          "y": 1182.47,
+          "w": 160,
+          "h": 56
+        },
+        "scripts-validate-scripts": {
+          "x": 875,
+          "y": 1000.8,
+          "w": 160,
+          "h": 56
+        },
+        "skills-architecture-map": {
+          "x": 1343,
+          "y": 1505,
+          "w": 220,
+          "h": 56
+        },
+        "skills-evals": {
+          "x": 65,
+          "y": 240.67,
+          "w": 250,
+          "h": 56
+        },
+        "skills-grade-benchmark": {
+          "x": 365,
+          "y": 298,
+          "w": 200,
+          "h": 56
+        },
+        "skills-references": {
+          "x": 1583,
+          "y": 1505,
+          "w": 170,
+          "h": 56
+        },
+        "skills-run-candidate": {
+          "x": 365,
+          "y": 374,
+          "w": 170,
+          "h": 56
+        },
+        "skills-score-recall": {
+          "x": 365,
+          "y": 222,
+          "w": 170,
+          "h": 56
+        },
+        "tests-e2e": {
+          "x": 365,
+          "y": 643.87,
+          "w": 170,
+          "h": 56
+        },
+        "tests-suite": {
+          "x": 155,
+          "y": 643.87,
+          "w": 160,
+          "h": 56
+        }
+      },
+      "zones": {
+        "browser": {
+          "x": 635,
+          "y": 12,
+          "w": 0,
+          "h": 0
+        },
+        "data": {
+          "x": 532,
+          "y": 44,
+          "w": 206,
+          "h": 110
+        },
+        "delivery": {
+          "x": 27,
+          "y": 186,
+          "w": 1216,
+          "h": 1520.87
+        },
+        "external": {
+          "x": 1883,
+          "y": 1317,
+          "w": 336,
+          "h": 110
+        },
+        "platform": {
+          "x": 1325,
+          "y": 1317,
+          "w": 476,
+          "h": 262
+        }
+      },
+      "edges": {
+        "agents-webapp-testing-to-dev-server": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1783,
+                "y": 1381
+              },
+              "endPoint": {
+                "x": 1901,
+                "y": 1381
+              }
+            }
+          ]
+        },
+        "e-diffmap-lib-shared": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1035,
+                "y": 928.53
+              },
+              "endPoint": {
+                "x": 1065,
+                "y": 1138.87
+              },
+              "bendPoints": [
+                {
+                  "x": 1055,
+                  "y": 928.53
+                },
+                {
+                  "x": 1055,
+                  "y": 1138.87
+                }
+              ]
+            }
+          ]
+        },
+        "e-diffmap-shared": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1035,
+                "y": 947.2
+              },
+              "endPoint": {
+                "x": 1065,
+                "y": 1148.2
+              },
+              "bendPoints": [
+                {
+                  "x": 1045,
+                  "y": 947.2
+                },
+                {
+                  "x": 1045,
+                  "y": 1148.2
+                }
+              ]
+            }
+          ]
+        },
+        "e-diffmap-shared-scripts": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 825,
+                "y": 432.53
+              },
+              "endPoint": {
+                "x": 875,
+                "y": 493.53
+              },
+              "bendPoints": [
+                {
+                  "x": 845,
+                  "y": 432.53
+                },
+                {
+                  "x": 845,
+                  "y": 493.53
+                }
+              ]
+            }
+          ]
+        },
+        "e-export-layout": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 565,
+                "y": 1085.47
+              },
+              "endPoint": {
+                "x": 635,
+                "y": 1243.87
+              },
+              "bendPoints": [
+                {
+                  "x": 575,
+                  "y": 1085.47
+                },
+                {
+                  "x": 575,
+                  "y": 1243.87
+                }
+              ]
+            }
+          ]
+        },
+        "e-export-layout-scripts": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 565,
+                "y": 1063.07
+              },
+              "endPoint": {
+                "x": 635,
+                "y": 1090.87
+              },
+              "bendPoints": [
+                {
+                  "x": 595,
+                  "y": 1063.07
+                },
+                {
+                  "x": 595,
+                  "y": 1090.87
+                }
+              ]
+            }
+          ]
+        },
+        "e-export-validate": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 565,
+                "y": 1074.27
+              },
+              "endPoint": {
+                "x": 875,
+                "y": 1204.87
+              },
+              "bendPoints": [
+                {
+                  "x": 585,
+                  "y": 1074.27
+                },
+                {
+                  "x": 585,
+                  "y": 1204.87
+                }
+              ]
+            }
+          ]
+        },
+        "e-export-validate-scripts": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 565,
+                "y": 1051.87
+              },
+              "endPoint": {
+                "x": 875,
+                "y": 1034.4
+              },
+              "bendPoints": [
+                {
+                  "x": 835,
+                  "y": 1051.87
+                },
+                {
+                  "x": 835,
+                  "y": 1034.4
+                }
+              ]
+            }
+          ]
+        },
+        "e-issues-shared": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 825,
+                "y": 1504.2
+              },
+              "endPoint": {
+                "x": 1065,
+                "y": 1176.2
+              },
+              "bendPoints": [
+                {
+                  "x": 1055,
+                  "y": 1504.2
+                },
+                {
+                  "x": 1055,
+                  "y": 1176.2
+                }
+              ]
+            }
+          ]
+        },
+        "e-issues-shared-scripts": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 825,
+                "y": 1004.53
+              },
+              "endPoint": {
+                "x": 875,
+                "y": 533.53
+              },
+              "bendPoints": [
+                {
+                  "x": 855,
+                  "y": 1004.53
+                },
+                {
+                  "x": 855,
+                  "y": 533.53
+                }
+              ]
+            }
+          ]
+        },
+        "e-issues-validate": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 825,
+                "y": 1485.53
+              },
+              "endPoint": {
+                "x": 875,
+                "y": 1227.27
+              },
+              "bendPoints": [
+                {
+                  "x": 845,
+                  "y": 1485.53
+                },
+                {
+                  "x": 845,
+                  "y": 1227.27
+                }
+              ]
+            }
+          ]
+        },
+        "e-issues-validate-scripts": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 825,
+                "y": 1023.2
+              },
+              "endPoint": {
+                "x": 875,
+                "y": 1023.2
+              }
+            }
+          ]
+        },
+        "e-layout-validate": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 795,
+                "y": 1243.87
+              },
+              "endPoint": {
+                "x": 875,
+                "y": 1216.07
+              },
+              "bendPoints": [
+                {
+                  "x": 835,
+                  "y": 1243.87
+                },
+                {
+                  "x": 835,
+                  "y": 1216.07
+                }
+              ]
+            }
+          ]
+        },
+        "e-layout-validate-scripts": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 795,
+                "y": 1090.87
+              },
+              "endPoint": {
+                "x": 875,
+                "y": 1045.6
+              },
+              "bendPoints": [
+                {
+                  "x": 845,
+                  "y": 1090.87
+                },
+                {
+                  "x": 845,
+                  "y": 1045.6
+                }
+              ]
+            }
+          ]
+        },
+        "e-lib-prescan-glob": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 795,
+                "y": 509.53
+              },
+              "endPoint": {
+                "x": 875,
+                "y": 509.53
+              }
+            }
+          ]
+        },
+        "e-merge-shared": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 805,
+                "y": 623.53
+              },
+              "endPoint": {
+                "x": 875,
+                "y": 525.53
+              },
+              "bendPoints": [
+                {
+                  "x": 845,
+                  "y": 623.53
+                },
+                {
+                  "x": 845,
+                  "y": 525.53
+                }
+              ]
+            }
+          ]
+        },
+        "e-merge-validate": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 805,
+                "y": 642.2
+              },
+              "endPoint": {
+                "x": 875,
+                "y": 1012
+              },
+              "bendPoints": [
+                {
+                  "x": 865,
+                  "y": 642.2
+                },
+                {
+                  "x": 865,
+                  "y": 1012
+                }
+              ]
+            }
+          ]
+        },
+        "e-pipeline-glob": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 315,
+                "y": 502.27
+              },
+              "endPoint": {
+                "x": 875,
+                "y": 517.53
+              },
+              "bendPoints": [
+                {
+                  "x": 335,
+                  "y": 502.27
+                },
+                {
+                  "x": 335,
+                  "y": 593.87
+                },
+                {
+                  "x": 835,
+                  "y": 593.87
+                },
+                {
+                  "x": 835,
+                  "y": 517.53
+                }
+              ]
+            }
+          ]
+        },
+        "e-pipeline-merge": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 315,
+                "y": 513.47
+              },
+              "endPoint": {
+                "x": 645,
+                "y": 632.87
+              },
+              "bendPoints": [
+                {
+                  "x": 325,
+                  "y": 513.47
+                },
+                {
+                  "x": 325,
+                  "y": 632.87
+                }
+              ]
+            }
+          ]
+        },
+        "e-pipeline-prescan": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 315,
+                "y": 479.87
+              },
+              "endPoint": {
+                "x": 391.67,
+                "y": 479.87
+              }
+            }
+          ]
+        },
+        "e-pipeline-usage": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 315,
+                "y": 491.07
+              },
+              "endPoint": {
+                "x": 365,
+                "y": 555.87
+              },
+              "bendPoints": [
+                {
+                  "x": 345,
+                  "y": 491.07
+                },
+                {
+                  "x": 345,
+                  "y": 555.87
+                }
+              ]
+            }
+          ]
+        },
+        "e-prescan-glob": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 551.67,
+                "y": 470.53
+              },
+              "endPoint": {
+                "x": 875,
+                "y": 501.53
+              },
+              "bendPoints": [
+                {
+                  "x": 835,
+                  "y": 470.53
+                },
+                {
+                  "x": 835,
+                  "y": 501.53
+                }
+              ]
+            }
+          ]
+        },
+        "e-prescan-lib": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 551.67,
+                "y": 489.2
+              },
+              "endPoint": {
+                "x": 635,
+                "y": 509.53
+              },
+              "bendPoints": [
+                {
+                  "x": 575,
+                  "y": 489.2
+                },
+                {
+                  "x": 575,
+                  "y": 509.53
+                }
+              ]
+            }
+          ]
+        },
+        "e-render-shared": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 825,
+                "y": 1157.53
+              },
+              "endPoint": {
+                "x": 1065,
+                "y": 1157.53
+              }
+            }
+          ]
+        },
+        "e-render-validate": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 825,
+                "y": 1176.2
+              },
+              "endPoint": {
+                "x": 875,
+                "y": 1193.67
+              },
+              "bendPoints": [
+                {
+                  "x": 835,
+                  "y": 1176.2
+                },
+                {
+                  "x": 835,
+                  "y": 1193.67
+                }
+              ]
+            }
+          ]
+        },
+        "e-staleness-diffmap": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 795,
+                "y": 937.87
+              },
+              "endPoint": {
+                "x": 875,
+                "y": 937.87
+              }
+            }
+          ]
+        },
+        "e-validate-lib-shared": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1035,
+                "y": 1210.47
+              },
+              "endPoint": {
+                "x": 1065,
+                "y": 1166.87
+              },
+              "bendPoints": [
+                {
+                  "x": 1045,
+                  "y": 1210.47
+                },
+                {
+                  "x": 1045,
+                  "y": 1166.87
+                }
+              ]
+            }
+          ]
+        },
+        "misc-ci-manifest": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1225,
+                "y": 1072.2
+              },
+              "endPoint": {
+                "x": 1343,
+                "y": 1447.67
+              },
+              "bendPoints": [
+                {
+                  "x": 1248,
+                  "y": 1072
+                },
+                {
+                  "x": 1268,
+                  "y": 1072
+                },
+                {
+                  "x": 1268,
+                  "y": 1448
+                },
+                {
+                  "x": 1320,
+                  "y": 1447.67
+                }
+              ]
+            }
+          ]
+        },
+        "misc-ci-validates-manifest": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1225,
+                "y": 1090.87
+              },
+              "endPoint": {
+                "x": 1343,
+                "y": 1466.33
+              },
+              "bendPoints": [
+                {
+                  "x": 1248,
+                  "y": 1091
+                },
+                {
+                  "x": 1258,
+                  "y": 1091
+                },
+                {
+                  "x": 1258,
+                  "y": 1466
+                },
+                {
+                  "x": 1320,
+                  "y": 1466.33
+                }
+              ]
+            }
+          ]
+        },
+        "misc-hook-staleness": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1783,
+                "y": 1457
+              },
+              "endPoint": {
+                "x": 635,
+                "y": 937.87
+              },
+              "bendPoints": [
+                {
+                  "x": 1816,
+                  "y": 1457
+                },
+                {
+                  "x": 1816,
+                  "y": 1727
+                },
+                {
+                  "x": 12,
+                  "y": 1727
+                },
+                {
+                  "x": 12,
+                  "y": 938
+                },
+                {
+                  "x": 22,
+                  "y": 937.87
+                }
+              ]
+            }
+          ]
+        },
+        "misc2-agents-explorer": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 565,
+                "y": 1418.87
+              },
+              "endPoint": {
+                "x": 605,
+                "y": 1418.87
+              }
+            }
+          ]
+        },
+        "misc2-commands-build": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 315,
+                "y": 1446.87
+              },
+              "endPoint": {
+                "x": 1343,
+                "y": 1533
+              },
+              "bendPoints": [
+                {
+                  "x": 325,
+                  "y": 1446.87
+                },
+                {
+                  "x": 325,
+                  "y": 1532.87
+                },
+                {
+                  "x": 1248,
+                  "y": 1533
+                }
+              ]
+            }
+          ]
+        },
+        "misc2-e-build-explorer": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 315,
+                "y": 1418.87
+              },
+              "endPoint": {
+                "x": 365,
+                "y": 1418.87
+              }
+            }
+          ]
+        },
+        "misc2-e-commands-scripts": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 315,
+                "y": 1432.87
+              },
+              "endPoint": {
+                "x": 365,
+                "y": 1494.87
+              },
+              "bendPoints": [
+                {
+                  "x": 335,
+                  "y": 1432.87
+                },
+                {
+                  "x": 335,
+                  "y": 1494.87
+                }
+              ]
+            }
+          ]
+        },
+        "skills-architecture-map-reads-skills-references": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1563,
+                "y": 1533
+              },
+              "endPoint": {
+                "x": 1583,
+                "y": 1533
+              }
+            }
+          ]
+        },
+        "skills-evals-grade": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 315,
+                "y": 268.67
+              },
+              "endPoint": {
+                "x": 365,
+                "y": 335.33
+              },
+              "bendPoints": [
+                {
+                  "x": 345,
+                  "y": 268.67
+                },
+                {
+                  "x": 345,
+                  "y": 335.33
+                }
+              ]
+            }
+          ]
+        },
+        "skills-evals-grade-skills": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 315,
+                "y": 259.33
+              },
+              "endPoint": {
+                "x": 365,
+                "y": 316.67
+              },
+              "bendPoints": [
+                {
+                  "x": 355,
+                  "y": 259.33
+                },
+                {
+                  "x": 355,
+                  "y": 316.67
+                }
+              ]
+            }
+          ]
+        },
+        "skills-evals-run": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 315,
+                "y": 287.33
+              },
+              "endPoint": {
+                "x": 365,
+                "y": 411.33
+              },
+              "bendPoints": [
+                {
+                  "x": 325,
+                  "y": 287.33
+                },
+                {
+                  "x": 325,
+                  "y": 411.33
+                }
+              ]
+            }
+          ]
+        },
+        "skills-evals-run-skills": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 315,
+                "y": 278
+              },
+              "endPoint": {
+                "x": 365,
+                "y": 392.67
+              },
+              "bendPoints": [
+                {
+                  "x": 335,
+                  "y": 278
+                },
+                {
+                  "x": 335,
+                  "y": 392.67
+                }
+              ]
+            }
+          ]
+        },
+        "skills-evals-score": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 315,
+                "y": 250
+              },
+              "endPoint": {
+                "x": 365,
+                "y": 250
+              }
+            }
+          ]
+        },
+        "tests-suite-to-e2e": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 315,
+                "y": 671.87
+              },
+              "endPoint": {
+                "x": 365,
+                "y": 671.87
+              }
+            }
+          ]
+        }
+      }
+    }
   }
 }

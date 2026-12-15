@@ -209,3 +209,88 @@ test('l9 a section node (parent set) left out of the layout is not reported as u
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.doesNotMatch(r.stderr, /no position/);
 });
+
+// The node set a model view projects (the viewer's buildViews rule): its listed nodes, else every node in or under its
+// zones, else every node; section nodes (parent set) are never drawn as boxes.
+const zoneChainOf = (m, id) => {
+  const byId = new Map(m.zones.map((z) => [z.id, z]));
+  const out = [];
+  for (let z = byId.get(id); z && !out.includes(z.id); z = byId.get(z.parent)) out.push(z.id);
+  return out;
+};
+const viewNodeIds = (m, v) => {
+  let nodes = m.nodes.filter((n) => !n.parent);
+  if (v.nodes) nodes = nodes.filter((n) => v.nodes.includes(n.id));
+  else if (v.zones) nodes = nodes.filter((n) => zoneChainOf(m, n.zone).some((z) => v.zones.includes(z)));
+  return nodes.map((n) => n.id).sort();
+};
+const boxOf = (rects) => {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const r of rects) { x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.h); }
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+};
+// the drawing box the viewer grows for a laid-out graph: zones, nodes and every edge point
+const viewBoxOf = (lay) => boxOf([
+  ...Object.values(lay.zones), ...Object.values(lay.nodes),
+  ...Object.values(lay.edges).flatMap((e) => e.sections.flatMap((s) => [s.startPoint, ...(s.bendPoints || []), s.endPoint]))
+    .map((p) => ({ x: p.x, y: p.y, w: 0, h: 0 })),
+]);
+
+test('l10 a sub-view gets its own positions and a bounding box sized to its nodes, not the whole-system canvas', async () => {
+  const { layoutModel } = await lazy();
+  const layout = await layoutModel(model);
+  assert.ok(layout.views && typeof layout.views === 'object', 'the layout carries a per-view section');
+  assert.deepEqual(Object.keys(layout.views).sort(), model.views.map((v) => v.id).sort(), 'one entry per model view');
+  const canvas = viewBoxOf(layout.graph);
+  for (const v of model.views) {
+    const vl = layout.views[v.id];
+    const ids = viewNodeIds(model, v);
+    assert.deepEqual(Object.keys(vl.nodes).sort(), ids, `${v.id}: positions for exactly the view's nodes`);
+    // every zone a view node sits in (and its parents) is laid out, and holds the node
+    for (const id of ids) {
+      const n = model.nodes.find((x) => x.id === id);
+      for (const z of zoneChainOf(model, n.zone)) {
+        assert.ok(vl.zones[z], `${v.id}: zone ${z} of ${id} has no box`);
+        assert.ok(inside(vl.nodes[id], vl.zones[z]), `${v.id}: ${id} lies outside zone ${z}`);
+      }
+    }
+    for (let i = 0; i < ids.length; i++) {
+      for (let j = i + 1; j < ids.length; j++) {
+        assert.ok(!overlap(vl.nodes[ids[i]], vl.nodes[ids[j]]), `${v.id}: ${ids[i]} overlaps ${ids[j]}`);
+      }
+    }
+    // the view's own edges only, each routed in the view's frame: it leaves its source box and enters its target box
+    const set = new Set(ids);
+    const own = model.edges.filter((e) => set.has(e.from) && set.has(e.to) && e.from !== e.to);
+    assert.deepEqual(Object.keys(vl.edges).sort(), own.map((e) => e.id).sort(), `${v.id}: routes for exactly the view's edges`);
+    for (const e of own) {
+      const secs = vl.edges[e.id].sections;
+      assert.ok(secs.length > 0, `${v.id}: edge ${e.id} is not routed`);
+      assert.ok(inside({ ...secs[0].startPoint, w: 0, h: 0 }, vl.nodes[e.from], 1.5), `${v.id}: edge ${e.id} does not start at ${e.from}`);
+      assert.ok(inside({ ...secs.at(-1).endPoint, w: 0, h: 0 }, vl.nodes[e.to], 1.5), `${v.id}: edge ${e.id} does not end at ${e.to}`);
+    }
+    const box = viewBoxOf(vl);
+    assert.ok(box.x >= -0.01 && box.y >= -0.01, `${v.id}: the view's drawing starts at its own origin`);
+    assert.ok(box.w * box.h <= canvas.w * canvas.h + 1, `${v.id}: its box is larger than the whole-system canvas`);
+  }
+  // a small sub-view is sized to its few nodes: well under half the whole-system canvas
+  const small = viewBoxOf(layout.views['web-components']);
+  assert.ok(small.w * small.h < 0.5 * canvas.w * canvas.h,
+    `web-components box ${Math.round(small.w)}x${Math.round(small.h)} against canvas ${Math.round(canvas.w)}x${Math.round(canvas.h)}`);
+  // and smaller than the box the same view gets when it is cut out of the global graph (the BUG-51 drawing): release-topology's
+  // seven nodes sit far apart on the whole-system canvas, so their global zones and routes span most of it
+  const rt = model.views.find((v) => v.id === 'release-topology');
+  const rtIds = viewNodeIds(model, rt);
+  const rtSet = new Set(rtIds);
+  const rtZones = new Set([...rt.zones, ...rtIds.map((id) => model.nodes.find((n) => n.id === id).zone)].flatMap((z) => zoneChainOf(model, z)));
+  const cut = viewBoxOf({
+    zones: Object.fromEntries([...rtZones].map((z) => [z, layout.graph.zones[z]])),
+    nodes: Object.fromEntries(rtIds.map((id) => [id, layout.graph.nodes[id]])),
+    edges: Object.fromEntries(model.edges.filter((e) => rtSet.has(e.from) && rtSet.has(e.to) && e.from !== e.to).map((e) => [e.id, layout.graph.edges[e.id]])),
+  });
+  const own = viewBoxOf(layout.views['release-topology']);
+  assert.ok(own.w * own.h < 0.5 * cut.w * cut.h,
+    `release-topology box ${Math.round(own.w)}x${Math.round(own.h)} against its cut of the global graph ${Math.round(cut.w)}x${Math.round(cut.h)}`);
+  // the per-view section is part of the deterministic output
+  assert.equal(JSON.stringify(await layoutModel(clone(model))), JSON.stringify(layout));
+});

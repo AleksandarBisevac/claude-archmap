@@ -17038,7 +17038,7 @@
         {
           "id": "BF8.2",
           "title": "Fix BUG-53: wide figure panel and fitted opening",
-          "status": "in_progress",
+          "status": "done",
           "description": "Owner decision 2026-12-14: diagram panels may use nearly the full screen width (about 80% of the viewport); text stays in the readable column. Lay the panel out as a CSS grid so a docked side panel (the coming Explorer tree, about 320px, open by default) can sit left of the graph later. The first screen must show diagram content, not an empty zone corner.",
           "files": [
             "assets/viewer/viewer.js",
@@ -17076,14 +17076,18 @@
           "dependsOn": [],
           "attempts": 2,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "cba9fa9353f7",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Retry: kept the attempt-1 change (viewer.css grid + max(1280px,80vw) figure panel, viewer.js figureStart/placeFigure, tests v32-v34). Re-rendered the committed example viewer with `node scripts/render.mjs docs/architecture/architecture.model.json --layout docs/architecture/architecture.layout.json --out docs/architecture/archmap.html` (exit 0, 169007 bytes, 'clean render'). Full gate `TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs` exit 0: ALL PASS 681/681, including r10 and v32, v33, v34. Dependants: docs/architecture/archmap.html changed (re-rendered, embeds the new viewer.js/css); tests/readme.test.mjs r10 still correct and now green; scripts/render.mjs, scripts/export.mjs, tests/export.test.mjs unchanged and green; CHANGELOG.md, README.md, commands/render.md, SKILL.md, evals unchanged (no wording about panel width depends on this). Known limit from attempt 1: the golden graph (3079 units) cannot open fitted even at 1568px (floor 0.89), so it opens at the floor on its densest window.",
+            "descriptive": "Figure panels now use about 80% of the viewport as a grid with a dock slot and open on their densest content; the example viewer is re-rendered to match."
           },
           "startedAt": "2026-12-15T08:04:39Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-15T08:07:15Z",
+          "verifiedBy": [
+            "v32: figure panel wider than 1280px and >=75% of viewport at 2000px, heading <=80ch, panel is a grid with a 320px dock left of the figure, first screen shows nodes",
+            "v33: interaction-state parity at the wide window for all 11 controls plus anchors, focus for .ent and .node",
+            "v34: figureStart pure cases"
+          ],
           "bugId": "BUG-53",
           "notes": [
             {
@@ -17097,19 +17101,31 @@
             "runId": "2026-12-15T08:07:13Z.81ca50",
             "status": "passed",
             "at": "2026-12-15T08:07:13Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "cba9fa9353f7",
+            "at": "2026-12-15T08:07:15Z"
+          },
+          "redFirst": {
+            "at": "2026-12-15T08:06:05Z",
+            "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF8.3",
           "title": "Fix BUG-51: lay out each view on its own",
-          "status": "pending",
+          "status": "in_progress",
           "description": "The layout file may gain an optional per-view section; old layout files without it must still render (fall back to the global layout). Keep output deterministic.",
           "files": [
             "scripts/layout.mjs",
             "assets/viewer/viewer.js",
             "tests/layout.test.mjs",
             "tests/viewer.test.mjs",
-            "docs/architecture/archmap.html"
+            "docs/architecture/archmap.html",
+            "docs/architecture/architecture.layout.json"
           ],
           "tests": {
             "mode": "tdd",
@@ -17129,14 +17145,14 @@
           "dependsOn": [
             "BF8.2"
           ],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-15T08:07:16Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-51",
@@ -17145,8 +17161,18 @@
               "at": "2026-12-15T07:54:31Z",
               "text": "it only quotes the existing 'Play on graph' label, which this task does not rename",
               "waives": "tests/readme.test.mjs"
+            },
+            {
+              "at": "2026-12-15T08:14:39Z",
+              "text": "Scope widened: the committed example layout must carry the new per-view section so the re-rendered example shows the fix; graph and er stay byte-identical, only views is added."
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-15T08:16:10Z.e3775b",
+            "status": "passed",
+            "at": "2026-12-15T08:16:10Z"
+          }
         },
         {
           "id": "BF8.4",
@@ -17409,6 +17435,45 @@
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-57"
+        },
+        {
+          "id": "BF8.10-v3w",
+          "title": "Fix BUG-60-v3w: per-view SVG export layout",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "scripts/export.mjs",
+            "tests/export.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/export.test.mjs: a sub-view SVG export uses the per-view layout when present and the global one otherwise"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [
+            "BF8.3"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-60-v3w"
         }
       ],
       "area": "viewer",
@@ -18280,7 +18345,8 @@
       "P7.9-5ye",
       "P13.5",
       "BF4.4",
-      "BF4.25-p5e"
+      "BF4.25-p5e",
+      "BF8.10-v3w"
     ],
     "tests/export.test.mjs": [
       "P7.1",
@@ -18295,7 +18361,8 @@
       "P13.17-exy",
       "BF4.3",
       "BF4.4",
-      "BF4.25-p5e"
+      "BF4.25-p5e",
+      "BF8.10-v3w"
     ],
     "commands/export.md": [
       "P7.6"
@@ -18662,7 +18729,8 @@
       "BF2.2-8q4"
     ],
     "docs/architecture/architecture.layout.json": [
-      "BF2.2-8q4"
+      "BF2.2-8q4",
+      "BF8.3"
     ],
     "docs/architecture/archmap.html": [
       "BF2.2-8q4",
@@ -19773,7 +19841,7 @@
     {
       "id": "BUG-53",
       "title": "Large figures open on an empty corner in a narrow column",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-14T22:15:54Z",
       "reportedBy": null,
@@ -19786,7 +19854,7 @@
         "assets/viewer/viewer.css"
       ],
       "taskId": "BF8.2",
-      "fixedIn": null,
+      "fixedIn": "cba9fa9353f7",
       "notes": null
     },
     {
@@ -19897,6 +19965,25 @@
         "scripts/prescan.mjs"
       ],
       "taskId": "BF8.6",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-60-v3w",
+      "title": "Per-view SVG export still draws from the whole-system layout",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-15T08:14:39Z",
+      "reportedBy": null,
+      "description": "toSvgGraph in scripts/export.mjs draws a per-view SVG export from layout.graph, the global positions, so an exported sub-view has the same scattered nodes and oversized canvas that BUG-51 fixes in the viewer.",
+      "repro": "Export a feature sub-view of a large map as SVG after the per-view layout fix.",
+      "expected": "The export uses the per-view layout when present and falls back to the global layout otherwise.",
+      "actual": "The export always uses the global layout.",
+      "files": [
+        "scripts/export.mjs",
+        "tests/export.test.mjs"
+      ],
+      "taskId": "BF8.10-v3w",
       "fixedIn": null,
       "notes": null
     }
