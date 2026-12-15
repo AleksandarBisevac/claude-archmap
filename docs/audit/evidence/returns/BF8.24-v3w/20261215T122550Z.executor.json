@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "node --test tests/readme.test.mjs (TMPDIR=/tmp)": "pass"
+  },
+  "redFirst": {
+    "status": "not-attempted",
+    "basis": "regression task with tests.expectRedFirst false: the test locks the corrected behaviour at HEAD",
+    "at": "n/a"
+  },
+  "outcome": {
+    "technical": "tests/readme.test.mjs: checkUnreleased now falls back to the first version heading after Unreleased when Unreleased holds no list items (new helper changelogSection). r12's negative case derives the first '## [' heading after Unreleased by regex instead of hard-coding 1.3.1. Added r12b: simulates a release (empty Unreleased, entries under a new '## [9.9.9]' heading) and expects pass; with the new heading emptied expects the 'Unreleased section lists' failure. BF8.23's three r12 design.md checks (per-view contents, pin not carrying, always-shown lines) kept untouched. Ran `TMPDIR=/tmp node --test tests/readme.test.mjs` exit 0, 13/13 pass; with audit-reporter r12 and r12b print PASS. Dependant README.md: still correct, the test reads README only through unchanged helpers.",
+    "descriptive": "r12 no longer breaks at the next release: it checks the changelog entries under Unreleased or the first version heading, and builds its negative case from whichever heading follows."
+  },
+  "testsAdded": [
+    "r12b: a simulated release moves the entries under a new version heading and the changelog check still passes; emptying that heading fails it",
+    "r12 negative case now derived from the first version heading after Unreleased"
+  ],
+  "casesAdded": [
+    "r12b"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:f6f8cf4d2761f6927f94826186831a85f60f945c1ff2491f0cc1c5b99138218f\",\"dirtyDigest\":\"sha256:8105f979349f54bd28d2db2c97c924fe5801db922da52ad912574d567b968b33\",\"dirtyPaths\":{\"tests/readme.test.mjs\":\"6bfb17dae571c584\"},\"head\":\"a33542c\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"tests/readme.test.mjs\"],\"scopeDigest\":\"sha256:8bb162ddb3287c5d59b451f3ed9844ef0e750eb8b8a1ff1b6279c107336a7a57\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

@@ -17020,8 +17020,10 @@
             "severity": "low",
             "file": "docs/design.md:172",
             "issue": "BF8.17: the Per-view layout bullet says the optional `views` key holds one layout '(positions, pins)' per view, but scripts/layout.mjs:18-19 states 'seeds and pins shape the global graph only'; per-view entries carry nodes, zones, edges (and groups), no pins. The CHANGELOG line is correct; the design note is not.",
-            "resolution": "Reword to 'one layout (node, zone and edge positions, and the grouped states) per view id; pins and seeds apply to the global graph only'.",
-            "fixTask": "BF8.23-v3w"
+            "resolution": "fixed in BF8.23-v3w (a33542cfb857): Reword to 'one layout (node, zone and edge positions, and the grouped states) per view id; pins and seeds apply to the global graph only'.",
+            "fixTask": "BF8.23-v3w",
+            "commit": "a33542cfb857",
+            "status": "fixed"
           },
           {
             "id": "BF8-R6",
@@ -17056,7 +17058,7 @@
             "fixTask": "BF8.27-v3w"
           }
         ],
-        "outcome": "[findings: 9 - 0 high, 2 med, 7 low; 4 with a recorded fix commit]"
+        "outcome": "[findings: 9 - 0 high, 2 med, 7 low; 5 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -18584,7 +18586,7 @@
         {
           "id": "BF8.23-v3w",
           "title": "fix BF8-R5: BF8.17: the Per-view layout bullet says the optional `views` key ...",
-          "status": "in_progress",
+          "status": "done",
           "description": "BF8.17: the Per-view layout bullet says the optional `views` key holds one layout '(positions, pins)' per view, but scripts/layout.mjs:18-19 states 'seeds and pins shape the global graph only'; per-view entries carry nodes, zones, edges (and groups), no pins. The CHANGELOG line is correct; the design note is not.\n\nResolution asked: Reword to 'one layout (node, zone and edge positions, and the grouped states) per view id; pins and seeds apply to the global graph only'.",
           "files": [
             "docs/design.md",
@@ -18606,14 +18608,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "a33542cfb857",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "docs/design.md: the Per-view layout bullet now reads 'one layout per view id (node, zone and edge positions, and the grouped states)', and says a view is laid out fresh when it has no previous entry and is otherwise seeded from its previous `views` entry. A node pinned in that entry keeps its position, and a pin in `graph` does not carry into the views. I followed the orchestrator's BF8-R1 note and the current scripts/layout.mjs:14-23 over the task's older wording that pins apply to the global graph only, which that comment no longer says. The Show all control bullet now says that in the grouped overview the lines that must show (open-group lines, trust-boundary crossings) are always shown and only the other lines are capped at `LINE_SHOW_MAX` by weight. I checked that against the viewer.js linesShown comment at lines 129-139. tests/readme.test.mjs: I added three regex entries to the existing checkDesignViewer list in test r12, so the design wording is locked. That adds assertions to an existing case, not a new case. Command: `TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/readme.test.mjs`, exit 0, 12/12 pass. I did not run the full gate; the orchestrator's recorded run covers it. Dependants of docs/design.md (scan.mjs, the model json and html, diffmap.mjs, issues.mjs, glob.mjs, pipeline.mjs, staleness.mjs): all still correct, because only two prose bullets in section 7 changed and no path, symbol or behaviour they rely on did. The README.md dependant of tests/readme.test.mjs is still correct, since README text is untouched and its checks are unchanged.",
+            "descriptive": "The design note now describes per-view layout and the grouped-overview line cap as the code does, and the readme test locks that wording."
           },
           "startedAt": "2026-12-15T12:23:14Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-15T12:25:48Z",
+          "verifiedBy": [
+            "Three wording checks added to the existing checkDesignViewer list in r12 (per-view layout contents, graph pins not carrying into views, always-shown lines vs capped others)."
+          ],
           "notes": [
             {
               "at": "2026-12-15T12:03:51Z",
@@ -18641,12 +18645,23 @@
             "runId": "2026-12-15T12:25:46Z.bbd54b",
             "status": "passed",
             "at": "2026-12-15T12:25:46Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "a33542cfb857",
+            "at": "2026-12-15T12:25:48Z",
+            "basis": "a fix task for BF8-R5, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "status": "not-attempted",
+            "basis": "gate-only task, tests.expectRedFirst false; no new test case",
+            "at": "n/a"
           }
         },
         {
           "id": "BF8.24-v3w",
           "title": "fix BF8-R6: BF8.17: r12 checks the content of '## [Unreleased]' and builds it...",
-          "status": "pending",
+          "status": "in_progress",
           "description": "BF8.17: r12 checks the content of '## [Unreleased]' and builds its negative case with a regex hard-coded to the '## [1.3.1]' heading. At the next release the entries move under the new version heading and r12 fails (checkUnreleased finds none of the items; the replace no longer matches). The bug asked for the 1.3.2 changelog entry; the diff puts the entries in Unreleased, which is right for now but makes the test a release-time trap.\n\nResolution asked: Check the newest version section too (Unreleased or the first version heading, whichever holds the entries), and derive the negative case from the first '## [' heading after Unreleased instead of 1.3.1.",
           "files": [
             "tests/readme.test.mjs"
@@ -18667,14 +18682,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-15T12:25:50Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -18689,7 +18704,13 @@
           ],
           "fixes": [
             "BF8-R6"
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-15T12:28:11Z.4c9772",
+            "status": "passed",
+            "at": "2026-12-15T12:28:11Z"
+          }
         },
         {
           "id": "BF8.25-v3w",

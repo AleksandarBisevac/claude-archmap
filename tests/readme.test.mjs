@@ -591,12 +591,21 @@ const checkDesignViewer = (design) => {
   ]) assert.match(viewer, re, `the design's viewer section names ${name}`);
   return viewer;
 };
+// The body of the section that starts at `from` (a heading line), up to the next '## [' heading, and where that next
+// heading starts (-1 at the end of the file).
+const changelogSection = (changelog, from) => {
+  const rest = changelog.slice(from + 1);
+  const end = rest.indexOf('\n## [', 3);
+  return { body: end < 0 ? rest : rest.slice(0, end), next: end < 0 ? -1 : from + 1 + end };
+};
+// The newest entries live under Unreleased until a release moves them under the new version heading; then Unreleased is
+// empty and the first version heading holds them. Check whichever holds list items.
 const checkUnreleased = (changelog) => {
   const start = changelog.indexOf('\n## [Unreleased]');
   assert.ok(start >= 0, 'the changelog has an Unreleased section');
-  const rest = changelog.slice(start + 1);
-  const end = rest.indexOf('\n## [', 3);
-  const body = (end < 0 ? rest : rest.slice(0, end)).replace(/\s+/g, ' ');
+  let { body, next } = changelogSection(changelog, start);
+  if (!/^- /m.test(body) && next >= 0) body = changelogSection(changelog, next).body;
+  body = body.replace(/\s+/g, ' ');
   for (const [name, re] of [
     ['per-view layouts', /per-view layouts?/i],
     ['edge aggregation', /aggregat/i],
@@ -620,7 +629,22 @@ test('r12 docs/design.md describes per-view layout, edge aggregation, folder gro
   checkUnreleased(changelog);
   // a design without the control, or a changelog with an empty Unreleased section, fails the check
   assert.throws(() => checkDesignViewer(design.replaceAll('Show all N relations', 'Show more')), /Show all control/);
-  assert.throws(() => checkUnreleased(changelog.replace(/(## \[Unreleased\]\n)[\s\S]*?(\n## \[1\.3\.1\])/, '$1$2')), /Unreleased section lists/);
+  // the negative case follows the first version heading after Unreleased, whatever its number is
+  const afterUnreleased = changelog.slice(changelog.indexOf('\n## [Unreleased]') + 1);
+  const firstVersion = afterUnreleased.match(/\n(## \[(?!Unreleased)[^\]]+\][^\n]*)/)[1];
+  const emptied = changelog.replace(new RegExp('(## \\[Unreleased\\]\\n)[\\s\\S]*?(\\n' + firstVersion.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')'), '$1$2');
+  assert.notEqual(emptied, changelog, 'the negative case removed the Unreleased entries');
+  assert.throws(() => checkUnreleased(emptied), /Unreleased section lists/);
+});
+
+test('r12b the changelog check follows the entries when a release moves them under the new version heading (BF8-R6)', () => {
+  const changelog = readFileSync(CHANGELOG, 'utf8');
+  const released = changelog.replace(/## \[Unreleased\]\n/, '## [Unreleased]\n\n## [9.9.9] - 2099-01-01\n');
+  assert.notEqual(released, changelog);
+  checkUnreleased(released); // entries under the new first version heading, Unreleased empty: still passes
+  // the older sections are not scanned for the entries: with the new heading emptied too, the check fails
+  const bare = released.replace(/(## \[9\.9\.9\] - 2099-01-01\n)[\s\S]*?(\n## \[1\.3\.1\])/, '$1$2');
+  assert.throws(() => checkUnreleased(bare), /Unreleased section lists/);
 });
 
 test('r11 the README has a section on running the pipeline without /plugin install that names pipeline.mjs plan, finish and render, the clone and the agent files', () => {
