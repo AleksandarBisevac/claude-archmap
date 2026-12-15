@@ -1049,3 +1049,35 @@ test('pc30 skipped reports binary and oversize counts with reasons, only when th
   assert.ok(!('binary' in none.skipped) && !('oversize' in none.skipped), `no keys without such files: ${JSON.stringify(none.skipped)}`);
   assert.deepEqual(none.skipped, { count: 0, files: [], dirs: [] });
 });
+
+// BF8.14 (BUG-64): lockfiles, minified bundles and source maps were dropped silently; they are now counted with a reason.
+test('pc31 skipped reports lockfile, minified and source-map counts with reasons, only when there are some, leaving the other skipped keys unchanged; two runs are byte-identical', () => {
+  const product = {
+    'package.json': JSON.stringify({ name: 'relay', main: 'src/server.js', dependencies: { express: '4.19.0' } }),
+    'src/server.js': 'const express = require("express");\n',
+  };
+  const repo = makeRepo({
+    ...product,
+    'package-lock.json': '{"lockfileVersion":3}\n',
+    'yarn.lock': '# yarn lockfile v1\n',
+    'public/app.min.js': 'var a=1;\n',
+    'public/site.min.css': 'a{color:red}\n',
+    'public/vendor.min.js': 'var b=2;\n',
+    'public/app.js.map': '{"version":3}\n',
+  });
+  const r1 = run(repo);
+  assert.equal(r1.status, 0, r1.stderr);
+  const out = JSON.parse(r1.stdout);
+  assert.deepEqual(out.skipped.lockfile, { count: 2, reason: 'lockfile' }, JSON.stringify(out.skipped));
+  assert.deepEqual(out.skipped.minified, { count: 3, reason: 'minified' }, JSON.stringify(out.skipped));
+  assert.deepEqual(out.skipped.sourcemap, { count: 1, reason: 'source map' }, JSON.stringify(out.skipped));
+  assert.equal(out.skipped.count, 0, 'the listed skipped count is unchanged by the new classes');
+  assert.deepEqual(out.skipped.files, []);
+  assert.deepEqual(out.skipped.dirs, []);
+  assert.ok(!('binary' in out.skipped) && !('oversize' in out.skipped), `the other classes stay absent: ${JSON.stringify(out.skipped)}`);
+  assert.equal(run(repo).stdout, r1.stdout, 'byte-identical across runs');
+
+  const none = scan(makeRepo({ ...product }));
+  assert.ok(!('lockfile' in none.skipped) && !('minified' in none.skipped) && !('sourcemap' in none.skipped), `no keys without such files: ${JSON.stringify(none.skipped)}`);
+  assert.deepEqual(none.skipped, { count: 0, files: [], dirs: [] });
+});

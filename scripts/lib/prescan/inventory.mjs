@@ -102,15 +102,16 @@ function listGit(root, scope) {
  * Returns { root, files, sources, skipped, read } - `files` sorted repo-relative paths that survive every
  * filter, `sources` the DB files found (sorted), `skipped` the text files under a test data directory as
  * {path, reason, dir} (sorted; `dir` the test data directory, see testDataOf; they reach no stack, no area and no extract),
- * `dropped` {binary, oversize} the counts of binary files (by extension) and files over `maxBytes` left out (counted from
- * the file listing and lstat size, never opened), `read(rel)` a utf8 reader (null when unreadable).
+ * `dropped` {binary, oversize, lockfile, minified, sourcemap} the counts of binary files (by extension), files over `maxBytes`,
+ * lockfiles, minified bundles (.min.js/.min.css) and source maps (.map) left out (counted from the file listing, name and
+ * lstat size, never opened), `read(rel)` a utf8 reader (null when unreadable).
  */
 export function buildInventory(root, { scope = '', maxBytes = MAX_FILE_BYTES } = {}) {
   const abs = resolve(root);
   const files = [];
   const sources = [];
   const skipped = [];
-  const dropped = { binary: 0, oversize: 0 };
+  const dropped = { binary: 0, oversize: 0, lockfile: 0, minified: 0, sourcemap: 0 };
   for (const rel of [...new Set(listGit(abs, scope))].sort(byCodeUnit)) {
     let st;
     try {
@@ -148,7 +149,19 @@ export function buildInventory(root, { scope = '', maxBytes = MAX_FILE_BYTES } =
       dropped.binary++; // counted, never opened
       continue;
     }
-    if (LOCKFILES.has(base) || /\.min\.(js|css)$/.test(base) || base.endsWith('.map')) continue;
+    // lockfiles, minified bundles and source maps: counted by name, never opened
+    if (LOCKFILES.has(base)) {
+      dropped.lockfile++;
+      continue;
+    }
+    if (/\.min\.(js|css)$/.test(base)) {
+      dropped.minified++;
+      continue;
+    }
+    if (base.endsWith('.map')) {
+      dropped.sourcemap++;
+      continue;
+    }
     if (st.size > maxBytes) {
       dropped.oversize++;
       continue;

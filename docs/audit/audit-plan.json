@@ -17768,7 +17768,7 @@
         {
           "id": "BF8.13-v3w",
           "title": "Fix BUG-63-v3w: follow tsconfig project references",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "scripts/lib/prescan/generic.mjs",
@@ -17792,26 +17792,39 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "7d4cabc8ab3f",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/lib/prescan/generic.mjs: readAliasConfig now also records references (local paths only, file or dir with tsconfig.json, node_modules skipped), files, include (default **/* unless files given), exclude. New globRegex/configCovers do a simple glob match (double star, star, question mark, directory prefix). aliasResolver picks per importing file: when the nearest config has references and no paths, the first referenced config whose files/include cover the file (minus exclude), else the first referenced config declaring paths, else the nearest config. Added ts11 to tests/prescan-ts-frontend.test.mjs (Vite-style files:[] + references, non-local ref ignored, exclude, fallback, nested tsconfig with own paths, config with own paths not redirected, deterministic). Full gate: 697/697 pass, exit 0. Dependants (node-backend, python, ts-frontend, prescan.mjs, model json/html, prescan-core test): still correct, importEdges signature and output shape unchanged; behaviour differs only for configs with references and no paths. Note: the pre-existing at-slash and tilde-slash convention heuristic in resolveJs still resolves such specifiers by convention, so ts11 uses hash-slash aliases to isolate the new logic.",
+            "descriptive": "Aliases now resolve in Vite-style solution tsconfigs by following project references to the config that covers the file."
           },
           "startedAt": "2026-12-15T10:48:42Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-15T10:52:08Z",
+          "verifiedBy": [
+            "ts11: references-only root tsconfig resolves aliases through the referenced config that includes the file, with fallback to first referenced config with paths"
+          ],
           "bugId": "BUG-63-v3w",
           "reviewPerTask": "phase",
           "testEvidence": {
             "runId": "2026-12-15T10:52:07Z.14752f",
             "status": "passed",
             "at": "2026-12-15T10:52:07Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "7d4cabc8ab3f",
+            "at": "2026-12-15T10:52:08Z"
+          },
+          "redFirst": {
+            "at": "2026-12-15T10:51:03Z",
+            "basis": "`node --test tests/prescan-ts-frontend.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF8.14-v3w",
           "title": "Fix BUG-64-v3w: count lockfile, min and map drops",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "scripts/lib/prescan/inventory.mjs",
@@ -17836,17 +17849,23 @@
           "dependsOn": [
             "BF8.13-v3w"
           ],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-15T10:52:09Z",
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-64-v3w"
+          "bugId": "BUG-64-v3w",
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-15T10:55:41Z.525456",
+            "status": "passed",
+            "at": "2026-12-15T10:55:41Z"
+          }
         },
         {
           "id": "BF8.15-v3w",
@@ -20489,7 +20508,7 @@
     {
       "id": "BUG-63-v3w",
       "title": "Alias resolution ignores tsconfig project references",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-15T08:39:03Z",
       "reportedBy": null,
@@ -20502,7 +20521,7 @@
         "tests/prescan-ts-frontend.test.mjs"
       ],
       "taskId": "BF8.13-v3w",
-      "fixedIn": null,
+      "fixedIn": "7d4cabc8ab3f",
       "notes": null
     },
     {

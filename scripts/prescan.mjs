@@ -6,9 +6,11 @@
 // Prints (or writes to --out) JSON:
 //   { schemaVersion, repo, commit, stacks[], areas[{id,title,globs[],files,stacks[],extract,summary}],
 //     workspaceApps[{name,dir,manifest}], sources[{kind,path,status,reason?}],
-//     skipped{count, audit?, files[{path,reason}], dirs[{dir,reason,files}], binary?{count,reason}, oversize?{count,reason}},
+//     skipped{count, audit?, files[{path,reason}], dirs[{dir,reason,files}], binary?{count,reason}, oversize?{count,reason},
+//       lockfile?{count,reason}, minified?{count,reason}, sourcemap?{count,reason}},
 //     extracts{<stackId>: fragment} }
-// binary and oversize (binary files by extension, files over 512 KB) are counts only, each with its reason, present only above zero.
+// binary, oversize, lockfile, minified and sourcemap (binary files by extension, files over 512 KB, lockfiles, .min.js/.min.css
+// bundles, .map source maps) are counts only, each with its reason, present only above zero.
 // skipped is what the inventory left out as test data (a fixtures, __fixtures__ or testdata directory, or an examples
 // or samples one below a tests directory) or as the audit plugin's records (docs/audit/**): every such file counted, the first SKIPPED_CAP in path order listed with
 // their reason (audit, only when above zero, is how many of the count are audit records), and one row per test data directory with its file count, so nothing is dropped from the map silently.
@@ -218,6 +220,9 @@ export function skippedBlock(skipped, cap = SKIPPED_CAP, dropped = {}) {
     // binary and oversize files are dropped by the inventory, not listed: counted with a reason, present only when above zero
     ...(dropped.binary > 0 ? { binary: { count: dropped.binary, reason: 'binary' } } : {}),
     ...(dropped.oversize > 0 ? { oversize: { count: dropped.oversize, reason: `over ${MAX_FILE_BYTES / 1024} KB` } } : {}),
+    ...(dropped.lockfile > 0 ? { lockfile: { count: dropped.lockfile, reason: 'lockfile' } } : {}),
+    ...(dropped.minified > 0 ? { minified: { count: dropped.minified, reason: 'minified' } } : {}),
+    ...(dropped.sourcemap > 0 ? { sourcemap: { count: dropped.sourcemap, reason: 'source map' } } : {}),
   };
 }
 
