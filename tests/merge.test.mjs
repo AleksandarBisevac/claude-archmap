@@ -3100,3 +3100,31 @@ test('m52b a level-2 node whose glob covers a file a level-3 child narrows still
   assert.equal(webRow(model).skipped.count, 2, JSON.stringify(webRow(model).skipped)); // the downgrade and the unrun comment check
   assert.match(webRow(model).skipped.reasons[0], /l2-to-file/);
 });
+
+test('m52d a broad level-2 caller does not keep a verified edge on a file owned by a level-3 child of the callee or of an unrelated peer; a real child of the caller does', () => {
+  const { model } = merge({
+    fragments: [frag('web', {
+      coverage: ['web/**'],
+      nodes: [
+        node('app', { zone: 'z', level: 2, paths: ['web/**'], evidence: ev('web/app/main.js', '1-5') }),
+        node('app-form', { zone: 'z', level: 3, paths: ['web/app/form/**'], evidence: ev('web/app/form/form.js', '1-5') }),
+        node('api', { zone: 'z', level: 2, paths: ['web/api/**'], evidence: ev('web/api/index.js', '1-5') }),
+        node('api-slice', { zone: 'z', level: 3, paths: ['web/api/slice/**'], evidence: ev('web/api/slice/x.js', '1-5') }),
+        node('other', { zone: 'z', level: 2, paths: ['web/other/**'], evidence: ev('web/other/index.js', '1-5') }),
+        node('other-deep', { zone: 'z', level: 3, paths: ['web/other/deep/**'], evidence: ev('web/other/deep/y.js', '1-5') }),
+      ],
+      edges: [
+        { id: 'd-callee-child', from: 'app', to: 'api', type: 'call', desc: 'a', evidence: ev('web/api/slice/x.js', '2-3'), confidence: 'verified' },
+        { id: 'd-peer-child', from: 'app', to: 'api', type: 'call', desc: 'b', evidence: ev('web/other/deep/y.js', '2-3'), confidence: 'verified' },
+        { id: 'd-own-child', from: 'app', to: 'api', type: 'call', desc: 'c', evidence: ev('web/app/form/form.js', '2-3'), confidence: 'verified' },
+        { id: 'd-own-file', from: 'app', to: 'api', type: 'call', desc: 'd', evidence: ev('web/app/main.js', '2-3'), confidence: 'verified' },
+        { id: 'd-callee-file', from: 'app', to: 'api', type: 'call', desc: 'e', evidence: ev('web/api/index.js', '2-3'), confidence: 'verified' },
+      ],
+    })],
+    meta: META,
+  });
+  const by = Object.fromEntries(model.edges.map((e) => [e.id, e.confidence]));
+  assert.deepEqual(by, {
+    'd-callee-child': 'inferred', 'd-peer-child': 'inferred', 'd-own-child': 'verified', 'd-own-file': 'verified', 'd-callee-file': 'inferred',
+  });
+});

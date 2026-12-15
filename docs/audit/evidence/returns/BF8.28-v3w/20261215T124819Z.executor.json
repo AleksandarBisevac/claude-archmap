@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-15T12:50:34Z",
+    "basis": "`node --test --test-name-pattern=m52 tests/merge.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/merge.mjs BUG-54 atUseSite: a cite owned by a deeper node other than the caller now counts as the use site only when (a) the callee's own globs do not match the file (the callee's level-3 children are excluded whatever node owns them), and (b) the owner is a real child of the caller: deeper level, every owner glob (sampled by literal prefix) inside the caller's globs, and no peer node of the caller's level or deeper (not the caller, not the owner) whose globs cover the owner but not the caller (an unrelated peer's descendant). Uses level + glob coverage since the model carries parent only for sections. Added m52d to tests/merge.test.mjs (broad caller web/**, callee api with level-3 child web/api/slice/**, unrelated peer other with child web/other/deep/**, own child web/app/form/**). Full gate 'node --test --test-reporter=./tests/audit-reporter.mjs' with TMPDIR=<outside-repo>: ALL PASS 717/717 (m52, m52b, m52c unchanged). Dependants: pipeline.mjs, golden.test.mjs, pipeline.test.mjs, e2e.test.mjs, architecture.model.json, archmap.html, viewer.js, owner.mjs, docs/roadmap.md are still correct: the full suite incl. golden/pipeline/e2e is green and owner.mjs was not changed; the checked-in architecture model/html were not regenerated here, only edges whose cite sits in a callee child or unrelated peer descendant could change confidence.",
+    "descriptive": "A broad caller no longer keeps a verified edge on a file owned by a level-3 child of the callee or of an unrelated peer; those edges are downgraded to inferred."
+  },
+  "testsAdded": [
+    "m52d: broad level-2 caller web/** with callee-child, unrelated-peer-child cites come out inferred; own child, own file verified; callee file inferred"
+  ],
+  "casesAdded": [
+    "m52d"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:47d7a416cebefc41354a5206739f782b502c4441388865b9ab4e943c2ab92084\",\"dirtyDigest\":\"sha256:70208cf363119b5566bf0158ec30f787d47538faac470404c13d325b8fffebdf\",\"dirtyPaths\":{\"scripts/merge.mjs\":\"c070db4a62c4de92\",\"tests/merge.test.mjs\":\"d6a7cff74cc4f871\"},\"head\":\"c547788\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/merge.mjs\",\"tests/merge.test.mjs\"],\"scopeDigest\":\"sha256:cd5b0ed1d47f2589d7c5d63d09f21dbe18346878d72b3b674e0d3fbd1d085e2e\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

@@ -2296,18 +2296,37 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
       const n = nodes.get(id);
       return isSection(n) && nodes.has(n.parent) ? n.parent : id; // a section owns no file; its parent does
     };
-    // A file is at the caller's use site when the caller is its deepest owner, or when the caller's own globs match it
-    // and a deeper node (a level-3 child narrowing a level-2 glob) is its owner, unless that owner is the callee.
+    // A file is at the caller's use site when the caller is its deepest owner, or when a real child of the caller (a
+    // deeper node narrowing the caller's glob) owns it. Never a file the callee's globs match, whichever node owns it
+    // (the callee's level-3 children included), and never a deeper node of an unrelated peer: the owner must sit inside
+    // the caller's globs and inside no other node of the caller's level or deeper that the caller's globs do not also cover.
+    const globsOf = (n) => list(n?.paths).filter((g) => typeof g === 'string');
+    const sampleOf = (g) => { // a path the glob matches: its literal prefix, with a file name where the prefix is a directory
+      const prefix = g.replace(/[*?[{].*$/, '');
+      return prefix === '' || prefix.endsWith('/') ? `${prefix}x` : prefix;
+    };
+    const covers = (outer, inner) => outer.length > 0 && inner.length > 0 && inner.every((g) => matchAny(outer, sampleOf(g)));
+    const childOf = (fromId, atId) => {
+      const fromNode = nodes.get(fromId);
+      const atNode = nodes.get(atId);
+      const fromLevel = Number(fromNode?.level) || 0;
+      const atLevel = Number(atNode?.level) || 0;
+      const fromGlobs = globsOf(fromNode);
+      const atGlobs = globsOf(atNode);
+      if (atLevel <= fromLevel || !covers(fromGlobs, atGlobs)) return false;
+      for (const [id, n] of nodes) {
+        const level = Number(n.level) || 0;
+        if (id === fromId || id === atId || level < fromLevel || level >= atLevel) continue;
+        if (covers(globsOf(n), atGlobs) && !covers(globsOf(n), fromGlobs)) return false; // a peer's descendant
+      }
+      return true;
+    };
     const atUseSite = (from, to, cite) => {
       if (!isObj(cite) || typeof cite.path !== 'string') return false;
       const path = cite.path.replace(/^(\.\/)+/, '');
       const at = owner(path);
       if (at !== from) {
-        const fromNode = nodes.get(from);
-        const atNode = at === null ? null : nodes.get(at);
-        const narrowed = atNode !== null && at !== to && (Number(atNode.level) || 0) > (Number(fromNode?.level) || 0)
-          && matchAny(list(fromNode?.paths).filter((g) => typeof g === 'string'), path);
-        if (!narrowed) return false;
+        if (at === null || at === to || matchAny(globsOf(nodes.get(to)), path) || !childOf(from, at)) return false;
       }
       const m = typeof cite.lines === 'string' ? LINES.exec(cite.lines) : null;
       const text = reader !== null && m !== null ? reader.text(path) : null;
