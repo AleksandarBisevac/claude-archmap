@@ -17080,8 +17080,10 @@
             "severity": "low",
             "file": "scripts/layout.mjs:1113-1115",
             "issue": "BF8.26 adds an exported, mutable production seam (`export const ROUTING = { detour: routeDetour }`) that exists only so l14 and l15 can swap in a router that finds no route. BF8.27, in the same batch, removed the test-only `groupOrder` option from the shipped path for the same reason (BF8.18). The two fixes go opposite ways on one defect class.",
-            "resolution": "Carry as a low. Either keep the seam and note it as internal in the JSDoc, or have the tests build a boxed-in fixture so the seam can go. No new fix round is owed.",
-            "fixTask": "BF8.29-v3w"
+            "resolution": "fixed in BF8.29-v3w (7a14f5338d5f): Carry as a low. Either keep the seam and note it as internal in the JSDoc, or have the tests build a boxed-in fixture so the seam can go. No new fix round is owed.",
+            "fixTask": "BF8.29-v3w",
+            "commit": "7a14f5338d5f",
+            "status": "fixed"
           },
           {
             "id": "BF8-R12",
@@ -17092,7 +17094,7 @@
             "fixTask": "BF8.30-v3w"
           }
         ],
-        "outcome": "[findings: 12 - 0 high, 3 med, 9 low; 10 with a recorded fix commit]"
+        "outcome": "[findings: 12 - 0 high, 3 med, 9 low; 11 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -19063,7 +19065,7 @@
         {
           "id": "BF8.29-v3w",
           "title": "fix BF8-R11: BF8.26 adds an exported, mutable production seam (`export const ...",
-          "status": "in_progress",
+          "status": "done",
           "description": "BF8.26 adds an exported, mutable production seam (`export const ROUTING = { detour: routeDetour }`) that exists only so l14 and l15 can swap in a router that finds no route. BF8.27, in the same batch, removed the test-only `groupOrder` option from the shipped path for the same reason (BF8.18). The two fixes go opposite ways on one defect class.\n\nResolution asked: Carry as a low. Either keep the seam and note it as internal in the JSDoc, or have the tests build a boxed-in fixture so the seam can go. No new fix round is owed.",
           "files": [
             "scripts/layout.mjs",
@@ -19087,14 +19089,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "7a14f5338d5f",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/layout.mjs: removed the exported mutable `ROUTING` object; layoutGroupState is now exported (JSDoc: internal, for tests) and takes a 4th parameter `{ route = routeDetour } = {}` used for both detour calls, so the stand-in router is a per-call parameter and layoutModel's public signature is unchanged. tests/layout.test.mjs: l14/l15 now build the overview state via viewProjection+folderGroups+layoutGroupState(..., {route: () => null}) and wrap it in a layout-shaped object for unroutedNotes; l13 also asserts a call with no option equals layoutModel's collapsed state; new l17 asserts no ROUTING export or source reference, the stand-in records unrouted lines, and a later default call is byte-identical. Before fix: 4 fail/13 pass; after: layout.test.mjs 17/17 pass; layout+golden+render+viewer via audit-reporter 82/82 pass (TMPDIR=/tmp). Dependants (export, golden, issues-overlay, render, viewer tests, architecture model): they use layoutModel/viewProjection/unroutedNotes, unchanged; render/golden/viewer suites pass.",
+            "descriptive": "The mutable production router seam is gone; the unrouted-record tests inject the router as a per-call parameter."
           },
           "startedAt": "2026-12-15T12:51:55Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-15T12:55:26Z",
+          "verifiedBy": [
+            "l17: no exported mutable router, stand-in router is a per-call parameter and leaves no trace; l13/l14/l15 reworked to use it"
+          ],
           "notes": [
             {
               "at": "2026-12-15T12:48:18Z",
@@ -19113,12 +19117,24 @@
             "runId": "2026-12-15T12:55:25Z.d4e46c",
             "status": "passed",
             "at": "2026-12-15T12:55:25Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "7a14f5338d5f",
+            "at": "2026-12-15T12:55:26Z",
+            "basis": "a fix task for BF8-R11, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "at": "2026-12-15T12:54:16Z",
+            "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: l13 (house FAIL), l14 (house FAIL), l15 (house FAIL), l17 (house FAIL) (l13 a layout whose lines all find a route records nothing: no state carries `unrouted`, and there is nothing to report: the runner locates it in no declared test file; l14 a line with no route is kept as its direct curve and recorded: `unrouted` lists, in key order, every line of the state that crosses a box: the runner locates it in no declared test file; l15 unroutedNotes names each state with unrouted lines, and design.md no longer promises that no line crosses a box: the runner locates it in no declared test file; l17 the module exports no mutable router: the stand-in router is a parameter of one group-state call, and a call without it is untouched by a call with it: the runner locates it in no declared test file) - SELFTEST FAILED: 13/17 cases passed; --case l17 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF8.30-v3w",
           "title": "fix BF8-R12: The BF8.21 skip reason goes through skipReason, which adds 1 to ...",
-          "status": "pending",
+          "status": "in_progress",
           "description": "The BF8.21 skip reason goes through skipReason, which adds 1 to the explorer row's `skipped.count`. That count otherwise means skipped files or edges, so every run without --repo now reports a nonzero skipped count for a check that did not run, and the count no longer says how many items were left out. The viewer's coverage section displays it as a count.\n\nResolution asked: Carry as a low. Record the not-run check in the row's reasons without adding to `count`, or document in model-schema.md that `count` includes check notes.",
           "files": [
             "scripts/merge.mjs",
@@ -19140,14 +19156,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-15T12:55:27Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -19162,7 +19178,13 @@
           ],
           "fixes": [
             "BF8-R12"
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-15T13:00:02Z.4720eb",
+            "status": "passed",
+            "at": "2026-12-15T13:00:02Z"
+          }
         }
       ],
       "area": "viewer",

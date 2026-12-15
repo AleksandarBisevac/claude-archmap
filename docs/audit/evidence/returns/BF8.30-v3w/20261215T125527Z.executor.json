@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "test": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-15T12:58:35Z",
+    "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/merge.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: m50 (house FAIL), m52 (house FAIL), m52e (house FAIL), m52b (house FAIL) (m50 an edge whose ends resolve to the same node is dropped after resolution and counted in its area's skipped with a self-loop reason; edges between two nodes stay: the runner locates it in no declared test file; m52 a verified edge whose evidence lies only in the to-node files, or only on a comment, is downgraded to inferred and counted; evidence of the caller keeps it verified: the runner locates it in no declared test file; m52e the not-run comment-only check is a note in the explorer row's reasons, not an item: skipped.count stays the number of files or edges left out: the runner locates it in no declared test file; m52b a level-2 node whose glob covers a file a level-3 child narrows still has its own use site there; a file of the to-node does not: the runner locates it in no declared test file) - SELFTEST FAILED: 110/114 cases passed; --case m52e names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/merge.mjs: skipReason gains a third parameter `note` (default false); with note true the reason is pushed to skipped.reasons without incrementing skipped.count. The BF8.21 'comment-only evidence check skipped: no --repo/commit' call passes true. tests/merge.test.mjs: added m52e (no-repo clean run count 0 with the note in reasons; explorer's own count 1 and reason kept beside the note; a real downgrade counts 1 with two reasons); updated m50 count 4->3, m52 2->1 and m52b 2->1 (reasons unchanged). Ran TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs: exit 0, 719/719 cases pass. Dependants: pipeline.mjs, golden/pipeline/e2e tests, architecture model and viewer still correct, full suite green and the row shape (count, reasons) is unchanged.",
+    "descriptive": "A check that did not run is recorded in the explorer row's reasons only, so skipped.count again counts only files or edges left out."
+  },
+  "testsAdded": [
+    "m52e: the not-run comment-only check adds a reason but not to skipped.count (clean run, own tally kept, real downgrade counted)"
+  ],
+  "casesAdded": [
+    "m52e"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:2c72254b0654870e3c655fb4ceb5ceb15bbc971d403f604dcccf6fde51b31974\",\"dirtyDigest\":\"sha256:70208cf363119b5566bf0158ec30f787d47538faac470404c13d325b8fffebdf\",\"dirtyPaths\":{\"scripts/merge.mjs\":\"744ac596a311d0a4\",\"tests/merge.test.mjs\":\"55843100a866ed2a\"},\"head\":\"7a14f53\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/merge.mjs\",\"tests/merge.test.mjs\"],\"scopeDigest\":\"sha256:3d6e6d2b091be25ee38571ec76521bfc9e28684942a707fa3280c053eda6f480\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

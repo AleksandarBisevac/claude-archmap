@@ -2262,14 +2262,15 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
       addAccess(access, { ...a, node });
     }
   }
-  // one skipped-tally entry (count + reason) on the explorer row of `area`
-  const skipReason = (area, reason) => {
+  // one skipped-tally entry (count + reason) on the explorer row of `area`; a `note` (a check that did not run) adds its
+  // reason only, so `count` stays the number of files or edges left out
+  const skipReason = (area, reason, note = false) => {
     let row = sources.find((s) => isObj(s) && s.type === 'explorer' && s.area === area && isObj(s.skipped));
     if (row === undefined) {
       row = { area, type: 'explorer', skipped: { count: 0, reasons: [] } };
       sources.push(row);
     }
-    row.skipped.count += 1;
+    if (!note) row.skipped.count += 1;
     row.skipped.reasons.push(reason);
   };
 
@@ -2350,7 +2351,7 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
       skipReason(origin.edges.get(id), `downgraded to inferred: edge ${id} from "${e.from}" cites no use site (evidence only in files of "${e.to}" or other nodes, or on comment lines)`);
     }
     for (const [area, n] of [...unchecked].sort((a, b) => cmp(a[0], b[0]))) {
-      skipReason(area, `comment-only evidence check skipped: no --repo/commit; ${n} verified edge${n === 1 ? '' : 's'} not checked for doc-comment-only evidence`);
+      skipReason(area, `comment-only evidence check skipped: no --repo/commit; ${n} verified edge${n === 1 ? '' : 's'} not checked for doc-comment-only evidence`, true);
     }
   }
 
