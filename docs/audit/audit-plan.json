@@ -17070,8 +17070,10 @@
             "severity": "med",
             "file": "scripts/merge.mjs:2305-2312",
             "issue": "BF8.20's `narrowed` test keeps a verified edge when the deepest owner of the cited file is any deeper node other than the callee itself (`at !== to`), provided the from-node's own glob matches the file. It never checks that the owner is a child of the from-node, and `to` is the callee's home node only, not the callee's own level-3 children. A level-2 caller with a broad glob (for example web/**) citing only a file owned by a level-3 child of the callee (for example web/api/slice/x.js, owned by a child of api) now stays verified: the owner is the child, which is not `to`, its level is higher, and the caller's glob matches. Before this diff that edge was correctly downgraded to inferred (the cite is in the callee's files, BUG-54). Read from the code, not run. m52b does not reach it: its to-file web/api/slice.js is not matched by the caller's glob web/ui/**, so the case is downgraded for that reason alone.",
-            "resolution": "Narrow the exception to a real child of the caller, and exclude the callee's files whatever node owns them. Require that `to`'s own paths (and its descendants') do not match the file, or that the owner's paths are a subset of the from-node's. Add an m52b case with a broad caller glob and a file owned by a level-3 child of the to-node; it must come out inferred.",
-            "fixTask": "BF8.28-v3w"
+            "resolution": "fixed in BF8.28-v3w (088a435b4ddf): Narrow the exception to a real child of the caller, and exclude the callee's files whatever node owns them. Require that `to`'s own paths (and its descendants') do not match the file, or that the owner's paths are a subset of the from-node's. Add an m52b case with a broad caller glob and a file owned by a level-3 child of the to-node; it must come out inferred.",
+            "fixTask": "BF8.28-v3w",
+            "commit": "088a435b4ddf",
+            "status": "fixed"
           },
           {
             "id": "BF8-R11",
@@ -17090,7 +17092,7 @@
             "fixTask": "BF8.30-v3w"
           }
         ],
-        "outcome": "[findings: 12 - 0 high, 3 med, 9 low; 9 with a recorded fix commit]"
+        "outcome": "[findings: 12 - 0 high, 3 med, 9 low; 10 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -18992,7 +18994,7 @@
         {
           "id": "BF8.28-v3w",
           "title": "fix BF8-R10: BF8.20's `narrowed` test keeps a verified edge when the deepest ...",
-          "status": "in_progress",
+          "status": "done",
           "description": "BF8.20's `narrowed` test keeps a verified edge when the deepest owner of the cited file is any deeper node other than the callee itself (`at !== to`), provided the from-node's own glob matches the file. It never checks that the owner is a child of the from-node, and `to` is the callee's home node only, not the callee's own level-3 children. A level-2 caller with a broad glob (for example web/**) citing only a file owned by a level-3 child of the callee (for example web/api/slice/x.js, owned by a child of api) now stays verified: the owner is the child, which is not `to`, its level is higher, and the caller's glob matches. Before this diff that edge was correctly downgraded to inferred (the cite is in the callee's files, BUG-54). Read from the code, not run. m52b does not reach it: its to-file web/api/slice.js is not matched by the caller's glob web/ui/**, so the case is downgraded for that reason alone.\n\nResolution asked: Narrow the exception to a real child of the caller, and exclude the callee's files whatever node owns them. Require that `to`'s own paths (and its descendants') do not match the file, or that the owner's paths are a subset of the from-node's. Add an m52b case with a broad caller glob and a file owned by a level-3 child of the to-node; it must come out inferred.",
           "files": [
             "scripts/merge.mjs",
@@ -19016,14 +19018,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "088a435b4ddf",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/merge.mjs BUG-54 atUseSite: a cite owned by a deeper node other than the caller now counts as the use site only when (a) the callee's own globs do not match the file (the callee's level-3 children are excluded whatever node owns them), and (b) the owner is a real child of the caller: deeper level, every owner glob (sampled by literal prefix) inside the caller's globs, and no peer node of the caller's level or deeper (not the caller, not the owner) whose globs cover the owner but not the caller (an unrelated peer's descendant). Uses level + glob coverage since the model carries parent only for sections. Added m52d to tests/merge.test.mjs (broad caller web/**, callee api with level-3 child web/api/slice/**, unrelated peer other with child web/other/deep/**, own child web/app/form/**). Full gate 'node --test --test-reporter=./tests/audit-reporter.mjs' with TMPDIR=<outside-repo>: ALL PASS 717/717 (m52, m52b, m52c unchanged). Dependants: pipeline.mjs, golden.test.mjs, pipeline.test.mjs, e2e.test.mjs, architecture.model.json, archmap.html, viewer.js, owner.mjs, docs/roadmap.md are still correct: the full suite incl. golden/pipeline/e2e is green and owner.mjs was not changed; the checked-in architecture model/html were not regenerated here, only edges whose cite sits in a callee child or unrelated peer descendant could change confidence.",
+            "descriptive": "A broad caller no longer keeps a verified edge on a file owned by a level-3 child of the callee or of an unrelated peer; those edges are downgraded to inferred."
           },
           "startedAt": "2026-12-15T12:48:19Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-15T12:51:54Z",
+          "verifiedBy": [
+            "m52d: broad level-2 caller web/** with callee-child, unrelated-peer-child cites come out inferred; own child, own file verified; callee file inferred"
+          ],
           "notes": [
             {
               "at": "2026-12-15T12:48:18Z",
@@ -19042,12 +19046,24 @@
             "runId": "2026-12-15T12:51:52Z.289dd0",
             "status": "passed",
             "at": "2026-12-15T12:51:52Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "088a435b4ddf",
+            "at": "2026-12-15T12:51:54Z",
+            "basis": "a fix task for BF8-R10: the phase review raised the finding; the fix's own diff is unreviewed unless sign-off re-reviews it"
+          },
+          "redFirst": {
+            "at": "2026-12-15T12:50:34Z",
+            "basis": "`node --test --test-name-pattern=m52 tests/merge.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF8.29-v3w",
           "title": "fix BF8-R11: BF8.26 adds an exported, mutable production seam (`export const ...",
-          "status": "pending",
+          "status": "in_progress",
           "description": "BF8.26 adds an exported, mutable production seam (`export const ROUTING = { detour: routeDetour }`) that exists only so l14 and l15 can swap in a router that finds no route. BF8.27, in the same batch, removed the test-only `groupOrder` option from the shipped path for the same reason (BF8.18). The two fixes go opposite ways on one defect class.\n\nResolution asked: Carry as a low. Either keep the seam and note it as internal in the JSDoc, or have the tests build a boxed-in fixture so the seam can go. No new fix round is owed.",
           "files": [
             "scripts/layout.mjs",
@@ -19069,14 +19085,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-15T12:51:55Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -19091,7 +19107,13 @@
           ],
           "fixes": [
             "BF8-R11"
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-15T12:55:25Z.d4e46c",
+            "status": "passed",
+            "at": "2026-12-15T12:55:25Z"
+          }
         },
         {
           "id": "BF8.30-v3w",

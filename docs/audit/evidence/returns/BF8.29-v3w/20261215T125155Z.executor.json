@@ -1,0 +1,25 @@
+{
+  "gates": {
+    "node --test tests/layout.test.mjs (own tests)": "pass",
+    "node --test audit-reporter layout+golden+render+viewer": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-15T12:54:16Z",
+    "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: l13 (house FAIL), l14 (house FAIL), l15 (house FAIL), l17 (house FAIL) (l13 a layout whose lines all find a route records nothing: no state carries `unrouted`, and there is nothing to report: the runner locates it in no declared test file; l14 a line with no route is kept as its direct curve and recorded: `unrouted` lists, in key order, every line of the state that crosses a box: the runner locates it in no declared test file; l15 unroutedNotes names each state with unrouted lines, and design.md no longer promises that no line crosses a box: the runner locates it in no declared test file; l17 the module exports no mutable router: the stand-in router is a parameter of one group-state call, and a call without it is untouched by a call with it: the runner locates it in no declared test file) - SELFTEST FAILED: 13/17 cases passed; --case l17 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/layout.mjs: removed the exported mutable `ROUTING` object; layoutGroupState is now exported (JSDoc: internal, for tests) and takes a 4th parameter `{ route = routeDetour } = {}` used for both detour calls, so the stand-in router is a per-call parameter and layoutModel's public signature is unchanged. tests/layout.test.mjs: l14/l15 now build the overview state via viewProjection+folderGroups+layoutGroupState(..., {route: () => null}) and wrap it in a layout-shaped object for unroutedNotes; l13 also asserts a call with no option equals layoutModel's collapsed state; new l17 asserts no ROUTING export or source reference, the stand-in records unrouted lines, and a later default call is byte-identical. Before fix: 4 fail/13 pass; after: layout.test.mjs 17/17 pass; layout+golden+render+viewer via audit-reporter 82/82 pass (TMPDIR=/tmp). Dependants (export, golden, issues-overlay, render, viewer tests, architecture model): they use layoutModel/viewProjection/unroutedNotes, unchanged; render/golden/viewer suites pass.",
+    "descriptive": "The mutable production router seam is gone; the unrouted-record tests inject the router as a per-call parameter."
+  },
+  "testsAdded": [
+    "l17: no exported mutable router, stand-in router is a per-call parameter and leaves no trace; l13/l14/l15 reworked to use it"
+  ],
+  "casesAdded": [
+    "l17"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:902a95b1390c3fb22da1f82ca7187ef7af778b5e9629411e4e8231042a42352c\",\"dirtyDigest\":\"sha256:98ed8f29077448e85e12afd810d72b09a279586384742ce9e1fbf6ec68c8d0f5\",\"dirtyPaths\":{\"scripts/layout.mjs\":\"0df1410e4010cd92\",\"tests/layout.test.mjs\":\"b9c142d453eba3d9\"},\"head\":\"088a435\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/layout.mjs\",\"tests/layout.test.mjs\"],\"scopeDigest\":\"sha256:c2668dc255b690e28aa6cc6c8cf3333f7d2fe4c5fc382612fcd89ca1895ef33d\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

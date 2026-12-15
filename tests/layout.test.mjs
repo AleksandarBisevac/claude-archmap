@@ -505,18 +505,22 @@ test('l12 a re-layout seeds every view from its previous entry: a pinned node ke
 
 // BF8.26: a line no direct curve keeps clear and no detour reaches (routeDetour returns null) keeps its direct curve, and the state
 // records it (`unrouted`, the keys of such lines) instead of drawing a line over a box with no signal. A real layout leaves no line
-// boxed in (the packing keeps the channels open), so the boxed-in pair is simulated by a router that finds no route.
+// boxed in (the packing keeps the channels open), so the boxed-in pair is simulated by a router that finds no route, handed to the
+// group-state routine as its `route` option (BF8.29: a parameter of that one call, not a mutable export of the module).
 const crossesBox = (state, key) => {
   const pts = routePts(state.edges[key]);
   return Object.values(state.nodes).some((r) => pts.slice(1).some((q, i) => segInside(pts[i], q, r)));
 };
+// the overview state of the hub model's system view, laid out by `layoutGroupState` with the given options
+const overviewState = async (options) => {
+  const { viewProjection, folderGroups, layoutGroupState } = await lazy();
+  const m = hubModel();
+  const sub = viewProjection(m, m.views[0]);
+  return layoutGroupState(sub, folderGroups(sub.nodes), null, options);
+};
 const layoutWithoutRoutes = async () => {
-  const { layoutModel, ROUTING } = await lazy();
-  const real = ROUTING.detour;
-  try {
-    ROUTING.detour = () => null;
-    return await layoutModel(hubModel());
-  } finally { ROUTING.detour = real; }
+  const collapsed = await overviewState({ route: () => null });
+  return { views: { system: { groups: { collapsed, open: {} } } } };
 };
 
 test('l13 a layout whose lines all find a route records nothing: no state carries `unrouted`, and there is nothing to report', async () => {
@@ -526,6 +530,8 @@ test('l13 a layout whose lines all find a route records nothing: no state carrie
   for (const [name, st] of [['collapsed', g.collapsed], ...Object.entries(g.open)]) assert.ok(!('unrouted' in st), `${name} carries unrouted`);
   assert.deepEqual(unroutedNotes(lay), []);
   assert.deepEqual(unroutedNotes(await layoutModel(model)), []);
+  // the default router is the shipped one: the routine called with no option draws what layoutModel wrote for the same state
+  assert.deepEqual(await overviewState(), g.collapsed, 'no option: the shipped router');
 });
 
 test('l14 a line with no route is kept as its direct curve and recorded: `unrouted` lists, in key order, every line of the state that crosses a box', async () => {
@@ -551,6 +557,15 @@ test('l15 unroutedNotes names each state with unrouted lines, and design.md no l
   const design = readFileSync(fileURLToPath(new URL('../docs/design.md', import.meta.url)), 'utf8');
   assert.ok(design.includes('routed clear of the boxes where a route exists'), 'design.md says where the guarantee holds');
   assert.ok(!design.includes('so they do not cross a node they do not touch'), 'design.md no longer claims every line avoids every box');
+});
+
+test('l17 the module exports no mutable router: the stand-in router is a parameter of one group-state call, and a call without it is untouched by a call with it', async () => {
+  const mod = await lazy();
+  assert.ok(!('ROUTING' in mod), 'no exported ROUTING object');
+  assert.ok(!/export const ROUTING|ROUTING\./.test(readFileSync(CLI, 'utf8')), 'layout.mjs keeps no mutable router seam');
+  const before = JSON.stringify(await overviewState());
+  assert.ok((await overviewState({ route: () => null })).unrouted?.length > 0, 'the stand-in router records lines');
+  assert.equal(JSON.stringify(await overviewState()), before, 'the stand-in leaves no trace on the next call');
 });
 
 test('l16 layoutModel takes no groupOrder option: the placement by relation weight is the only path, and the source carries no test-only packing branch', async () => {

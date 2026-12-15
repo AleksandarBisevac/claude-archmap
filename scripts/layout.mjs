@@ -918,9 +918,6 @@ function routeDetour(starts, goals, boxes, labels, used) {
   for (let i = 1; i < grid.length; i++) used.set(segKey(grid[i - 1], grid[i]), (used.get(segKey(grid[i - 1], grid[i])) ?? 0) + 1);
   return { start, goal: best.goal, pts: [start.p, ...corners, best.goal.p] };
 }
-// BF8.26: the router a group state calls, behind one name so a test can stand in a router that finds no route (a real layout keeps
-// its channels open, so no line is boxed in there). Production code never reassigns it.
-export const ROUTING = { detour: routeDetour };
 const segKey = (p, q) => (p.x < q.x || (p.x === q.x && p.y < q.y) ? `${p.x},${p.y},${q.x},${q.y}` : `${q.x},${q.y},${p.x},${p.y}`);
 // BUG-67: detours that share a channel would draw one on top of the other (the band the hubs drew). The stretches of the detours of
 // a state that run on one channel line and overlap are set apart in lanes DETOUR_LANE apart, centred on the line and squeezed into
@@ -1013,7 +1010,10 @@ function flowOrder(children, ends, holds) {
 
 // One group state: the view's zones, its ungrouped nodes, a box per closed group and, for the open group, a frame holding its
 // members, packed in balanced rows per container; one direct line per ordered pair of drawn ends.
-async function layoutGroupState(sub, g, open) {
+// Internal: exported for tests only (layoutModel is the public entry). `route` (BF8.29) is the detour router of this one call, the
+// shipped routeDetour unless a test hands in a stand-in that finds no route (a real layout keeps its channels open, so no line is
+// boxed in there); nothing is shared between calls.
+export async function layoutGroupState(sub, g, open, { route = routeDetour } = {}) {
   const of = g.of;
   const shownAs = (id) => (of[id] && of[id] !== open ? of[id] : id);
   const members = new Set(open ? g.list.find((x) => x.id === open).nodes : []);
@@ -1118,7 +1118,7 @@ async function layoutGroupState(sub, g, open) {
   const lines = ends.map(([a, b], i) => {
     const l = { key: keys[i], a, b, ...lineSides(out.nodes[a], out.nodes[b], keepOff(a, b)), t: [0, 0], detour: false };
     if (l.hits) {
-      const d = ROUTING.detour(SIDES.map((side) => ({ p: sidePoint(out.nodes[a], side), side })), SIDES.map((side) => ({ p: sidePoint(out.nodes[b], side), side })), boxes, labels, new Map());
+      const d = route(SIDES.map((side) => ({ p: sidePoint(out.nodes[a], side), side })), SIDES.map((side) => ({ p: sidePoint(out.nodes[b], side), side })), boxes, labels, new Map());
       if (d) { l.s = [d.start.side, d.goal.side]; l.how = 'detour'; l.detour = true; }
     }
     return l;
@@ -1149,7 +1149,7 @@ async function layoutGroupState(sub, g, open) {
   for (const l of lines) {
     const p = pt(sidePoint(out.nodes[l.a], l.s[0], l.t[0])), q = pt(sidePoint(out.nodes[l.b], l.s[1], l.t[1]));
     const c = l.detour ? null : bowLine(p, q, keepOff(l.a, l.b), bowSense(l.how));
-    const d = c && !c.hits ? null : ROUTING.detour([{ p, side: l.s[0] }], [{ p: q, side: l.s[1] }], boxes, labels, used);
+    const d = c && !c.hits ? null : route([{ p, side: l.s[0] }], [{ p: q, side: l.s[1] }], boxes, labels, used);
     if (d) detours.push({ key: l.key, pts: d.pts.map(pt), keep: keepOff(l.a, l.b) });
     else {
       // BF8.26: no route where the direct curve still hits a box: the curve is kept, and the line is recorded (`unrouted`)
