@@ -376,6 +376,23 @@ body.issues-off .node.flag .nb{stroke:color-mix(in srgb,var(--zc) 62%,var(--line
 
 footer{padding-block:36px 48px;color:var(--muted);font-size:13px}
 footer .wrap{display:grid;gap:8px;max-width:1280px}
+/* BUG-56: the coverage and sources section in the footer */
+.cov{margin-top:12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg);font-size:13px}
+.cov summary{padding:10px 14px;cursor:pointer;font-weight:600}
+.cov summary:focus-visible{outline:2px solid var(--muted);outline-offset:2px}
+.cov-sum{margin-left:8px;font-weight:400;color:var(--muted)}
+.cov h3{margin:0;padding:10px 14px 4px;font-size:13px;color:var(--muted)}
+.cov table{width:100%;border-collapse:collapse;table-layout:fixed;margin:0 0 6px;color:var(--fg)}
+.cov th,.cov td{padding:6px 14px;border-top:1px solid var(--line);text-align:left;vertical-align:top;font-weight:400;overflow-wrap:anywhere}
+.cov thead th{color:var(--muted);font-size:12px;font-weight:600}
+.cov tbody th{font-weight:600}
+.cov code{font:12px/1.5 var(--font-mono);margin-right:6px}
+.cov-where{font-weight:400;color:var(--muted);margin-left:4px}
+.cov-st{font-weight:600}
+.cov-n{display:inline-block;margin-right:8px;padding:0 6px;border-radius:4px;background:var(--surface-2);font:12px/1.6 var(--font-mono)}
+.cov-skipped .cov-st{color:var(--sev-high)}
+.cov-note{margin:0 0 4px;max-width:85ch}
+.cov-reasons{margin:0;padding-left:18px;color:var(--muted)}
 @media (max-width:640px){
   section.block{padding-block:32px 4px}
   .panel-bar{padding:10px}
@@ -1082,6 +1099,44 @@ function nodeNotesHtml(n){
   return (n.locked === true ? '<p class="d-locked" role="note"><b>Locked</b> <span class="muted">kept as written: an update does not change this node</span></p>' : '') +
     (notes ? '<div class="d-notes"><h4>Notes</h4><p>' + esc(notes) + '</p></div>' : '');
 }
+// BUG-56: meta.coverage (area -> globs) and meta.sources (one row per step: introspections run or skipped, explorers,
+// the merge) are written to the model, so the page shows them: the areas with their globs, then one row per source with
+// its counts and its skipped reasons. All model text is escaped. A model without the keys (or with malformed ones)
+// yields "" so the page shows no section.
+const COV_SKIP_KEYS = {index:1, lines:1, sequence:1};
+function covCounts(s){
+  const out = [];
+  const add = (k, v) => { if (typeof v === "number" && isFinite(v)) out.push(k + " " + v); };
+  Object.keys(s).forEach(k => { if (!COV_SKIP_KEYS[k]) add(k, s[k]); });
+  if (s.derived && typeof s.derived === "object") Object.keys(s.derived).forEach(k => add(k, s.derived[k]));
+  if (s.skipped && typeof s.skipped === "object") add("skipped", s.skipped.count);
+  return out;
+}
+function coverageSourcesHtml(meta){
+  if (!meta || typeof meta !== "object") return "";
+  const cov = meta.coverage && typeof meta.coverage === "object" && !Array.isArray(meta.coverage) ? meta.coverage : {};
+  const areas = Object.keys(cov).filter(a => Array.isArray(cov[a]));
+  const srcs = (Array.isArray(meta.sources) ? meta.sources : []).filter(s => s && typeof s === "object" && !Array.isArray(s));
+  if (!areas.length && !srcs.length) return "";
+  let skipped = 0;
+  const rows = srcs.map(s => {
+    const label = String(s.type || s.kind || "source");
+    const where = [s.area, s.id, s.path].filter(x => typeof x === "string" && x).map(x => '<span class="cov-where">' + esc(x) + '</span>').join(" ");
+    const status = typeof s.status === "string" ? s.status : "";
+    const n = s.skipped && typeof s.skipped === "object" && typeof s.skipped.count === "number" ? s.skipped.count : 0;
+    if (status === "skipped" || n > 0) skipped += 1;
+    const counts = covCounts(s).map(c => '<span class="cov-n">' + esc(c) + '</span>').join(" ");
+    const reasons = s.skipped && Array.isArray(s.skipped.reasons) ? s.skipped.reasons.filter(r => typeof r === "string" && r) : [];
+    const text = [s.note, s.reason].filter(x => typeof x === "string" && x).map(x => '<p class="cov-note">' + esc(x) + '</p>').join("");
+    const list = reasons.length ? '<ul class="cov-reasons">' + reasons.map(r => '<li>' + esc(r) + '</li>').join("") + '</ul>' : '';
+    return '<tr class="cov-src' + (status === "skipped" ? ' cov-skipped' : '') + '"><th scope="row">' + esc(label) + (where ? " " + where : "") + '</th><td>' + (status ? '<span class="cov-st">' + esc(status) + '</span> ' : '') + counts + '</td><td>' + text + list + '</td></tr>';
+  });
+  const sum = [areas.length ? areas.length + " area" + (areas.length === 1 ? "" : "s") : "", srcs.length ? srcs.length + " source" + (srcs.length === 1 ? "" : "s") : "", skipped ? skipped + " with skipped input" : ""].filter(Boolean).join(" · ");
+  const areaRows = areas.map(a => '<tr><th scope="row"><code>' + esc(a) + '</code></th><td>' + (cov[a].length ? cov[a].map(g => '<code>' + esc(g) + '</code>').join(" ") : '<span class="muted">none</span>') + '</td></tr>').join("");
+  return '<summary>Coverage and sources <span class="cov-sum">' + esc(sum) + '</span></summary>' +
+    (areas.length ? '<h3>Coverage: the files each area read</h3><table><thead><tr><th scope="col">Area</th><th scope="col">Globs</th></tr></thead><tbody>' + areaRows + '</tbody></table>' : '') +
+    (srcs.length ? '<h3>Sources: what each step read, made or skipped</h3><table><thead><tr><th scope="col">Source</th><th scope="col">Result</th><th scope="col">Detail and skipped reasons</th></tr></thead><tbody>' + rows.join("") + '</tbody></table>' : '');
+}
 // A section node (BUG-22) is one logical part of the one file its `parent` node stands for, with that part's line range
 // as evidence. Sections are not drawn on the graph: the parent's detail panel lists them and a section's panel links back.
 // sectionsOf(model) is {parent id: [section nodes in file order: start line, then id]}.
@@ -1111,7 +1166,7 @@ function parentLinkHtml(parent, section){
 
 if (typeof document === "undefined"){
   if (typeof module !== "undefined" && module && typeof module === "object") {
-    module.exports = {nodeNotesHtml:nodeNotesHtml, monolithRows:monolithRows,monolithNoteHtml:monolithNoteHtml, sectionsOf:sectionsOf, sectionsHtml:sectionsHtml, parentLinkHtml:parentLinkHtml, findPath:findPath, lineageOf:lineageOf, searchModel:searchModel, crudMatrix:crudMatrix, crudHtml:crudHtml,
+    module.exports = {nodeNotesHtml:nodeNotesHtml, coverageSourcesHtml:coverageSourcesHtml,monolithRows:monolithRows,monolithNoteHtml:monolithNoteHtml, sectionsOf:sectionsOf, sectionsHtml:sectionsHtml, parentLinkHtml:parentLinkHtml, findPath:findPath, lineageOf:lineageOf, searchModel:searchModel, crudMatrix:crudMatrix, crudHtml:crudHtml,
       erScene:erScene, erMarkup:erMarkup, crowFoot:crowFoot, manyEnds:manyEnds, relationKeys:relationKeys, evidenceUrl:evidenceUrl,
       evidenceChipHtml:evidenceChipHtml, viewRole:viewRole, viewPositions:viewPositions, figureScale:figureScale, figureStart:figureStart,FIG_MIN_SCALE:FIG_MIN_SCALE, MIN_FONT_PX:MIN_FONT_PX, SMALLEST_FIG_FONT:SMALLEST_FIG_FONT, trustBoundaries:trustBoundaries, crossesTrust:crossesTrust,
       flowFrames:flowFrames, flowMarks:flowMarks, flowMove:flowMove, flowKeyAction:flowKeyAction, flowTick:flowTick, flowStepHtml:flowStepHtml, FLOW_TICK_MS:FLOW_TICK_MS,
@@ -2233,6 +2288,13 @@ if (issueSwitch) issueSwitch.addEventListener("change", () => {
 $("title").textContent = META.project || "Architecture";
 $("eyebrow").textContent = "Architecture map" + (META.commit ? " · commit " + String(META.commit).slice(0, 7) : "") + (META.generatedAt ? " · " + String(META.generatedAt).slice(0, 10) : "");
 $("foot").textContent = "Generated by archmap from the model" + (META.commit ? " at commit " + String(META.commit).slice(0, 12) : "") + ". Evidence references point at that commit.";
+// BUG-56: the coverage and sources section sits in the footer, after the generated-by line, and is left out of an old model.
+const COVERAGE_HTML = coverageSourcesHtml(META);
+if (COVERAGE_HTML){
+  const covEl = document.createElement("details"); covEl.id = "coverage"; covEl.className = "cov"; covEl.setAttribute("open", "");
+  covEl.innerHTML = COVERAGE_HTML;
+  const footWrap = $("foot").parentNode; if (footWrap) footWrap.appendChild(covEl);
+}
 function hideTab(name){ const b = document.querySelector('#navlist [data-tab="' + name + '"]'); if (b) b.hidden = true; }
 if (!ENTITIES.length) hideTab("er");
 if (!ACCESS.length) hideTab("crud");

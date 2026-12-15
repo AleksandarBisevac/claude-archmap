@@ -1462,3 +1462,57 @@ test('v38 the node detail shows a node\'s notes as escaped text and a visible lo
     assert.ok(!/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(body), `${sel} carries a literal colour: ${body}`);
   }
 });
+
+// BF8.8 (BUG-56): meta.coverage and meta.sources are written to the model; the page shows them in one compact section.
+test('v39 the page shows meta.coverage (area -> globs) and one row per meta.sources entry with its counts and skipped reasons, escapes all text, omits the section for an old model, and styles it with theme variables only', () => {
+  const meta = model.meta;
+  const html = V.coverageSourcesHtml(meta);
+  assert.ok(html.includes('Coverage and sources'), 'the section has a heading');
+  for (const [area, globs] of Object.entries(meta.coverage)) {
+    assert.ok(html.includes(`>${area}<`), `coverage area ${area} is listed`);
+    for (const g of globs) assert.ok(html.includes(g), `glob ${g} of ${area} is listed`);
+  }
+  const rows = html.split('<tr class="cov-src').slice(1);
+  assert.equal(rows.length, meta.sources.length, 'one row per source');
+  for (const s of meta.sources) {
+    const row = rows.find((r) => r.includes(s.kind));
+    assert.ok(row, `the ${s.kind} source has a row`);
+    for (const t of [s.status, s.note, s.reason]) if (t !== undefined) assert.ok(row.includes(t), `the ${s.kind} row shows "${t}"`);
+  }
+  // a row of the shape the merge and the explorers write: counts, a skipped tally and its reasons
+  const rich = {
+    sources: [
+      { type: 'derivation', note: 'merge made <b>1</b> entity', derived: { entities: 1, carried: 24 }, skipped: { count: 0, reasons: [] } },
+      { type: 'explorer', area: 'docs', skipped: { count: 2, reasons: ['vendored <script>bundle</script> & "data" not read', 'second reason'] } },
+      { type: 'normalisation', area: 'docs', fixed: 3 },
+    ],
+    coverage: { 'a<b': ['src/**', 'x&y/*.js'] },
+  };
+  const h = V.coverageSourcesHtml(rich);
+  assert.ok(h.includes('entities 1') && h.includes('carried 24'), `derived counts are shown: ${h}`);
+  assert.ok(h.includes('skipped 2'), 'the skipped tally is shown');
+  assert.ok(h.includes('fixed 3'), 'a top-level count is shown');
+  assert.ok(h.includes('vendored &lt;script&gt;bundle&lt;/script&gt; &amp; &quot;data&quot; not read') && h.includes('second reason'), 'every skipped reason is shown, escaped');
+  assert.ok(h.includes('merge made &lt;b&gt;1&lt;/b&gt; entity'), 'the note is escaped');
+  assert.ok(h.includes('a&lt;b') && h.includes('x&amp;y/*.js'), 'coverage text is escaped');
+  assert.ok(!/<script|<b>1<\/b>/.test(h), 'no model text becomes markup');
+  // an old model without the keys, or with malformed ones, shows nothing and does not throw
+  for (const m of [undefined, {}, { sources: 'x', coverage: 5 }, { sources: [], coverage: {} }, { sources: [null, 7], coverage: [] }]) assert.equal(V.coverageSourcesHtml(m), '', `no section for ${JSON.stringify(m)}`);
+  assert.ok(V.coverageSourcesHtml({ coverage: { api: ['a/**'] } }).includes('a/**'), 'coverage alone is shown');
+  assert.ok(V.coverageSourcesHtml({ sources: [{ kind: 'static', status: 'run' }] }).includes('static'), 'sources alone are shown');
+  // the page: the section is built on load from the model, and is absent when the model has neither key
+  const mounted = (m) => { const rig = flowRig(viewerScriptOf(renderHtml({ model: m, layout, mode: 'clean' })), renderHtml({ model: m, layout, mode: 'clean' })); return rig.doc.created.find((e) => e.id === 'coverage'); };
+  const el = mounted(model);
+  assert.ok(el, 'the page mounts a #coverage section');
+  assert.equal(el.innerHTML, html, 'the mounted section is the one built from meta');
+  const old = JSON.parse(JSON.stringify(model)); delete old.meta.sources; delete old.meta.coverage;
+  assert.equal(mounted(old), undefined, 'an old model renders no coverage section');
+  // sheet: theme variables and no literal colour
+  const rule = (sel) => { const mm = cssText.match(new RegExp(`(^|\\n)${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`)); return mm ? mm[2] : null; };
+  for (const sel of ['.cov', '.cov table']) {
+    const body = rule(sel);
+    assert.ok(body, `viewer.css has a ${sel} rule`);
+    assert.ok(/var\(--/.test(body), `${sel} uses theme variables: ${body}`);
+    assert.ok(!/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(body), `${sel} carries a literal colour: ${body}`);
+  }
+});

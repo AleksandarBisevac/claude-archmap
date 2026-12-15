@@ -368,6 +368,23 @@ body.issues-off .node.flag .nb{stroke:color-mix(in srgb,var(--zc) 62%,var(--line
 
 footer{padding-block:36px 48px;color:var(--muted);font-size:13px}
 footer .wrap{display:grid;gap:8px;max-width:1280px}
+/* BUG-56: the coverage and sources section in the footer */
+.cov{margin-top:12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg);font-size:13px}
+.cov summary{padding:10px 14px;cursor:pointer;font-weight:600}
+.cov summary:focus-visible{outline:2px solid var(--muted);outline-offset:2px}
+.cov-sum{margin-left:8px;font-weight:400;color:var(--muted)}
+.cov h3{margin:0;padding:10px 14px 4px;font-size:13px;color:var(--muted)}
+.cov table{width:100%;border-collapse:collapse;table-layout:fixed;margin:0 0 6px;color:var(--fg)}
+.cov th,.cov td{padding:6px 14px;border-top:1px solid var(--line);text-align:left;vertical-align:top;font-weight:400;overflow-wrap:anywhere}
+.cov thead th{color:var(--muted);font-size:12px;font-weight:600}
+.cov tbody th{font-weight:600}
+.cov code{font:12px/1.5 var(--font-mono);margin-right:6px}
+.cov-where{font-weight:400;color:var(--muted);margin-left:4px}
+.cov-st{font-weight:600}
+.cov-n{display:inline-block;margin-right:8px;padding:0 6px;border-radius:4px;background:var(--surface-2);font:12px/1.6 var(--font-mono)}
+.cov-skipped .cov-st{color:var(--sev-high)}
+.cov-note{margin:0 0 4px;max-width:85ch}
+.cov-reasons{margin:0;padding-left:18px;color:var(--muted)}
 @media (max-width:640px){
   section.block{padding-block:32px 4px}
   .panel-bar{padding:10px}

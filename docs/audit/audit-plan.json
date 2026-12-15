@@ -17381,7 +17381,7 @@
         {
           "id": "BF8.7",
           "title": "Fix BUG-55: show node notes and locked state",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "assets/viewer/viewer.js",
@@ -17409,14 +17409,16 @@
           ],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "6cb90dbc60c6",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "viewer.js: added nodeNotesHtml(n) (exported) and call it in renderDetail after the role/monolith/section lines. A locked:true node gets <p class=\"d-locked\" role=\"note\"><b>Locked</b> ...</p>; a non-blank string notes gets <div class=\"d-notes\"><h4>Notes</h4><p>escaped</p></div>; esc() is the only path so notes never become markup; blank/non-string notes and locked:false render nothing. viewer.css (scope widened by the coordinator): .d-locked and .d-notes rules using only theme variables (--surface-2, --fg, --muted, --accent fallback), left bar plus a word so the marker is not colour alone, white-space:pre-wrap for notes. tests/viewer.test.mjs: v38. docs/architecture/archmap.html re-rendered with the given render.mjs command (exit 0, 208547 bytes). Full gate: 690/690 PASS (TMPDIR=/tmp). Note: the flowRig stub has no node click wiring (svg.querySelectorAll('.node') returns nothing), so v38 reads the detail the viewer renders on load for the first drawn node, one render per variant. Dependants: viewer.css/export/render/tests still correct (additive markup, no existing selectors or exports changed; v25/v26/v33 hover/focus parity tests still pass); architecture.model.json untouched; the example archmap.html carries the new code and its model has no notes or locked nodes so its panel is unchanged visually.",
+            "descriptive": "Node details now show a node's notes (escaped text) and a visible Locked marker, themed, in the viewer and the committed example."
           },
           "startedAt": "2026-12-15T08:38:52Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-15T08:46:51Z",
+          "verifiedBy": [
+            "v38: node detail shows notes escaped, a Locked marker with role=note, neither for a plain node, both together in order, and viewer.css rules use theme variables with no literal colour"
+          ],
           "bugId": "BUG-55",
           "notes": [
             {
@@ -17434,12 +17436,23 @@
             "runId": "2026-12-15T08:46:49Z.b55bb8",
             "status": "passed",
             "at": "2026-12-15T08:46:49Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "6cb90dbc60c6",
+            "at": "2026-12-15T08:46:51Z"
+          },
+          "redFirst": {
+            "at": "2026-12-15T08:45:46Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases v38 (house FAIL), but HEAD's own tests on HEAD's code are not green (SELFTEST FAILED: 35/37 cases passed) - the command is already red (or unreadable) at HEAD - narrow it to the task's cases - SELFTEST FAILED: 37/38 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF8.8",
           "title": "Fix BUG-56: show coverage and sources",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "assets/viewer/viewer.js",
@@ -17465,14 +17478,14 @@
           "dependsOn": [
             "BF8.7"
           ],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-15T08:46:52Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-56",
@@ -17482,7 +17495,13 @@
               "text": "it only quotes the existing 'Play on graph' label, which this task does not rename",
               "waives": "tests/readme.test.mjs"
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-15T10:21:12Z.acc843",
+            "status": "passed",
+            "at": "2026-12-15T10:21:12Z"
+          }
         },
         {
           "id": "BF8.9",
@@ -20105,7 +20124,7 @@
     {
       "id": "BUG-55",
       "title": "Viewer never shows node notes or locked state",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-14T22:46:18Z",
       "reportedBy": null,
@@ -20117,7 +20136,7 @@
         "assets/viewer/viewer.js"
       ],
       "taskId": "BF8.7",
-      "fixedIn": null,
+      "fixedIn": "6cb90dbc60c6",
       "notes": null
     },
     {

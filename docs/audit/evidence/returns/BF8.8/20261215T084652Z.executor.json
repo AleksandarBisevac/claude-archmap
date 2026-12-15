@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "full test gate (TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs)": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-15T10:20:08Z",
+    "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases v29 (house FAIL), v30 (house FAIL), v32 (house FAIL), v33 (house FAIL), v35 (house FAIL), v39 (house FAIL), but HEAD's own tests on HEAD's code are not green (SELFTEST FAILED: 37/38 cases passed) - the command is already red (or unreadable) at HEAD - narrow it to the task's cases - SELFTEST FAILED: 33/39 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "viewer.js: new pure coverageSourcesHtml(meta) (exported for tests) builds a Coverage and sources section: one row per coverage area with its globs, one row per meta.sources entry with its type/kind, area/id/path, status, numeric counts (top-level, derived.*, skipped count), note/reason and the list of skipped reasons; all text via esc(); returns '' when neither key is a usable shape. Boot code mounts it as a <details id=coverage class=cov open> appended to the footer wrap (no template.html change needed), only when non-empty. viewer.css: .cov rules with theme variables only. tests/viewer.test.mjs: case v39. Re-rendered docs/architecture/archmap.html with the given render command (exit 0; the section is present). Full gate re-run after the reboot: 691/691 pass, exit 0. Dependants: render.mjs/export.mjs/tests consuming viewer.js/css still correct since only additive functions/rules were added and the old-model path emits nothing; docs and README referencing archmap.html unaffected (a regenerated example only).",
+    "descriptive": "The page now shows meta.coverage and every meta.sources row, with counts and skipped reasons, in an escaped, theme-styled footer section; old models render unchanged."
+  },
+  "testsAdded": [
+    "v39: coverage areas and globs, one row per source with counts and skipped reasons, escaping, old-model omission, mounted on load, theme-variable-only CSS"
+  ],
+  "casesAdded": [
+    "v39"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:d4009c0165bdc22f9cdea40245bd2dbd7cf48d1188bfe1b47cca42cf5b418fc9\",\"dirtyDigest\":\"sha256:1bdd3afdc34f39d0a6cb56c318580631e632d33259b9c7091ff71809d560f2f3\",\"dirtyPaths\":{\"assets/viewer/viewer.css\":\"a60f8efbb6285653\",\"assets/viewer/viewer.js\":\"d1c8a3d18554d8cf\",\"docs/architecture/archmap.html\":\"5dc52720b0c22580\",\"tests/viewer.test.mjs\":\"77399317241cd57b\"},\"head\":\"6cb90db\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"assets/viewer/viewer.css\",\"assets/viewer/viewer.js\",\"docs/architecture/archmap.html\",\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:db7a049f555c44d9c7bd4b364793abdd2e6ec1f51581d04adcf5f47695b35f1a\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}
