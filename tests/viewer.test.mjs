@@ -454,7 +454,8 @@ class StubEl {
   querySelectorAll() { return []; }
 }
 
-function flowRig(script, html = clean) {
+// `win` adds to the stub window (P20.5: the Explorer asks window.matchMedia whether the screen is wide)
+function flowRig(script, html = clean, win = {}) {
   const jsons = Object.fromEntries([...html.matchAll(/<script\b([^>]*application\/json[^>]*)>([\s\S]*?)<\/script>/g)].map((m) => [/\bid="([^"]+)"/.exec(m[1])[1], m[2]]));
   const doc = { focused: null, created: [], byId: new Map(), listeners: {}, tabs: [] };
   const timers = { list: [], next: 1 };
@@ -496,7 +497,7 @@ function flowRig(script, html = clean) {
     documentElement: new StubEl('html', doc), body: new StubEl('body', doc),
   };
   const mod = { exports: {} };
-  new Function('module', 'document', 'window', ...Object.keys(env), script)(mod, document, { addEventListener() {} }, ...Object.values(env));
+  new Function('module', 'document', 'window', ...Object.keys(env), script)(mod, document, { addEventListener() {}, ...win }, ...Object.values(env));
   const key = (k, extra = {}) => {
     const ev = { key: k, defaultPrevented: false, target: new StubEl('body', doc), preventDefault() { this.defaultPrevented = true; }, ...extra };
     (doc.listeners.keydown || []).forEach((fn) => fn(ev));
@@ -754,7 +755,10 @@ function assertBrowserRan(r, chrome) {
   }
   assert.equal(r.status, 0, `browser exit ${r.status} after ${r.launches} launch(es): ${(r.stderr ?? '').slice(0, 300)}`);
 }
-function probeInBrowser(html, chrome, scenario, windowSize = '1440,900') {
+// frameWidth (P20.5): headless Chrome will not open a window under 500px, so a narrower viewport is an iframe that wide in an
+// outer page; the outer page copies the probe's result out of the frame in its own load event (a file:// frame is readable with
+// --allow-file-access-from-files), still inside page load, so --dump-dom never serialises a half-run probe.
+function probeInBrowser(html, chrome, scenario, windowSize = '1440,900', frameWidth = 0) {
   const dir = mkdtempSync(join(tmpdir(), 'archmap-v21-'));
   try {
     const probe = `<script>(function(){
@@ -771,9 +775,18 @@ function probeInBrowser(html, chrome, scenario, windowSize = '1440,900') {
       var pre = document.createElement('pre'); pre.id = 'v21-result'; pre.textContent = JSON.stringify(out);
       document.body.appendChild(pre);
     })();</script>`;
-    const file = join(dir, 'probe.html');
+    let file = join(dir, 'probe.html');
     writeFileSync(file, html.replace('</body>', probe + '</body>'));
-    const r = launchChrome(chrome, ['--headless', '--disable-gpu', '--no-sandbox', `--user-data-dir=${join(dir, 'profile')}`, `--window-size=${windowSize}`, '--dump-dom', pathToFileURL(file).href]);
+    const extra = [];
+    if (frameWidth > 0) {
+      const outer = `<!doctype html><html><body style="margin:0"><iframe id="frame" src="probe.html" style="width:${frameWidth}px;height:${windowSize.split(',')[1]}px;border:0;display:block"></iframe><script>addEventListener('load', function () {
+        var d = document.getElementById('frame').contentDocument, p = d && d.getElementById('v21-result'), o = document.createElement('pre');
+        o.id = 'v21-result'; o.textContent = p ? p.textContent : JSON.stringify({ probeError: 'the framed probe reported nothing' }); document.body.appendChild(o); });</script></body></html>`;
+      file = join(dir, 'outer.html');
+      writeFileSync(file, outer);
+      extra.push('--allow-file-access-from-files');
+    }
+    const r = launchChrome(chrome, ['--headless', '--disable-gpu', '--no-sandbox', ...extra, `--user-data-dir=${join(dir, 'profile')}`, `--window-size=${windowSize}`, '--dump-dom', pathToFileURL(file).href]);
     assertBrowserRan(r, chrome);
     const m = r.stdout.match(/<pre id="v21-result">([\s\S]*?)<\/pre>/);
     assert.ok(m, 'the probe reported nothing: the page script did not run to the end');
@@ -2691,4 +2704,325 @@ test('v60 searchModel with a file list adds file hits after every node hit, matc
   // a file hit with no node hit at all still comes out
   const only = V.searchModel(model, 'seed.py', 5, files);
   assert.deepEqual(only.map((h) => [h.kind, h.id]), [['file', 'scripts/dev/seed.py']]);
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// P20.5: the docked Explorer panel. The static shell (template.html) carries the column, its toolbar and an empty role=tree;
+// the script draws the rows from the pure functions above (visibleRows, treeKey, ...) and wires the toolbar.
+// The DOM contract these cases hold the viewer to:
+//   aside#explorer.dock        the column, `hidden` in the shell, the first child of the Architecture .panel
+//   button#xrail               the collapse rail (aria-expanded, aria-controls="xbody")
+//   div#xbody                  the toolbar and the tree; hidden while the column is folded to its rail
+//   ul#xtree[role=tree]        one li[role=treeitem][data-key] per visible row, drawn by the script (lazily: open folders only)
+//   the panel                  .has-dock while the column shows, .dock-collapsed while it is folded
+const idxHtml = (index = explIndex(), m = model) => renderHtml({ model: m, layout, mode: 'clean', files: index });
+// a model that names no path anywhere (no glob, no evidence, no step ref, no coverage): no index and no model-derived tree
+const pathlessModel = () => {
+  const m = JSON.parse(JSON.stringify(model));
+  const walk = (v) => { if (Array.isArray(v)) return v.forEach(walk); if (!v || typeof v !== 'object') return; delete v.evidence; Object.values(v).forEach(walk); };
+  walk(m);
+  for (const n of m.nodes) n.paths = [];
+  for (const s of m.sequences) for (const st of s.steps) delete st.r;
+  delete m.meta.coverage;
+  return m;
+};
+// the stub window answers the Explorer's width query: wide (900px and up) or narrow
+const mediaOf = (wide) => ({ matchMedia: (q) => ({ matches: wide && /min-width/.test(String(q)), media: String(q), addEventListener() {}, addListener() {} }) });
+function explorerRig(script, html, wide = true) {
+  const r = flowRig(script, html, mediaOf(wide));
+  const el = (id) => r.doc.byId.get(id);
+  const rows = () => (el('xtree')?.children ?? []).filter((e) => e.attrs.role === 'treeitem');
+  const row = (key) => rows().find((e) => e.dataset.key === key);
+  const stops = () => rows().filter((e) => e.attrs.tabindex === '0').map((e) => e.dataset.key);
+  const keydown = (key) => {
+    const ev = { key, target: r.doc.focused ?? rows()[0], defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, stopPropagation() {} };
+    el('xtree').dispatch('keydown', ev);
+    return ev;
+  };
+  const click = (target) => el('xtree').dispatch('click', { target, preventDefault() {}, stopPropagation() {} });
+  return { ...r, el, rows, row, stops, keydown, click };
+}
+
+// Opens a map with an index on the stub and asserts what a person sees; throws an AssertionError the moment the glue does not
+// do what the Explorer promises.
+function driveExplorer(script) {
+  const index = explIndex();
+  const tree = V.treeFromIndex(index);
+  const want = (open) => V.visibleRows(V.explorerState(tree, { open }));
+  const keysOf = (list) => list.map((r) => r.key);
+  const x = explorerRig(script, idxHtml(index), true);
+  const ex = x.el('explorer');
+  assert.ok(ex, 'the script finds the Explorer column');
+  assert.equal(ex.hidden, false, 'a map with an index shows the Explorer');
+  assert.ok(ex.parentNode.cls.has('has-dock'), 'the panel makes room for the column');
+  assert.ok(!ex.parentNode.cls.has('dock-collapsed'), 'the column opens unfolded on a wide screen');
+  assert.equal(x.el('xbody').hidden, false, 'the tree shows on a wide screen');
+  assert.equal(x.el('xrail').getAttribute('aria-expanded'), 'true', 'the rail says the column is open');
+
+  // opening draws the top level only, each row with its three ARIA position attributes
+  const top = want([]);
+  assert.deepEqual(x.rows().map((e) => e.dataset.key), keysOf(top), 'only the top-level rows are drawn on open');
+  x.rows().forEach((e, i) => {
+    assert.equal(e.attrs['aria-level'], '1', `${e.dataset.key}: aria-level`);
+    assert.equal(e.attrs['aria-posinset'], String(i + 1), `${e.dataset.key}: aria-posinset`);
+    assert.equal(e.attrs['aria-setsize'], String(top.length), `${e.dataset.key}: aria-setsize`);
+    assert.ok(e.innerHTML.includes(top[i].node.name), `${e.dataset.key}: the row shows its name`);
+    if (top[i].node.type === 'dir') assert.equal(e.attrs['aria-expanded'], 'false', `${e.dataset.key}: a closed folder`);
+    else assert.equal(e.attrs['aria-expanded'], undefined, `${e.dataset.key}: only folders carry aria-expanded`);
+  });
+  assert.deepEqual(x.stops(), [top[0].key], 'one roving tab stop, on the first row');
+
+  // expanding (a click on the folder) draws its children right under it, one level down
+  const dir = top.find((r) => r.node.type === 'dir' && r.node.children.length > 1).key;
+  x.click(x.row(dir));
+  const opened = want([dir]);
+  assert.deepEqual(x.rows().map((e) => e.dataset.key), keysOf(opened), 'expanding draws the folder\'s children under it');
+  assert.equal(x.row(dir).attrs['aria-expanded'], 'true');
+  assert.equal(x.row(dir).attrs['aria-selected'], 'true', 'the clicked row is selected');
+  const kids = opened.filter((r) => r.parentKey === dir);
+  assert.ok(kids.length > 1);
+  kids.forEach((k, i) => {
+    const e = x.row(k.key);
+    assert.equal(e.attrs['aria-level'], '2', `${k.key}: aria-level`);
+    assert.equal(e.attrs['aria-posinset'], String(i + 1), `${k.key}: aria-posinset`);
+    assert.equal(e.attrs['aria-setsize'], String(kids.length), `${k.key}: aria-setsize`);
+  });
+  assert.deepEqual(x.stops(), [dir], 'the clicked row holds the tab stop');
+  assert.equal(x.doc.focused, x.row(dir), 'and the focus');
+
+  // the keys move the roving tab stop through treeKey
+  const down = x.keydown('ArrowDown');
+  assert.equal(down.defaultPrevented, true, 'a tree key is handled');
+  assert.deepEqual(x.stops(), [kids[0].key], 'Down moves the tab stop to the first child');
+  assert.equal(x.doc.focused, x.row(kids[0].key), 'and focuses it');
+  x.keydown('ArrowLeft');
+  assert.deepEqual(x.stops(), [dir], 'Left on a child goes back to its folder');
+  x.keydown('ArrowLeft');
+  assert.equal(x.row(dir).attrs['aria-expanded'], 'false', 'Left on an open folder closes it');
+  assert.equal(x.row(kids[0].key), undefined, 'and its children are no longer drawn');
+  x.keydown('ArrowRight');
+  assert.equal(x.row(dir).attrs['aria-expanded'], 'true', 'Right opens it again');
+  x.keydown('End');
+  assert.deepEqual(x.stops(), [opened.at(-1).key], 'End goes to the last row');
+  x.keydown('Home');
+  assert.deepEqual(x.stops(), [top[0].key], 'Home goes to the first row');
+  assert.equal(x.doc.focused, x.row(top[0].key));
+  // * opens every folder beside the focused row
+  x.keydown('*');
+  const dirs = top.filter((r) => r.node.type === 'dir').map((r) => r.key);
+  for (const d of dirs) assert.equal(x.row(d).attrs['aria-expanded'], 'true', `* opened ${d}`);
+  // type-ahead: a letter moves to the next row whose name starts with it
+  const starred = want(dirs);
+  const first = starred[0].node.name[0].toLowerCase();
+  const target = starred.find((r) => /^[a-z]/i.test(r.node.name) && r.node.name[0].toLowerCase() !== first);
+  x.keydown(target.node.name[0]);
+  assert.deepEqual(x.stops(), [target.key], `typing "${target.node.name[0]}" moves to ${target.key}`);
+  assert.equal(x.keydown('F5').defaultPrevented, false, 'a key the tree does not use is left to the browser');
+
+  // the rail folds the column away and gives it back
+  x.el('xrail').dispatch('click', {});
+  assert.equal(x.el('xbody').hidden, true, 'the rail hides the tree');
+  assert.equal(x.el('xrail').getAttribute('aria-expanded'), 'false');
+  assert.ok(ex.parentNode.cls.has('dock-collapsed'), 'the panel narrows the column to its rail');
+  x.el('xrail').dispatch('click', {});
+  assert.equal(x.el('xbody').hidden, false, 'a second click shows the tree again');
+  assert.ok(!ex.parentNode.cls.has('dock-collapsed'));
+  return x;
+}
+
+test('v61 the Explorer\'s glue, on a minimal DOM stub: opening draws the top level only, expanding adds the children with aria-level, aria-setsize and aria-posinset, the keys move the roving tab stop, the rail hides the tree; narrow screens open folded, the fallback tree shows without an index, and a map with neither has no column', () => {
+  const script = viewerScriptOf(clean);
+  driveExplorer(script);
+  // below 900px the column opens folded to its rail
+  const narrow = explorerRig(script, idxHtml(), false);
+  assert.equal(narrow.el('explorer').hidden, false, 'the column is there on a narrow screen');
+  assert.equal(narrow.el('xbody').hidden, true, 'but folded: the tree is hidden');
+  assert.equal(narrow.el('xrail').getAttribute('aria-expanded'), 'false');
+  assert.ok(narrow.el('explorer').parentNode.cls.has('dock-collapsed'));
+  // a map without an index shows the tree derived from the model
+  const fb = explorerRig(script, clean, true);
+  assert.equal(fb.el('explorer').hidden, false, 'the fallback tree shows');
+  assert.deepEqual(fb.rows().map((e) => e.dataset.key), V.visibleRows(V.explorerState(V.treeFromModel(model), { open: [] })).map((r) => r.key), 'the top level of the model-derived tree');
+  // a map with neither: no column at all (the shell's `hidden` stands, the panel gives the figure all of it)
+  const bare = pathlessModel();
+  assert.equal(V.treeFromModel(bare).children.length, 0, 'the pathless model gives no fallback tree');
+  const none = explorerRig(script, renderHtml({ model: bare, layout, mode: 'clean' }), true);
+  const nx = none.el('explorer');
+  assert.ok(!nx || nx.hidden === true, 'a map with neither shows no Explorer');
+  assert.ok(!nx || !nx.parentNode.cls.has('has-dock'), 'and the panel keeps no column for it');
+  assert.equal(none.rows().length, 0, 'and draws no row');
+});
+
+test('v62 the Explorer test can fail: a viewer whose Explorer glue is broken in any of six places is caught by it', () => {
+  const src = viewerScriptOf(clean);
+  const breaks = {
+    'opening draws every level': ['xs = explorerState(xview, { open: [], owners: XIDX });', 'xs = explorerState(xview, { open: xOpenTo(xview, 9), owners: XIDX });'],
+    'a row has no aria-setsize': ['li.setAttribute("aria-setsize", String(r.setsize));', ''],
+    'a key does not move the tab stop': ['xs = treeKey(xs, ev.key);', 'treeKey(xs, ev.key);'],
+    'the roving stop is not moved': ['li.setAttribute("tabindex", r.key === stop ? "0" : "-1");', 'li.setAttribute("tabindex", "-1");'],
+    'the rail leaves the tree shown': ['xbody.hidden = !open;', ''],
+    'a map with neither still shows a column': ['if (!xroot || !xroot.children.length) return;', ''],
+  };
+  assert.doesNotThrow(() => driveExplorer(src), 'the unbroken viewer passes');
+  for (const [what, [from, to]] of Object.entries(breaks)) {
+    assert.ok(src.includes(from), `the viewer no longer has the text this case breaks (${what})`);
+    const broken = src.replace(from, to);
+    assert.throws(() => {
+      driveExplorer(broken);
+      // the "neither" break shows up only on the pathless map
+      const none = explorerRig(broken, renderHtml({ model: pathlessModel(), layout, mode: 'clean' }), true).el('explorer');
+      assert.ok(!none || none.hidden === true, 'a map with neither shows no Explorer');
+    }, assert.AssertionError, `broken (${what}) was not caught`);
+  }
+});
+
+// The real-browser cases: the probe page gets an error catcher first in <head>, so an exception or console.error while the
+// viewer starts is reported, not lost.
+const ERR_CATCH = '<script>window.__errs=[];addEventListener("error",function(e){__errs.push(String(e.message))});(function(c){console.error=function(){__errs.push(Array.prototype.map.call(arguments,String).join(" "));return c.apply(console,arguments);};})(console.error);</script>';
+const EX_PROBE = `
+      var ex = document.getElementById('explorer'), panel = ex.parentNode, fig = document.querySelector('#architecture figure');
+      var xtree = document.getElementById('xtree'), xbody = document.getElementById('xbody'), rail = document.getElementById('xrail');
+      function rect(e){ var b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, h: b.height }; }
+      function rows(){ return Array.prototype.map.call(xtree.querySelectorAll('[role="treeitem"]'), function (li) {
+        return { key: li.getAttribute('data-key'), level: li.getAttribute('aria-level'), exp: li.getAttribute('aria-expanded'), tab: li.getAttribute('tabindex'), sel: li.getAttribute('aria-selected'), h: li.getBoundingClientRect().height }; }); }
+      function active(){ var a = document.activeElement; return a ? a.getAttribute('data-key') : null; }
+      function press(k){ var ev = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }); document.activeElement.dispatchEvent(ev); return { focus: active(), prevented: ev.defaultPrevented, rows: rows() }; }
+      function state(){ return { vw: innerWidth, hidden: ex.hidden, display: getComputedStyle(ex).display, ex: rect(ex), fig: rect(fig), panel: rect(panel),
+        bodyShown: !xbody.hidden && xbody.getClientRects().length > 0, rows: rows(), docW: document.documentElement.scrollWidth, rail: rail.getAttribute('aria-expanded'), errs: window.__errs.slice() }; }
+      out.st = state();`;
+function explorerInBrowser(html, chrome, windowSize, scenario = '', frameWidth = 0) {
+  const page = html.replace(/<head>/, '<head>' + ERR_CATCH);
+  const res = probeInBrowser(page, chrome, `try { ${EX_PROBE} ${scenario} out.errs = window.__errs.slice(); } catch (e) { out.probeError = String(e && e.stack); }`, windowSize, frameWidth);
+  assert.ok(!res.probeError, `the probe threw: ${res.probeError}`);
+  return res;
+}
+
+test('v63 a real browser at 1440px: the Explorer is open on load, left of a figure still about 80% of the viewport wide, with no console error; click and keyboard expand and collapse, * opens the folders beside, and typing a letter moves the focus', (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const index = explIndex();
+  const tree = V.treeFromIndex(index);
+  const want = (open) => V.visibleRows(V.explorerState(tree, { open })).map((r) => r.key);
+  const topRows = V.visibleRows(V.explorerState(tree, { open: [] }));
+  const top = topRows.map((r) => r.key);
+  const dir = topRows.find((r) => r.expanded === false).key;
+  const kids = V.visibleRows(V.explorerState(tree, { open: [dir] })).filter((r) => r.parentKey === dir);
+  const dirs = topRows.filter((r) => r.node.type === 'dir').map((r) => r.key);
+  const starred = V.visibleRows(V.explorerState(tree, { open: dirs }));
+  const target = starred.find((r) => /^[a-z]/i.test(r.node.name) && r.node.name[0].toLowerCase() !== starred[0].node.name[0].toLowerCase());
+  const res = explorerInBrowser(idxHtml(index), chrome, '1440,1000', `
+      var first = xtree.querySelector('[role="treeitem"][data-key="${dir}"]');
+      first.click(); out.click = { rows: rows(), focus: active() };
+      out.down = press('ArrowDown');
+      out.up = press('ArrowUp');
+      out.leftClose = press('ArrowLeft');
+      out.rightOpen = press('ArrowRight');
+      xtree.querySelector('[data-key="${dir}"]').click(); out.reclick = { rows: rows(), focus: active() };
+      out.home = press('Home');
+      out.star = press('*');
+      out.type = press(${JSON.stringify(target.node.name[0])});`);
+  const s = res.st;
+  assert.equal(s.vw, 1440, 'the probe window is 1440px wide');
+  assert.deepEqual(res.errs, [], 'no console error or exception while the viewer starts and the tree is used');
+  // open on load, docked left of the figure, inside the panel
+  assert.equal(s.hidden, false);
+  assert.notEqual(s.display, 'none');
+  assert.ok(s.bodyShown, 'the tree shows on load');
+  assert.equal(s.rail, 'true');
+  assert.ok(s.ex.w >= 200 && s.ex.w <= 380, `the column is ${s.ex.w}px wide`);
+  assert.ok(s.ex.r <= s.fig.l + 1, 'the column sits left of the figure');
+  assert.ok(Math.abs(s.ex.l - s.panel.l) <= 2, 'at the panel\'s left edge');
+  // the figure stays wide: the BUG-53 bar v32 holds the whole panel to (75% of the viewport), now held by the figure beside the column
+  assert.ok(s.fig.w >= 0.75 * s.vw, `the figure is ${s.fig.w}px of a ${s.vw}px window beside the Explorer`);
+  assert.ok(s.docW <= s.vw, `the page scrolls sideways (${s.docW}px in ${s.vw}px)`);
+  // compact IDE rows: the top level only, each about 24px high
+  assert.deepEqual(s.rows.map((r) => r.key), top, 'the top level only on load');
+  for (const r of s.rows) assert.ok(r.h >= 20 && r.h <= 28, `${r.key}: a row ${r.h}px high, not a compact ~24px row`);
+  // click expands and focuses; the keys follow treeKey; a second click collapses
+  assert.deepEqual(res.click.rows.map((r) => r.key), want([dir]), 'a click on a folder opens it');
+  assert.equal(res.click.focus, dir, 'and moves the focus to it');
+  assert.equal(res.click.rows.find((r) => r.key === dir).sel, 'true', 'and selects it');
+  assert.deepEqual([res.down.focus, res.down.prevented], [kids[0].key, true], 'ArrowDown moves to the first child');
+  assert.equal(res.down.rows.filter((r) => r.tab === '0').length, 1, 'one roving tab stop');
+  assert.equal(res.up.focus, dir, 'ArrowUp back to the folder');
+  assert.deepEqual(res.leftClose.rows.map((r) => r.key), top, 'ArrowLeft closes the open folder');
+  assert.equal(res.leftClose.focus, dir);
+  assert.deepEqual(res.rightOpen.rows.map((r) => r.key), want([dir]), 'ArrowRight opens it');
+  assert.deepEqual(res.reclick.rows.map((r) => r.key), top, 'a click on an open folder closes it');
+  assert.equal(res.home.focus, top[0], 'Home goes to the first row');
+  assert.deepEqual(res.star.rows.map((r) => r.key), starred.map((r) => r.key), '* opens every folder beside the focused row');
+  assert.equal(res.type.focus, target.key, `typing "${target.node.name[0]}" moves to the next row it starts`);
+});
+
+test('v64 a real browser at 400px: the Explorer is stacked above the figure and folded to its rail, the page does not scroll sideways, and the rail opens it', (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  // the page runs in a 400px iframe: headless Chrome opens no window under 500px
+  const res = explorerInBrowser(idxHtml(), chrome, '500,1000', `rail.click(); out.opened = state();`, 400);
+  const s = res.st;
+  assert.equal(s.vw, 400, 'the probe viewport is 400px wide');
+  assert.deepEqual(res.errs, [], 'no console error or exception');
+  assert.equal(s.hidden, false, 'the column is there');
+  assert.ok(s.ex.b <= s.fig.t + 1, `the Explorer (bottom ${s.ex.b}) is stacked above the figure (top ${s.fig.t})`);
+  assert.equal(s.bodyShown, false, 'and folded: the tree is hidden');
+  assert.equal(s.rail, 'false');
+  assert.ok(s.ex.h <= 60, `the folded column is a ${s.ex.h}px bar, not a tall panel`);
+  assert.ok(s.fig.w >= s.panel.w - 4, 'the figure takes the panel\'s width');
+  assert.ok(s.docW <= s.vw, `the page scrolls sideways (${s.docW}px in ${s.vw}px)`);
+  const o = res.opened;
+  assert.equal(o.bodyShown, true, 'the rail opens the tree');
+  assert.ok(o.rows.length > 0);
+  assert.ok(o.ex.b <= o.fig.t + 1, 'still above the figure');
+  assert.ok(o.docW <= o.vw, `the open tree scrolls the page sideways (${o.docW}px in ${o.vw}px)`);
+});
+
+test('v65 a real browser: a map without an index shows the tree derived from the model, and a map with neither shows no column, the figure taking the whole panel', (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const fb = explorerInBrowser(clean, chrome, '1440,1000').st;
+  assert.deepEqual(fb.errs, []);
+  assert.notEqual(fb.display, 'none', 'the fallback tree shows');
+  assert.deepEqual(fb.rows.map((r) => r.key), V.visibleRows(V.explorerState(V.treeFromModel(model), { open: [] })).map((r) => r.key));
+  const none = explorerInBrowser(renderHtml({ model: pathlessModel(), layout, mode: 'clean' }), chrome, '1440,1000').st;
+  assert.deepEqual(none.errs, []);
+  assert.equal(none.display, 'none', 'a map with neither shows no column');
+  assert.ok(Math.abs(none.fig.l - none.panel.l) <= 2 && none.fig.w >= none.panel.w - 4, 'the figure takes the whole panel');
+});
+
+// P20.5 touches viewer.css: the state parity of every control the sheet gives a hover rule is measured again with the v27 probe,
+// at the wide window with the Explorer open beside the figure, now with the Explorer's own controls - the row (hover and focus),
+// the rail and the toolbar buttons. The sheet's Explorer state rules change visuals only, never the box.
+const EXPLORER_CONTROLS = [{ sel: '.xrow:not([aria-selected="true"])' }, { sel: '.xrail' }, { sel: '.xbtn:not([aria-pressed="true"])' }];
+test('v66 a real browser with the Explorer open: every control with a hover rule (#qres li, .btn, .ent, .evchip, .fld, .grp, .ilink, .lnk, .node, .opb, .tab, a, the section nav tab) and the Explorer\'s row, rail and toolbar buttons changes its own box in the hover state; .ent, .node, .grp and the Explorer row in the focus state too', async (t) => {
+  // the sheet first: each Explorer state rule changes no geometry
+  const rules = [...cssText.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].split(',').map((s) => s.trim()), body: m[2] }));
+  const GEOMETRY = /^(?:width|height|min-width|min-height|max-width|max-height|margin(?:-[a-z]+)?|padding(?:-[a-z]+)?|border-width|font-size|line-height|display|position|top|left|right|bottom|flex(?:-[a-z]+)?)$/;
+  for (const subject of ['.xrow', '.xrail', '.xbtn']) {
+    const found = rules.filter((r) => r.sel.some((s) => s.startsWith(subject + ':hover')));
+    assert.ok(found.length >= 1, `${subject}:hover has no rule`);
+    for (const r of found) for (const d of r.body.split(';').map((x) => x.trim().split(':')[0].trim()).filter(Boolean)) assert.ok(!GEOMETRY.test(d), `${subject}:hover changes ${d}, which moves the box`);
+  }
+  assert.ok(rules.some((r) => r.sel.some((s) => s.startsWith('.xrow:focus-visible'))), '.xrow has a focus-visible rule');
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const probe = (page, controls) => {
+    const p = page.replace('</body>', `<script type="application/json" id="parity-controls">${JSON.stringify(controls)}</script></body>`);
+    const probed = probeInBrowser(p, chrome, `try { (${parityProbe.toString()})(out); } catch (e) { out.probeError = String(e && e.stack); }`, WIDE_WINDOW);
+    assert.ok(!probed.probeError, `the probe threw: ${probed.probeError}`);
+    return probed.parity;
+  };
+  const m = spreadModel();
+  const grouped = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  const withIdx = renderHtml({ model, layout, issues, mode: 'internal', files: explIndex() });
+  const res = {
+    ...probe(withIdx, [...PARITY_CONTROLS, PARITY_ANCHORS, ...EXPLORER_CONTROLS]),
+    ...probe(grouped, [{ sel: '.grp[aria-expanded="false"]' }, { sel: '.btn.allrel' }]),
+  };
+  const focusOwed = ['.ent:not(.sel)', '.node:not(.sel)', '.grp[aria-expanded="false"]', '.xrow:not([aria-selected="true"])'];
+  for (const [sel, r] of Object.entries(res)) {
+    assert.ok(r.found, `${sel}: the page has no such control to measure`);
+    assert.ok(r.hover.restored, `${sel}: the probe left the control in a different state than it found it`);
+    assert.ok(r.hover.n > 0, `${sel} (${r.picked}) shows no change of its own box in the hover state: ${JSON.stringify(r.hover.sample)}`);
+    if (focusOwed.includes(sel)) assert.ok(r.focusable && r.focus.n > 0, `${sel} shows no change of its own box in the focus state`);
+  }
 });

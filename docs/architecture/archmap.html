@@ -118,6 +118,92 @@ section.block > .wrap{display:grid;gap:18px;max-width:max(1280px,80vw)}
 .panel{display:grid;grid-template-columns:var(--dock-w,0px) minmax(0,1fr);background:var(--surface);border:1px solid var(--line);border-radius:12px;min-width:0}
 .panel > *{grid-column:2;min-width:0}
 .panel > .dock{grid-column:1;grid-row:1 / span 99;overflow:auto;border-right:1px solid var(--line)}
+/* P20.5: the Explorer, a docked file tree in the Architecture panel's dock slot, left of the figure. From 900px up it opens
+   unfolded and the section's wrap grows by the column, so the figure keeps its width wherever the window allows; the rail folds it
+   to a 40px strip (the wrap keeps its width, so folding gives the figure the room and nothing re-centres). Below 900px it stacks above the figure, folded. Compact 24px IDE rows: indent guides, a chevron, an inline
+   glyph, the name, muted counts and owner, a coverage dot (file) or bar (folder). Theme variables only: light and dark follow. */
+:root{--xw:280px}
+section.block > .wrap:has(> .panel.has-dock){max-width:calc(max(1280px,80vw) + var(--xw))}
+.panel.has-dock{--dock-w:var(--xw)}
+.panel.has-dock.dock-collapsed{--dock-w:40px}
+.panel > .dock.explorer{overflow:visible;contain:size;border-radius:11px 0 0 11px;background:color-mix(in srgb,var(--surface-2) 40%,var(--surface))}
+.explorer .xin{position:sticky;top:46px;display:flex;flex-direction:column;height:min(100%,calc(100vh - 46px));min-height:0}
+.xhead{display:flex;align-items:center;gap:6px;height:40px;flex:none;padding:0 12px 0 6px;border-bottom:1px solid var(--line)}
+.xtitle{font:650 11px/1 var(--font-display);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.xmeta{margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 11px/1 var(--font-mono);color:var(--muted)}
+.xrail{appearance:none;display:inline-grid;place-items:center;flex:none;width:28px;height:28px;padding:0;border:0;border-radius:6px;background:none;color:var(--muted);cursor:pointer}
+.xrail:hover{background:color-mix(in srgb,var(--fg) 8%,transparent);color:var(--fg)}
+.xrail svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.dock-collapsed .xrail svg{transform:rotate(180deg)}
+.dock-collapsed .xhead{flex-direction:column;height:auto;padding:6px 0;gap:12px;border-bottom:0}
+.dock-collapsed .xtitle{writing-mode:vertical-rl;letter-spacing:.14em}
+.dock-collapsed .xmeta{display:none}
+.xbody{display:flex;flex-direction:column;flex:1;min-height:0}
+.xtools{display:grid;gap:6px;flex:none;padding:8px 10px;border-bottom:1px solid var(--line)}
+.xfilter{width:100%;appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:400 12.5px/1.2 var(--font-body);padding:6px 8px;border-radius:6px}
+.xfilter::placeholder{color:var(--muted)}
+.xfilter:hover{border-color:var(--line-2)}
+.xtline{display:flex;gap:6px;justify-content:space-between}
+.xseg{display:flex;gap:2px;padding:2px;border-radius:7px;background:color-mix(in srgb,var(--fg) 6%,transparent)}
+#xlens .xbtn{flex:1 1 0}
+.xbtn{appearance:none;border:0;background:none;color:var(--muted);font:500 11.5px/1 var(--font-body);padding:5px 7px;border-radius:5px;cursor:pointer;white-space:nowrap}
+.xbtn:hover{background:color-mix(in srgb,var(--fg) 8%,transparent);color:var(--fg)}
+.xbtn[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 0 0 1px var(--line),0 1px 2px rgba(0,0,0,.08)}
+.xtree{list-style:none;margin:0;padding:4px 0 8px;flex:1;min-height:0;overflow:auto;font-size:13px;scrollbar-width:thin}
+.xrow{position:relative;display:flex;align-items:center;height:24px;padding:0 10px 0 4px;color:var(--fg);white-space:nowrap;cursor:pointer;user-select:none}
+.xrow:hover{background:color-mix(in srgb,var(--fg) 6%,transparent)}
+.xrow:focus{outline:none}
+.xrow:focus-visible{outline:none;box-shadow:inset 0 0 0 1px var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.xrow[aria-selected="true"]{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.xrow[aria-selected="true"]::before{content:"";position:absolute;left:0;top:3px;bottom:3px;width:2px;border-radius:2px;background:var(--accent)}
+.xind{display:flex;align-self:stretch;flex:none}
+.xind i{position:relative;width:14px;flex:none}
+.xind i::before{content:"";position:absolute;left:7px;top:0;bottom:0;border-left:1px solid var(--line)}
+.xtree:hover .xind i::before{border-left-color:var(--line-2)}
+.xchev{display:grid;place-items:center;flex:none;width:16px;height:16px;color:var(--muted)}
+.xchev svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .12s}
+.xrow[aria-expanded="true"] > .xchev svg{transform:rotate(90deg)}
+.xico{display:grid;place-items:center;flex:none;width:16px;height:16px;margin:0 6px 0 2px;color:var(--muted)}
+.xico svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
+.x-dir .xico,.x-group .xico{color:var(--accent)}
+.x-dir .xico svg,.x-group .xico svg{fill:color-mix(in srgb,currentColor 16%,transparent)}
+.x-zone .xico,.x-component .xico{color:var(--zc,var(--accent))}
+.x-sequence .xico svg{fill:none}
+.xname{flex:0 1 auto;min-width:3ch;overflow:hidden;text-overflow:ellipsis}
+.xgap{flex:1 1 0}
+.x-dir .xname,.x-group .xname{font-weight:500}
+.x-skipped .xname,.x-collapsed .xname{color:var(--muted);font-style:italic}
+.x-more{color:var(--accent)}
+.x-more .xname{font-size:12px}
+.x-more .xico{color:var(--accent)}
+.xmeta-r{display:flex;align-items:center;gap:6px;flex:none;margin-left:8px}
+.xown{flex:1 1000 0;min-width:0;margin-left:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font-size:11px;color:var(--muted)}
+.xcnt{font:500 10.5px/1 var(--font-mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+.xtag{font:600 9.5px/1 var(--font-display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:2px 4px}
+.xcov{flex:none;width:7px;height:7px;border-radius:50%}
+.xcov.cov-read{background:var(--rel-deploy)}
+.xcov.cov-mapped{border:1.5px solid var(--accent);background:color-mix(in srgb,var(--accent) 30%,transparent)}
+.xcov.cov-unmapped{border:1.5px solid var(--line-2)}
+.xbar{display:flex;flex:none;width:22px;height:4px;overflow:hidden;border-radius:2px;background:var(--line)}
+.xbar b{display:block;height:100%}
+.xbar b.cov-read{background:var(--rel-deploy)}
+.xbar b.cov-mapped{background:var(--accent)}
+.xtree.no-cov .xcov,.xtree.no-cov .xbar,.xtree.no-own .xown{display:none}
+.xnote{padding:6px 12px 10px;font-size:11.5px;color:var(--muted)}
+.xnote:empty{display:none}
+/* below 900px: one column, the Explorer stacked above the figure (folded by default, a 40px bar) */
+@media (max-width:899.98px){
+  .panel.has-dock,.panel.has-dock.dock-collapsed{grid-template-columns:minmax(0,1fr)}
+  .panel.has-dock > *{grid-column:1}
+  .panel.has-dock > .dock{grid-row:auto;contain:none;border-right:0;border-bottom:1px solid var(--line);border-radius:11px 11px 0 0}
+  .explorer .xin{position:static;height:auto}
+  .explorer .xtree{max-height:55vh}
+  .xrail svg{transform:rotate(90deg)}
+  .dock-collapsed .xrail svg{transform:rotate(-90deg)}
+  .dock-collapsed .xhead{flex-direction:row;height:40px;padding:0 12px 0 6px;gap:6px}
+  .dock-collapsed .xtitle{writing-mode:horizontal-tb;letter-spacing:.09em}
+  .dock-collapsed .xmeta{display:block}
+}
 .panel-bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line)}
 .fig-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .fig-scroll svg{display:block;width:100%;height:auto;min-width:980px}
@@ -454,6 +540,38 @@ footer .wrap{display:grid;gap:8px;max-width:1280px}
         <p>Arrows point from caller to callee; their colour and dash show the kind of relation. Box colour shows the zone. Hover over a component to isolate its connections, click it for details.</p>
       </div>
       <div class="panel">
+        <aside class="dock explorer" id="explorer" aria-label="Explorer" hidden>
+          <div class="xin">
+            <div class="xhead">
+              <button type="button" class="xrail" id="xrail" aria-controls="xbody" aria-expanded="true" aria-label="Collapse the Explorer" title="Collapse the Explorer"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></button>
+              <h3 class="xtitle">Explorer</h3>
+              <span class="xmeta" id="xmeta"></span>
+            </div>
+            <div class="xbody" id="xbody">
+              <div class="xtools" role="toolbar" aria-label="Explorer tools" aria-controls="xtree">
+                <input type="search" class="xfilter" id="xfilter" placeholder="Filter files" aria-label="Filter files by path" autocomplete="off" spellcheck="false">
+                <div class="xseg" id="xlens" role="group" aria-label="Group files by">
+                  <button type="button" class="xbtn" data-lens="folder" aria-pressed="true">Folder</button>
+                  <button type="button" class="xbtn" data-lens="component" aria-pressed="false">Component</button>
+                  <button type="button" class="xbtn" data-lens="flow" aria-pressed="false">Flow</button>
+                </div>
+                <div class="xtline">
+                  <div class="xseg" id="xshow" role="group" aria-label="Show">
+                    <button type="button" class="xbtn" data-show="cov" aria-pressed="true" title="Show coverage marks">Coverage</button>
+                    <button type="button" class="xbtn" data-show="own" aria-pressed="true" title="Show the owning component">Owner</button>
+                  </div>
+                  <div class="xseg" id="xlevels" role="group" aria-label="Open folders to level">
+                    <button type="button" class="xbtn" data-level="1" title="Collapse all folders" aria-label="Collapse all folders">1</button>
+                    <button type="button" class="xbtn" data-level="2" title="Open folders to level 2" aria-label="Open folders to level 2">2</button>
+                    <button type="button" class="xbtn" data-level="3" title="Open folders to level 3" aria-label="Open folders to level 3">3</button>
+                  </div>
+                </div>
+              </div>
+              <ul class="xtree" id="xtree" role="tree" aria-label="Files"></ul>
+              <p class="xnote" id="xnote" role="status"></p>
+            </div>
+          </div>
+        </aside>
         <div class="panel-bar">
           <div class="tabs" role="tablist" aria-label="Diagram view" id="arch-tabs"></div>
           <div class="legend" id="arch-legend" aria-label="Relation types: click to show or hide"></div>
@@ -3074,6 +3192,194 @@ if (issueSwitch) issueSwitch.addEventListener("change", () => {
     else if (ev.key === "ArrowUp" && hits.length){ ev.preventDefault(); cur = (cur - 1 + hits.length) % hits.length; mark(); }
     else if (ev.key === "Enter" && hits[cur]){ ev.preventDefault(); open(hits[cur]); }
     else if (ev.key === "Escape"){ input.value = ""; close(); }
+  });
+})();
+
+/* ───────── Explorer: the docked file tree (P20.5) ───────── */
+// The column is static in template.html (hidden); this fills it. The tree is the file index's (#archmap-files) when the map has
+// one, else the one derived from the model's globs and evidence (treeFromModel); a map with neither keeps the column hidden and
+// the figure takes the panel. Rows are drawn from visibleRows (the children of open folders only, so a folder's rows are drawn
+// when it is opened), the keys go through treeKey, and one row holds the roving tab stop. It opens unfolded from 900px up and
+// folded to its rail below, where it stacks above the figure (viewer.css).
+const XFILES = readJson("archmap-files");
+const XIDX = ownerIndex(NODES, META.coverage);
+const xroot = XFILES ? treeFromIndex(XFILES) : treeFromModel(MODEL);
+// the keys of every folder or group above `depth` (0: none), for the level buttons
+function xOpenTo(tree, depth){
+  const out = [];
+  (function walk(n, d){ (n.children || []).forEach(c => { if ((c.type === "dir" || c.type === "group") && d < depth){ out.push(c.key); walk(c, d + 1); } }); })(tree, 0);
+  return out;
+}
+const xCount = n => (n < 1000 ? String(n) : (Math.round(n / 100) / 10).toFixed(1).replace(/\.0$/, "") + "k");
+const XICON = {
+  chev:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>',
+  dir:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3.8c0-.4.3-.8.8-.8h3.6l1.5 1.6h6.3c.4 0 .8.3.8.8v7.8c0 .4-.3.8-.8.8H2.3c-.4 0-.8-.3-.8-.8z"/></svg>',
+  dirOpen:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 12.6V3.8c0-.4.3-.8.8-.8h3.6l1.5 1.6h5.3c.4 0 .8.3.8.8V7"/><path d="M1.6 12.6 3.4 7.6c.1-.3.4-.5.7-.5h10.3c.5 0 .8.5.7.9l-1.7 4.6c-.1.3-.4.5-.7.5H2.3"/></svg>',
+  file:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.2c0-.4.3-.7.7-.7h5.3L12.5 4.6v9.2c0 .4-.3.7-.7.7H4.2c-.4 0-.7-.3-.7-.7z"/><path d="M9.3 1.6v3.2h3.1"/></svg>',
+  skipped:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3.8c0-.4.3-.8.8-.8h3.6l1.5 1.6h6.3c.4 0 .8.3.8.8v7.8c0 .4-.3.8-.8.8H2.3c-.4 0-.8-.3-.8-.8z" stroke-dasharray="2 1.6"/><path d="M5.5 11.5 10.5 6.5"/></svg>',
+  collapsed:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h11v8.5h-11zM1.5 2.5h13v2h-13z"/><path d="M6.5 7.5h3"/></svg>',
+  zone:'<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="2.5"/></svg>',
+  component:'<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="9" rx="1.5"/><path d="M2.5 6.5h11"/></svg>',
+  sequence:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.5" cy="4" r="1.6"/><circle cx="12.5" cy="12" r="1.6"/><path d="M5.1 4h4.4c1.6 0 2.5.9 2.5 2.4s-.9 2.4-2.5 2.4h-3c-1.6 0-2.5.9-2.5 2.4 0 .6.2.8.6.8h5.3"/></svg>',
+  more:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="8" r=".9"/><circle cx="8" cy="8" r=".9"/><circle cx="12" cy="8" r=".9"/></svg>',
+};
+const XCOV = {read:"Read by an explorer", mapped:"Owned by a component, not read", unmapped:"Not mapped"};
+(function explorer(){
+  if (!xroot || !xroot.children.length) return;
+  const ex = $("explorer"), xtreeEl = $("xtree"), xbody = $("xbody"), rail = $("xrail"), xfilter = $("xfilter"), xnote = $("xnote");
+  if (!ex || !xtreeEl || !xbody || !rail) return;
+  const panel = ex.parentNode;
+  rollups(xroot, XIDX, MODEL);
+  let xlens = "folder", xview = xroot, xs;
+  xs = explorerState(xview, { open: [], owners: XIDX });
+  const derived = !!xroot.derived;
+  const xmeta = $("xmeta");
+  if (xmeta){
+    xmeta.textContent = xCount(xroot.files) + " files" + (derived ? " · model" : XFILES.commit ? " · " + String(XFILES.commit).slice(0, 7) : "");
+    xmeta.setAttribute("title", derived ? "No file index: the files and folders the model names" : xroot.files + " files in the index at commit " + String(XFILES.commit || ""));
+  }
+  const ownerTitle = id => (id && NODE[id] ? NODE[id].title || id : id || "");
+  function rowHtml(r){
+    const n = r.node, type = r.type;
+    let ind = "";
+    for (let i = 1; i < r.level; i++) ind += "<i></i>";
+    const open = r.expanded === true;
+    const icon = type === "dir" ? (open ? XICON.dirOpen : XICON.dir) : type === "group" ? (XICON[n.kind] || (open ? XICON.dirOpen : XICON.dir)) : (XICON[type] || XICON.file);
+    const zc = type === "group" && n.kind === "zone" ? " zc-" + zoneKind(n.id) : type === "group" && n.kind === "component" && NODE[n.id] ? " zc-" + zoneKind(NODE[n.id].zone) : "";
+    // the owner sits between the name and the marks and gives way first when the row is short of room
+    let meta = "", own = "";
+    if (type === "file"){
+      const o = XIDX.ownerOf(n.path), st = XIDX.coverageState(n.path);
+      if (o !== null && xlens !== "component") own = '<span class="xown" title="Owned by ' + esc(ownerTitle(o)) + '">' + esc(ownerTitle(o)) + '</span>';
+      if (n.steps && n.steps.length) meta += '<span class="xcnt" title="Cited by step ' + esc(n.steps.join(", ")) + '">#' + esc(n.steps.join(",")) + '</span>';
+      meta += '<span class="xcov cov-' + st + '" title="' + esc(XCOV[st]) + '" aria-label="' + esc(XCOV[st]) + '"></span>';
+    } else if (type === "dir" || type === "group"){
+      const top = n.topOwners && n.topOwners[0];
+      if (top && type === "dir") own = '<span class="xown" title="Most files owned by ' + esc(ownerTitle(top.id)) + '">' + esc(ownerTitle(top.id)) + '</span>';
+      meta += '<span class="xcnt" title="' + esc(n.files) + ' files">' + esc(xCount(n.files)) + '</span>';
+      // the folder's coverage, in the file dots' two meanings: read by an explorer (green), owned by a component only (accent)
+      const listed = n.listed || 0, read = n.read || 0, owned = Math.max(0, (n.mapped || 0) - read);
+      const pr = listed ? Math.round(100 * read / listed) : 0, po = listed ? Math.round(100 * (read + owned) / listed) - pr : 0;
+      if (listed) meta += '<span class="xbar" title="' + esc(read) + ' read, ' + esc(owned) + ' owned only, of ' + esc(listed) + ' files" aria-label="' + (pr + po) + '% mapped">' +
+        '<b class="cov-read" style="width:' + pr + '%"></b><b class="cov-mapped" style="width:' + po + '%"></b></span>';
+    } else if (type === "skipped"){
+      meta += '<span class="xtag" title="' + esc(n.reason || "skipped") + '">skipped</span><span class="xcnt">' + esc(xCount(n.files)) + '</span>';
+    } else if (type === "collapsed"){
+      meta += '<span class="xtag" title="Too many files to list">collapsed</span><span class="xcnt">' + esc(xCount(n.files)) + '</span>';
+    }
+    return '<span class="xind" aria-hidden="true">' + ind + '</span><span class="xchev" aria-hidden="true">' + (r.expanded !== undefined ? XICON.chev : "") + '</span>' +
+      '<span class="xico' + zc + '">' + icon + '</span><span class="xname">' + esc(r.name) + '</span>' + (own || '<span class="xgap"></span>') + (meta ? '<span class="xmeta-r">' + meta + '</span>' : "");
+  }
+  function xRender(moveFocus){
+    const rows = visibleRows(xs);
+    while (xtreeEl.firstChild) xtreeEl.removeChild(xtreeEl.firstChild);
+    const stop = rows.some(r => r.key === xs.focus) ? xs.focus : (rows[0] ? rows[0].key : null);
+    let focusEl = null;
+    rows.forEach(r => {
+      const li = document.createElement("li");
+      li.className = "xrow x-" + (r.type === "group" ? "group x-" + r.node.kind : r.type);
+      li.setAttribute("role", "treeitem");
+      li.setAttribute("data-key", r.key);
+      li.setAttribute("aria-level", String(r.level));
+      li.setAttribute("aria-setsize", String(r.setsize));
+      li.setAttribute("aria-posinset", String(r.posinset));
+      if (r.expanded !== undefined) li.setAttribute("aria-expanded", r.expanded ? "true" : "false");
+      li.setAttribute("aria-selected", r.key === xs.selected ? "true" : "false");
+      li.setAttribute("tabindex", r.key === stop ? "0" : "-1");
+      if (r.node && r.node.path) li.setAttribute("title", r.node.path);
+      li.innerHTML = rowHtml(r);
+      xtreeEl.appendChild(li);
+      if (r.key === stop) focusEl = li;
+    });
+    if (xnote) xnote.textContent = !rows.length ? "No file matches “" + xs.query + "”." : derived && !xs.query ? "No file index: these are the files and folders the model names." : "";
+    if (moveFocus && focusEl) focusEl.focus();
+  }
+  // the column shows, unfolded from 900px up and folded to its rail below
+  ex.hidden = false;
+  panel.classList.add("has-dock");
+  function xSetOpen(open){
+    xbody.hidden = !open;
+    rail.setAttribute("aria-expanded", open ? "true" : "false");
+    const label = open ? "Collapse the Explorer" : "Open the Explorer";
+    rail.setAttribute("aria-label", label); rail.setAttribute("title", label);
+    panel.classList.toggle("dock-collapsed", !open);
+  }
+  const mq = window.matchMedia ? window.matchMedia("(min-width: 900px)") : null;
+  xSetOpen(!mq || mq.matches);
+  if (mq){
+    const onWidth = () => xSetOpen(mq.matches);
+    if (mq.addEventListener) mq.addEventListener("change", onWidth); else if (mq.addListener) mq.addListener(onWidth);
+  }
+  rail.addEventListener("click", () => xSetOpen(xbody.hidden));
+  xRender(false);
+
+  // a click on a row: a folder opens or closes, any row is focused and selected; the show-more row draws the rest
+  xtreeEl.addEventListener("click", ev => {
+    const li = ev.target && ev.target.closest ? ev.target.closest('[role="treeitem"]') : null;
+    if (!li) return;
+    const key = li.getAttribute("data-key"), row = visibleRows(xs).find(r => r.key === key);
+    if (!row) return;
+    if (row.type === "more"){ xs = treeKey(Object.assign({}, xs, {focus:key}), "Enter"); xRender(true); return; }
+    const open = new Set(xs.expanded);
+    if (row.expanded === true) open.delete(key); else if (row.expanded === false) open.add(key);
+    xs = Object.assign({}, xs, {expanded:open, focus:key, selected:key});
+    xRender(true);
+  });
+  // the keys of the tree pattern, through treeKey; a key it handles is not left to the page (scrolling, the flow player)
+  const XKEYS = /^(ArrowDown|ArrowUp|ArrowLeft|ArrowRight|Home|End|Enter|\*)$/;
+  xtreeEl.addEventListener("keydown", ev => {
+    if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    const k = ev.key, typed = typeof k === "string" && k.length === 1 && k !== " ";
+    if (!XKEYS.test(k) && !typed) return;
+    const before = xs;
+    if (!rowsHave(xs.focus)){ const li = ev.target && ev.target.closest ? ev.target.closest('[role="treeitem"]') : null; if (li) xs = Object.assign({}, xs, {focus:li.getAttribute("data-key")}); }
+    xs = treeKey(xs, ev.key);
+    if (xs === before && !XKEYS.test(k)) return;
+    ev.preventDefault();
+    if (ev.stopPropagation) ev.stopPropagation();
+    xRender(true);
+  });
+  function rowsHave(key){ return key !== null && visibleRows(xs).some(r => r.key === key); }
+  // Tab into the tree lands on the row holding the stop: it becomes the focus treeKey moves from
+  xtreeEl.addEventListener("focusin", ev => {
+    const li = ev.target && ev.target.closest ? ev.target.closest('[role="treeitem"]') : null;
+    if (li && xs.focus !== li.getAttribute("data-key")) xs = Object.assign({}, xs, {focus:li.getAttribute("data-key")});
+  });
+
+  // the toolbar: filter, lens, show toggles and open-to-level
+  if (xfilter){
+    xfilter.addEventListener("input", () => { xs = setFilter(xs, xfilter.value); xRender(false); });
+    xfilter.addEventListener("keydown", ev => {
+      if (ev.key === "Escape" && xfilter.value){ ev.preventDefault(); xfilter.value = ""; xs = setFilter(xs, ""); xRender(false); }
+      else if (ev.key === "ArrowDown"){ ev.preventDefault(); xRender(true); }
+    });
+  }
+  const pressed = (box, attr, val) => { if (box && box.querySelectorAll) box.querySelectorAll("[" + attr + "]").forEach(b => b.setAttribute("aria-pressed", b.getAttribute(attr) === val ? "true" : "false")); };
+  const lensBox = $("xlens");
+  if (lensBox) lensBox.addEventListener("click", ev => {
+    const b = ev.target && ev.target.closest ? ev.target.closest("[data-lens]") : null;
+    if (!b || b.getAttribute("data-lens") === xlens) return;
+    xlens = b.getAttribute("data-lens");
+    pressed(lensBox, "data-lens", xlens);
+    xview = groupTree(xroot, xlens, MODEL, XIDX);
+    xs = explorerState(xview, {open:xlens === "folder" ? [] : xOpenTo(xview, 1), owners:XIDX});
+    if (xfilter && xfilter.value.trim()) xs = setFilter(xs, xfilter.value);
+    xRender(false);
+  });
+  const showBox = $("xshow");
+  if (showBox) showBox.addEventListener("click", ev => {
+    const b = ev.target && ev.target.closest ? ev.target.closest("[data-show]") : null;
+    if (!b) return;
+    const on = b.getAttribute("aria-pressed") !== "true";
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    xtreeEl.classList.toggle("no-" + b.getAttribute("data-show"), !on);
+  });
+  const levelBox = $("xlevels");
+  if (levelBox) levelBox.addEventListener("click", ev => {
+    const b = ev.target && ev.target.closest ? ev.target.closest("[data-level]") : null;
+    if (!b) return;
+    xs = Object.assign({}, xs, {expanded:new Set(xOpenTo(xs.view, Number(b.getAttribute("data-level")) - 1))});
+    xRender(false);
   });
 })();
 

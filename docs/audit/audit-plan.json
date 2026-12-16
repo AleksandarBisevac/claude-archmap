@@ -19749,7 +19749,7 @@
         {
           "id": "P20.4",
           "title": "Viewer: Explorer pure functions",
-          "status": "in_progress",
+          "status": "done",
           "description": "In part (1) of assets/viewer/viewer.js, DOM-free and exported under module.exports for node:test: a glob matcher port that agrees with scripts/lib/glob.mjs; ownerIndex(nodes)/ownerOf(path) agreeing with scripts/lib/owner.mjs nodeResolver (deepest level, then id); claimsByFile(model) (every evidence on nodes, edges, entities, fields, access rows and sequence step refs, sorted by line); coverageState(path) -> read | mapped | unmapped; treeFromIndex(index) and fallback treeFromModel(model); compact single-child folder chains; rollups (files, lines, mapped share, top owners, zone mix); groupTree(tree, lens) for Folder, Component (ending with an unmapped bucket) and Flow; filterTree keeping ancestors and restoring earlier expansion when cleared; visibleRows(state) with a per-folder row cap and aria-level/setsize/posinset; treeKey(state, key) reducer for the ARIA tree pattern (Up, Down, Left, Right, Home, End, Enter, *, type-ahead); folderLinks(subtree) through the existing aggregateEdges; searchModel extended with file hits after node hits. A shared table tests/fixtures/glob-cases.json (glob, path, expected) is read by tests/glob.test.mjs and the viewer test.",
           "files": [
             "assets/viewer/viewer.js",
@@ -19779,14 +19779,28 @@
           ],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "7d480475d249",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "assets/viewer/viewer.js part (1): added a glob port (globToRegExp, matchGlob, the same regex rules as scripts/lib/glob.mjs), ownerIndex/ownerOf/coverageState (deepest level, then longest glob, then lowest id, sections never own, evidence fallback; dir/** and single-file globs looked up in maps, others by regex), claimsByFile (every evidence on nodes, edges, entities, fields, access rows and step refs, sorted by start line), treeFromIndex (compact single-child chains, skipped and collapsed summary rows, unlisted counts, files/lines/bytes sums equal index counts), treeFromModel (owned prefixes plus cited paths, derived:true), rollups (listed, mapped, read, topOwners, zones), groupTree for folder/component/flow (Component ends with an Unmapped bucket, Flow with a Not-in-a-flow bucket, steps per file), filterTree and explorerState/setFilter (ancestors kept, earlier expansion restored on clear), visibleRows (aria level/setsize/posinset, per-folder rowCap with a show-more row, showAll), treeKey (Up, Down, Left, Right, Home, End, Enter, *, type-ahead), folderLinks through aggregateEdges, and searchModel(model, q, limit, files) with file hits after the last node hit. All added to module.exports; no DOM, no imports. New tests/fixtures/glob-cases.json (45 rows) read by tests/glob.test.mjs g7 and viewer test v49. Tests v49-v60 appended to tests/viewer.test.mjs. Re-rendered docs/architecture/archmap.html with scripts/render.mjs (r10 needed it). Full suite: node --test --test-reporter=./tests/audit-reporter.mjs -> exit 0, ALL PASS 761/761 (TMPDIR=<outside-repo>). Dependants: docs/architecture/architecture.model.json, tests/readme.test.mjs, tests/viewer.test.mjs, assets/viewer/viewer.css, scripts/export.mjs, scripts/render.mjs, tests/export.test.mjs, README.md, CHANGELOG.md, commands/render.md, skills/architecture-map/SKILL.md and evals - still correct: viewer.js only gained pure functions and exports (no DOM, markup or CSS change, searchModel's 3-argument behaviour unchanged), so render/export/css do not change; the full suite passes. docs/architecture/archmap.html changed only by re-rendering to embed the new viewer.js (r10 now passes). The panel, CSS, README and CHANGELOG wording belong to later P20 tasks. Note: the viewer matches the script on the shared table, but the description's 'deepest level, then id' omits the longest-glob tie-break nodeResolver applies; I ported nodeResolver exactly.",
+            "descriptive": "The Explorer's tree, owner, coverage, lens, filter, keyboard and link logic now exists as tested DOM-free viewer functions, ready for the panel task."
           },
           "startedAt": "2026-12-16T08:38:40Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T08:55:16Z",
+          "verifiedBy": [
+            "v49 viewer glob matcher agrees with the script matcher on every row of tests/fixtures/glob-cases.json",
+            "v50 ownerOf agrees with nodeResolver on the golden model and synthetic tie, longer-glob, section and evidence-fallback cases",
+            "v51 claimsByFile lists every evidence and step ref once, sorted by line, matched to a brute-force walk",
+            "v52 coverageState read, mapped and unmapped",
+            "v53 treeFromIndex chains, summary rows, rollups equal counts, owners, zones and mapped share against brute force",
+            "v54 treeFromModel holds exactly owned prefixes and cited paths",
+            "v55 the three lenses hold the same file set, Component ends with Unmapped, Flow follows step order",
+            "v56 filter keeps ancestors, expansion restored on clear",
+            "v57 treeKey covers every ARIA key, stops at the ends, type-ahead, unknown keys return the same state",
+            "v58 visibleRows aria numbers, open-only children, row cap with show-more and showAll",
+            "v59 folderLinks equals brute-force boundary edge counts",
+            "v60 searchModel file hits after node hits, limit and word matching",
+            "g7 every row of tests/fixtures/glob-cases.json passes against scripts/lib/glob.mjs"
+          ],
           "notes": [
             {
               "at": "2026-12-16T08:38:29Z",
@@ -19799,12 +19813,23 @@
             "runId": "2026-12-16T08:55:15Z.b572b3",
             "status": "passed",
             "at": "2026-12-16T08:55:15Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "7d480475d249",
+            "at": "2026-12-16T08:55:16Z"
+          },
+          "redFirst": {
+            "at": "2026-12-16T08:53:48Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs tests/glob.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases v49 (house FAIL), v50 (house FAIL), v51 (house FAIL), v52 (house FAIL), v53 (house FAIL), v54 (house FAIL), v55 (house FAIL), v56 (house FAIL), v57 (house FAIL) and 3 more, but none is the task's own (v49 the viewer glob matcher agrees with scripts/lib/glob.mjs on every row of the shared table tests/fixtures/glob-cases.json: the runner locates it in no declared test file; v50 ownerOf agrees with the script resolver nodeResolver on the golden model for every listed file, a file two nodes match, a tie, a longer glob, a section and the evidence fallback included: the runner locates it in no declared test file; v51 claimsByFile lists every evidence of nodes, edges, entities, fields and access rows and every sequence step ref exactly once per file, sorted by start line: the runner locates it in no declared test file; v52 coverageState is read for a file in a meta.coverage glob, mapped for a file in a node glob only, unmapped for neither: the runner locates it in no declared test file; v53 treeFromIndex compacts single-child folder chains, keeps skipped and collapsed rows as summary rows, and its rollups add up to the index counts: the runner locates it in no declared test file; v54 the fallback treeFromModel (a map without an index) holds exactly the owned prefixes and the cited paths: the runner locates it in no declared test file; v55 the Folder, Component and Flow lenses hold the same set of files; Component ends with an unmapped bucket and Flow lists the files its steps cite in step order: the runner locates it in no declared test file; v56 filterTree keeps the ancestors of every match and the explorer state restores the earlier expansion when the filter is cleared: the runner locates it in no declared test file; v57 treeKey covers every key of the ARIA tree pattern (Up, Down, Left, Right, Home, End, Enter, *, a typed letter) and stops at the ends: the runner locates it in no declared test file; v58 visibleRows gives aria-level, aria-setsize and aria-posinset for each row, lists only the children of open folders, and caps the rows of one folder with a show-more row: the runner locates it in no declared test file; v59 folderLinks equals a brute-force count of the model edges that cross the subtree boundary, aggregated through aggregateEdges: the runner locates it in no declared test file; v60 searchModel with a file list adds file hits after every node hit, matches every word against the path, and leaves a search without files as it was: the runner locates it in no declared test file) - a case is the task's only when the runner locates it in a declared test file (tests/fixtures/glob-cases.json, tests/glob.test.mjs, tests/viewer.test.mjs) whose named class defines it, with no identical def in HEAD's test files - SELFTEST FAILED: 55/67 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "P20.5",
           "title": "Viewer: the docked Explorer panel and the tree",
-          "status": "pending",
+          "status": "in_progress",
           "description": "The Explorer column in the existing .dock slot of the Architecture panel, left of the wide graph, open by default from 900 px up, with a collapse rail; a toolbar (filter, lens, show toggles, collapse levels); rows drawn lazily on expand with a show-more row past the per-folder cap; folder and file rows with coverage and owner marks; a role=tree with roving tabindex and keyboard handling through treeKey; stacked above the figure and collapsed below 900 px; no column at all when the map has neither an index nor a model-derived tree, so the figure takes the panel. The markup is static in assets/viewer/template.html so the shell is the same for every model. Light and dark themes, hover/focus/selected states.",
           "files": [
             "assets/viewer/template.html",
@@ -19847,14 +19872,14 @@
           "dependsOn": [
             "P20.4"
           ],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-16T08:55:18Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -19863,7 +19888,13 @@
               "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
               "waives": "tests/readme.test.mjs"
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T09:13:36Z.519ed4",
+            "status": "passed",
+            "at": "2026-12-16T09:13:36Z"
+          }
         },
         {
           "id": "P20.6",

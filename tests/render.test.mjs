@@ -365,3 +365,27 @@ test('r13 all three modes embed the same index, and the self-contained and clean
   // the index is the only addition: without it the output is the old output
   assert.equal(htmls.clean.replace(/<script type="application\/json" id="archmap-files">[\s\S]*?<\/script>\s*/, ''), renderMode('clean'));
 });
+
+// P20.5: the Explorer's markup is static in template.html - the column, its rail, toolbar and an empty role=tree, hidden until the
+// script fills it - so the shell is the same for every model, with or without an index; only the data blocks differ.
+test('r14 the static shell is identical with and without an index, and carries the Explorer column (hidden, with its rail, toolbar and an empty role=tree) and no file name', () => {
+  const shell = (html) => staticShell(html.replace(/<script type="application\/json"[^>]*>[\s\S]*?<\/script>\s*/g, ''));
+  for (const mode of MODES) {
+    const without = renderMode(mode);
+    const withIdx = renderMode(mode, ISSUES_D, ['--files', GOOD_PATH]);
+    assert.equal(shell(withIdx), shell(without), `${mode}: the shell changes with the index`);
+  }
+  const s = shell(render([MODEL, '--layout', LAYOUT, '--files', GOOD_PATH]).html);
+  const aside = s.match(/<aside\b[^>]*\bid="explorer"[^>]*>/);
+  assert.ok(aside, 'the shell has the Explorer column');
+  assert.match(aside[0], /\bclass="[^"]*\bdock\b/, 'in the panel\'s dock slot');
+  assert.match(aside[0], /\shidden\b/, 'hidden until the script fills it');
+  assert.match(s, /<button\b[^>]*\bid="xrail"[^>]*\baria-controls="xbody"/, 'the collapse rail');
+  assert.match(s, /<input\b[^>]*\bid="xfilter"/, 'the filter');
+  assert.match(s, /\bid="xlens"/, 'the lens switch');
+  assert.match(s, /<ul\b[^>]*\bid="xtree"[^>]*\brole="tree"[^>]*>\s*<\/ul>/, 'an empty role=tree');
+  // the column sits in the Architecture panel, before the figure
+  const arch = s.slice(s.indexOf('id="architecture"'), s.indexOf('id="er"'));
+  assert.ok(arch.includes('id="explorer"') && arch.indexOf('id="explorer"') < arch.indexOf('<figure'), 'the column is in the Architecture panel, before the figure');
+  for (const name of ['README.md', 'a.js', 'tests/data', 'vendor']) assert.ok(!s.includes(name), `the shell names ${name}`);
+});

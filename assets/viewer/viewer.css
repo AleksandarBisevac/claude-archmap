@@ -110,6 +110,92 @@ section.block > .wrap{display:grid;gap:18px;max-width:max(1280px,80vw)}
 .panel{display:grid;grid-template-columns:var(--dock-w,0px) minmax(0,1fr);background:var(--surface);border:1px solid var(--line);border-radius:12px;min-width:0}
 .panel > *{grid-column:2;min-width:0}
 .panel > .dock{grid-column:1;grid-row:1 / span 99;overflow:auto;border-right:1px solid var(--line)}
+/* P20.5: the Explorer, a docked file tree in the Architecture panel's dock slot, left of the figure. From 900px up it opens
+   unfolded and the section's wrap grows by the column, so the figure keeps its width wherever the window allows; the rail folds it
+   to a 40px strip (the wrap keeps its width, so folding gives the figure the room and nothing re-centres). Below 900px it stacks above the figure, folded. Compact 24px IDE rows: indent guides, a chevron, an inline
+   glyph, the name, muted counts and owner, a coverage dot (file) or bar (folder). Theme variables only: light and dark follow. */
+:root{--xw:280px}
+section.block > .wrap:has(> .panel.has-dock){max-width:calc(max(1280px,80vw) + var(--xw))}
+.panel.has-dock{--dock-w:var(--xw)}
+.panel.has-dock.dock-collapsed{--dock-w:40px}
+.panel > .dock.explorer{overflow:visible;contain:size;border-radius:11px 0 0 11px;background:color-mix(in srgb,var(--surface-2) 40%,var(--surface))}
+.explorer .xin{position:sticky;top:46px;display:flex;flex-direction:column;height:min(100%,calc(100vh - 46px));min-height:0}
+.xhead{display:flex;align-items:center;gap:6px;height:40px;flex:none;padding:0 12px 0 6px;border-bottom:1px solid var(--line)}
+.xtitle{font:650 11px/1 var(--font-display);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.xmeta{margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 11px/1 var(--font-mono);color:var(--muted)}
+.xrail{appearance:none;display:inline-grid;place-items:center;flex:none;width:28px;height:28px;padding:0;border:0;border-radius:6px;background:none;color:var(--muted);cursor:pointer}
+.xrail:hover{background:color-mix(in srgb,var(--fg) 8%,transparent);color:var(--fg)}
+.xrail svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.dock-collapsed .xrail svg{transform:rotate(180deg)}
+.dock-collapsed .xhead{flex-direction:column;height:auto;padding:6px 0;gap:12px;border-bottom:0}
+.dock-collapsed .xtitle{writing-mode:vertical-rl;letter-spacing:.14em}
+.dock-collapsed .xmeta{display:none}
+.xbody{display:flex;flex-direction:column;flex:1;min-height:0}
+.xtools{display:grid;gap:6px;flex:none;padding:8px 10px;border-bottom:1px solid var(--line)}
+.xfilter{width:100%;appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:400 12.5px/1.2 var(--font-body);padding:6px 8px;border-radius:6px}
+.xfilter::placeholder{color:var(--muted)}
+.xfilter:hover{border-color:var(--line-2)}
+.xtline{display:flex;gap:6px;justify-content:space-between}
+.xseg{display:flex;gap:2px;padding:2px;border-radius:7px;background:color-mix(in srgb,var(--fg) 6%,transparent)}
+#xlens .xbtn{flex:1 1 0}
+.xbtn{appearance:none;border:0;background:none;color:var(--muted);font:500 11.5px/1 var(--font-body);padding:5px 7px;border-radius:5px;cursor:pointer;white-space:nowrap}
+.xbtn:hover{background:color-mix(in srgb,var(--fg) 8%,transparent);color:var(--fg)}
+.xbtn[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 0 0 1px var(--line),0 1px 2px rgba(0,0,0,.08)}
+.xtree{list-style:none;margin:0;padding:4px 0 8px;flex:1;min-height:0;overflow:auto;font-size:13px;scrollbar-width:thin}
+.xrow{position:relative;display:flex;align-items:center;height:24px;padding:0 10px 0 4px;color:var(--fg);white-space:nowrap;cursor:pointer;user-select:none}
+.xrow:hover{background:color-mix(in srgb,var(--fg) 6%,transparent)}
+.xrow:focus{outline:none}
+.xrow:focus-visible{outline:none;box-shadow:inset 0 0 0 1px var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.xrow[aria-selected="true"]{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.xrow[aria-selected="true"]::before{content:"";position:absolute;left:0;top:3px;bottom:3px;width:2px;border-radius:2px;background:var(--accent)}
+.xind{display:flex;align-self:stretch;flex:none}
+.xind i{position:relative;width:14px;flex:none}
+.xind i::before{content:"";position:absolute;left:7px;top:0;bottom:0;border-left:1px solid var(--line)}
+.xtree:hover .xind i::before{border-left-color:var(--line-2)}
+.xchev{display:grid;place-items:center;flex:none;width:16px;height:16px;color:var(--muted)}
+.xchev svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .12s}
+.xrow[aria-expanded="true"] > .xchev svg{transform:rotate(90deg)}
+.xico{display:grid;place-items:center;flex:none;width:16px;height:16px;margin:0 6px 0 2px;color:var(--muted)}
+.xico svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
+.x-dir .xico,.x-group .xico{color:var(--accent)}
+.x-dir .xico svg,.x-group .xico svg{fill:color-mix(in srgb,currentColor 16%,transparent)}
+.x-zone .xico,.x-component .xico{color:var(--zc,var(--accent))}
+.x-sequence .xico svg{fill:none}
+.xname{flex:0 1 auto;min-width:3ch;overflow:hidden;text-overflow:ellipsis}
+.xgap{flex:1 1 0}
+.x-dir .xname,.x-group .xname{font-weight:500}
+.x-skipped .xname,.x-collapsed .xname{color:var(--muted);font-style:italic}
+.x-more{color:var(--accent)}
+.x-more .xname{font-size:12px}
+.x-more .xico{color:var(--accent)}
+.xmeta-r{display:flex;align-items:center;gap:6px;flex:none;margin-left:8px}
+.xown{flex:1 1000 0;min-width:0;margin-left:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font-size:11px;color:var(--muted)}
+.xcnt{font:500 10.5px/1 var(--font-mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+.xtag{font:600 9.5px/1 var(--font-display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:2px 4px}
+.xcov{flex:none;width:7px;height:7px;border-radius:50%}
+.xcov.cov-read{background:var(--rel-deploy)}
+.xcov.cov-mapped{border:1.5px solid var(--accent);background:color-mix(in srgb,var(--accent) 30%,transparent)}
+.xcov.cov-unmapped{border:1.5px solid var(--line-2)}
+.xbar{display:flex;flex:none;width:22px;height:4px;overflow:hidden;border-radius:2px;background:var(--line)}
+.xbar b{display:block;height:100%}
+.xbar b.cov-read{background:var(--rel-deploy)}
+.xbar b.cov-mapped{background:var(--accent)}
+.xtree.no-cov .xcov,.xtree.no-cov .xbar,.xtree.no-own .xown{display:none}
+.xnote{padding:6px 12px 10px;font-size:11.5px;color:var(--muted)}
+.xnote:empty{display:none}
+/* below 900px: one column, the Explorer stacked above the figure (folded by default, a 40px bar) */
+@media (max-width:899.98px){
+  .panel.has-dock,.panel.has-dock.dock-collapsed{grid-template-columns:minmax(0,1fr)}
+  .panel.has-dock > *{grid-column:1}
+  .panel.has-dock > .dock{grid-row:auto;contain:none;border-right:0;border-bottom:1px solid var(--line);border-radius:11px 11px 0 0}
+  .explorer .xin{position:static;height:auto}
+  .explorer .xtree{max-height:55vh}
+  .xrail svg{transform:rotate(90deg)}
+  .dock-collapsed .xrail svg{transform:rotate(-90deg)}
+  .dock-collapsed .xhead{flex-direction:row;height:40px;padding:0 12px 0 6px;gap:6px}
+  .dock-collapsed .xtitle{writing-mode:horizontal-tb;letter-spacing:.09em}
+  .dock-collapsed .xmeta{display:block}
+}
 .panel-bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line)}
 .fig-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .fig-scroll svg{display:block;width:100%;height:auto;min-width:980px}

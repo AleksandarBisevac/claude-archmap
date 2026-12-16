@@ -2493,6 +2493,194 @@ if (issueSwitch) issueSwitch.addEventListener("change", () => {
   });
 })();
 
+/* ───────── Explorer: the docked file tree (P20.5) ───────── */
+// The column is static in template.html (hidden); this fills it. The tree is the file index's (#archmap-files) when the map has
+// one, else the one derived from the model's globs and evidence (treeFromModel); a map with neither keeps the column hidden and
+// the figure takes the panel. Rows are drawn from visibleRows (the children of open folders only, so a folder's rows are drawn
+// when it is opened), the keys go through treeKey, and one row holds the roving tab stop. It opens unfolded from 900px up and
+// folded to its rail below, where it stacks above the figure (viewer.css).
+const XFILES = readJson("archmap-files");
+const XIDX = ownerIndex(NODES, META.coverage);
+const xroot = XFILES ? treeFromIndex(XFILES) : treeFromModel(MODEL);
+// the keys of every folder or group above `depth` (0: none), for the level buttons
+function xOpenTo(tree, depth){
+  const out = [];
+  (function walk(n, d){ (n.children || []).forEach(c => { if ((c.type === "dir" || c.type === "group") && d < depth){ out.push(c.key); walk(c, d + 1); } }); })(tree, 0);
+  return out;
+}
+const xCount = n => (n < 1000 ? String(n) : (Math.round(n / 100) / 10).toFixed(1).replace(/\.0$/, "") + "k");
+const XICON = {
+  chev:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>',
+  dir:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3.8c0-.4.3-.8.8-.8h3.6l1.5 1.6h6.3c.4 0 .8.3.8.8v7.8c0 .4-.3.8-.8.8H2.3c-.4 0-.8-.3-.8-.8z"/></svg>',
+  dirOpen:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 12.6V3.8c0-.4.3-.8.8-.8h3.6l1.5 1.6h5.3c.4 0 .8.3.8.8V7"/><path d="M1.6 12.6 3.4 7.6c.1-.3.4-.5.7-.5h10.3c.5 0 .8.5.7.9l-1.7 4.6c-.1.3-.4.5-.7.5H2.3"/></svg>',
+  file:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.2c0-.4.3-.7.7-.7h5.3L12.5 4.6v9.2c0 .4-.3.7-.7.7H4.2c-.4 0-.7-.3-.7-.7z"/><path d="M9.3 1.6v3.2h3.1"/></svg>',
+  skipped:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3.8c0-.4.3-.8.8-.8h3.6l1.5 1.6h6.3c.4 0 .8.3.8.8v7.8c0 .4-.3.8-.8.8H2.3c-.4 0-.8-.3-.8-.8z" stroke-dasharray="2 1.6"/><path d="M5.5 11.5 10.5 6.5"/></svg>',
+  collapsed:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h11v8.5h-11zM1.5 2.5h13v2h-13z"/><path d="M6.5 7.5h3"/></svg>',
+  zone:'<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="2.5"/></svg>',
+  component:'<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="9" rx="1.5"/><path d="M2.5 6.5h11"/></svg>',
+  sequence:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.5" cy="4" r="1.6"/><circle cx="12.5" cy="12" r="1.6"/><path d="M5.1 4h4.4c1.6 0 2.5.9 2.5 2.4s-.9 2.4-2.5 2.4h-3c-1.6 0-2.5.9-2.5 2.4 0 .6.2.8.6.8h5.3"/></svg>',
+  more:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="8" r=".9"/><circle cx="8" cy="8" r=".9"/><circle cx="12" cy="8" r=".9"/></svg>',
+};
+const XCOV = {read:"Read by an explorer", mapped:"Owned by a component, not read", unmapped:"Not mapped"};
+(function explorer(){
+  if (!xroot || !xroot.children.length) return;
+  const ex = $("explorer"), xtreeEl = $("xtree"), xbody = $("xbody"), rail = $("xrail"), xfilter = $("xfilter"), xnote = $("xnote");
+  if (!ex || !xtreeEl || !xbody || !rail) return;
+  const panel = ex.parentNode;
+  rollups(xroot, XIDX, MODEL);
+  let xlens = "folder", xview = xroot, xs;
+  xs = explorerState(xview, { open: [], owners: XIDX });
+  const derived = !!xroot.derived;
+  const xmeta = $("xmeta");
+  if (xmeta){
+    xmeta.textContent = xCount(xroot.files) + " files" + (derived ? " · model" : XFILES.commit ? " · " + String(XFILES.commit).slice(0, 7) : "");
+    xmeta.setAttribute("title", derived ? "No file index: the files and folders the model names" : xroot.files + " files in the index at commit " + String(XFILES.commit || ""));
+  }
+  const ownerTitle = id => (id && NODE[id] ? NODE[id].title || id : id || "");
+  function rowHtml(r){
+    const n = r.node, type = r.type;
+    let ind = "";
+    for (let i = 1; i < r.level; i++) ind += "<i></i>";
+    const open = r.expanded === true;
+    const icon = type === "dir" ? (open ? XICON.dirOpen : XICON.dir) : type === "group" ? (XICON[n.kind] || (open ? XICON.dirOpen : XICON.dir)) : (XICON[type] || XICON.file);
+    const zc = type === "group" && n.kind === "zone" ? " zc-" + zoneKind(n.id) : type === "group" && n.kind === "component" && NODE[n.id] ? " zc-" + zoneKind(NODE[n.id].zone) : "";
+    // the owner sits between the name and the marks and gives way first when the row is short of room
+    let meta = "", own = "";
+    if (type === "file"){
+      const o = XIDX.ownerOf(n.path), st = XIDX.coverageState(n.path);
+      if (o !== null && xlens !== "component") own = '<span class="xown" title="Owned by ' + esc(ownerTitle(o)) + '">' + esc(ownerTitle(o)) + '</span>';
+      if (n.steps && n.steps.length) meta += '<span class="xcnt" title="Cited by step ' + esc(n.steps.join(", ")) + '">#' + esc(n.steps.join(",")) + '</span>';
+      meta += '<span class="xcov cov-' + st + '" title="' + esc(XCOV[st]) + '" aria-label="' + esc(XCOV[st]) + '"></span>';
+    } else if (type === "dir" || type === "group"){
+      const top = n.topOwners && n.topOwners[0];
+      if (top && type === "dir") own = '<span class="xown" title="Most files owned by ' + esc(ownerTitle(top.id)) + '">' + esc(ownerTitle(top.id)) + '</span>';
+      meta += '<span class="xcnt" title="' + esc(n.files) + ' files">' + esc(xCount(n.files)) + '</span>';
+      // the folder's coverage, in the file dots' two meanings: read by an explorer (green), owned by a component only (accent)
+      const listed = n.listed || 0, read = n.read || 0, owned = Math.max(0, (n.mapped || 0) - read);
+      const pr = listed ? Math.round(100 * read / listed) : 0, po = listed ? Math.round(100 * (read + owned) / listed) - pr : 0;
+      if (listed) meta += '<span class="xbar" title="' + esc(read) + ' read, ' + esc(owned) + ' owned only, of ' + esc(listed) + ' files" aria-label="' + (pr + po) + '% mapped">' +
+        '<b class="cov-read" style="width:' + pr + '%"></b><b class="cov-mapped" style="width:' + po + '%"></b></span>';
+    } else if (type === "skipped"){
+      meta += '<span class="xtag" title="' + esc(n.reason || "skipped") + '">skipped</span><span class="xcnt">' + esc(xCount(n.files)) + '</span>';
+    } else if (type === "collapsed"){
+      meta += '<span class="xtag" title="Too many files to list">collapsed</span><span class="xcnt">' + esc(xCount(n.files)) + '</span>';
+    }
+    return '<span class="xind" aria-hidden="true">' + ind + '</span><span class="xchev" aria-hidden="true">' + (r.expanded !== undefined ? XICON.chev : "") + '</span>' +
+      '<span class="xico' + zc + '">' + icon + '</span><span class="xname">' + esc(r.name) + '</span>' + (own || '<span class="xgap"></span>') + (meta ? '<span class="xmeta-r">' + meta + '</span>' : "");
+  }
+  function xRender(moveFocus){
+    const rows = visibleRows(xs);
+    while (xtreeEl.firstChild) xtreeEl.removeChild(xtreeEl.firstChild);
+    const stop = rows.some(r => r.key === xs.focus) ? xs.focus : (rows[0] ? rows[0].key : null);
+    let focusEl = null;
+    rows.forEach(r => {
+      const li = document.createElement("li");
+      li.className = "xrow x-" + (r.type === "group" ? "group x-" + r.node.kind : r.type);
+      li.setAttribute("role", "treeitem");
+      li.setAttribute("data-key", r.key);
+      li.setAttribute("aria-level", String(r.level));
+      li.setAttribute("aria-setsize", String(r.setsize));
+      li.setAttribute("aria-posinset", String(r.posinset));
+      if (r.expanded !== undefined) li.setAttribute("aria-expanded", r.expanded ? "true" : "false");
+      li.setAttribute("aria-selected", r.key === xs.selected ? "true" : "false");
+      li.setAttribute("tabindex", r.key === stop ? "0" : "-1");
+      if (r.node && r.node.path) li.setAttribute("title", r.node.path);
+      li.innerHTML = rowHtml(r);
+      xtreeEl.appendChild(li);
+      if (r.key === stop) focusEl = li;
+    });
+    if (xnote) xnote.textContent = !rows.length ? "No file matches “" + xs.query + "”." : derived && !xs.query ? "No file index: these are the files and folders the model names." : "";
+    if (moveFocus && focusEl) focusEl.focus();
+  }
+  // the column shows, unfolded from 900px up and folded to its rail below
+  ex.hidden = false;
+  panel.classList.add("has-dock");
+  function xSetOpen(open){
+    xbody.hidden = !open;
+    rail.setAttribute("aria-expanded", open ? "true" : "false");
+    const label = open ? "Collapse the Explorer" : "Open the Explorer";
+    rail.setAttribute("aria-label", label); rail.setAttribute("title", label);
+    panel.classList.toggle("dock-collapsed", !open);
+  }
+  const mq = window.matchMedia ? window.matchMedia("(min-width: 900px)") : null;
+  xSetOpen(!mq || mq.matches);
+  if (mq){
+    const onWidth = () => xSetOpen(mq.matches);
+    if (mq.addEventListener) mq.addEventListener("change", onWidth); else if (mq.addListener) mq.addListener(onWidth);
+  }
+  rail.addEventListener("click", () => xSetOpen(xbody.hidden));
+  xRender(false);
+
+  // a click on a row: a folder opens or closes, any row is focused and selected; the show-more row draws the rest
+  xtreeEl.addEventListener("click", ev => {
+    const li = ev.target && ev.target.closest ? ev.target.closest('[role="treeitem"]') : null;
+    if (!li) return;
+    const key = li.getAttribute("data-key"), row = visibleRows(xs).find(r => r.key === key);
+    if (!row) return;
+    if (row.type === "more"){ xs = treeKey(Object.assign({}, xs, {focus:key}), "Enter"); xRender(true); return; }
+    const open = new Set(xs.expanded);
+    if (row.expanded === true) open.delete(key); else if (row.expanded === false) open.add(key);
+    xs = Object.assign({}, xs, {expanded:open, focus:key, selected:key});
+    xRender(true);
+  });
+  // the keys of the tree pattern, through treeKey; a key it handles is not left to the page (scrolling, the flow player)
+  const XKEYS = /^(ArrowDown|ArrowUp|ArrowLeft|ArrowRight|Home|End|Enter|\*)$/;
+  xtreeEl.addEventListener("keydown", ev => {
+    if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    const k = ev.key, typed = typeof k === "string" && k.length === 1 && k !== " ";
+    if (!XKEYS.test(k) && !typed) return;
+    const before = xs;
+    if (!rowsHave(xs.focus)){ const li = ev.target && ev.target.closest ? ev.target.closest('[role="treeitem"]') : null; if (li) xs = Object.assign({}, xs, {focus:li.getAttribute("data-key")}); }
+    xs = treeKey(xs, ev.key);
+    if (xs === before && !XKEYS.test(k)) return;
+    ev.preventDefault();
+    if (ev.stopPropagation) ev.stopPropagation();
+    xRender(true);
+  });
+  function rowsHave(key){ return key !== null && visibleRows(xs).some(r => r.key === key); }
+  // Tab into the tree lands on the row holding the stop: it becomes the focus treeKey moves from
+  xtreeEl.addEventListener("focusin", ev => {
+    const li = ev.target && ev.target.closest ? ev.target.closest('[role="treeitem"]') : null;
+    if (li && xs.focus !== li.getAttribute("data-key")) xs = Object.assign({}, xs, {focus:li.getAttribute("data-key")});
+  });
+
+  // the toolbar: filter, lens, show toggles and open-to-level
+  if (xfilter){
+    xfilter.addEventListener("input", () => { xs = setFilter(xs, xfilter.value); xRender(false); });
+    xfilter.addEventListener("keydown", ev => {
+      if (ev.key === "Escape" && xfilter.value){ ev.preventDefault(); xfilter.value = ""; xs = setFilter(xs, ""); xRender(false); }
+      else if (ev.key === "ArrowDown"){ ev.preventDefault(); xRender(true); }
+    });
+  }
+  const pressed = (box, attr, val) => { if (box && box.querySelectorAll) box.querySelectorAll("[" + attr + "]").forEach(b => b.setAttribute("aria-pressed", b.getAttribute(attr) === val ? "true" : "false")); };
+  const lensBox = $("xlens");
+  if (lensBox) lensBox.addEventListener("click", ev => {
+    const b = ev.target && ev.target.closest ? ev.target.closest("[data-lens]") : null;
+    if (!b || b.getAttribute("data-lens") === xlens) return;
+    xlens = b.getAttribute("data-lens");
+    pressed(lensBox, "data-lens", xlens);
+    xview = groupTree(xroot, xlens, MODEL, XIDX);
+    xs = explorerState(xview, {open:xlens === "folder" ? [] : xOpenTo(xview, 1), owners:XIDX});
+    if (xfilter && xfilter.value.trim()) xs = setFilter(xs, xfilter.value);
+    xRender(false);
+  });
+  const showBox = $("xshow");
+  if (showBox) showBox.addEventListener("click", ev => {
+    const b = ev.target && ev.target.closest ? ev.target.closest("[data-show]") : null;
+    if (!b) return;
+    const on = b.getAttribute("aria-pressed") !== "true";
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    xtreeEl.classList.toggle("no-" + b.getAttribute("data-show"), !on);
+  });
+  const levelBox = $("xlevels");
+  if (levelBox) levelBox.addEventListener("click", ev => {
+    const b = ev.target && ev.target.closest ? ev.target.closest("[data-level]") : null;
+    if (!b) return;
+    xs = Object.assign({}, xs, {expanded:new Set(xOpenTo(xs.view, Number(b.getAttribute("data-level")) - 1))});
+    xRender(false);
+  });
+})();
+
 /* ───────── header, footer, tabs ───────── */
 $("title").textContent = META.project || "Architecture";
 $("eyebrow").textContent = "Architecture map" + (META.commit ? " · commit " + String(META.commit).slice(0, 7) : "") + (META.generatedAt ? " · " + String(META.generatedAt).slice(0, 10) : "");

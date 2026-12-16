@@ -51,6 +51,38 @@
         <p>Arrows point from caller to callee; their colour and dash show the kind of relation. Box colour shows the zone. Hover over a component to isolate its connections, click it for details.</p>
       </div>
       <div class="panel">
+        <aside class="dock explorer" id="explorer" aria-label="Explorer" hidden>
+          <div class="xin">
+            <div class="xhead">
+              <button type="button" class="xrail" id="xrail" aria-controls="xbody" aria-expanded="true" aria-label="Collapse the Explorer" title="Collapse the Explorer"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></button>
+              <h3 class="xtitle">Explorer</h3>
+              <span class="xmeta" id="xmeta"></span>
+            </div>
+            <div class="xbody" id="xbody">
+              <div class="xtools" role="toolbar" aria-label="Explorer tools" aria-controls="xtree">
+                <input type="search" class="xfilter" id="xfilter" placeholder="Filter files" aria-label="Filter files by path" autocomplete="off" spellcheck="false">
+                <div class="xseg" id="xlens" role="group" aria-label="Group files by">
+                  <button type="button" class="xbtn" data-lens="folder" aria-pressed="true">Folder</button>
+                  <button type="button" class="xbtn" data-lens="component" aria-pressed="false">Component</button>
+                  <button type="button" class="xbtn" data-lens="flow" aria-pressed="false">Flow</button>
+                </div>
+                <div class="xtline">
+                  <div class="xseg" id="xshow" role="group" aria-label="Show">
+                    <button type="button" class="xbtn" data-show="cov" aria-pressed="true" title="Show coverage marks">Coverage</button>
+                    <button type="button" class="xbtn" data-show="own" aria-pressed="true" title="Show the owning component">Owner</button>
+                  </div>
+                  <div class="xseg" id="xlevels" role="group" aria-label="Open folders to level">
+                    <button type="button" class="xbtn" data-level="1" title="Collapse all folders" aria-label="Collapse all folders">1</button>
+                    <button type="button" class="xbtn" data-level="2" title="Open folders to level 2" aria-label="Open folders to level 2">2</button>
+                    <button type="button" class="xbtn" data-level="3" title="Open folders to level 3" aria-label="Open folders to level 3">3</button>
+                  </div>
+                </div>
+              </div>
+              <ul class="xtree" id="xtree" role="tree" aria-label="Files"></ul>
+              <p class="xnote" id="xnote" role="status"></p>
+            </div>
+          </div>
+        </aside>
         <div class="panel-bar">
           <div class="tabs" role="tablist" aria-label="Diagram view" id="arch-tabs"></div>
           <div class="legend" id="arch-legend" aria-label="Relation types: click to show or hide"></div>
