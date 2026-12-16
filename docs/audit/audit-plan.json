@@ -21946,6 +21946,104 @@
         "at": "2026-12-16T15:02:44Z"
       },
       "mergedHead": "b28c4b0f7f7b27c29d346ce5a931b3ad4d45ac72"
+    },
+    {
+      "id": "BF10",
+      "title": "Bugfix batch 10: CI parity probe",
+      "status": "in_progress",
+      "description": "",
+      "desiredOutcome": "main CI green on Node 18/20/22: the pressed scale-button parity tests create their own pressed state.",
+      "testGate": [
+        "test"
+      ],
+      "blockedBy": [],
+      "baseRef": "e245c7da82b1b8476ea7eff602bc9e5ec8cc27d0",
+      "branch": "audit/bf10-bugfix-batch-10-ci-parity-prob",
+      "mergedAt": null,
+      "review": {
+        "tool": null,
+        "model": "sonnet",
+        "status": "passed",
+        "findings": [],
+        "outcome": "phase review filed at head a431f223b060",
+        "readReturns": [
+          {
+            "return": "returns/BF10/a431f223b0605c3d60f7ad983a090269ca903faa.reviewer.json",
+            "sha256": "cdc006f359f41d350a388669c4cc305f4f6024c954ea0552f17452b2de38ae46"
+          }
+        ]
+      },
+      "summary": "Pressed scale-button parity probes now press a scale button themselves before measuring, so v75/v79/v83/v86 pass when the figure opens fitted (the CI condition, reproduced at 640x800). Review clean; full suite green. Gate banner accepted: NO OVERLAP is the house reporter printing case ids, not file paths (plugin BUG-23-p5e); the phase gate is the whole-project node --test run, which executes tests/viewer.test.mjs, and its PASS lines include v75, v79, v83 and v86.",
+      "tasks": [
+        {
+          "id": "BF10.1",
+          "title": "Fix BUG-100: parity probes press a scale button first",
+          "status": "done",
+          "description": "",
+          "files": [
+            "tests/viewer.test.mjs"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 1,
+          "maxAttempts": 3,
+          "commit": "a431f223b060",
+          "outcome": {
+            "technical": "tests/viewer.test.mjs only. parityProbe gained pressedScale(sel): for a selector containing [aria-pressed=\"true\"] with no match, it clicks the 100% [data-scale=full] button (then fit if that does not press) of the first figure whose .fig-scroll is shown, and reports r.prep {clicked, before:[scale=pressed...]} (the pre-click pressed states) in the control's result; the control's own hover restore check (r.hover.restored) is unchanged. v75 now measures in two windows, 1440,900 and 640,800 (narrow = fit opening scale, the CI condition). Ran v75/v79/v83/v86: 4 pass. Full gate `TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs`: ALL PASS 766/766, exit 0. Note: the figure's scale itself is not undone after the press (the viewer has no reset for it); the page is discarded after the probe and the pressed selectors are measured last in every caller. v79/v83/v86 were not themselves reproduced red locally (they use fixed wide windows); they share the fixed parityProbe, and the narrow-window reproduction is carried by v75.",
+            "descriptive": "Parity probes now create their own pressed scale button, so the pressed-button hover tests no longer depend on the opening scale (fixes CI v75/v79/v83/v86)."
+          },
+          "startedAt": "2026-12-16T15:08:57Z",
+          "completedAt": "2026-12-16T15:16:31Z",
+          "verifiedBy": [],
+          "bugId": "BUG-100",
+          "notes": [
+            {
+              "at": "2026-12-16T15:08:52Z",
+              "text": "regression, not tdd: every file BUG-100 names is a test file (tests/viewer.test.mjs), so the defect is in the test itself and a red-first run at HEAD would pass with the fixed test; the gate proves it by the suite running"
+            }
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T15:16:29Z.6742ca",
+            "status": "passed",
+            "at": "2026-12-16T15:16:29Z"
+          },
+          "intentCheck": {
+            "commit": "a431f223b060",
+            "at": "2026-12-16T15:19:28Z",
+            "return": "returns/BF10/a431f223b0605c3d60f7ad983a090269ca903faa.reviewer.json",
+            "answer": "matches",
+            "redFirst": "not-attempted",
+            "redFirstBasis": "Task owes none (regression, expectRedFirst false, no tests added); executor's own basis cites a pre-fix red of the widened v75 with the CI assertion message, read not re-run.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "Gate command `node --test --test-reporter=./tests/audit-reporter.mjs` runs the whole project, so no bounded selection to judge."
+          },
+          "redFirst": {
+            "status": "not-attempted",
+            "basis": "regression task, tests.expectRedFirst false; still watched a red in the shared tree before the fix: after widening v75 to a 640,800 window, `TMPDIR=/tmp node --test --test-name-pattern=v75 tests/viewer.test.mjs` failed with '640,800: .fig-scale .btn[data-scale][aria-pressed=\"true\"]: the page has no such control to measure' (the CI message); green after the probe fix",
+            "at": "2026-12-16"
+          }
+        }
+      ],
+      "reviewPerTask": "phase",
+      "startedAt": "2026-12-16T15:08:57Z",
+      "testEvidence": {
+        "runId": "2026-12-16T15:19:21Z.4851ce",
+        "status": "passed",
+        "at": "2026-12-16T15:19:21Z"
+      }
     }
   ],
   "fileIndex": {
@@ -22200,7 +22298,8 @@
       "BF9.21-7q7",
       "BF9.23-7q7",
       "BF9.25-7q7",
-      "BF9.28-7q7"
+      "BF9.28-7q7",
+      "BF10.1"
     ],
     "tests/visual/screenshots.py": [
       "P2.5",
@@ -25400,6 +25499,24 @@
       ],
       "taskId": "BF9.30-7q7",
       "fixedIn": "7477482e55af",
+      "notes": null
+    },
+    {
+      "id": "BUG-100",
+      "title": "Pressed zoom-button parity tests fail on CI: no scale button is pressed at open",
+      "status": "fixed",
+      "severity": "high",
+      "reportedAt": "2026-12-16T15:08:50Z",
+      "reportedBy": null,
+      "description": "v75, v79, v83 and v86 measure the hover state of .fig-scale .btn[data-scale][aria-pressed=\"true\"], but on the CI runners the figure opens at a fit scale where no data-scale button is pressed, so the probe finds no such control and main CI is red on Node 18/20/22. Locally the opening scale presses a button, so the tests passed.",
+      "repro": "Run the suite on the GitHub CI runner (headless Chrome, its default window) - v75/v79/v83/v86 fail with \"the page has no such control to measure\".",
+      "expected": "the tests put the figure into a pressed-scale state themselves (click the 100% button) before measuring, so they pass in any window or font environment.",
+      "actual": "they depend on the opening scale pressing a button.",
+      "files": [
+        "tests/viewer.test.mjs"
+      ],
+      "taskId": "BF10.1",
+      "fixedIn": "a431f223b060",
       "notes": null
     }
   ],

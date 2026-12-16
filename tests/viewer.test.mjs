@@ -948,10 +948,23 @@ function parityProbe(out) {
     all.forEach(function (e, i) { Object.keys(rest[i]).forEach(function (p) { if (rest[i][p] !== on[i][p] && !unpainted(p, rest[i], on[i])) changes.push(label(e) + ' ' + p + ': ' + rest[i][p] + ' -> ' + on[i][p]); }); });
     return { n: changes.length, sample: changes.slice(0, 4), restored: JSON.stringify(rest) === JSON.stringify(snap(el).slice(0, all.length)) };
   }
+  // BF10.1 (BUG-100): a pressed scale button exists only when the opening scale equals Fit's or 100% (a narrow window opens fitted to
+  // the panel, which is neither), so a selector that asks for the pressed state gets one made first: the 100% button of the first
+  // figure the page shows is clicked (Fit's when that does not press), and what it was pressed from is reported in `prep`.
+  function pressedScale(sel) {
+    if (sel.indexOf('[aria-pressed="true"]') < 0 || document.querySelector(sel)) return null;
+    var bar = Array.prototype.filter.call(document.querySelectorAll('figure.cam .fig-scale'), function (b) { var sc = b.closest('figure').querySelector('.fig-scroll'); return sc && sc.clientWidth > 0; })[0];
+    if (!bar) return { clicked: null };
+    var prep = { clicked: null, before: Array.prototype.map.call(bar.querySelectorAll('[data-scale]'), function (b) { return b.dataset.scale + '=' + b.getAttribute('aria-pressed'); }) };
+    ['full', 'fit'].some(function (k) { var b = bar.querySelector('[data-scale="' + k + '"]'); if (b) { b.click(); prep.clicked = k; } return !!document.querySelector(sel); });
+    return prep;
+  }
   out.parity = {};
   JSON.parse(document.getElementById('parity-controls').textContent).forEach(function (c) {
+    var prep = pressedScale(c.sel);
     // c.own: the rule's subject is the element itself (a bare `a`), so only its own box is read, over every such element
     var els = c.own ? Array.prototype.slice.call(document.querySelectorAll(c.sel)) : [document.querySelector(c.sel)].filter(Boolean), r = { found: els.length > 0 };
+    if (prep) r.prep = prep;
     if (els.length) {
       r.picked = label(els[0]);
       var hov = els.map(function (e) { return measure(e, 'hover', c.own); });
@@ -3569,12 +3582,16 @@ test('v75 a real browser: the pressed zoom-row scale button changes its own comp
   if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
   const sel = '.fig-scale .btn[data-scale][aria-pressed="true"]';
   const page = clean.replace('</body>', `<script type="application/json" id="parity-controls">${JSON.stringify([{ sel }])}</script></body>`);
-  const probed = probeInBrowser(page, chrome, `try { (${parityProbe.toString()})(out); } catch (e) { out.probeError = String(e && e.stack); }`);
-  assert.ok(!probed.probeError, `the probe threw: ${probed.probeError}`);
-  const r = probed.parity[sel];
-  assert.ok(r.found, `${sel}: the page has no such control to measure`);
-  assert.ok(r.hover.restored, 'the probe left the control in a different state than it found it');
-  assert.ok(r.hover.n > 0, `${sel} shows no computed-style change in the hover state`);
+  // BF10.1 (BUG-100): which scale button reads pressed at the opening depends on the window (a narrow one opens fitted to the
+  // panel, and the opening scale then equals neither Fit's nor 100%), so the probe presses one itself; both windows are measured.
+  for (const win of ['1440,900', '640,800']) {
+    const probed = probeInBrowser(page, chrome, `try { (${parityProbe.toString()})(out); } catch (e) { out.probeError = String(e && e.stack); }`, win);
+    assert.ok(!probed.probeError, `${win}: the probe threw: ${probed.probeError}`);
+    const r = probed.parity[sel];
+    assert.ok(r.found, `${win}: ${sel}: the page has no such control to measure`);
+    assert.ok(r.hover.restored, `${win}: the probe left the control in a different state than it found it`);
+    assert.ok(r.hover.n > 0, `${win}: ${sel} shows no computed-style change in the hover state`);
+  }
 });
 
 test('v77 gesturemap: gestureZoom maps the cumulative gesture scale onto the start zoom, and a scale that is missing, zero, negative or not finite leaves the zoom alone', () => {
