@@ -79,9 +79,12 @@ function nodeSize(n) {
 
 function entitySize(e) {
   const fields = Array.isArray(e.fields) ? e.fields : [];
+  // BUG-79: the field name is drawn in 11.5px mono and its type in 11px mono (about 6.9 and 6.6 px a character), the entity kind in
+  // 11px mono capitals; a nullable type carries a "?". The estimates leave a gap of 10px or more between the name and the type.
   const widest = Math.max(
     String(e.name ?? e.id).length * 8.2 + 40,
-    ...fields.map((f) => (String(f.name).length + String(f.type ?? '').length) * 7.2 + 56),
+    String(e.name ?? e.id).length * 7.8 + String(e.kind ?? '').length * 7.4 + 40,
+    ...fields.map((f) => (String(f.name).length + String(f.type ?? '').length + (f.nullable ? 1 : 0)) * 7.6 + 60),
   );
   return { w: Math.max(190, up10(widest)), h: ENTITY_HEAD + ENTITY_ROW * fields.length + 6 };
 }
@@ -659,7 +662,7 @@ const groupBoxSize = (g) => nodeSize({ title: g.label, sub: [`${g.nodes.length} 
 export const PACK_W = 1460;
 const PACK_GAP = { x: 28, y: 60 };
 const PACK_ZONE_GAP = { x: 44, y: 56 };
-const LABEL_CHAR = 7.6; // a zone or frame label's width per character, so a container is never narrower than its label
+const LABEL_CHAR = 8.2; // a zone or frame label's width per character (11px capitals with letter spacing draw at 7.0-8.1), so a container is never narrower than its label
 const BOWS = [0, 24, 48, 80, 120]; // the bows a direct line tries, smallest first
 const PORT_STEP = 14; // the lines on one side of a box meet it this far apart where the side allows (BUG-67) ...
 const PORT_MIN = 5; // ... and never closer than this

@@ -19,9 +19,10 @@ const num = v => Math.round(v * 100) / 100;
    its text past reading, so below FIG_MIN_SCALE the figure opens at the floor and scrolls sideways; Fit stays one click away.
    naturalW is the drawing's width in px, availW the panel's. fit is the true whole-drawing scale (never above 1). */
 // The floor is derived from a minimum drawn font, not a fixed fraction: the smallest svg text (SMALLEST_FIG_FONT user units, the
-// .msg .numt badge number in viewer.css) must still draw at MIN_FONT_PX or more, so the floor is MIN_FONT_PX / SMALLEST_FIG_FONT (~0.89).
-const MIN_FONT_PX = 8.5;
-const SMALLEST_FIG_FONT = 9.5;
+// .msg .numt badge number in viewer.css) must still draw at MIN_FONT_PX or more, so the floor is MIN_FONT_PX / SMALLEST_FIG_FONT (~0.86).
+// BUG-79: every svg text rule is at least 11px, and the floor draws that smallest text at 9.5px (it was 9.5px text drawn at 8.5px).
+const MIN_FONT_PX = 9.5;
+const SMALLEST_FIG_FONT = 11;
 const FIG_MIN_SCALE = MIN_FONT_PX / SMALLEST_FIG_FONT;
 // a drawing that misses fitting by less than this (in scale) opens fitted: scrolling a few px sideways for it helps nobody
 const FIT_TOLERANCE = 0.02;
@@ -1460,7 +1461,7 @@ function renderGraph(svg, view, opt){
     const txt = String(a.count), bw = 10 + 6.4 * txt.length;
     S("rect", {x:num(geo.mid[0] - bw / 2), y:num(geo.mid[1] - 8.5), width:num(bw), height:17, rx:8.5, class:"agg-b",
       style:"fill:var(--surface);stroke:var(--ec);stroke-width:1.4" + (a.confidence === "verified" ? "" : ";stroke-dasharray:3 2")}, g);
-    const t = S("text", {x:geo.mid[0], y:num(geo.mid[1] + 3.7), "text-anchor":"middle", class:"agg-n", style:"font-size:10.5px;font-weight:700;fill:var(--ec)"}, g);
+    const t = S("text", {x:geo.mid[0], y:num(geo.mid[1] + 3.7), "text-anchor":"middle", class:"agg-n", style:"font-size:11px;font-weight:700;fill:var(--ec)"}, g);
     t.textContent = txt;
     g.__agg = a; g.__members = a.members;
     a.members.forEach(m => { m.__aggEl = g; });
@@ -2085,7 +2086,7 @@ function renderSeq(seq){
     else { const dir = x2 > x1 ? 1 : -1; d = "M" + (x1 + dir*3) + "," + r.yy + " L" + (x2 - dir*4) + "," + r.yy; }
     S("path", {d:d, class:"ln", "marker-end":"url(#" + seqSvg.id + (r.ret ? "-r-" : "-m-") + ty + ")"}, g);
     const pill = S("rect", {class:"pill", height:18, rx:9}, g);
-    const circ = S("circle", {class:"num", r:7.5}, g);
+    const circ = S("circle", {class:"num", r:8.5}, g);
     const ct = S("text", {class:"numt", "text-anchor":"middle"}, g); ct.textContent = r.no;
     const t = S("text", {class:"mt"}, g); t.textContent = r.t;
     const tw = textWidth(t, 6.1);
@@ -2097,7 +2098,7 @@ function renderSeq(seq){
     px = Math.max(8, Math.min(px, W - 8 - pw));
     pill.setAttribute("x", px); pill.setAttribute("y", py); pill.setAttribute("width", pw);
     circ.setAttribute("cx", px + 10); circ.setAttribute("cy", py + 9);
-    ct.setAttribute("x", px + 10); ct.setAttribute("y", py + 12.3);
+    ct.setAttribute("x", px + 10); ct.setAttribute("y", py + 13);
     t.setAttribute("x", px + 22); t.setAttribute("y", py + 13);
     if (r.iss.length) S("circle", {class:"idot sev-" + maxSev(r.iss), cx:px + pw - 10, cy:py + 9, r:4.5}, g);
     g.addEventListener("click", () => setStep(r.no));

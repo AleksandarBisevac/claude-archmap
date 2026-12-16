@@ -232,7 +232,7 @@ test('v7 a view picks its renderer from kind when present, and falls back to the
 test('v8 a figure that would fit below the legibility floor opens at the floor (scrolling), one that fits above it opens fitted, and Fit stays available', () => {
   const floor = V.FIG_MIN_SCALE;
   // The floor comes from a minimum drawn font, not a fixed 0.5: the smallest svg text at the floor is still readable.
-  assert.ok(V.MIN_FONT_PX >= 8 && V.MIN_FONT_PX <= 9, `the minimum drawn font is about 8-9 px (got ${V.MIN_FONT_PX})`);
+  assert.ok(V.MIN_FONT_PX >= 9 && V.MIN_FONT_PX <= 10, `the minimum drawn font is about 9-10 px (got ${V.MIN_FONT_PX})`);
   assert.ok(floor * V.SMALLEST_FIG_FONT >= V.MIN_FONT_PX - 1e-9, `floor ${floor} x smallest font ${V.SMALLEST_FIG_FONT} is below ${V.MIN_FONT_PX} px`);
   assert.ok(floor >= 0.85 && floor <= 0.95, `the legibility floor is about 0.85-0.95 (got ${floor})`);
   // SMALLEST_FIG_FONT is honest: no svg text rule in viewer.css draws smaller than it.
@@ -3189,11 +3189,11 @@ test('v67 a participant without a subtitle has its title vertically centred; fig
   assert.deepEqual(V.figureStartXY([], avail, total), { x: 0, y: 0 });
   assert.deepEqual(V.figureStartXY(box([500], [500]), { w: 900, h: 600 }, { w: 800, h: 500 }), { x: 0, y: 0 }, 'a drawing smaller than the canvas does not scroll');
   assert.equal(V.figureStartXY(box([1500, 1600], [100, 150]), avail, total).x, V.figureStart(box([1500, 1600], [100, 150]), 900, 3000), 'the x axis is the one figureStart picks');
-  // N7: a drawing that misses the floor by under 1% (fit 0.888 against 0.895) opens fitted
-  const near = V.figureScale(1000, 888);
+  // N7: a drawing that misses the floor by about 1% (fit 0.855 against 0.864) opens fitted
+  const near = V.figureScale(1000, 855);
   assert.equal(near.fitted, true, `fit ${near.fit} is within 0.02 of the floor ${V.FIG_MIN_SCALE}`);
   assert.equal(near.scrolls, false);
-  assert.equal(V.figureScale(1000, 850).fitted, false, 'more than 0.02 below the floor still opens at the floor');
+  assert.equal(V.figureScale(1000, 820).fitted, false, 'more than 0.02 below the floor still opens at the floor');
 
   // N12: in a real browser, a participant with no subtitle has its title centred in the box; one with a subtitle keeps it above
   const chrome = findChromium();
@@ -3216,5 +3216,96 @@ test('v67 a participant without a subtitle has its title vertically centred; fig
     assert.equal(got[0].sub, '', 'the first participant has no subtitle');
     assert.ok(Math.abs(got[0].dy) <= 2, `the title is ${got[0].dy}px off the vertical centre of its box`);
     assert.ok(got.slice(1).every((g) => g.sub && g.dy < -3), `a participant with a subtitle keeps its title above the centre: ${JSON.stringify(got)}`);
+  });
+});
+
+// BF9.10 (BUG-79): type and contrast. The viewer sheet and script are read as text; the contrast numbers are WCAG 2.x relative
+// luminance over the sheet's own light palette, and color-mix(in srgb) is the plain per-channel mix the browser does.
+const VIEWER_CSS = readFileSync(fileURLToPath(new URL('../assets/viewer/viewer.css', import.meta.url)), 'utf8');
+const VIEWER_JS = readFileSync(fileURLToPath(new URL('../assets/viewer/viewer.js', import.meta.url)), 'utf8');
+const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+const lum = (c) => { const [r, g, b] = c.map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const contrast = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+const mixRgb = (a, pct, b) => a.map((v, i) => v * pct + b[i] * (1 - pct));
+// the light palette is the first :root block: every `--name:#hex` in it
+const lightPalette = (() => {
+  const start = VIEWER_CSS.indexOf(':root{');
+  const block = VIEWER_CSS.slice(start, VIEWER_CSS.indexOf('}', start));
+  return Object.fromEntries([...block.matchAll(/--([a-z0-9-]+):\s*(#[0-9A-Fa-f]{6})\b/g)].map((m) => [m[1], hexRgb(m[2])]));
+})();
+const lightTint = Number(/:root\{[^}]*--tint:(\d+)%/.exec(VIEWER_CSS)[1]) / 100;
+
+test('v68 no svg text rule in the sheet (and no inline svg text style in the script) draws below 11px, and the legibility floor is re-derived from it', () => {
+  const SVG_TEXT = ['.node .nt', '.node .ns', '.grp .gt', '.grp .gn', '.zone .zl', '.bdt', '.elabel text', '.frag text', '.note text',
+    '.msg .mt', '.msg .numt', '.participant .pt', '.participant .ps', '.tb text', '.ent .en', '.ent .ek', '.fld .fn', '.fld .ft', '.fld .mk'];
+  const sizeOf = (sel) => {
+    const at = VIEWER_CSS.split('\n').find((l) => l.startsWith(sel + '{'));
+    assert.ok(at, `the sheet has a rule for ${sel}`);
+    const m = /font(?:-size)?:(?:[\w ]*? )?([\d.]+)px/.exec(at);
+    assert.ok(m, `${sel} states a pixel size`);
+    return Number(m[1]);
+  };
+  for (const sel of SVG_TEXT) assert.ok(sizeOf(sel) >= 11, `${sel} draws at ${sizeOf(sel)} user units, below 11`);
+  const inline = [...VIEWER_JS.matchAll(/style:"[^"]*font-size:([\d.]+)px/g)].map((m) => Number(m[1]));
+  assert.ok(inline.length >= 1, 'the script has an inline svg text size');
+  for (const px of inline) assert.ok(px >= 11, `an inline svg text style draws at ${px}, below 11`);
+  // the floor is derived from the smallest drawn font: SMALLEST_FIG_FONT is 11, and at the floor scale it still draws at MIN_FONT_PX
+  assert.equal(V.SMALLEST_FIG_FONT, 11);
+  assert.ok(Math.abs(V.FIG_MIN_SCALE - V.MIN_FONT_PX / V.SMALLEST_FIG_FONT) < 1e-9, 'the floor is MIN_FONT_PX / SMALLEST_FIG_FONT');
+  assert.ok(V.MIN_FONT_PX >= 9.5, `the smallest text draws at ${V.MIN_FONT_PX}px at the floor, not under 9.5px`);
+});
+
+test('v69 light theme: every zone label reaches 4.5:1 on its zone tint, and the node and entity borders reach 3:1 on the surface', () => {
+  const surface = lightPalette.surface, line = lightPalette.line;
+  const kinds = ['browser', 'edge', 'service', 'data', 'platform', 'external', 'delivery'];
+  for (const k of kinds) {
+    const zc = lightPalette[`zone-${k}`];
+    assert.ok(zc, `the light palette has --zone-${k}`);
+    // .zone rect fill and the label's own halo are color-mix(zc var(--tint), surface); the label is zc itself
+    const label = contrast(zc, mixRgb(zc, lightTint, surface));
+    assert.ok(label >= 4.5, `zone ${k}: the label is ${label.toFixed(2)}:1 on its tint, under 4.5:1`);
+    // .node .nb stroke is color-mix(zc 62%, line); the ER box (.ent .eb) is drawn with the same mix
+    const border = contrast(mixRgb(zc, 0.62, line), surface);
+    assert.ok(border >= 3, `zone ${k}: the node border is ${border.toFixed(2)}:1 on the surface, under 3:1`);
+  }
+  assert.match(VIEWER_CSS, /\.node \.nb\{[^}]*color-mix\(in srgb,var\(--zc\) 62%,var\(--line\)\)/, 'the node border is the 62% mix this test measures');
+  assert.match(VIEWER_CSS, /\.ent \.eb\{[^}]*color-mix\(in srgb,var\(--zc\) 62%,var\(--line\)\)/, 'the entity border is the same 62% mix');
+});
+
+test('v71 a real browser: at 11px type every entity row keeps a clear gap between the field name and its type, and the name clears the key marks', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  await withTrustedPage(clean, chrome, { width: 1280, height: 800 }, async (page) => {
+    await page.eval(`document.querySelector('#navlist [data-tab="er"]').click()`); await page.frames(3);
+    const rows = await page.eval(`(function(){
+      return Array.prototype.map.call(document.querySelectorAll('#er .fld'), function (g) {
+        var fn = g.querySelector('.fn').getBBox(), ft = g.querySelector('.ft').getBBox();
+        return { name: g.dataset.field, gap: ft.x - (fn.x + fn.width) };
+      });
+    })()`);
+    assert.ok(rows.length >= 30, `the ER draws the golden's fields (${rows.length})`);
+    const tight = rows.filter((r) => r.gap < 10);
+    assert.deepEqual(tight, [], `field name and type are closer than 10px: ${JSON.stringify(tight.slice(0, 4))}`);
+  });
+});
+
+test('v70 a real browser: a switched-off legend chip keeps its label at full contrast with a strike-through, and only the line sample fades', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  await withTrustedPage(clean, chrome, { width: 1280, height: 800 }, async (page) => {
+    const got = await page.eval(`(function(){
+      var chip = document.querySelector('.legend .chip');
+      var cs = function (e) { return getComputedStyle(e); };
+      var on = { chip: cs(chip).opacity, label: cs(chip.querySelector('span')).opacity, sample: cs(chip.querySelector('svg')).opacity };
+      chip.click();
+      return { pressed: chip.getAttribute('aria-pressed'), on: on, off: { chip: cs(chip).opacity, label: cs(chip.querySelector('span')).opacity,
+        deco: cs(chip.querySelector('span')).textDecorationLine, sample: cs(chip.querySelector('svg')).opacity } };
+    })()`);
+    assert.equal(got.pressed, 'false', 'the click switched the chip off');
+    assert.deepEqual(got.on, { chip: '1', label: '1', sample: '1' }, 'a switched-on chip is at full strength');
+    assert.equal(got.off.chip, '1', 'the switched-off chip is not faded as a whole');
+    assert.equal(got.off.label, '1', 'the label stays at full contrast');
+    assert.match(got.off.deco, /line-through/, 'the label is struck through');
+    assert.ok(Number(got.off.sample) < 1, `the line sample fades (opacity ${got.off.sample})`);
   });
 });

@@ -20126,7 +20126,7 @@
         {
           "id": "BF9.9",
           "title": "Fix BUG-78: re-compact sparse seeded views",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "scripts/layout.mjs",
@@ -20153,32 +20153,47 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "fbec74b959ef",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/layout.mjs: layoutGraph's seeded branch is now a local seededPass(); after it, a fresh ELK layout of the same model is computed and, if any zone (not holding or containing a pinned node) has a box more than SPARSE_RATIO=2 times the area of the same zone in the fresh layout, the view is re-compacted: with no pins the fresh ELK result is used outright; with pins only the pinned nodes are seeded (exact positions, flag kept) and every other node is parked near its fresh-layout centre, seed zone boxes and routes dropped. Deterministic (fresh ELK is deterministic, parking is ordered); seeding with the output is a fixed point (checked on the committed self-map: second run byte-identical). Threshold 2 chosen and recorded: golden and self-map fresh zones are 1.0 against themselves, the bug case is 4.6x. Applies to the global graph as well as the views (same function). Re-ran committed commands: layout.mjs and render.mjs on docs/architecture -> architecture.layout.json and archmap.html changed (global graph delivery zone 1494x4448 -> 1216x1520, platform 1714x1083 -> 476x262; per-view entries unchanged). Added l19 to tests/layout.test.mjs. Full suite: ALL PASS 742/742. Dependants: export/render/golden/issues-overlay/viewer tests all in the green full suite, still correct; readme/docs referencing archmap.html and layout.json unchanged in shape. Process note: I appended the l19 test to tests/layout.test.mjs with a Bash heredoc (a slip against the Edit/Write-only instruction); all other file changes were Edit; the content is as filed. Also empty zones (no members) in a compacted graph take the fresh ELK size (browser 286x110 -> 0x0), same as any fresh layout.",
+            "descriptive": "Seeded layouts whose zone boxes are mostly empty are re-compacted (pins kept, output deterministic), and the committed self-map was re-laid out and re-rendered."
           },
           "startedAt": "2026-12-16T11:14:13Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T11:20:38Z",
+          "verifiedBy": [
+            "l19: a two-node unconnected view seeded from a large previous layout (nodes 250 apart, oversized zone box) gets a zone box within 1.5x of the compact one, nodes close and non-overlapping, two runs and own-output seed byte-identical, and a pinned node keeps its exact position and flag with a deterministic fixed point"
+          ],
           "bugId": "BUG-78",
           "reviewPerTask": "phase",
           "testEvidence": {
             "runId": "2026-12-16T11:20:36Z.a8db43",
             "status": "passed",
             "at": "2026-12-16T11:20:36Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "fbec74b959ef",
+            "at": "2026-12-16T11:20:38Z"
+          },
+          "redFirst": {
+            "at": "2026-12-16T11:18:50Z",
+            "basis": "`node --test tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the zone box stayed 744876 units^2 against 46728 compact; run without CLAUDE_PROJECT_DIR; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF9.10",
           "title": "Fix BUG-79: readable figure text and light-theme contrast",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "assets/viewer/viewer.css",
             "assets/viewer/viewer.js",
             "tests/viewer.test.mjs",
-            "docs/architecture/archmap.html"
+            "docs/architecture/archmap.html",
+            "scripts/layout.mjs",
+            "docs/architecture/architecture.layout.json"
           ],
           "tests": {
             "mode": "tdd",
@@ -20209,14 +20224,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-16T11:20:39Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-79",
@@ -20226,7 +20241,13 @@
               "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
               "waives": "tests/readme.test.mjs"
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T11:39:20Z.d9b235",
+            "status": "passed",
+            "at": "2026-12-16T11:39:20Z"
+          }
         },
         {
           "id": "BF9.11",
@@ -20370,7 +20391,8 @@
             "BF9.16-7q7",
             "BF9.17-7q7",
             "BF9.18-7q7",
-            "BF9.19-7q7"
+            "BF9.19-7q7",
+            "BF9.20-7q7"
           ],
           "attempts": 0,
           "maxAttempts": 3,
@@ -20713,6 +20735,45 @@
               "waives": "tests/readme.test.mjs"
             }
           ]
+        },
+        {
+          "id": "BF9.20-7q7",
+          "title": "Fix BUG-90-7q7: zone boxes fit their labels",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "scripts/layout.mjs",
+            "tests/layout.test.mjs",
+            "docs/architecture/architecture.layout.json",
+            "docs/architecture/archmap.html"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/layout.test.mjs: in every view of the golden fixture each zone box is at least its label width at 11px plus padding"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-90-7q7"
         }
       ],
       "reviewPerTask": "phase",
@@ -20796,7 +20857,9 @@
       "BF9.5",
       "BF9.9",
       "BF9.12",
-      "BF9.17-7q7"
+      "BF9.17-7q7",
+      "BF9.10",
+      "BF9.20-7q7"
     ],
     "tests/layout.test.mjs": [
       "P2.2",
@@ -20816,7 +20879,8 @@
       "BF9.9",
       "BF9.12",
       "BF9.13",
-      "BF9.17-7q7"
+      "BF9.17-7q7",
+      "BF9.20-7q7"
     ],
     "assets/viewer/template.html": [
       "P2.3",
@@ -22102,7 +22166,9 @@
       "BF9.5",
       "BF9.9",
       "BF9.12",
-      "BF9.17-7q7"
+      "BF9.17-7q7",
+      "BF9.10",
+      "BF9.20-7q7"
     ],
     "docs/architecture/archmap.html": [
       "BF2.2-8q4",
@@ -22144,7 +22210,8 @@
       "BF9.15-7q7",
       "BF9.16-7q7",
       "BF9.18-7q7",
-      "BF9.19-7q7"
+      "BF9.19-7q7",
+      "BF9.20-7q7"
     ],
     "scripts/lib/prescan/containers.mjs": [
       "P13.1",
@@ -23721,7 +23788,7 @@
     {
       "id": "BUG-78",
       "title": "A seeded per-view layout can leave a small view mostly empty",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-16T09:35:01Z",
       "reportedBy": null,
@@ -23734,7 +23801,7 @@
         "tests/layout.test.mjs"
       ],
       "taskId": "BF9.9",
-      "fixedIn": null,
+      "fixedIn": "fbec74b959ef",
       "notes": null
     },
     {
@@ -23946,6 +24013,26 @@
         "tests/viewer.test.mjs"
       ],
       "taskId": "BF9.19-7q7",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-90-7q7",
+      "title": "A zone label can be wider than its zone box in ELK-laid views",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-16T11:37:56Z",
+      "reportedBy": null,
+      "description": "In non-grouped views the zone box is sized by its members only, so an uppercase zone label overflows the border: golden fixture trust view by 19px, deployment view by 72px, graph view by 33px. Grouped layout already uses LABEL_CHAR as a minimum width.",
+      "repro": "Lay out the golden fixture; compare each zone box width with its label width at 11px.",
+      "expected": "every zone box is at least as wide as its label plus padding in every view.",
+      "actual": "labels overflow by up to 72px.",
+      "files": [
+        "scripts/layout.mjs",
+        "tests/layout.test.mjs",
+        "docs/architecture/architecture.layout.json"
+      ],
+      "taskId": "BF9.20-7q7",
       "fixedIn": null,
       "notes": null
     }
