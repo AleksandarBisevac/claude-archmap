@@ -259,9 +259,9 @@ test('v8 a figure that would fit below the legibility floor opens at the floor (
   // A figure narrower than its container is never enlarged.
   assert.equal(V.figureScale(300, 400).scale, 1);
   assert.equal(V.figureScale(300, 400).scrolls, false);
-  // Fit stays available: the Fit scale is the true fit, and the Fit button is built for every figure.
+  // Fit stays available: the Fit scale is the true fit. That the Fit and 100% buttons are built for every figure is read from
+  // the built DOM in a real browser (v53: two [data-scale] buttons in the figure's control row), not from the script's text.
   assert.equal(V.figureScale(1600, 400).fit, 0.25);
-  assert.match(clean, /\["fit", "Fit"\]/, 'the Fit button is still built by the viewer script');
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -763,7 +763,8 @@ function probeInBrowser(html, chrome, scenario, windowSize = '1440,900') {
         var nodes = Array.prototype.slice.call(svg.querySelectorAll('.node'));
         var nb = nodes[0].querySelector('.nb').getBoundingClientRect();
         out[label] = { cls: svg.getAttribute('class') || '', mode: svg.dataset.scaleMode, nodes: nodes.length,
-          ops: Array.from(new Set(nodes.map(function(n){ return getComputedStyle(n).opacity; }))), nbw: nb.width };
+          ops: Array.from(new Set(nodes.map(function(n){ return getComputedStyle(n).opacity; }))), nbw: nb.width,
+          nbnat: Number(nodes[0].querySelector('.nb').getAttribute('width')) };
       }
       function clickBtn(sel){ document.querySelector(sel).click(); }
       snap('load');
@@ -790,6 +791,8 @@ test('v21 a real browser: the 30-node graph opens legible (at or above the floor
   assert.ok(res.load.nodes >= 30, `a map of about 30 components (${res.load.nodes})`);
   // opens at the legible floor: the node box is drawn at no less than FIG_MIN_SCALE of its 200px natural width
   assert.ok(res.load.nbw >= 200 * V.FIG_MIN_SCALE - 2, `opens at ${res.load.nbw}px per 200px node, below the floor ${V.FIG_MIN_SCALE}`);
+  // BF9.1 (BUG-70): and never enlarged - no state draws the box wider than its layout width (one unit is one CSS px at 100%)
+  for (const [label, s] of Object.entries(res)) assert.ok(s.nbw <= s.nbnat + 0.5, `${label}: the node box is drawn ${s.nbw}px wide, its layout width is ${s.nbnat}: magnified`);
   assert.notEqual(res.load.mode, 'fit', 'a wide map opens at the floor, not shrunk to the panel');
   for (const [label, s] of Object.entries(res)) assert.ok(atFullContrast(s), `${label}: faded or marked (class "${s.cls}", opacities ${s.ops})`);
   assert.equal(res.fit.mode, 'fit');
@@ -2159,5 +2162,268 @@ test('v45 a real browser: every control with a hover rule, the group box and the
     assert.ok(r.hover.restored, `${sel}: the probe left the control in a different state than it found it`);
     assert.ok(r.hover.n > 0, `${sel} (${r.picked}) shows no change of its own box in the hover state: ${JSON.stringify(r.hover.sample)}`);
     if (focusOwed.includes(sel)) assert.ok(r.focusable && r.focus.n > 0, `${sel} shows no change of its own box in the focus state`);
+  }
+});
+
+// ---------------------------------------------------------------------------------------------
+// BF9.1 (BUG-70): one layout unit is one CSS pixel at 100%, at every screen width. A figure opens at min(1, fit-to-width) with the
+// legibility floor, Fit shows the whole drawing on both axes and is capped at 100%, and the canvas has a viewport-relative height.
+// The camera is native scroll: the zoom k is the SVG's pixel size over its viewBox, the pan is the canvas's scroll offsets.
+// cam = {k, x, y} (x, y the scroll offsets in px); nat = {w, h} in layout units; avail = {w, h} the canvas client size in px.
+
+const near = (a, b, eps, msg) => assert.ok(Math.abs(a - b) <= eps, `${msg}: ${a} is not within ${eps} of ${b}`);
+
+test('v49 fitScale fits the whole drawing on both axes and never enlarges it; minScale keeps Fit reachable; clampScale holds the range; figureScale treats a fit within 0.02 of the floor as fitted', () => {
+  for (const f of ['fitScale', 'minScale', 'clampScale']) assert.equal(typeof V[f], 'function', `the viewer exports ${f}`);
+  assert.equal(V.fitScale(300, 200, 400, 300), 1, 'a small drawing is never enlarged');
+  assert.equal(V.fitScale(1600, 400, 400, 300), 0.25, 'the width binds');
+  assert.equal(V.fitScale(400, 3000, 1200, 600), 0.2, 'the height binds');
+  assert.equal(V.fitScale(400, 3000, 1200, 0), 1, 'availH 0 fits the width only');
+  assert.equal(V.fitScale(1600, 3000, 400, 0), 0.25, 'availH 0 fits the width only');
+  assert.equal(V.fitScale(300, 200, 400, 300, 1.25), 1.25, 'the cap is a parameter');
+  assert.equal(V.minScale(300, 200, 400, 300), 0.25, 'the zoom floor is 0.25 when Fit is above it');
+  assert.equal(V.minScale(4000, 400, 400, 300), 0.1, 'the zoom floor is Fit when Fit is below 0.25');
+  for (const [w, h] of [[100, 100], [1000, 500], [8000, 6000]]) assert.ok(V.minScale(w, h, 800, 600) <= 0.25, `${w}x${h}: never above 0.25`);
+  assert.equal(V.clampScale(5, 0.25), 4, 'the top is 400%');
+  assert.equal(V.clampScale(0.1, 0.25), 0.25, 'the bottom is the given minimum');
+  assert.equal(V.clampScale(1.3, 0.25), 1.3);
+  assert.equal(V.clampScale(3, 0.25, 2), 2, 'the top is a parameter');
+  // N7: a drawing that misses fitting by under 2% of the floor opens fitted instead of scrolling a few px sideways
+  const floor = V.FIG_MIN_SCALE;
+  const close = V.figureScale(1000, Math.round(1000 * (floor - 0.01)));
+  assert.equal(close.fitted, true, `fit ${close.fit} is within 0.02 of the floor ${floor}: opens fitted`);
+  assert.equal(close.scrolls, false);
+  assert.equal(close.scale, close.fit);
+  const far = V.figureScale(1000, Math.round(1000 * (floor - 0.03)));
+  assert.equal(far.fitted, false, `fit ${far.fit} is more than 0.02 below the floor: opens at the floor`);
+  assert.equal(far.scale, floor);
+});
+
+test('v50 wheelZoom scales by 2^(-px/100) with a per-event limit; zoomStep walks the stop ladder; cameraKey maps + = - _ 0 1 f F; scaleButtons derives the pressed buttons from k', () => {
+  for (const f of ['wheelZoom', 'zoomStep', 'cameraKey', 'scaleButtons']) assert.equal(typeof V[f], 'function', `the viewer exports ${f}`);
+  assert.equal(V.wheelZoom(1.5, 0, 0), 1.5, 'no delta, no change');
+  near(V.wheelZoom(1, -40, 0), 2 ** 0.4, 1e-12, 'a -40px wheel zooms in by 2^0.4');
+  assert.equal(V.wheelZoom(1, 100, 0), V.wheelZoom(1, 1000, 0), 'a delta is limited per event');
+  near(V.wheelZoom(1, 3, 1), V.wheelZoom(1, 48, 0), 1e-12, 'line mode: a line is 16px');
+  near(V.wheelZoom(1, 0.1, 2), V.wheelZoom(1, 40, 0), 1e-12, 'page mode: a page is 400px');
+  near(V.wheelZoom(V.wheelZoom(0.8, -30, 0), 30, 0), 0.8, 1e-9, 'in then out by the same delta returns k');
+  assert.equal(V.zoomStep(1, 1), 1.1);
+  assert.equal(V.zoomStep(1, -1), 0.9);
+  assert.equal(V.zoomStep(0.95, 1), 1, 'between stops, up goes to the next stop');
+  assert.equal(V.zoomStep(0.95, -1), 0.9, 'between stops, down goes to the stop below');
+  assert.equal(V.zoomStep(4, 1), 4, 'the top stop stays');
+  assert.equal(V.zoomStep(0.1, -1), 0.1, 'the bottom stop stays');
+  assert.equal(V.zoomStep(0.9 + 1e-9, 1), 1, 'a k a rounding error above a stop is that stop');
+  for (const [key, want] of [['+', 'in'], ['=', 'in'], ['-', 'out'], ['_', 'out'], ['0', 'reset'], ['1', 'fit'], ['f', 'fit'], ['F', 'fit']]) assert.equal(V.cameraKey(key), want, `key ${key}`);
+  for (const key of ['ArrowLeft', 'ArrowDown', 'a', 'Enter', ' ', '2', 'Home']) assert.equal(V.cameraKey(key), null, `key ${key} is not the camera's`);
+  assert.deepEqual(V.scaleButtons(1, 1), { fit: true, full: true }, 'a small drawing: Fit is 100%, both read as pressed');
+  assert.deepEqual(V.scaleButtons(0.5, 0.5), { fit: true, full: false });
+  assert.deepEqual(V.scaleButtons(1, 0.5), { fit: false, full: true });
+  assert.deepEqual(V.scaleButtons(1.1, 0.5), { fit: false, full: false }, 'a free zoom: neither');
+});
+
+test('v51 panBounds, clampPan, zoomAt, cameraCentre, cameraFromCentre and revealRect keep the camera inside the drawing and the point under the cursor fixed', () => {
+  for (const f of ['panBounds', 'clampPan', 'zoomAt', 'cameraCentre', 'cameraFromCentre', 'revealRect']) assert.equal(typeof V[f], 'function', `the viewer exports ${f}`);
+  const avail = { w: 800, h: 600 };
+  // a drawing smaller than the canvas: no scroll, centred; a larger one: scrolls by the overflow
+  assert.deepEqual(V.panBounds(1, { w: 300, h: 200 }, { w: 1000, h: 500 }), { maxX: 0, maxY: 0, offX: 350, offY: 150 });
+  assert.deepEqual(V.panBounds(1, { w: 2000, h: 1000 }, { w: 1000, h: 500 }), { maxX: 1000, maxY: 500, offX: 0, offY: 0 });
+  assert.deepEqual(V.panBounds(2, { w: 300, h: 200 }, { w: 1000, h: 500 }), { maxX: 0, maxY: 0, offX: 200, offY: 50 }, 'k scales the drawing');
+  const big = { w: 2000, h: 1000 };
+  assert.deepEqual(V.clampPan({ k: 1, x: -50, y: -9 }, big, avail), { k: 1, x: 0, y: 0 }, 'negative offsets clamp to 0');
+  assert.deepEqual(V.clampPan({ k: 1, x: 5000, y: 5000 }, big, avail), { k: 1, x: 1200, y: 400 }, 'oversized offsets clamp to the overflow');
+  assert.deepEqual(V.clampPan({ k: 1, x: 300, y: 200 }, big, avail), { k: 1, x: 300, y: 200 });
+  // zoomAt: the drawing point under the cursor stays under it (seeded, no clamping in these ranges)
+  let seed = 7;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const under = (cam, px, py, nat) => { const b = V.panBounds(cam.k, nat, avail); return [(cam.x + px - b.offX) / cam.k, (cam.y + py - b.offY) / cam.k]; };
+  const nat = { w: 4000, h: 3000 };
+  for (let i = 0; i < 20; i++) {
+    const k = 0.75 + rnd() * 0.75, k2 = 0.75 + rnd() * 0.75;
+    const cam = { k, x: (nat.w * k - avail.w) / 2 + (rnd() * 200 - 100), y: (nat.h * k - avail.h) / 2 + (rnd() * 200 - 100) };
+    const px = rnd() * avail.w, py = rnd() * avail.h;
+    const after = V.zoomAt(cam, k2, px, py, nat, avail);
+    assert.equal(after.k, k2);
+    const [u0, v0] = under(cam, px, py, nat), [u1, v1] = under(after, px, py, nat);
+    near(u1, u0, 1e-6, `case ${i}: x of the point under the cursor`);
+    near(v1, v0, 1e-6, `case ${i}: y of the point under the cursor`);
+  }
+  // the cursor at the canvas centre keeps the centre; k2 = k is the identity; the result is always inside the bounds
+  const cam0 = { k: 1, x: 600, y: 400 };
+  const c0 = V.cameraCentre(cam0, nat, avail), c1 = V.cameraCentre(V.zoomAt(cam0, 1.5, avail.w / 2, avail.h / 2, nat, avail), nat, avail);
+  near(c1.cx, c0.cx, 1e-6, 'centre x kept'); near(c1.cy, c0.cy, 1e-6, 'centre y kept');
+  assert.deepEqual(V.zoomAt(cam0, 1, 123, 45, nat, avail), cam0, 'the same k is the identity');
+  for (let i = 0; i < 20; i++) {
+    const n = { w: 200 + rnd() * 3000, h: 200 + rnd() * 3000 };
+    const r = V.zoomAt({ k: 0.3 + rnd() * 3, x: rnd() * 9000 - 1000, y: rnd() * 9000 - 1000 }, 0.1 + rnd() * 3.9, rnd() * 800, rnd() * 600, n, avail);
+    const b = V.panBounds(r.k, n, avail);
+    assert.ok(r.x >= 0 && r.x <= b.maxX && r.y >= 0 && r.y <= b.maxY, `case ${i}: (${r.x}, ${r.y}) is outside the bounds (${b.maxX}, ${b.maxY})`);
+  }
+  // cameraCentre / cameraFromCentre: a round trip is the identity, and after a resize the same drawing point is at the new centre
+  assert.deepEqual(V.cameraCentre({ k: 2, x: 100, y: 50 }, { w: 1000, h: 1000 }, avail), { k: 2, cx: 250, cy: 175 });
+  const cam1 = { k: 1.25, x: 700, y: 450 };
+  const back = V.cameraFromCentre(V.cameraCentre(cam1, nat, avail), nat, avail);
+  near(back.x, cam1.x, 1e-9, 'round trip x'); near(back.y, cam1.y, 1e-9, 'round trip y'); assert.equal(back.k, 1.25);
+  const avail2 = { w: 1200, h: 500 }, c = V.cameraCentre(cam1, nat, avail);
+  const moved = V.cameraCentre(V.cameraFromCentre(c, nat, avail2), nat, avail2);
+  near(moved.cx, c.cx, 1e-9, 'resize keeps centre x'); near(moved.cy, c.cy, 1e-9, 'resize keeps centre y');
+  // revealRect: in view, the camera is kept; off to a side, the least scroll that shows it with the padding; too big, k is lowered to
+  // fit it, never below Fit
+  const cam2 = { k: 1, x: 100, y: 100 };
+  assert.deepEqual(V.revealRect(cam2, { x: 300, y: 300, w: 200, h: 56 }, big, avail), cam2, 'a box already in view moves nothing');
+  assert.deepEqual(V.revealRect(cam2, { x: 1200, y: 300, w: 200, h: 56 }, big, avail), { k: 1, x: 1200 + 200 + 24 - 800, y: 100 }, 'off to the right: the least scroll, with 24px padding');
+  assert.deepEqual(V.revealRect(cam2, { x: 50, y: 300, w: 200, h: 56 }, big, avail), { k: 1, x: 26, y: 100 }, 'off to the left');
+  const wide = V.revealRect(cam2, { x: 100, y: 100, w: 1500, h: 300 }, big, avail);
+  assert.ok(wide.k < 1 && wide.k >= V.fitScale(big.w, big.h, avail.w, avail.h), `a box wider than the canvas lowers k (${wide.k}), not below Fit`);
+  const bw = V.panBounds(wide.k, big, avail), left = 100 * wide.k + bw.offX - wide.x, right = 1600 * wide.k + bw.offX - wide.x;
+  assert.ok(left >= -1e-6 && right <= avail.w + 1e-6, `the lowered box is in view: ${left}..${right}`);
+  const all = V.revealRect(cam2, { x: 0, y: 0, w: 2000, h: 1000 }, big, avail);
+  near(all.k, V.fitScale(big.w, big.h, avail.w, avail.h), 1e-9, 'the whole drawing with padding lowers k only to Fit');
+});
+
+test('v52 canvasHeight hugs a small drawing (at least 240px), caps a tall one at the viewport height less 140px (at least 320px), and at 60% of the height on a phone', () => {
+  assert.equal(typeof V.canvasHeight, 'function', 'the viewer exports canvasHeight');
+  assert.equal(V.canvasHeight(294, 1, 800, 1280), 294, 'a small drawing: its own height');
+  assert.equal(V.canvasHeight(294, 1, 1440, 2560), 294, 'the same at a wide screen');
+  assert.equal(V.canvasHeight(100, 1, 800, 1280), 240, 'at least 240px');
+  assert.equal(V.canvasHeight(293.2, 1, 800, 1280), 294, 'rounded up to a whole px');
+  assert.equal(V.canvasHeight(1000, 0.5, 800, 1280), 500, 'the opening scale applies');
+  assert.equal(V.canvasHeight(5000, 1, 800, 1280), 660, 'a tall drawing: the viewport height less 140px');
+  assert.equal(V.canvasHeight(5000, 1, 1440, 2560), 1300);
+  assert.equal(V.canvasHeight(5000, 1, 400, 1280), 320, 'the desktop cap is at least 320px');
+  assert.equal(V.canvasHeight(5000, 1, 800, 400), 480, 'a phone: 60% of the viewport height');
+  assert.equal(V.canvasHeight(100, 1, 300, 400), 180, 'a phone with a short viewport: the floor is the cap when the cap is below 240');
+  for (const [n, vh, vw] of [[10, 800, 1280], [9000, 800, 1280], [9000, 700, 500], [300, 1440, 2560]]) {
+    const cap = vw < 640 ? 0.6 * vh : Math.max(320, vh - 140);
+    assert.ok(V.canvasHeight(n, 1, vh, vw) <= cap, `${n} at ${vw}x${vh}: never above the cap ${cap}`);
+  }
+});
+
+// a view of four components in one zone: small enough that a panel at 1280 or 2560 would magnify it
+const smallModel = () => {
+  const m = JSON.parse(JSON.stringify(model));
+  const zone = 'zb-web', ids = m.nodes.filter((n) => n.zone === zone).slice(0, 4).map((n) => n.id);
+  m.views = [{ id: 'small-view', title: 'Small view', zones: [zone], nodes: ids }, ...m.views];
+  return m;
+};
+// one figure's camera as the DOM shows it: the drawn scale, a node box, the readout and the pressed buttons, the canvas box
+const SCENARIO_CAMERA = `
+      var sc = svg.parentNode, row = document.querySelector('#architecture .fig-scale');
+      function btn(sel){ return row.querySelector(sel); }
+      function cam(label){
+        var vb = svg.viewBox.baseVal, s = svg.getBoundingClientRect(), r = sc.getBoundingClientRect();
+        var node = svg.querySelector('.node'), nb = node.querySelector('.nb'), nt = node.querySelector('.nt');
+        var out1 = row.querySelector('output'), fit = btn('[data-scale="fit"]'), full = btn('[data-scale="full"]');
+        out[label] = { vw: innerWidth, vh: innerHeight, mode: svg.dataset.scaleMode, natW: vb.width, natH: vb.height,
+          k: s.width / vb.width, kh: s.height / vb.height, nbw: nb.getBoundingClientRect().width, nbAttr: Number(nb.getAttribute('width')),
+          font: parseFloat(getComputedStyle(nt).fontSize), readout: out1 ? out1.textContent : null,
+          fitPressed: fit && fit.getAttribute('aria-pressed'), fullPressed: full && full.getAttribute('aria-pressed'),
+          scaleBtns: row.querySelectorAll('[data-scale]').length, zoomBtns: row.querySelectorAll('[data-zoom]').length,
+          cw: sc.clientWidth, ch: sc.clientHeight, sw: sc.scrollWidth, sh: sc.scrollHeight, canvasH: r.height,
+          box: { l: s.left - r.left, r: s.right - r.left, t: s.top - r.top, b: s.bottom - r.top } };
+      }
+      function press(sel){ var b = btn(sel); if (b) b.click(); }
+      cam('load');
+      press('[data-scale="fit"]'); cam('fit');
+      press('[data-scale="full"]'); cam('full');
+      press('[data-zoom="in"]'); cam('in');
+      press('[data-zoom="out"]'); cam('out');`;
+const SIZE_WINDOWS = ['1280,800', '2560,1440'];
+
+test('v53 a real browser at 1280 and 2560: a small view opens at 100% with each node box its layout width in CSS px, Fit never exceeds 100%, 100% is 100%, - and + step the zoom with a readout and the pressed buttons follow k', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const m = smallModel();
+  const html = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  const byWidth = {};
+  for (const win of SIZE_WINDOWS) {
+    const res = probeInBrowser(html, chrome, SCENARIO_CAMERA, win), at = `at ${win}`;
+    byWidth[win] = res;
+    const { load, fit, full, in: zin, out } = res;
+    assert.equal(load.vw, Number(win.split(',')[0]), `${at}: the window is as wide as asked`);
+    assert.ok(load.natW < load.cw, `${at}: the small view (${load.natW} units) is narrower than its canvas (${load.cw}px)`);
+    assert.equal(load.scaleBtns, 2, `${at}: the control row has the Fit and 100% buttons ([data-scale])`);
+    assert.equal(load.zoomBtns, 2, `${at}: the control row has the - and + buttons ([data-zoom])`);
+    // the regression for BUG-70: one layout unit is one CSS px, the box is not stretched to the panel
+    near(load.nbw, load.nbAttr, 0.5, `${at}: on open the node box is drawn at its layout width`);
+    near(load.k, 1, 0.001, `${at}: on open the drawn scale`);
+    near(load.kh, 1, 0.001, `${at}: on open the drawn scale on the vertical axis`);
+    near(load.font * load.k, 12.5, 0.2, `${at}: the node title in drawn px`);
+    assert.equal(load.readout, '100%', `${at}: the readout on open`);
+    // Fit is capped at 100%: the whole drawing, never enlarged
+    assert.ok(fit.k <= 1.001, `${at}: Fit draws the small view at ${fit.k}`);
+    near(fit.nbw, fit.nbAttr, 0.5, `${at}: after Fit the node box`);
+    assert.equal(fit.readout, '100%', `${at}: the readout after Fit`);
+    assert.equal(fit.mode, 'fit');
+    assert.deepEqual([fit.fitPressed, fit.fullPressed], ['true', 'true'], `${at}: Fit and 100% are the same scale for a small drawing, both read as pressed`);
+    near(full.k, 1, 0.001, `${at}: 100% is 100%`);
+    assert.equal(full.mode, 'full');
+    assert.equal(full.readout, '100%');
+    // + and - walk the stop ladder about the current scale; a free zoom presses neither button
+    near(zin.k, V.zoomStep(1, 1), 0.001, `${at}: + steps up`);
+    assert.equal(zin.readout, '110%');
+    assert.deepEqual([zin.fitPressed, zin.fullPressed], ['false', 'false'], `${at}: after + neither Fit nor 100% is pressed`);
+    near(out.k, 1, 0.001, `${at}: - steps back`);
+    assert.equal(out.readout, '100%');
+    // the canvas hugs a small drawing: its height is the drawing's, by the canvasHeight rule
+    near(load.canvasH, V.canvasHeight(load.natH, 1, load.vh, load.vw), 2, `${at}: the canvas height`);
+  }
+  const [a, b] = SIZE_WINDOWS.map((w) => byWidth[w].load);
+  near(a.nbw, b.nbw, 0.5, 'a node box is the same pixel size at 1280 and at 2560');
+  near(a.canvasH, b.canvasH, 1, 'the small view\'s canvas is the same height at 1280 and at 2560');
+});
+
+test('v54 a real browser at 1280x800 and 2560x1440: the 30-node map opens at min(1, fit-to-width) with the floor, Fit shows the whole drawing on both axes, 100% is 100%, and the canvas height is viewport-relative', (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  for (const win of SIZE_WINDOWS) {
+    const { load, fit, full } = probeInBrowser(clean, chrome, SCENARIO_CAMERA, win), at = `at ${win}`;
+    // opens by the opening rule, never enlarged
+    near(load.k, V.figureScale(load.natW, load.cw).scale, 0.005, `${at}: the opening scale`);
+    assert.ok(load.k <= 1.001 && load.nbw <= load.nbAttr + 0.5, `${at}: opened magnified (${load.k})`);
+    // the canvas: viewport-relative, held between 240px (or the cap) and the viewport height less 140px. That is the height the
+    // drawing is shown in (clientHeight): a horizontal scrollbar, where the platform draws one, is added below it, not taken from it
+    const cap = Math.max(320, load.vh - 140);
+    assert.ok(load.ch <= cap + 1, `${at}: the canvas shows the drawing in ${load.ch}px, above the cap ${cap}`);
+    near(load.ch, V.canvasHeight(load.natH, load.k, load.vh, load.vw), 2, `${at}: the canvas height`);
+    assert.ok(load.canvasH <= load.ch + 24, `${at}: the canvas box (${load.canvasH}px) is more than a scrollbar taller than its drawing area (${load.ch}px)`);
+    // Fit: the whole drawing inside the canvas on both axes, capped at 1
+    near(fit.k, V.fitScale(fit.natW, fit.natH, fit.cw, fit.ch), 0.005, `${at}: the Fit scale`);
+    assert.ok(fit.k <= 1.001, `${at}: Fit enlarged the drawing (${fit.k})`);
+    assert.ok(fit.sw <= fit.cw + 1 && fit.sh <= fit.ch + 1, `${at}: after Fit the canvas still scrolls (${fit.sw}x${fit.sh} in ${fit.cw}x${fit.ch})`);
+    assert.ok(fit.box.l >= -1 && fit.box.t >= -1 && fit.box.r <= fit.cw + 1 && fit.box.b <= fit.ch + 1, `${at}: after Fit the drawing is outside its canvas ${JSON.stringify(fit.box)}`);
+    assert.equal(fit.fitPressed, 'true');
+    assert.equal(fit.readout, Math.round(fit.k * 100) + '%', `${at}: the readout after Fit`);
+    assert.equal(fit.ch, load.ch, `${at}: the canvas's drawing area is held while zooming`);
+    // 100%: the true size, the node box its layout width
+    near(full.k, 1, 0.001, `${at}: 100% is 100%`);
+    near(full.nbw, full.nbAttr, 0.5, `${at}: at 100% the node box`);
+    assert.equal(full.fullPressed, 'true');
+    assert.equal(full.readout, '100%');
+  }
+});
+
+// BF9.1 touches viewer.css (the canvas, the control row): the state parity of every control the sheet gives a hover rule is measured
+// again with the v27 probe at the two standard windows, the new - and + buttons included; .ent, .node and .grp in the focus state too
+test('v55 a real browser at 1280x800 and 2560x1440: every control with a hover rule, the zoom buttons and the group box included, changes its own box in the hover state; .ent, .node and .grp in the focus state too', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const m = spreadModel();
+  const grouped = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  const focusOwed = ['.ent:not(.sel)', '.node:not(.sel)', '.grp[aria-expanded="false"]'];
+  for (const win of SIZE_WINDOWS) {
+    const probe = (page, controls) => {
+      const p = page.replace('</body>', `<script type="application/json" id="parity-controls">${JSON.stringify(controls)}</script></body>`);
+      const probed = probeInBrowser(p, chrome, `try { (${parityProbe.toString()})(out); } catch (e) { out.probeError = String(e && e.stack); }`, win);
+      assert.ok(!probed.probeError, `the probe threw: ${probed.probeError}`);
+      return probed.parity;
+    };
+    const res = { ...probe(internal, [...PARITY_CONTROLS, PARITY_ANCHORS, { sel: '.btn[data-zoom="in"]' }, { sel: '.btn[data-zoom="out"]' }]), ...probe(grouped, [{ sel: '.grp[aria-expanded="false"]' }, { sel: '.btn.allrel' }]) };
+    for (const [sel, r] of Object.entries(res)) {
+      assert.ok(r.found, `at ${win}: ${sel}: the page has no such control to measure`);
+      assert.ok(r.hover.restored, `at ${win}: ${sel}: the probe left the control in a different state than it found it`);
+      assert.ok(r.hover.n > 0, `at ${win}: ${sel} (${r.picked}) shows no change of its own box in the hover state: ${JSON.stringify(r.hover.sample)}`);
+      if (focusOwed.includes(sel)) assert.ok(r.focusable && r.focus.n > 0, `at ${win}: ${sel} shows no change of its own box in the focus state`);
+    }
   }
 });

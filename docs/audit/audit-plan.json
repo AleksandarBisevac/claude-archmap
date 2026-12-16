@@ -19504,6 +19504,717 @@
         "at": "2026-12-15T13:12:13Z"
       },
       "mergedHead": "c43f8295c1243696b4db7a6c14134100280d4975"
+    },
+    {
+      "id": "BF9",
+      "title": "Bugfix batch 9: figure scale, zoom and pan",
+      "status": "in_progress",
+      "description": "Owner request: standard element sizes, true 100%, Fit, zoom and pan as in industry-standard diagram tools, on its own branch, released right away. Decisions: opening cap is 100% at every width (owner's wording: 100% is the real size); camera is native scroll (zoom = the SVG's pixel size, pan = scroll offsets), plain wheel never intercepted. Design reference: .private/graph-scale-zoom-research.md sections 4-7 (copied there from the research notes); the repo is public, never copy private map names. Viewer constraints: one offline file, vanilla JS, pure functions in part (1) exported for node:test; export.mjs output must not change except where a task says so.",
+      "desiredOutcome": "Figures are drawn at a standard real size: one layout unit is one CSS pixel at 100% at every screen width; a figure opens at min(1, fit) with the legibility floor; Fit shows the whole drawing on both axes capped at 100%; canvases have a viewport-relative height; Ctrl/Cmd+wheel and pinch zoom at the cursor, drag pans, + - 0 1 keys and a '- 100% + | Fit' control row work while a plain wheel still scrolls the page; selections are revealed in the canvas; and the related layout, chrome, tab-strip, type, contrast, focus and print problems (BUG-70..BUG-81) are fixed. Shipped as 1.3.3.",
+      "testGate": [
+        "test"
+      ],
+      "blockedBy": [],
+      "baseRef": "d1c18e326da5f20fc1aa373985d3574ef159c42a",
+      "branch": "audit/bf9-bugfix-batch-9-figure-scale-zo",
+      "mergedAt": null,
+      "review": {
+        "tool": null,
+        "model": "sonnet",
+        "status": "pending",
+        "findings": []
+      },
+      "summary": null,
+      "tasks": [
+        {
+          "id": "BF9.1",
+          "title": "Fix BUG-70: true 100% and capped Fit (camera pure functions and scale honoured)",
+          "status": "in_progress",
+          "description": "",
+          "files": [
+            "assets/viewer/viewer.js",
+            "assets/viewer/viewer.css",
+            "tests/viewer.test.mjs",
+            "docs/architecture/archmap.html"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/viewer.test.mjs: pure fitScale/minScale/clampScale/zoomStep/panBounds/clampPan/zoomAt/cameraCentre/revealRect/canvasHeight cases per research section 7.1; real browser at 1280 and 2560: a node box of a small view measures its layout width (one unit per CSS px) at 100%, Fit never exceeds 1 for a small graph and fits both axes for a large one, the canvas height is viewport-relative, and the node width has an upper as well as a lower bound",
+              "assets/viewer/viewer.css: #qres li interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .btn interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .ent interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .evchip interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .fld interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .grp interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .ilink interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .lnk interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .node interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .opb interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .tab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: a interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: nav.sections .navtab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 1,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": "2026-12-16T09:38:00Z",
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-70",
+          "notes": [
+            {
+              "at": "2026-12-16T09:37:46Z",
+              "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
+              "waives": "tests/readme.test.mjs"
+            }
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T09:53:13Z.7ef45c",
+            "status": "passed",
+            "at": "2026-12-16T09:53:13Z"
+          }
+        },
+        {
+          "id": "BF9.2",
+          "title": "Fix BUG-71: zoom and pan input on the canvas",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "assets/viewer/viewer.js",
+            "assets/viewer/viewer.css",
+            "tests/viewer.test.mjs",
+            "docs/architecture/archmap.html"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/viewer.test.mjs: real browser - ctrl+wheel zooms around the cursor and the page does not scroll, a plain wheel scrolls the page, a drag pans by the pointer delta and does not select the box it started on while a still click selects, + - 0 1 keys change the zoom, the readout shows the zoom, the canvas is one labelled tab stop, and an overflowing canvas shows edge shadows",
+              "assets/viewer/viewer.css: #qres li interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .btn interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .ent interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .evchip interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .fld interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .grp interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .ilink interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .lnk interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .node interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .opb interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .tab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: a interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: nav.sections .navtab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-71",
+          "notes": [
+            {
+              "at": "2026-12-16T09:37:47Z",
+              "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
+              "waives": "tests/readme.test.mjs"
+            }
+          ]
+        },
+        {
+          "id": "BF9.3",
+          "title": "Fix BUG-72: reveal selections and remember the camera per view",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "assets/viewer/viewer.js",
+            "tests/viewer.test.mjs",
+            "docs/architecture/archmap.html"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/viewer.test.mjs: real browser - after zooming in, a search hit, a path-finder result, an opened group and the current sequence step are scrolled into the visible canvas; each view keeps its own zoom and offset across a tab switch and a resize"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-72",
+          "notes": [
+            {
+              "at": "2026-12-16T09:37:48Z",
+              "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
+              "waives": "tests/readme.test.mjs"
+            }
+          ]
+        },
+        {
+          "id": "BF9.4",
+          "title": "Fix BUG-73: print stylesheet",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "assets/viewer/viewer.css",
+            "tests/viewer.test.mjs",
+            "docs/architecture/archmap.html"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/viewer.test.mjs: the stylesheet carries @media print rules that show each figure whole and hide the zoom controls; tests/export.test.mjs stays green unchanged",
+              "assets/viewer/viewer.css: #qres li interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .btn interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .ent interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .evchip interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .fld interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .grp interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .ilink interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .lnk interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .node interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .opb interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .tab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: a interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: nav.sections .navtab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-73",
+          "notes": [
+            {
+              "at": "2026-12-16T09:37:49Z",
+              "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
+              "waives": "tests/readme.test.mjs"
+            }
+          ]
+        },
+        {
+          "id": "BF9.5",
+          "title": "Fix BUG-74: pack the ER layout to a target aspect",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "scripts/layout.mjs",
+            "tests/layout.test.mjs",
+            "docs/architecture/architecture.layout.json",
+            "docs/architecture/archmap.html",
+            "tests/viewer.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/layout.test.mjs: a 19-entity ER fixture in several unconnected groups lays out within an aspect bound near 16:9 and two runs are byte-identical"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-74"
+        },
+        {
+          "id": "BF9.6",
+          "title": "Fix BUG-75: bring the figure above the fold",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "assets/viewer/template.html",
+            "assets/viewer/viewer.css",
+            "assets/viewer/viewer.js",
+            "tests/viewer.test.mjs",
+            "tests/render.test.mjs",
+            "docs/architecture/archmap.html"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/viewer.test.mjs: real browser at 1280x800 - the Graph figure's top is within 360px of the viewport top; the path finder opens from a button; the grouped-view help is behind a toggle",
+              "assets/viewer/viewer.css: #qres li interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .btn interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .ent interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .evchip interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .fld interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .grp interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .ilink interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .lnk interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .node interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .opb interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .tab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: a interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: nav.sections .navtab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-75",
+          "notes": [
+            {
+              "at": "2026-12-16T09:37:49Z",
+              "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
+              "waives": "tests/readme.test.mjs"
+            }
+          ]
+        },
+        {
+          "id": "BF9.7",
+          "title": "Fix BUG-76: single-row tab strips with edge fades",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "assets/viewer/viewer.css",
+            "tests/viewer.test.mjs",
+            "docs/architecture/archmap.html"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/viewer.test.mjs: real browser at 400 and 1280 - nine view tabs take one row that scrolls, and the strip and the section nav show an edge fade when they overflow",
+              "assets/viewer/viewer.css: #qres li interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .btn interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .ent interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .evchip interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .fld interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .grp interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .ilink interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .lnk interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .node interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .opb interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .tab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: a interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: nav.sections .navtab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-76",
+          "notes": [
+            {
+              "at": "2026-12-16T09:37:50Z",
+              "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
+              "waives": "tests/readme.test.mjs"
+            }
+          ]
+        },
+        {
+          "id": "BF9.8",
+          "title": "Fix BUG-77: centred participant titles, two-axis opening, fit tolerance",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "assets/viewer/viewer.js",
+            "tests/viewer.test.mjs",
+            "docs/architecture/archmap.html"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/viewer.test.mjs: a participant without subtitle has its title vertically centred; figureStart picks the densest window on both axes; a fit within 0.02 of the floor counts as fitted"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-77",
+          "notes": [
+            {
+              "at": "2026-12-16T09:37:51Z",
+              "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
+              "waives": "tests/readme.test.mjs"
+            }
+          ]
+        },
+        {
+          "id": "BF9.9",
+          "title": "Fix BUG-78: re-compact sparse seeded views",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "scripts/layout.mjs",
+            "tests/layout.test.mjs",
+            "docs/architecture/architecture.layout.json",
+            "docs/architecture/archmap.html",
+            "tests/viewer.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/layout.test.mjs: a two-node view seeded from a large previous layout gets a bounded zone box and stays deterministic"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-78"
+        },
+        {
+          "id": "BF9.10",
+          "title": "Fix BUG-79: readable figure text and light-theme contrast",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "assets/viewer/viewer.css",
+            "assets/viewer/viewer.js",
+            "tests/viewer.test.mjs",
+            "docs/architecture/archmap.html"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/viewer.test.mjs: no SVG text rule below 11px; light-theme zone label colours reach 4.5:1 on their zone tint and node borders 3:1 on the surface; a switched-off legend chip keeps its label at full contrast",
+              "assets/viewer/viewer.css: #qres li interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .btn interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .ent interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .evchip interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .fld interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .grp interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .ilink interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .lnk interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .node interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .opb interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .tab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: a interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: nav.sections .navtab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-79",
+          "notes": [
+            {
+              "at": "2026-12-16T09:37:52Z",
+              "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
+              "waives": "tests/readme.test.mjs"
+            }
+          ]
+        },
+        {
+          "id": "BF9.11",
+          "title": "Fix BUG-80: roving focus between boxes",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "assets/viewer/viewer.js",
+            "tests/viewer.test.mjs",
+            "docs/architecture/archmap.html"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/viewer.test.mjs: real browser - a graph figure is one tab stop and arrow keys move focus between boxes, Enter opens the detail"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-80",
+          "notes": [
+            {
+              "at": "2026-12-16T09:37:53Z",
+              "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
+              "waives": "tests/readme.test.mjs"
+            }
+          ]
+        },
+        {
+          "id": "BF9.12",
+          "title": "Fix BUG-81: badges and lines clear of boxes and open frame titles",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "scripts/layout.mjs",
+            "assets/viewer/viewer.js",
+            "tests/layout.test.mjs",
+            "docs/architecture/architecture.layout.json",
+            "docs/architecture/archmap.html",
+            "tests/viewer.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/layout.test.mjs: in a grouped view with an open group no count badge overlaps a box and no line crosses the open frame's title band"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-81",
+          "notes": [
+            {
+              "at": "2026-12-16T09:37:54Z",
+              "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
+              "waives": "tests/readme.test.mjs"
+            },
+            {
+              "at": "2026-12-16T09:37:57Z",
+              "reader": "tests/viewer.test.mjs",
+              "reads": "assets/viewer/viewer.js",
+              "text": "declared to answer a reading: tests/viewer.test.mjs reads assets/viewer/viewer.js - its own suite"
+            }
+          ]
+        },
+        {
+          "id": "BF9.13",
+          "title": "Document figure scale, zoom and pan",
+          "status": "pending",
+          "description": "docs/design.md section 7: the sizing standard (one layout unit = one CSS px at 100%, open at min(1, fit) with the floor, Fit on both axes capped at 100%, viewport-relative canvas height), the native-scroll camera and its input model (ctrl/cmd+wheel and pinch at the cursor, drag pan, + - 0 1 keys, plain wheel scrolls the page), reveal and per-view memory, print rules, and the other BF9 fixes. README: the viewer bullet mentions zoom and pan. CHANGELOG Unreleased entries naming BUG-70..BUG-81. Generic wording; describe only behaviour the BF9 commits ship.",
+          "files": [
+            "docs/design.md",
+            "README.md",
+            "CHANGELOG.md",
+            "tests/readme.test.mjs",
+            "tests/layout.test.mjs"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [
+            "BF9.1",
+            "BF9.2",
+            "BF9.3",
+            "BF9.4",
+            "BF9.5",
+            "BF9.6",
+            "BF9.7",
+            "BF9.8",
+            "BF9.9",
+            "BF9.10",
+            "BF9.11",
+            "BF9.12"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-16T09:37:58Z",
+              "text": "the self-map quotes design.md and README phrases that this task keeps",
+              "waives": "docs/architecture/archmap.html"
+            }
+          ]
+        }
+      ],
+      "reviewPerTask": "phase",
+      "startedAt": "2026-12-16T09:38:00Z"
     }
   ],
   "fileIndex": {
@@ -19579,7 +20290,10 @@
       "BF8.19-v3w",
       "BF8.26-v3w",
       "BF8.27-v3w",
-      "BF8.29-v3w"
+      "BF8.29-v3w",
+      "BF9.5",
+      "BF9.9",
+      "BF9.12"
     ],
     "tests/layout.test.mjs": [
       "P2.2",
@@ -19594,11 +20308,16 @@
       "BF8.19-v3w",
       "BF8.26-v3w",
       "BF8.27-v3w",
-      "BF8.29-v3w"
+      "BF8.29-v3w",
+      "BF9.5",
+      "BF9.9",
+      "BF9.12",
+      "BF9.13"
     ],
     "assets/viewer/template.html": [
       "P2.3",
-      "P2.4"
+      "P2.4",
+      "BF9.6"
     ],
     "assets/viewer/viewer.css": [
       "P2.3",
@@ -19617,7 +20336,13 @@
       "BF8.15-v3w",
       "BF8.16-v3w",
       "BF8.18-v3w",
-      "BF8.22-v3w"
+      "BF8.22-v3w",
+      "BF9.1",
+      "BF9.2",
+      "BF9.4",
+      "BF9.6",
+      "BF9.7",
+      "BF9.10"
     ],
     "assets/viewer/viewer.js": [
       "P2.3",
@@ -19646,7 +20371,15 @@
       "BF8.15-v3w",
       "BF8.16-v3w",
       "BF8.18-v3w",
-      "BF8.22-v3w"
+      "BF8.22-v3w",
+      "BF9.1",
+      "BF9.2",
+      "BF9.3",
+      "BF9.6",
+      "BF9.8",
+      "BF9.10",
+      "BF9.11",
+      "BF9.12"
     ],
     "scripts/render.mjs": [
       "P2.3",
@@ -19654,7 +20387,8 @@
     ],
     "tests/render.test.mjs": [
       "P2.3",
-      "P13.11"
+      "P13.11",
+      "BF9.6"
     ],
     "tests/viewer.test.mjs": [
       "P2.4",
@@ -19685,7 +20419,19 @@
       "BF8.15-v3w",
       "BF8.16-v3w",
       "BF8.18-v3w",
-      "BF8.22-v3w"
+      "BF8.22-v3w",
+      "BF9.1",
+      "BF9.2",
+      "BF9.3",
+      "BF9.4",
+      "BF9.6",
+      "BF9.7",
+      "BF9.8",
+      "BF9.10",
+      "BF9.11",
+      "BF9.5",
+      "BF9.9",
+      "BF9.12"
     ],
     "tests/visual/screenshots.py": [
       "P2.5",
@@ -20414,7 +21160,8 @@
       "BF8.18-v3w",
       "BF8.23-v3w",
       "BF8.26-v3w",
-      "BF8.27-v3w"
+      "BF8.27-v3w",
+      "BF9.13"
     ],
     "scripts/export.mjs": [
       "P7.1",
@@ -20470,7 +21217,8 @@
       "P16.1",
       "P17.1",
       "P18.1",
-      "P19.1"
+      "P19.1",
+      "BF9.13"
     ],
     "CHANGELOG.md": [
       "P7.6",
@@ -20496,7 +21244,8 @@
       "P17.3-xmq",
       "P18.1",
       "BF8.17-v3w",
-      "P19.1"
+      "P19.1",
+      "BF9.13"
     ],
     "skills/architecture-map/evals/evals.json": [
       "P8.1",
@@ -20712,7 +21461,8 @@
       "BF8.17-v3w",
       "BF8.24-v3w",
       "BF8.23-v3w",
-      "P19.1"
+      "P19.1",
+      "BF9.13"
     ],
     "docs/architecture": [
       "P11.6",
@@ -20830,7 +21580,10 @@
       "BF8.18-v3w",
       "BF8.19-v3w",
       "BF8.26-v3w",
-      "BF8.27-v3w"
+      "BF8.27-v3w",
+      "BF9.5",
+      "BF9.9",
+      "BF9.12"
     ],
     "docs/architecture/archmap.html": [
       "BF2.2-8q4",
@@ -20855,7 +21608,19 @@
       "BF8.22-v3w",
       "BF8.19-v3w",
       "BF8.26-v3w",
-      "BF8.27-v3w"
+      "BF8.27-v3w",
+      "BF9.1",
+      "BF9.2",
+      "BF9.3",
+      "BF9.4",
+      "BF9.6",
+      "BF9.7",
+      "BF9.8",
+      "BF9.10",
+      "BF9.11",
+      "BF9.12",
+      "BF9.5",
+      "BF9.9"
     ],
     "scripts/lib/prescan/containers.mjs": [
       "P13.1",
@@ -22268,6 +23033,240 @@
       ],
       "taskId": "BF8.18-v3w",
       "fixedIn": "09521b017718",
+      "notes": null
+    },
+    {
+      "id": "BUG-70",
+      "title": "A small figure is drawn magnified: 100% and Fit both stretch the drawing to the panel width",
+      "status": "in_progress",
+      "severity": "high",
+      "reportedAt": "2026-12-16T09:34:54Z",
+      "reportedBy": null,
+      "description": "N1, N2, N3, N17, N21. The figure SVG is styled width:100% height:auto with a viewBox equal to the drawing box, and the script only sets a min-width, so any drawing narrower than the panel is enlarged: 2.2x at 1280px, 3.6x at 2560px for a 4-node view, 8.5x for a one-entity ER (106px text). 100% and Fit draw the same magnified figure. Figures can be several screens tall (6416px ER) so controls scroll away. Dead min-width rules in the stylesheet. Tests assert only a lower bound on node size.",
+      "repro": "Render a map with a 4-node view; open it at 1280 and 2560 wide; measure a node box.",
+      "expected": "One layout unit is one CSS px at 100% at every width; a figure opens at min(1, fit) with the legibility floor; Fit shows the whole drawing on both axes capped at 100%; the canvas has a viewport-relative height; a node box measures the same at 1280 and 2560.",
+      "actual": "node boxes 300-550px with 28px text on a wide screen; 100% equals Fit.",
+      "files": [
+        "assets/viewer/viewer.js",
+        "assets/viewer/viewer.css",
+        "tests/viewer.test.mjs"
+      ],
+      "taskId": "BF9.1",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-71",
+      "title": "Figures have no zoom or pan: no Ctrl/Cmd+wheel or pinch zoom, no drag to pan, no zoom keys",
+      "status": "in_progress",
+      "severity": "med",
+      "reportedAt": "2026-12-16T09:34:55Z",
+      "reportedBy": null,
+      "description": "N6, N19 (first half). Only Fit and 100% exist. A figure opened at the floor is cut at the right with no sign of more (macOS overlay scrollbars hidden). Every box is a tab stop and the canvas has no role or keyboard model.",
+      "repro": "Open any figure; try Ctrl+wheel, pinch, drag, + - 0 keys.",
+      "expected": "Ctrl/Cmd+wheel and pinch zoom at the cursor, drag pans with a threshold and no accidental selection, + - 0 1 keys, a \"- 100% +, Fit\" control row, plain wheel scrolls the page, the canvas is one labelled tab stop, scroll-shadow edges show overflow, reduced motion respected.",
+      "actual": "no zoom or pan.",
+      "files": [
+        "assets/viewer/viewer.js",
+        "assets/viewer/viewer.css",
+        "tests/viewer.test.mjs"
+      ],
+      "taskId": "BF9.2",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-72",
+      "title": "Selections, search hits, steps and opened groups are not brought into view inside a scrolled figure",
+      "status": "in_progress",
+      "severity": "med",
+      "reportedAt": "2026-12-16T09:34:56Z",
+      "reportedBy": null,
+      "description": "N10, N11. Path-finder results, search hits, issue anchors, opened groups and sequence steps can be highlighted outside the visible part of the figure; only the page scrolls to the section. Zoom and scroll are not remembered per view across tab switches or resize.",
+      "repro": "Zoom in, then search for a node outside the visible area or step a long sequence.",
+      "expected": "the camera reveals the selected or current element; each view keeps its own zoom and offset across tab switches and resize.",
+      "actual": "the highlight is off-screen.",
+      "files": [
+        "assets/viewer/viewer.js",
+        "tests/viewer.test.mjs"
+      ],
+      "taskId": "BF9.3",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-73",
+      "title": "No print stylesheet: printing clips a scrolled figure and prints the controls",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-16T09:34:56Z",
+      "reportedBy": null,
+      "description": "N18.",
+      "repro": "Print a map with a zoomed figure.",
+      "expected": "@media print shows each figure whole at fit, hides controls and the Explorer.",
+      "actual": "clipped figure, controls printed.",
+      "files": [
+        "assets/viewer/viewer.css",
+        "tests/viewer.test.mjs"
+      ],
+      "taskId": "BF9.4",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-74",
+      "title": "The ER layout is a tall sparse strip",
+      "status": "in_progress",
+      "severity": "med",
+      "reportedAt": "2026-12-16T09:34:57Z",
+      "reportedBy": null,
+      "description": "N4. 19 entities take 1222 x 3893 units, mostly empty: layered direction right with separateConnectedComponents false and no aspect target.",
+      "repro": "Lay out an ER with 19 entities in several unconnected groups.",
+      "expected": "unconnected components packed into rows to a target aspect (near 16:9), deterministic.",
+      "actual": "tall strip.",
+      "files": [
+        "scripts/layout.mjs",
+        "tests/layout.test.mjs"
+      ],
+      "taskId": "BF9.5",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-75",
+      "title": "The diagram starts far down the page: stacked bars above the figure push it below the fold",
+      "status": "in_progress",
+      "severity": "med",
+      "reportedAt": "2026-12-16T09:34:58Z",
+      "reportedBy": null,
+      "description": "N5. On 1280x800 the figure starts about 570px down: header, nav, section heading, view tabs, legend, path finder, zone key with grouped-view prose, scale row.",
+      "repro": "Open the Graph tab at 1280x800.",
+      "expected": "scale controls in the canvas corner or tab row, path finder behind a button, grouped-view help behind a toggle, tighter header; the figure top within about 360px of the viewport top.",
+      "actual": "figure top at about 570px.",
+      "files": [
+        "assets/viewer/template.html",
+        "assets/viewer/viewer.css",
+        "assets/viewer/viewer.js",
+        "tests/viewer.test.mjs"
+      ],
+      "taskId": "BF9.6",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-76",
+      "title": "View tabs and the section nav wrap or clip on narrow screens",
+      "status": "in_progress",
+      "severity": "med",
+      "reportedAt": "2026-12-16T09:34:59Z",
+      "reportedBy": null,
+      "description": "N8, N9. Nine sequence tabs take five rows at 400-500px and two at 1280; the section nav is clipped mid-word at 400 with a hidden scrollbar and no fade.",
+      "repro": "Open a map with 9 sequences at 400 and 1280 wide.",
+      "expected": "one scrollable row with edge fades for view tabs and the nav.",
+      "actual": "wrapped rows and clipped labels.",
+      "files": [
+        "assets/viewer/viewer.css",
+        "tests/viewer.test.mjs"
+      ],
+      "taskId": "BF9.7",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-77",
+      "title": "Sequence participant title off-centre, and opening position chosen on the x axis only",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-16T09:35:00Z",
+      "reportedBy": null,
+      "description": "N12, N20, N7. A participant title sits in the upper half of its box when it has no subtitle (fixed y in a 46px box). figureStart chooses the opening position on x only, so a figure can open on an empty band. A drawing within 1% of fitting opens at the floor and scrolls 14px.",
+      "repro": "A sequence with a subtitle-less participant; a figure at 400 wide; a drawing whose fit is 0.888 against a 0.895 floor.",
+      "expected": "title centred without subtitle; densest window chosen on both axes; a fit within 0.02 of the floor counts as fitted.",
+      "actual": "off-centre title, empty band, needless 14px scroll.",
+      "files": [
+        "assets/viewer/viewer.js",
+        "tests/viewer.test.mjs"
+      ],
+      "taskId": "BF9.8",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-78",
+      "title": "A seeded per-view layout can leave a small view mostly empty",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-16T09:35:01Z",
+      "reportedBy": null,
+      "description": "N13. Two unconnected nodes 250 units apart in a 436 x 491 zone, because a seed box that still holds a node is kept.",
+      "repro": "A two-node view seeded from a large previous layout.",
+      "expected": "a view whose zone box is mostly empty is re-compacted; bounded box size.",
+      "actual": "mostly empty zone.",
+      "files": [
+        "scripts/layout.mjs",
+        "tests/layout.test.mjs"
+      ],
+      "taskId": "BF9.9",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-79",
+      "title": "Small figure text and two low-contrast light-theme zone colours",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-16T09:35:02Z",
+      "reportedBy": null,
+      "description": "N14, N15, N16. 9.5-10.5px SVG text at true 100% (8.5px at the floor); light-theme data and external zone labels 4.46:1 and 4.20:1, node borders under 3:1; a switched-off legend chip at 42% opacity (2.65:1).",
+      "repro": "Measure text sizes and contrast in light theme.",
+      "expected": "smallest SVG text 11px, zone colours meeting 4.5:1 for text and 3:1 for borders, switched-off chip label at full contrast with strike-through.",
+      "actual": "small text and low contrast.",
+      "files": [
+        "assets/viewer/viewer.css",
+        "assets/viewer/viewer.js",
+        "tests/viewer.test.mjs"
+      ],
+      "taskId": "BF9.10",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-80",
+      "title": "Every box in a graph is a tab stop with no roving focus",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-16T09:35:03Z",
+      "reportedBy": null,
+      "description": "N19 (second half). 50-80 tab stops to pass a large view.",
+      "repro": "Tab through a large view.",
+      "expected": "one tab stop per figure, arrow keys move between boxes (roving tabindex).",
+      "actual": "one stop per box.",
+      "files": [
+        "assets/viewer/viewer.js",
+        "tests/viewer.test.mjs"
+      ],
+      "taskId": "BF9.11",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-81",
+      "title": "Count badges sit on box edges and lines cross an open group frame title",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-16T09:35:04Z",
+      "reportedBy": null,
+      "description": "N22. Three label-on-box overlaps in one grouped trust view; with a group open a heavy line runs through the open frame title.",
+      "repro": "Open a group in a grouped trust view and screenshot.",
+      "expected": "badges clear of boxes, lines and badges clear of the open frame title.",
+      "actual": "overlaps.",
+      "files": [
+        "scripts/layout.mjs",
+        "assets/viewer/viewer.js",
+        "tests/layout.test.mjs"
+      ],
+      "taskId": "BF9.12",
+      "fixedIn": null,
       "notes": null
     }
   ],

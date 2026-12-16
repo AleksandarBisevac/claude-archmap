@@ -111,8 +111,10 @@ section.block > .wrap{display:grid;gap:18px;max-width:max(1280px,80vw)}
 .panel > *{grid-column:2;min-width:0}
 .panel > .dock{grid-column:1;grid-row:1 / span 99;overflow:auto;border-right:1px solid var(--line)}
 .panel-bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line)}
-.fig-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
-.fig-scroll svg{display:block;width:100%;height:auto;min-width:980px}
+/* the canvas: its height and the svg's pixel size are set by the script (one layout unit is one CSS px at 100%); margin:auto centres
+   a drawing smaller than the canvas without clipping one that overflows it */
+.fig-scroll{overflow:auto;display:flex;-webkit-overflow-scrolling:touch}
+.fig-scroll svg{display:block;flex:none;margin:auto}
 figure{margin:0}
 figcaption{padding:10px 14px 14px;font-size:13px;color:var(--muted);border-top:1px solid var(--line)}
 figcaption:empty{display:none}
@@ -135,6 +137,11 @@ figcaption:empty{display:none}
 .btn{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:500 12.5px/1 var(--font-body);padding:7px 10px;border-radius:7px;cursor:pointer}
 .btn:hover{border-color:var(--line-2)}
 .fig-scale .allrel{margin-right:auto}
+.fig-scale .btn[data-zoom]{min-width:30px;font-weight:600}
+.fig-scale .zoom{min-width:5ch;text-align:center;font:600 12.5px/1 var(--font-body);font-variant-numeric:tabular-nums;color:var(--fg)}
+.fig-scale .sep{width:1px;align-self:stretch;margin:2px 4px;background:var(--line)}
+.fig-scale .btn[data-scale][aria-pressed="true"]{border-color:var(--accent);font-weight:700}
+.fig-scale .btn[data-scale][aria-pressed="true"]:hover{background:var(--surface-2)}
 .btn:disabled{opacity:.4;cursor:default}
 
 /* zone, relation and severity tokens */
@@ -403,7 +410,6 @@ footer .wrap{display:grid;gap:8px;max-width:1280px}
 @media (max-width:640px){
   section.block{padding-block:32px 4px}
   .panel-bar{padding:10px}
-  .fig-scroll svg{min-width:760px}
   .search{flex-basis:100%;max-width:none}
   .pathbar select{max-width:42vw}
   .crud tbody th{min-width:120px;padding:8px}

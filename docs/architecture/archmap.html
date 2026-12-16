@@ -119,8 +119,10 @@ section.block > .wrap{display:grid;gap:18px;max-width:max(1280px,80vw)}
 .panel > *{grid-column:2;min-width:0}
 .panel > .dock{grid-column:1;grid-row:1 / span 99;overflow:auto;border-right:1px solid var(--line)}
 .panel-bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line)}
-.fig-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
-.fig-scroll svg{display:block;width:100%;height:auto;min-width:980px}
+/* the canvas: its height and the svg's pixel size are set by the script (one layout unit is one CSS px at 100%); margin:auto centres
+   a drawing smaller than the canvas without clipping one that overflows it */
+.fig-scroll{overflow:auto;display:flex;-webkit-overflow-scrolling:touch}
+.fig-scroll svg{display:block;flex:none;margin:auto}
 figure{margin:0}
 figcaption{padding:10px 14px 14px;font-size:13px;color:var(--muted);border-top:1px solid var(--line)}
 figcaption:empty{display:none}
@@ -143,6 +145,11 @@ figcaption:empty{display:none}
 .btn{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:500 12.5px/1 var(--font-body);padding:7px 10px;border-radius:7px;cursor:pointer}
 .btn:hover{border-color:var(--line-2)}
 .fig-scale .allrel{margin-right:auto}
+.fig-scale .btn[data-zoom]{min-width:30px;font-weight:600}
+.fig-scale .zoom{min-width:5ch;text-align:center;font:600 12.5px/1 var(--font-body);font-variant-numeric:tabular-nums;color:var(--fg)}
+.fig-scale .sep{width:1px;align-self:stretch;margin:2px 4px;background:var(--line)}
+.fig-scale .btn[data-scale][aria-pressed="true"]{border-color:var(--accent);font-weight:700}
+.fig-scale .btn[data-scale][aria-pressed="true"]:hover{background:var(--surface-2)}
 .btn:disabled{opacity:.4;cursor:default}
 
 /* zone, relation and severity tokens */
@@ -411,7 +418,6 @@ footer .wrap{display:grid;gap:8px;max-width:1280px}
 @media (max-width:640px){
   section.block{padding-block:32px 4px}
   .panel-bar{padding:10px}
-  .fig-scroll svg{min-width:760px}
   .search{flex-basis:100%;max-width:none}
   .pathbar select{max-width:42vw}
   .crud tbody th{min-width:120px;padding:8px}
@@ -607,12 +613,89 @@ const num = v => Math.round(v * 100) / 100;
 const MIN_FONT_PX = 8.5;
 const SMALLEST_FIG_FONT = 9.5;
 const FIG_MIN_SCALE = MIN_FONT_PX / SMALLEST_FIG_FONT;
+// a drawing that misses fitting by less than this (in scale) opens fitted: scrolling a few px sideways for it helps nobody
+const FIT_TOLERANCE = 0.02;
 function figureScale(naturalW, availW){
   const nat = Math.max(1, naturalW), avail = Math.max(0, availW);
   const fit = Math.min(1, avail / nat);
-  const fitted = fit >= FIG_MIN_SCALE;
+  const fitted = fit >= FIG_MIN_SCALE - FIT_TOLERANCE;
   return {fit:fit, scale:fitted ? fit : FIG_MIN_SCALE, fitted:fitted, scrolls:!fitted};
 }
+
+/* Figure camera (pure). One layout unit is one CSS px at k = 1 (100%), at every screen width. The camera is native scroll: the zoom
+   k is the svg's drawn size over its viewBox, the pan is the canvas's scroll offsets. cam is {k, x, y} with x, y the scroll offsets
+   in px; nat is the drawing's {w, h} in layout units; avail is the canvas's client {w, h} in px. A drawing smaller than the canvas
+   is centred in it (offX, offY) and does not scroll. */
+const ZOOM_MAX = 4, ZOOM_FLOOR = 0.25, ZOOM_EPS = 1e-3;
+const ZOOM_STOPS = [0.1, 0.25, 0.33, 0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 2, 3, 4];
+// the whole drawing in view, never enlarged past cap; availH <= 0 fits the width only
+function fitScale(natW, natH, availW, availH, cap){
+  let k = Math.min(cap === undefined ? 1 : cap, Math.max(0, availW) / Math.max(1, natW));
+  if (availH > 0) k = Math.min(k, availH / Math.max(1, natH));
+  return k;
+}
+// the lowest zoom: ZOOM_FLOOR, or Fit when Fit is lower, so Fit is always reachable
+const minScale = (natW, natH, availW, availH) => Math.min(ZOOM_FLOOR, fitScale(natW, natH, availW, availH));
+const clampScale = (k, min, max) => Math.min(max === undefined ? ZOOM_MAX : max, Math.max(min, k));
+// a wheel event's zoom: deltaY in px (a line is 16, a page 400), limited to +-50 per event; a mouse notch is about 1.41x
+function wheelZoom(k, deltaY, deltaMode){
+  const px = Math.max(-50, Math.min(50, deltaY * (deltaMode === 1 ? 16 : deltaMode === 2 ? 400 : 1)));
+  return k * Math.pow(2, -px * 0.01);
+}
+// the next stop of the ladder above (dir > 0) or below k; the ends stay
+function zoomStep(k, dir){
+  if (dir > 0){ const up = ZOOM_STOPS.find(s => s > k + ZOOM_EPS); return up === undefined ? ZOOM_STOPS[ZOOM_STOPS.length - 1] : up; }
+  const down = ZOOM_STOPS.filter(s => s < k - ZOOM_EPS).pop();
+  return down === undefined ? ZOOM_STOPS[0] : down;
+}
+// the scroll limits at k, and the offset that centres a drawing smaller than the canvas
+function panBounds(k, nat, avail){
+  const w = nat.w * k, h = nat.h * k;
+  return {maxX:Math.max(0, w - avail.w), maxY:Math.max(0, h - avail.h), offX:Math.max(0, (avail.w - w) / 2), offY:Math.max(0, (avail.h - h) / 2)};
+}
+function clampPan(cam, nat, avail){
+  const b = panBounds(cam.k, nat, avail);
+  return {k:cam.k, x:Math.min(b.maxX, Math.max(0, cam.x)), y:Math.min(b.maxY, Math.max(0, cam.y))};
+}
+// zoom to k2 keeping the drawing point under the canvas point (px, py) where it is (exact once the drawing overflows the canvas)
+function zoomAt(cam, k2, px, py, nat, avail){
+  const b1 = panBounds(cam.k, nat, avail), b2 = panBounds(k2, nat, avail);
+  const ux = (cam.x + px - b1.offX) / cam.k, uy = (cam.y + py - b1.offY) / cam.k;
+  return clampPan({k:k2, x:ux * k2 + b2.offX - px, y:uy * k2 + b2.offY - py}, nat, avail);
+}
+// the drawing point (layout units) at the canvas centre, and back: a camera kept across a resize or a tab switch
+function cameraCentre(cam, nat, avail){
+  const b = panBounds(cam.k, nat, avail);
+  return {k:cam.k, cx:(cam.x + avail.w / 2 - b.offX) / cam.k, cy:(cam.y + avail.h / 2 - b.offY) / cam.k};
+}
+function cameraFromCentre(c, nat, avail){
+  const b = panBounds(c.k, nat, avail);
+  return clampPan({k:c.k, x:c.cx * c.k + b.offX - avail.w / 2, y:c.cy * c.k + b.offY - avail.h / 2}, nat, avail);
+}
+/* rect ({x, y, w, h} in layout units from the drawing's top-left corner) brought into view with pad px around it, by the least
+   scroll; k is lowered only when the rect does not fit at k, and never below Fit */
+function revealRect(cam, rect, nat, avail, pad){
+  const p = pad === undefined ? 24 : pad;
+  let k = cam.k;
+  const need = Math.min((avail.w - 2 * p) / Math.max(1e-9, rect.w), (avail.h - 2 * p) / Math.max(1e-9, rect.h));
+  if (need < k) k = Math.max(fitScale(nat.w, nat.h, avail.w, avail.h), need);
+  const b = panBounds(k, nat, avail);
+  const axis = (at, lo, hi, size) => hi - lo > size ? (lo + hi - size) / 2 : lo < at ? lo : hi > at + size ? hi - size : at;
+  return clampPan({k:k,
+    x:axis(cam.x, rect.x * k + b.offX - p, (rect.x + rect.w) * k + b.offX + p, avail.w),
+    y:axis(cam.y, rect.y * k + b.offY - p, (rect.y + rect.h) * k + b.offY + p, avail.h)}, nat, avail);
+}
+const CAMERA_KEYS = {"+":"in", "=":"in", "-":"out", "_":"out", "0":"reset", "1":"fit", "f":"fit", "F":"fit"};
+const cameraKey = key => Object.prototype.hasOwnProperty.call(CAMERA_KEYS, key) ? CAMERA_KEYS[key] : null;
+/* The canvas height, chosen when the drawing changes and held while zooming: the drawing at its opening scale, at least 240px, at most
+   the cap - the viewport height less 140px (at least 320px) so the sticky nav, the control row and the canvas fit on one screen, and
+   60% of the viewport height on a phone (under 640px wide) so the page above and below stays reachable for scrolling. */
+function canvasHeight(natH, kOpen, viewH, viewW){
+  const cap = Math.floor((viewW < 640 ? 0.6 * viewH : Math.max(320, viewH - 140)) + 1e-9);
+  return Math.min(cap, Math.max(Math.min(240, cap), Math.ceil(natH * kOpen - 1e-9)));
+}
+// which of Fit and 100% read as pressed: derived from k, not from the button clicked last (a small drawing: both)
+const scaleButtons = (k, fit) => ({fit:Math.abs(k - fit) < ZOOM_EPS, full:Math.abs(k - 1) < ZOOM_EPS});
 
 /* Figure start (pure): the scroll position a figure that opens at the floor starts from. The drawing's left edge can be an empty
    zone corner, so the first screen would show no component: pick the window of availW px (starting just left of a component, within
@@ -1309,7 +1392,10 @@ if (typeof document === "undefined"){
   if (typeof module !== "undefined" && module && typeof module === "object") {
     module.exports = {nodeNotesHtml:nodeNotesHtml, coverageSourcesHtml:coverageSourcesHtml,monolithRows:monolithRows,monolithNoteHtml:monolithNoteHtml, sectionsOf:sectionsOf, sectionsHtml:sectionsHtml, parentLinkHtml:parentLinkHtml, findPath:findPath, lineageOf:lineageOf, searchModel:searchModel, crudMatrix:crudMatrix, crudHtml:crudHtml,
       erScene:erScene, erMarkup:erMarkup, crowFoot:crowFoot, manyEnds:manyEnds, relationKeys:relationKeys, evidenceUrl:evidenceUrl,
-      evidenceChipHtml:evidenceChipHtml, viewRole:viewRole, viewPositions:viewPositions, figureScale:figureScale, figureStart:figureStart,FIG_MIN_SCALE:FIG_MIN_SCALE, MIN_FONT_PX:MIN_FONT_PX, SMALLEST_FIG_FONT:SMALLEST_FIG_FONT, trustBoundaries:trustBoundaries, crossesTrust:crossesTrust,
+      evidenceChipHtml:evidenceChipHtml, viewRole:viewRole, viewPositions:viewPositions, figureScale:figureScale, figureStart:figureStart,FIG_MIN_SCALE:FIG_MIN_SCALE, FIT_TOLERANCE:FIT_TOLERANCE,
+      fitScale:fitScale, minScale:minScale, clampScale:clampScale, wheelZoom:wheelZoom, zoomStep:zoomStep, panBounds:panBounds, clampPan:clampPan, zoomAt:zoomAt,
+      cameraCentre:cameraCentre, cameraFromCentre:cameraFromCentre, revealRect:revealRect, cameraKey:cameraKey, canvasHeight:canvasHeight, scaleButtons:scaleButtons,
+      ZOOM_MAX:ZOOM_MAX, ZOOM_FLOOR:ZOOM_FLOOR, ZOOM_STOPS:ZOOM_STOPS, MIN_FONT_PX:MIN_FONT_PX, SMALLEST_FIG_FONT:SMALLEST_FIG_FONT, trustBoundaries:trustBoundaries, crossesTrust:crossesTrust,
       flowFrames:flowFrames, flowMarks:flowMarks, flowMove:flowMove, flowKeyAction:flowKeyAction, flowTick:flowTick, flowStepHtml:flowStepHtml, FLOW_TICK_MS:FLOW_TICK_MS,
       REL:REL, relOf:relOf, edgeDash:edgeDash, edgeMarkerId:edgeMarkerId,
       aggregateEdges:aggregateEdges, aggregateDetailHtml:aggregateDetailHtml, aggDash:aggDash, aggWidth:aggWidth, EDGE_DENSE_MIN:EDGE_DENSE_MIN, MIXED_DASH:MIXED_DASH,
@@ -1516,13 +1602,18 @@ function viewBox(view, extra){
 }
 const ALL_VIEWS = buildViews();
 
-/* Figure scale: a diagram opens fitted to its panel (whole drawing visible, nothing clipped, no sideways scroll) while
-   that keeps it legible; when the fit scale would fall below FIG_MIN_SCALE it opens at the floor and scrolls sideways
-   instead. Fit (the whole drawing, however small) and 100% (natural size) stay one click away. The choice is kept per figure;
-   __scale is "auto" (fit above the floor, else the floor), "fit" or "full". */
+/* Figure scale (BUG-70). One layout unit is one CSS px at 100%, at every screen width: the svg gets an explicit pixel width and
+   height (its viewBox stays the drawing's box) inside a canvas (.fig-scroll) of fixed, viewport-relative height that scrolls on both
+   axes. A diagram opens at min(1, fit-to-width) - never enlarged - while that keeps it legible, else at the floor FIG_MIN_SCALE,
+   scrolled to its components. Fit (the whole drawing on both axes, never above 100%), 100% and the - and + steps stay one click
+   away. The choice is kept per figure; __scale is "auto" (the opening rule), "fit", "full" or "manual" (a zoom step), and __k is
+   the scale drawn. The control row reads [- 100% +] | [Fit] [100%]; Fit and 100% read as pressed from k (scaleButtons). */
 function setFigureScale(svg, naturalW, items){
-  svg.__natW = Math.max(1, Math.round(naturalW));
-  if (!svg.__scale) svg.__scale = "auto";
+  const vb = (svg.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number);
+  svg.__natW = Math.max(1, naturalW);
+  svg.__natH = Math.max(1, vb.length === 4 && vb[3] > 0 ? vb[3] : svg.__natW);
+  // a free zoom belongs to the drawing it was made on: a new drawing opens by the opening rule
+  if (!svg.__scale || svg.__scale === "manual") svg.__scale = "auto";
   const fig = svg.closest("figure");
   if (fig && !fig.querySelector(".fig-scale") && svg.parentNode){
     const bar = document.createElement("div");
@@ -1530,12 +1621,26 @@ function setFigureScale(svg, naturalW, items){
     bar.setAttribute("role", "group");
     bar.setAttribute("aria-label", "Diagram scale");
     bar.style.cssText = "display:flex;gap:6px;align-items:center;justify-content:flex-end;padding:8px 14px 0";
-    [["fit", "Fit"], ["full", "100%"]].forEach(a => {
+    const button = (text, label, set, act) => {
       const b = document.createElement("button");
-      b.type = "button"; b.className = "btn"; b.dataset.scale = a[0]; b.textContent = a[1];
-      b.addEventListener("click", () => { svg.__scale = a[0]; if (a[0] === "fit") svg.parentNode.scrollLeft = 0; applyFigureScale(svg); });
+      b.type = "button"; b.className = "btn"; b.textContent = text;
+      if (label) b.setAttribute("aria-label", label);
+      Object.keys(set).forEach(k => { b.dataset[k] = set[k]; });
+      b.addEventListener("click", act);
       bar.appendChild(b);
-    });
+      return b;
+    };
+    const step = dir => () => { svg.__scale = "manual"; applyFigureScale(svg, zoomStep(svg.__k || 1, dir)); };
+    button("−", "Zoom out", {zoom:"out"}, step(-1));
+    const readout = document.createElement("output");
+    readout.className = "zoom"; readout.setAttribute("aria-live", "polite"); readout.setAttribute("aria-label", "Zoom");
+    bar.appendChild(readout);
+    button("+", "Zoom in", {zoom:"in"}, step(1));
+    const sep = document.createElement("span");
+    sep.className = "sep"; sep.setAttribute("aria-hidden", "true");
+    bar.appendChild(sep);
+    [["fit", "Fit", "Fit the whole drawing (never above 100%)"], ["full", "100%", "Actual size: one layout unit is one pixel"]].forEach(a =>
+      button(a[1], null, {scale:a[0]}, () => { svg.__scale = a[0]; applyFigureScale(svg); }).title = a[2]);
     fig.insertBefore(bar, svg.parentNode);
   }
   // A panel that was hidden when drawn has no width yet: re-apply when it gets one, and when the window is resized.
@@ -1549,30 +1654,66 @@ function setFigureScale(svg, naturalW, items){
   svg.__items = items || []; svg.__place = true;
   applyFigureScale(svg);
 }
-/* A figure at the floor scrolls sideways and opens on the densest window of its components (figureStart), not on its left edge, which
-   can be an empty zone corner. A panel with no width yet (hidden) is placed when it gets one. */
+/* A figure at the floor scrolls sideways and opens on the densest window of its components (figureStart, at the scale it opened at),
+   not on its left edge, which can be an empty zone corner. Any other fresh drawing opens at its top-left corner. */
 function placeFigure(svg){
-  const sc = svg.parentNode, avail = sc ? sc.clientWidth : 0;
-  if (avail <= 0) return;
+  const sc = svg.parentNode, k = svg.__k;
   svg.__place = false;
-  if (svg.dataset.scaleMode !== "floor") return;
-  sc.scrollLeft = figureStart(svg.__items.map(i => ({x:i.x * FIG_MIN_SCALE, w:i.w * FIG_MIN_SCALE})), avail, svg.__natW * FIG_MIN_SCALE);
+  sc.scrollTop = 0;
+  sc.scrollLeft = svg.dataset.scaleMode !== "floor" ? 0 : figureStart(svg.__items.map(i => ({x:i.x * k, w:i.w * k})), sc.clientWidth, svg.__natW * k);
 }
-function applyFigureScale(svg){
-  const avail = svg.parentNode ? svg.parentNode.clientWidth : 0;
-  const fs = avail > 0 ? figureScale(svg.__natW, avail) : null;
-  let mode = svg.__scale;
-  if (mode === "auto") mode = fs && !fs.fitted ? "floor" : "fit";
-  svg.style.minWidth = mode === "full" ? svg.__natW + "px" : mode === "floor" ? Math.round(svg.__natW * FIG_MIN_SCALE) + "px" : "0";
+// draw the svg at scale k: its explicit pixel size (floored to 1/100 px, so a fitted drawing never overflows its canvas by rounding)
+function sizeFigure(svg, k){
+  const px = v => Math.floor(v * 100) / 100 + "px";
+  svg.__k = k;
+  svg.style.width = px(svg.__natW * k);
+  svg.style.height = px(svg.__natH * k);
+}
+/* Apply the figure's scale rule: on a fresh drawing, a resize, a tab shown again, or a button (kTo is a zoom step's target). A panel
+   with no width yet (hidden) is skipped; the ResizeObserver applies it when the panel gets one. */
+function applyFigureScale(svg, kTo){
+  const sc = svg.parentNode;
+  if (!sc || sc.clientWidth <= 0) return;
+  const nat = {w:svg.__natW, h:svg.__natH}, from = {k:svg.__k || 1, x:sc.scrollLeft, y:sc.scrollTop};
+  const before = {w:sc.clientWidth, h:sc.clientHeight};
+  // the canvas: as high as the drawing at its opening scale, within the viewport-relative cap; held whatever the zoom
+  let open = figureScale(nat.w, before.w);
+  const h = canvasHeight(nat.h, open.scale, window.innerHeight, window.innerWidth);
+  const boxW = sc.offsetWidth - 2 * sc.clientLeft;
+  const fit = fitScale(nat.w, nat.h, boxW, h);
+  let mode = svg.__scale, k;
+  if (mode === "auto"){ mode = open.fitted ? "fit" : "floor"; k = open.scale; }
+  else if (mode === "fit") k = fit;
+  else if (mode === "full") k = 1;
+  else k = clampScale(kTo === undefined ? from.k : kTo, minScale(nat.w, nat.h, boxW, h));
+  sizeFigure(svg, k);
+  sc.style.height = h + "px";
+  // the opening rule reads the canvas width the drawing leaves: a vertical scrollbar it brought in narrows it (read once more)
+  if (svg.__scale === "auto" && sc.clientWidth !== before.w){
+    open = figureScale(nat.w, sc.clientWidth);
+    mode = open.fitted ? "fit" : "floor"; k = open.scale;
+    sizeFigure(svg, k);
+  }
+  // h is the height the drawing is shown in: a horizontal scrollbar is added to the canvas, not taken from the drawing
+  const gutter = sc.offsetHeight - sc.clientHeight - 2 * sc.clientTop;
+  if (gutter > 0) sc.style.height = (h + gutter) + "px";
   svg.dataset.scaleMode = mode;
+  const avail = {w:sc.clientWidth, h:sc.clientHeight};
   if (svg.__place) placeFigure(svg);
-  const fig = svg.closest("figure");
-  if (fig) fig.querySelectorAll(".fig-scale button").forEach(b => {
-    const on = b.dataset.scale === mode;
-    b.setAttribute("aria-pressed", on ? "true" : "false");
-    b.style.borderColor = on ? "var(--accent)" : "";
-    b.style.fontWeight = on ? "700" : "";
-  });
+  else {
+    // a new scale zooms about the canvas centre; the same scale (a resize) keeps the offsets, inside the new bounds
+    const cam = Math.abs(k - from.k) > 1e-9 ? zoomAt(from, k, before.w / 2, before.h / 2, nat, before) : clampPan(from, nat, avail);
+    const to = clampPan(cam, nat, avail);
+    sc.scrollLeft = to.x; sc.scrollTop = to.y;
+  }
+  const fig = svg.closest("figure"), bar = fig && fig.querySelector(".fig-scale");
+  if (!bar) return;
+  const on = scaleButtons(k, fit);
+  bar.querySelectorAll("button[data-scale]").forEach(b => b.setAttribute("aria-pressed", on[b.dataset.scale] ? "true" : "false"));
+  const lo = minScale(nat.w, nat.h, boxW, h);
+  bar.querySelectorAll("button[data-zoom]").forEach(b => { b.disabled = b.dataset.zoom === "in" ? k >= ZOOM_MAX - ZOOM_EPS : k <= lo + ZOOM_EPS; });
+  const readout = bar.querySelector("output.zoom");
+  if (readout) readout.textContent = Math.round(k * 100) + "%";
 }
 
 /* The aggregates a view draws (BUG-52): none unless the view is dense (EDGE_DENSE_MIN); then the relations between two different
