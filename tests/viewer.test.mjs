@@ -3973,3 +3973,75 @@ test('v83 a real browser at 1366x768: every control with a hover rule (#qres li,
     if (focusOwed.includes(sel)) assert.ok(r.focusable && r.focus.n > 0, `${sel} (${r.picked}) shows no change of its own box in the focus state`);
   }
 });
+
+// BF9.23 (BUG-94): a link to an issue card (an ilink in a detail, or file://...archmap.html#issue-NF-06) landed the card about 70px
+// under the sticky nav: .finding carried scroll-margin-top:70px on top of the page's scroll-padding-top (the nav's own height,
+// BF9.19). The reserve is counted once. Real browser: following each link puts the card's top within 4px below the bottom of the nav.
+const CARD_PROBE = `(function(){
+  var id = decodeURIComponent(location.hash.slice(1)), card = document.getElementById(id), nav = document.querySelector('nav.sections');
+  if (!card) return { id: id, found: false };
+  var c = card.getBoundingClientRect(), n = nav.getBoundingClientRect();
+  return { id: id, found: true, y: window.scrollY, max: document.documentElement.scrollHeight - window.innerHeight,
+    cardTop: c.top, navTop: n.top, navBottom: n.bottom, stuck: getComputedStyle(nav).position === 'sticky',
+    margin: getComputedStyle(card).scrollMarginTop };
+})()`;
+test('v85 a real browser at 1280x800: following a link to an issue card (opening the hash, and clicking an in-page link) puts its top within 4px below the sticky nav', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const dir = mkdtempSync(join(tmpdir(), 'archmap-card-'));
+  const file = join(dir, 'page.html');
+  writeFileSync(file, internal);
+  const settle = async (page) => { let last = -1, still = 0; for (let i = 0; i < 100 && still < 8; i++) { await page.frames(2); const y = await page.eval('window.scrollY'); still = y === last ? still + 1 : 0; last = y; } };
+  const check = (r, how) => {
+    const at = `${how} #${r.id} (scrollY ${r.y}/${r.max}, nav ${r.navTop.toFixed(1)}..${r.navBottom.toFixed(1)}, card top ${r.cardTop.toFixed(1)}, scroll-margin-top ${r.margin})`;
+    assert.ok(r.found, `${how}: the page has no such card`);
+    assert.ok(r.stuck, `${at}: the section nav is sticky`);
+    if (r.y >= r.max - 1) return false; // the page ends before the card can reach the nav: nothing to measure
+    assert.ok(r.cardTop >= r.navBottom - 0.5, `${at}: the card starts at or below the bottom of the nav`);
+    assert.ok(r.cardTop - r.navBottom <= 4, `${at}: the card starts ${(r.cardTop - r.navBottom).toFixed(1)}px under the nav, more than 4px`);
+    return true;
+  };
+  let measured = 0;
+  try {
+    for (const id of ['NF-01', 'NF-03']) {
+      const page = await openPage(chrome, pathToFileURL(file).href + '#issue-' + id, { width: 1280, height: 800 });
+      try { await settle(page); if (check(await page.eval(CARD_PROBE), 'opening')) measured++; } finally { await page.close(); }
+    }
+    // an in-page link to a card, from the panel itself
+    const page = await openPage(chrome, pathToFileURL(file).href + '#issues', { width: 1280, height: 800 });
+    try {
+      await settle(page);
+      const href = await page.eval(`(function(){ var a = document.createElement('a'); a.setAttribute('href', '#issue-NF-04'); document.body.appendChild(a); a.click(); return a.getAttribute('href'); })()`);
+      assert.equal(href, '#issue-NF-04', 'an in-page link to an issue card was followed');
+      await settle(page);
+      if (check(await page.eval(CARD_PROBE), 'clicking the link to')) measured++;
+    } finally { await page.close(); }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+  assert.ok(measured >= 1, `the test measured ${measured} card landings`);
+});
+
+// BF9.23 touches viewer.css (the issue card's scroll margin): the state parity of every control the sheet gives a hover rule, measured
+// at the 1536x864 window with the v27 probe (v79 does it at 1280x800, v81 at 1920x1080, v83 at 1366x768); .ent, .node and .grp in the focus state too.
+test('v86 a real browser at 1536x864: every control with a hover rule (#qres li, .btn, .ent, .evchip, .fld, .grp, .ilink, .lnk, .node, .opb, .tab, a, nav.sections .navtab) and the pressed zoom-row scale button changes its own box in the hover state; .ent, .node and .grp in the focus state', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const m = spreadModel();
+  const grouped = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  const pressed = '.fig-scale .btn[data-scale][aria-pressed="true"]';
+  const focusOwed = ['.ent:not(.sel)', '.node:not(.sel)', '.grp[aria-expanded="false"]'];
+  const hoverOwed = [...PARITY_CONTROLS.map((c) => c.sel), 'a', '.grp[aria-expanded="false"]', pressed];
+  const probe = (page, controls) => {
+    const p = page.replace('</body>', `<script type="application/json" id="parity-controls">${JSON.stringify(controls)}</script></body>`);
+    const probed = probeInBrowser(p, chrome, `try { (${parityProbe.toString()})(out); } catch (e) { out.probeError = String(e && e.stack); }`, '1536,864');
+    assert.ok(!probed.probeError, `the probe threw: ${probed.probeError}`);
+    return probed.parity;
+  };
+  const res = { ...probe(internal, [...PARITY_CONTROLS, PARITY_ANCHORS, { sel: pressed }]), ...probe(grouped, [{ sel: '.grp[aria-expanded="false"]' }]) };
+  for (const sel of [...hoverOwed, ...focusOwed]) {
+    const r = res[sel];
+    assert.ok(r && r.found, `${sel}: the page has no such control to measure`);
+    assert.ok(r.hover.restored, `${sel}: the probe left the control in a different state than it found it`);
+    if (hoverOwed.includes(sel)) assert.ok(r.hover.n > 0, `${sel} (${r.picked}) shows no change of its own box in the hover state: ${JSON.stringify(r.hover.sample)}`);
+    if (focusOwed.includes(sel)) assert.ok(r.focusable && r.focus.n > 0, `${sel} (${r.picked}) shows no change of its own box in the focus state`);
+  }
+});

@@ -21040,7 +21040,7 @@
         {
           "id": "BF9.22-7q7",
           "title": "Fix BUG-93-7q7: test the wide-ER retry",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "scripts/layout.mjs",
@@ -21064,26 +21064,39 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "ffeda7ff5430",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Added l23 (tests/layout.test.mjs): a 12-entity chain ER whose first pass is wider than 2.6 must lay out within 1.0..2.6, no overlap, finite route points, byte-identical across two runs. It failed at 2.81 on the old code: the wide retry (a single MULTI_EDGE wrapping try) did not wrap at all for chains (SINGLE_EDGE and aspectRatio variants gave identical output; only wrapping.correctionFactor changes it, and the right value depends on chain length). Fix in scripts/layout.mjs: new ER_WRAP_FACTORS = [null,1.5,2,3,4,6,8,12,16,24,32]; the wide branch of elkErLayout now tries MULTI_EDGE with each correctionFactor and keeps the nearest to 16:9 (existing selection). Probe results after the fix: chains of 8/12/20/40/60/100 entities land at aspect 1.33/1.37/1.42/1.45/1.46/1.47 (were 2.74/2.81/2.88/2.93/-/-). Full suite: ALL PASS 763/763 (TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs). Dependants of layout.mjs (export, golden, issues-overlay, render, viewer tests, architecture model): still correct, the change only touches the retry list used when an ER drawing is wider than 2.6; golden/render suites stayed green. Cost: l23 takes about 2.8s (up to 11 extra ELK passes only for a wide ER first pass).",
+            "descriptive": "A wide ER drawing (long relation chain) is now actually wrapped into 1.0..2.6 aspect, and a test locks it."
           },
           "startedAt": "2026-12-16T13:13:54Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T13:26:05Z",
+          "verifiedBy": [
+            "l23: a 12-entity chain ER, wider than aspect 2.6 on the first pass, is laid out within aspect 1.0..2.6, with no overlapping entities, finite route points and byte-identical runs"
+          ],
           "bugId": "BUG-93-7q7",
           "reviewPerTask": "phase",
           "testEvidence": {
             "runId": "2026-12-16T13:26:03Z.b9beff",
             "status": "passed",
             "at": "2026-12-16T13:26:03Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "ffeda7ff5430",
+            "at": "2026-12-16T13:26:05Z"
+          },
+          "redFirst": {
+            "at": "2026-12-16T13:21:57Z",
+            "basis": "`node --test --test-name-pattern=^l23 tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the ER drawing is 3072 x 1092 (aspect 2.81), outside 1.0..2.6; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF9.23-7q7",
           "title": "Fix BUG-94-7q7: finding cards land under the nav",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "assets/viewer/viewer.css",
@@ -21121,14 +21134,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-16T13:26:06Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-94-7q7",
@@ -21138,7 +21151,13 @@
               "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
               "waives": "tests/readme.test.mjs"
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T13:33:07Z.c6eab5",
+            "status": "passed",
+            "at": "2026-12-16T13:33:07Z"
+          }
         },
         {
           "id": "BF9.24-7q7",
@@ -24538,7 +24557,7 @@
     {
       "id": "BUG-93-7q7",
       "title": "The wide-ER retry path in elkErLayout is untested",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-16T12:29:08Z",
       "reportedBy": null,
@@ -24551,7 +24570,7 @@
         "tests/layout.test.mjs"
       ],
       "taskId": "BF9.22-7q7",
-      "fixedIn": null,
+      "fixedIn": "ffeda7ff5430",
       "notes": null
     },
     {
