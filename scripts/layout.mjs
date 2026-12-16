@@ -477,7 +477,36 @@ function routePorts(s, sd, t, td) { // s,t points; sd,td = outward direction (-1
 // ---------------------------------------------------------------------------
 // graph view
 
-async function layoutGraph(model, seed) {
+// BF9-R1: a cheap estimate of the area a zone's box takes in a compact layout, so the fresh ELK run behind the BUG-78 check is made
+// only when a seeded zone box is clearly bigger than it. Every member node (its own and its descendant zones') is inflated by the
+// node spacing ELK keeps around it, and every zone in the subtree adds its padding ring (corners plus the strips along the content's
+// side); a zone is never smaller than its label wide and one padding high. Measured on the self map and on the golden fixture
+// (graph and every view), a seeded zone box is at most 2.6 times this estimate when nothing is wrong, so the check fires from
+// SPARSE_ESTIMATE_SLACK x SPARSE_RATIO (3) times it: a box 16 times a compact one (BUG-78) is far above that, and a box between 2 and 3
+// times a fresh layout is left as it is - the one place a seeded layout no longer matches an always-fresh comparison.
+const SPARSE_ESTIMATE_SLACK = 1.5;
+const NODE_SPACING = 32; // elk.spacing.nodeNode in ELK_ROOT
+function zoneAreaEstimate(sizes, zones, nodeZone) {
+  const px = ZONE_PAD.left + ZONE_PAD.right;
+  const py = ZONE_PAD.top + ZONE_PAD.bottom;
+  const acc = new Map(zones.ids.map((id) => [id, { s: 0 }]));
+  for (const [nid, size] of sizes.nodes) {
+    for (const id of zones.chain(nodeZone.get(nid))) {
+      const a = acc.get(id);
+      if (a) a.s += (size.w + NODE_SPACING) * (size.h + NODE_SPACING);
+    }
+  }
+  const subtree = new Map(zones.ids.map((id) => [id, 0]));
+  for (const id of zones.ids) for (const up of zones.chain(id)) if (subtree.has(up)) subtree.set(up, subtree.get(up) + 1);
+  const est = new Map();
+  for (const [id, a] of acc) {
+    const ring = subtree.get(id) * (px * py + (px + py) * Math.sqrt(a.s));
+    est.set(id, Math.max(a.s + ring, (zones.minW.get(id) ?? 0) * py));
+  }
+  return est;
+}
+
+async function layoutGraph(model, seed, stats) {
   const nodes = [...(model.nodes ?? [])].sort(byId);
   const nodeZone = new Map(nodes.map((n) => [n.id, n.zone]));
   const sizes = { nodes: new Map(nodes.map((n) => [n.id, nodeSize(n)])) };
@@ -530,9 +559,20 @@ async function layoutGraph(model, seed) {
 
     // BUG-78: a zone far larger than a fresh layout of the view needs is mostly empty; lay the view out compactly again. A zone that
     // holds a pinned node (or contains one) is the user's doing and is left out of the comparison.
-    const fresh = await elkGraphLayout(model, sizes);
+    // BF9-R1: the fresh ELK run is the costly part, so it only runs when some zone box is clearly bigger than a compact layout of
+    // its members needs (zoneAreaEstimate); a compact seeded layout skips it.
     const pinnedZones = new Set([...pinned].flatMap((id) => zones.chain(nodeZone.get(id))));
-    const sparse = zones.ids.some((id) => {
+    const estimate = zoneAreaEstimate(sizes, zones, nodeZone);
+    const maybeSparse = zones.ids.some((id) => {
+      const r = zoneRects.get(id);
+      return r && !pinnedZones.has(id) && r.w * r.h > SPARSE_RATIO * SPARSE_ESTIMATE_SLACK * estimate.get(id);
+    });
+    let fresh = null;
+    if (maybeSparse) {
+      fresh = await elkGraphLayout(model, sizes);
+      if (stats) stats.freshElkRuns = (stats.freshElkRuns ?? 0) + 1;
+    }
+    const sparse = fresh !== null && zones.ids.some((id) => {
       const f = fresh.abs.get(`z:${id}`);
       const r = zoneRects.get(id);
       return f && r && !pinnedZones.has(id) && r.w * r.h > SPARSE_RATIO * f.w * f.h;
@@ -593,11 +633,11 @@ export function viewProjection(model, view) {
 }
 
 // a view is laid out like the graph, over the view's projection, seeded from its previous entry (BF8-R1)
-const layoutView = (sub, prev) => layoutGraph(sub, {
+const layoutView = (sub, prev, stats) => layoutGraph(sub, {
   nodes: isObj(prev?.nodes) ? prev.nodes : {}, zones: isObj(prev?.zones) ? prev.zones : {}, edges: isObj(prev?.edges) ? prev.edges : {},
-});
+}, stats);
 
-async function layoutViews(drawn, seeds = {}) {
+async function layoutViews(drawn, seeds = {}, stats) {
   const views = (Array.isArray(drawn.views) ? drawn.views : []).filter((v) => isObj(v) && typeof v.id === 'string');
   const out = {};
   // views that project to the same zones, nodes and edges (a system, a deployment and a trust view over the same zones) have the
@@ -605,7 +645,7 @@ async function layoutViews(drawn, seeds = {}) {
   const groupsOf = new Map();
   for (const v of [...views].sort(byId)) {
     const sub = viewProjection(drawn, v);
-    out[v.id] = await layoutView(sub, seeds[v.id]);
+    out[v.id] = await layoutView(sub, seeds[v.id], stats);
     const key = JSON.stringify([sub.zones.map((z) => [z.id, z.label, z.parent]), sub.nodes.map((n) => [n.id, n.zone, n.title, n.sub, n.paths]), sub.edges.map((e) => [e.from, e.to, e.type])]);
     if (!groupsOf.has(key)) groupsOf.set(key, await layoutGroups(sub));
     const groups = groupsOf.get(key);
@@ -1486,10 +1526,11 @@ function portPoint(model, rectOf, side, sides) {
 /**
  * Lay out a model. The model is assumed valid (the CLI validates first).
  * @param {object} model parsed architecture.model.json
- * @param {{layout?: object}} [opts] layout = a previous architecture.layout.json, used as seeds
+ * @param {{layout?: object, stats?: {freshElkRuns?: number}}} [opts] layout = a previous architecture.layout.json, used as seeds;
+ *   stats = an observer object: stats.freshElkRuns is set to the number of fresh ELK runs a seeded layout needed (BUG-78 check)
  * @returns {Promise<object>} the architecture.layout.json content
  */
-export async function layoutModel(model, { layout } = {}) {
+export async function layoutModel(model, { layout, stats } = {}) {
   const seed = seedOf(layout);
   // a section node (BUG-22, `parent` set) is listed in its parent's detail panel and drawn in no view, so it takes no
   // room on the graph: no box of its own, and none in its zone
@@ -1497,11 +1538,12 @@ export async function layoutModel(model, { layout } = {}) {
   const drawn = sections.size
     ? { ...model, nodes: model.nodes.filter((n) => !sections.has(n.id)), edges: (model.edges ?? []).filter((e) => !sections.has(e.from) && !sections.has(e.to)) }
     : model;
-  const graph = await layoutGraph(drawn, seed);
+  if (stats) stats.freshElkRuns = 0;
+  const graph = await layoutGraph(drawn, seed, stats);
   const er = await layoutEr(model, seed);
   const out = { schemaVersion: LAYOUT_SCHEMA_VERSION, graph, er };
   // each model view laid out on its own (BUG-51); a model without views keeps the old three-key file
-  if (Array.isArray(model.views) && model.views.length) out.views = await layoutViews(drawn, seed.views);
+  if (Array.isArray(model.views) && model.views.length) out.views = await layoutViews(drawn, seed.views, stats);
   return out;
 }
 

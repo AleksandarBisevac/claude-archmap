@@ -888,3 +888,35 @@ test('l25 a narrow long-labelled zone boxed in by a zone on each side re-lays wi
   assert.equal(JSON.stringify(again), JSON.stringify(next), 'two runs differ');
   assert.equal(JSON.stringify((await layoutModel(m, { layout: next })).graph), JSON.stringify(next.graph), 'the output is not a fixed point');
 });
+
+// BF9-R1: the seeded branch ran a full fresh ELK layout for the global graph and for every view just to compare zone areas, so a
+// seeded layout that was already compact paid for ELK it did not need. A cheap precheck (a zone box clearly bigger than its members
+// need) now gates that run. `stats` is an observer: layoutModel(model, { layout, stats }) counts the fresh runs in stats.freshElkRuns.
+test('l25 a dense seeded layout runs no fresh ELK layout, a sparse one still does, and the output is unchanged', async () => {
+  const { layoutModel } = await lazy();
+  // dense: the golden layout seeded with itself is a fixed point and needs no fresh run at all
+  const first = await layoutModel(model);
+  const denseStats = {};
+  const dense = await layoutModel(model, { layout: first, stats: denseStats });
+  assert.equal(denseStats.freshElkRuns, 0, 'a compact seeded layout still ran a fresh ELK layout');
+  assert.equal(JSON.stringify(dense), JSON.stringify(first), 'seeding with its own output must be a fixed point');
+  // a new node added to a dense seed: still compact, still no fresh run
+  const grown = withNewNode();
+  const grownStats = {};
+  await layoutModel(grown, { layout: first, stats: grownStats });
+  assert.equal(grownStats.freshElkRuns, 0, 'a seeded layout with one parked node ran a fresh ELK layout');
+  // sparse: the l19 setup (a zone box far larger than its two nodes) still runs the fresh layout, and compacts
+  const m = sparseModel();
+  const fresh = await layoutModel(m);
+  const big = clone(fresh);
+  const a = big.views.pair.nodes['web-app'];
+  const b = big.views.pair.nodes['local-prefs'];
+  b.x = a.x + a.w + 250; b.y = a.y + 300;
+  big.views.pair.zones['zb-web'] = { x: a.x - 40, y: a.y - 40, w: 436 + 400, h: 491 + 400 };
+  const sparseStats = {};
+  const out = await layoutModel(m, { layout: big, stats: sparseStats });
+  assert.ok(sparseStats.freshElkRuns >= 1, 'a sparse seeded view skipped the fresh ELK layout');
+  assert.ok(areaOf(out.views.pair.zones['zb-web']) <= areaOf(fresh.views.pair.zones['zb-web']) * 1.5, 'the sparse view was not compacted');
+  // the observer changes nothing: the same call without it is byte-identical
+  assert.equal(JSON.stringify(await layoutModel(m, { layout: clone(big) })), JSON.stringify(out), 'stats changed the output');
+});

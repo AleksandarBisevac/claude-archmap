@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs (full suite, TMPDIR=/tmp)": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-16T14:17:54Z",
+    "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: l25 (house FAIL) (l25 a dense seeded layout runs no fresh ELK layout, a sparse one still does, and the output is unchanged: the runner locates it in no declared test file) - SELFTEST FAILED: 25/26 cases passed; --case l25 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/layout.mjs: the seeded branch of layoutGraph no longer runs elkGraphLayout unconditionally. New zoneAreaEstimate() (member nodes inflated by NODE_SPACING 32, plus a padding ring per zone in the subtree, floor label width x vertical padding); the fresh run happens only when some non-pinned seeded zone box area > SPARSE_RATIO * SPARSE_ESTIMATE_SLACK(1.5) * estimate. layoutModel takes an optional stats observer and sets stats.freshElkRuns (threaded through layoutGraph/layoutView/layoutViews). tests/layout.test.mjs: l25 asserts freshElkRuns === 0 for the golden model seeded with its own output and for it plus one parked node, >= 1 and compaction for the l19 sparse setup, and that the output with and without the observer is byte-identical. Evidence: self map (docs/architecture/architecture.model.json seeded with docs/architecture/architecture.layout.json) output cmp-identical before and after (cmp exit 0), golden fixture seeded output cmp-identical, fresh ELK runs on both 7 -> 0, CLI wall time self map 0.29s -> 0.07s, golden 0.37s -> 0.08s (3 runs each, /usr/bin/time). l19 still passes unchanged. Full suite: ALL PASS 769/769, exit 0. LIMITATION: a provably sound floor (members area + padding) was tried first and fired on every real map (real zone boxes are 2-4x member area from ELK spacing and nested zone padding), so it saved nothing; the shipped estimate is a heuristic tuned on the self map and golden (dense boxes are <= 2.6x the estimate, gate fires at 3x). A seeded zone between 2x and about 3x a fresh layout's area is therefore no longer compacted, where the always-fresh comparison would have compacted it (BUG-78's own case is about 16x). Dependants: scripts/export.mjs, tests/export.test.mjs, tests/golden.test.mjs, tests/issues-overlay.test.mjs, tests/render.test.mjs, tests/viewer.test.mjs, architecture.model.json still correct: layoutModel's signature only gained an optional stats key and layout output is unchanged for the fixtures they use (full suite green).",
+    "descriptive": "A compact seeded layout skips the fresh ELK run (7 runs to 0 on the self map, 0.29s to 0.07s) with byte-identical output; sparse seeds still get it."
+  },
+  "testsAdded": [
+    "l25: dense seeded layouts (golden self-seeded, and plus one parked node) run zero fresh ELK layouts; the l19 sparse seed still runs one and compacts; the stats observer does not change the output"
+  ],
+  "casesAdded": [
+    "l25"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:6ac8119d5eb93f88d9276a4855b6a1470f66c9df4b18aefd486da490f7962613\",\"dirtyDigest\":\"sha256:98ed8f29077448e85e12afd810d72b09a279586384742ce9e1fbf6ec68c8d0f5\",\"dirtyPaths\":{\"scripts/layout.mjs\":\"14fc7387baa8b8a8\",\"tests/layout.test.mjs\":\"435add69188a7727\"},\"head\":\"9d6f746\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/layout.mjs\",\"tests/layout.test.mjs\"],\"scopeDigest\":\"sha256:244f3bcafb1ff4dd59d7e52ebe6d77ade3197f965b35c676569d4e1cb0c29501\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

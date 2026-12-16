@@ -19522,7 +19522,41 @@
         "tool": null,
         "model": "sonnet",
         "status": "pending",
-        "findings": []
+        "findings": [
+          {
+            "id": "BF9-R1",
+            "severity": "low",
+            "file": "scripts/layout.mjs:434-446",
+            "issue": "BF9.9 (BUG-78): the seeded branch of layoutGraph now ALWAYS runs a full fresh ELK layout (`const fresh = await elkGraphLayout(model, sizes)`) just to compare zone areas, for the global graph and for every view. Before, a seeded layout ran no ELK at all (kept nodes, parked new ones). The executor's outcome records the threshold but no timing; an earlier fix in this repo (P20-R6) was a layout cost regression, so this cost matters here. Not measured by me (reading only).",
+            "resolution": "Gate the fresh ELK run behind a cheap precheck, for example only when some zone box area exceeds SPARSE_RATIO times the summed area of its member node rects plus padding, so a seeded layout that is already compact still skips ELK. Record the before and after time on the self map.",
+            "fixTask": "BF9.26-7q7"
+          },
+          {
+            "id": "BF9-R2",
+            "severity": "low",
+            "file": "tests/layout.test.mjs:662",
+            "issue": "BF9.17 (BUG-87): BUG-87 expects 'relations still routed', but l21 only asserts aspect, entity overlap and determinism. If every relation lost its sections, `pts` would be empty and the aspect would come from the entities alone, so the case would still pass.",
+            "resolution": "Assert `Object.keys(a.er.relations).length === 13` and that every relation has at least one section with finite start and end points, as l18 does.",
+            "fixTask": "BF9.27-7q7"
+          },
+          {
+            "id": "BF9-R3",
+            "severity": "low",
+            "file": "tests/viewer.test.mjs:3590-3655",
+            "issue": "BF9.15 (BUG-85): the bug asks for a DOM-stub test of the gesture listeners, but v76 is a real-browser test that returns t.skip when no Chrome is found. The gesturestart, gesturechange and gestureend wiring in wireCamera is covered only by the pure gestureZoom cases (v77) on a Chrome-less runner.",
+            "resolution": "Add a Chrome-free DOM-stub case that builds a stub element, calls the wiring and dispatches gesturestart and gesturechange, or state in the test that the browser case is the only listener coverage.",
+            "fixTask": "BF9.28-7q7"
+          },
+          {
+            "id": "BF9-R4",
+            "severity": "low",
+            "file": "scripts/layout.mjs:263-269",
+            "issue": "The wide-ER retry (BF9.22, BUG-93) now runs all 11 ER_WRAP_FACTORS passes through elkErOnce whenever the first pass is wider than aspect 2.6, with no early exit once a try lands inside 1.0..2.6 and near 16:9. The old wide branch cost one extra ELK pass; the executor reports about 2.8s for l23 on only 12 entities and measured aspect, not time, for chains of 40-100 entities. A recent audit fix in this repo (P20-R6) was a layout cost regression, so unbounded growth in pass count on a large wide ER is a known risk here.",
+            "resolution": "Stop the wide loop at the first try whose aspect is inside ER_ASPECT and within a fixed tolerance of the target (the factors are ordered), or time one 100-entity chain and record the cost in the task. Keep the nearest-to-16:9 selection.",
+            "fixTask": "BF9.29-7q7"
+          }
+        ],
+        "outcome": "[findings: 4 - 0 high, 0 med, 4 low; 0 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -20406,7 +20440,7 @@
         {
           "id": "BF9.13",
           "title": "Document figure scale, zoom and pan",
-          "status": "in_progress",
+          "status": "done",
           "description": "docs/design.md section 7: the sizing standard (one layout unit = one CSS px at 100%, open at min(1, fit) with the floor, Fit on both axes capped at 100%, viewport-relative canvas height), the native-scroll camera and its input model (ctrl/cmd+wheel and pinch at the cursor, drag pan, + - 0 1 keys, plain wheel scrolls the page), reveal and per-view memory, print rules, and the other BF9 fixes. README: the viewer bullet mentions zoom and pan. CHANGELOG Unreleased entries naming BUG-70..BUG-81. Generic wording; describe only behaviour the BF9 commits ship.",
           "files": [
             "docs/design.md",
@@ -20457,13 +20491,13 @@
           ],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "9d6f746072ec",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Added a 'Figure camera (bugfix batch 9)' subsection with 10 bullets to docs/design.md section 7 (standard size, Fit, canvas height, input, keys, focus, reveal and memory, chrome, print, layout, legibility), every claim read from assets/viewer/viewer.js and viewer.css constants (ZOOM_MAX 4, ZOOM_FLOOR 0.25, PAN_THRESHOLD 4, MIN_FONT_PX 9.5, canvasHeight cap, CAMERA_KEYS). Extended the README viewer paragraph with zoom, pan, keys and print behaviour. Wrote CHANGELOG [Unreleased] Added/Changed/Fixed entries naming BUG-70..81, 84-7q7..91-7q7, 93-7q7..96-7q7; all of these read 'fixed' in the manifest. Excluded BUG-82-7q7 and BUG-83-7q7 (open), BUG-92-7q7 (wontfix) and BUG-97-7q7 (not_a_bug). Kept the '## [Unreleased]' heading. tests/readme.test.mjs (in my files) r12/r12b pinned the BF8 entries in Unreleased, which moved under 1.3.2 at release, so both failed after my edit; I re-pointed checkUnreleased at the BF9 entries and added BF9 pattern checks to checkDesignViewer. No private names: every added line was checked against the entries of .private/anonymise-denylist.txt, with no hit. Gates: 'cd worktree && TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs' printed 'ALL PASS: 768/768 cases passed', 0 FAIL lines, exit 0 (a first run before the test update showed 766/768, the two r12 failures; a targeted run of readme, manifest and denylist tests printed 30/30). Dependants: docs/design.md consumers (scan.mjs, model, archmap.html, diffmap, issues, glob, pipeline, staleness) read paths only and are unchanged; README.md dependants (audit.config, model, viewer, benchmark/diffmap/evals tests) reference it by name and the full suite is green; CHANGELOG.md dependants (manifest.test.mjs, readme.test.mjs, prescan-core.test.mjs) pass; tests/layout.test.mjs and tests/manifest.test.mjs were not edited and still pass.",
+            "descriptive": "The camera model, viewer controls and BF9 fixes are documented in design.md section 7, the README and CHANGELOG Unreleased, and the changelog test now pins the BF9 entries."
           },
           "startedAt": "2026-12-16T13:54:56Z",
-          "completedAt": null,
+          "completedAt": "2026-12-16T14:07:31Z",
           "verifiedBy": [],
           "notes": [
             {
@@ -20483,6 +20517,16 @@
             "runId": "2026-12-16T14:07:29Z.f57c5c",
             "status": "passed",
             "at": "2026-12-16T14:07:29Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "9d6f746072ec",
+            "at": "2026-12-16T14:07:31Z"
+          },
+          "redFirst": {
+            "status": "not-attempted",
+            "basis": "regression task with tests.expectRedFirst false and tests.add empty: documentation only; no new test, one existing test updated",
+            "at": "n/a"
           }
         },
         {
@@ -21307,6 +21351,206 @@
             "status": "could-not-prove",
             "source": "red-first-helper"
           }
+        },
+        {
+          "id": "BF9.26-7q7",
+          "title": "fix BF9-R1: BF9.9 (BUG-78): the seeded branch of layoutGraph now ALWAYS runs ...",
+          "status": "in_progress",
+          "description": "BF9.9 (BUG-78): the seeded branch of layoutGraph now ALWAYS runs a full fresh ELK layout (`const fresh = await elkGraphLayout(model, sizes)`) just to compare zone areas, for the global graph and for every view. Before, a seeded layout ran no ELK at all (kept nodes, parked new ones). The executor's outcome records the threshold but no timing; an earlier fix in this repo (P20-R6) was a layout cost regression, so this cost matters here. Not measured by me (reading only).\n\nResolution asked: Gate the fresh ELK run behind a cheap precheck, for example only when some zone box area exceeds SPARSE_RATIO times the summed area of its member node rects plus padding, so a seeded layout that is already compact still skips ELK. Record the before and after time on the self map.",
+          "files": [
+            "scripts/layout.mjs",
+            "tests/layout.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/layout.test.mjs: Gate the fresh ELK run behind a cheap precheck, for example only when some zone box area exceeds SPARSE_RATIO times the summed area of its member node rects ..."
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 1,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": "2026-12-16T14:11:24Z",
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-16T14:11:23Z",
+              "text": "scope: scripts/layout.mjs, every path the finding(s) BF9-R1 name"
+            },
+            {
+              "at": "2026-12-16T14:11:23Z",
+              "text": "scope: tests/layout.test.mjs, the suite that tests scripts/layout.mjs (the test file that names layout.mjs)"
+            }
+          ],
+          "fixes": [
+            "BF9-R1"
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T14:20:06Z.d83174",
+            "status": "passed",
+            "at": "2026-12-16T14:20:06Z"
+          }
+        },
+        {
+          "id": "BF9.27-7q7",
+          "title": "fix BF9-R2: BF9.17 (BUG-87): BUG-87 expects 'relations still routed', but l21...",
+          "status": "pending",
+          "description": "BF9.17 (BUG-87): BUG-87 expects 'relations still routed', but l21 only asserts aspect, entity overlap and determinism. If every relation lost its sections, `pts` would be empty and the aspect would come from the entities alone, so the case would still pass.\n\nResolution asked: Assert `Object.keys(a.er.relations).length === 13` and that every relation has at least one section with finite start and end points, as l18 does.",
+          "files": [
+            "tests/layout.test.mjs"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [
+              "tests/layout.test.mjs: the case BF9-R2 asks for, locking the behaviour at HEAD"
+            ],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-16T14:11:23Z",
+              "text": "scope: tests/layout.test.mjs, every path the finding(s) BF9-R2 name"
+            },
+            {
+              "at": "2026-12-16T14:11:23Z",
+              "text": "no test runner in this task's gate for the test BF9-R2 asks for: the gate is ['test'], derived as the phase's testGate, wide -- no sibling task in BF9 declares a path-scoped gate entry and meta.phaseGate.derived.spelling records none, so there is no spelling of this project's to read; name the runner with `retarget --gate-set`, or the test will have nothing that runs it"
+            }
+          ],
+          "fixes": [
+            "BF9-R2"
+          ]
+        },
+        {
+          "id": "BF9.28-7q7",
+          "title": "fix BF9-R3: BF9.15 (BUG-85): the bug asks for a DOM-stub test of the gesture ...",
+          "status": "pending",
+          "description": "BF9.15 (BUG-85): the bug asks for a DOM-stub test of the gesture listeners, but v76 is a real-browser test that returns t.skip when no Chrome is found. The gesturestart, gesturechange and gestureend wiring in wireCamera is covered only by the pure gestureZoom cases (v77) on a Chrome-less runner.\n\nResolution asked: Add a Chrome-free DOM-stub case that builds a stub element, calls the wiring and dispatches gesturestart and gesturechange, or state in the test that the browser case is the only listener coverage.",
+          "files": [
+            "tests/viewer.test.mjs"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [
+              "tests/viewer.test.mjs: the case BF9-R3 asks for, locking the behaviour at HEAD"
+            ],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-16T14:11:23Z",
+              "text": "scope: tests/viewer.test.mjs, every path the finding(s) BF9-R3 name"
+            },
+            {
+              "at": "2026-12-16T14:11:23Z",
+              "text": "no test runner in this task's gate for the test BF9-R3 asks for: the gate is ['test'], derived as the phase's testGate, wide -- no sibling task in BF9 declares a path-scoped gate entry and meta.phaseGate.derived.spelling records none, so there is no spelling of this project's to read; name the runner with `retarget --gate-set`, or the test will have nothing that runs it"
+            }
+          ],
+          "fixes": [
+            "BF9-R3"
+          ]
+        },
+        {
+          "id": "BF9.29-7q7",
+          "title": "fix BF9-R4: The wide-ER retry (BF9.22, BUG-93) now runs all 11 ER_WRAP_FACTOR...",
+          "status": "pending",
+          "description": "The wide-ER retry (BF9.22, BUG-93) now runs all 11 ER_WRAP_FACTORS passes through elkErOnce whenever the first pass is wider than aspect 2.6, with no early exit once a try lands inside 1.0..2.6 and near 16:9. The old wide branch cost one extra ELK pass; the executor reports about 2.8s for l23 on only 12 entities and measured aspect, not time, for chains of 40-100 entities. A recent audit fix in this repo (P20-R6) was a layout cost regression, so unbounded growth in pass count on a large wide ER is a known risk here.\n\nResolution asked: Stop the wide loop at the first try whose aspect is inside ER_ASPECT and within a fixed tolerance of the target (the factors are ordered), or time one 100-entity chain and record the cost in the task. Keep the nearest-to-16:9 selection.",
+          "files": [
+            "scripts/layout.mjs",
+            "tests/layout.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/layout.test.mjs: Stop the wide loop at the first try whose aspect is inside ER_ASPECT and within a fixed tolerance of the target (the factors are ordered), or time one ..."
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-16T14:11:23Z",
+              "text": "scope: scripts/layout.mjs, every path the finding(s) BF9-R4 name"
+            },
+            {
+              "at": "2026-12-16T14:11:23Z",
+              "text": "scope: tests/layout.test.mjs, the suite that tests scripts/layout.mjs (the test file that names layout.mjs)"
+            }
+          ],
+          "fixes": [
+            "BF9-R4"
+          ]
         }
       ],
       "reviewPerTask": "phase",
@@ -21394,7 +21638,9 @@
       "BF9.10",
       "BF9.20-7q7",
       "BF9.22-7q7",
-      "BF9.24-7q7"
+      "BF9.24-7q7",
+      "BF9.26-7q7",
+      "BF9.29-7q7"
     ],
     "tests/layout.test.mjs": [
       "P2.2",
@@ -21417,7 +21663,10 @@
       "BF9.17-7q7",
       "BF9.20-7q7",
       "BF9.22-7q7",
-      "BF9.24-7q7"
+      "BF9.24-7q7",
+      "BF9.26-7q7",
+      "BF9.27-7q7",
+      "BF9.29-7q7"
     ],
     "assets/viewer/template.html": [
       "P2.3",
@@ -21557,7 +21806,8 @@
       "BF9.19-7q7",
       "BF9.21-7q7",
       "BF9.23-7q7",
-      "BF9.25-7q7"
+      "BF9.25-7q7",
+      "BF9.28-7q7"
     ],
     "tests/visual/screenshots.py": [
       "P2.5",
@@ -24715,6 +24965,24 @@
       "taskId": null,
       "fixedIn": null,
       "notes": "Investigated: pins are the user-authored placement and the layout contract is that pins never move (seededPass, design.md); a clash only arises when the user pinned both neighbours tighter than the label, which is their explicit choice, and unpinning either resolves it on the next layout. Moving a pin would break that contract."
+    },
+    {
+      "id": "BUG-98-7q7",
+      "title": "A seeded zone between about 2x and 3x its compact area is no longer re-compacted",
+      "status": "wontfix",
+      "severity": "low",
+      "reportedAt": "2026-12-16T14:18:15Z",
+      "reportedBy": null,
+      "description": "BF9.26 gates the fresh ELK comparison behind a cheap area estimate with 1.5 slack, so a seeded zone 2x-3x a fresh layout area keeps its seeded box where the always-fresh check would have compacted it.",
+      "repro": null,
+      "expected": "decide the band",
+      "actual": "zones in the 2x-3x band are not compacted",
+      "files": [
+        "scripts/layout.mjs"
+      ],
+      "taskId": null,
+      "fixedIn": null,
+      "notes": "Deliberate trade-off: the sound member-area precheck fired on every real map (real zone boxes are 2-4x member area from ELK spacing and nested padding), so it saved nothing; the estimate gate cuts seeded layout from 7 fresh ELK runs to 0 and about 4x faster on the self-map and golden fixture with byte-identical output, while the reported sparse case (about 16x) is still compacted. A zone at 2-3x its compact area still reads correctly and keeps the stable seeded position the layout contract prefers; tightening would bring back a fresh ELK run per graph and view on every update."
     }
   ],
   "proposals": [
