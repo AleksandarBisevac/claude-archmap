@@ -917,12 +917,11 @@ const crowding = (m, g, state, open) => {
 };
 
 // The open-group states of the spoke fixture drew 172 crowdings (a shared segment or a badge over another line) before BUG-77; the
-// widened channels leave 21, most in the state with the hub itself open (every line of the view ends in it). OPEN_CROWD_MAX locks
-// that remainder in, so it can only fall; the overview holds none.
-const OPEN_CROWD_MAX = 24;
+// widened channels left 21, most in the state with the hub itself open (every line of the view ends in it), which the test once let
+// stand as OPEN_CROWD_MAX = 24. P20-R5 ratchets that to 0: no state, the overview or any open group, holds a crowding.
 const STATE_H_MAX = 1200; // px: the tallest state of the spoke fixture (968 with BUG-77's widened gaps, 728 before)
 
-test('l20 a grouped view with a hub group linked to 6 groups over 3 zones: the overview has no aggregated line pair sharing a segment and no count badge over another line, the open-group states keep under OPEN_CROWD_MAX such crowdings, and every state is deterministic and stays within PACK_W wide and STATE_H_MAX tall', async () => {
+test('l20 a grouped view with a hub group linked to 6 groups over 3 zones: in the overview and in every open-group state no aggregated line pair shares a segment and no count badge sits over another line, and every state is deterministic and stays within PACK_W wide and STATE_H_MAX tall', async () => {
   const { viewProjection, folderGroups, layoutGroupState, PACK_W } = await lazy();
   const m = spokeModel();
   const sub = viewProjection(m, m.views[0]);
@@ -947,5 +946,5 @@ test('l20 a grouped view with a hub group linked to 6 groups over 3 zones: the o
     (id ? open : overview).push(...bad);
   }
   assert.deepEqual(overview, [], `${overview.length} crowded lines or badges in the overview`);
-  assert.ok(open.length <= OPEN_CROWD_MAX, `${open.length} crowded lines or badges over the open-group states (at most ${OPEN_CROWD_MAX}):\n${open.join('\n')}`);
+  assert.deepEqual(open, [], `${open.length} crowded lines or badges over the open-group states`);
 });

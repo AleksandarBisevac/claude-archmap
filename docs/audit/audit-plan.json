@@ -19558,8 +19558,10 @@
             "severity": "low",
             "file": "agents/archmap-explorer.md:37-38",
             "issue": "The Budget paragraph lost what counts as a tool call ('Every Read, Grep, Glob, Bash and Write counts, the final Write included') and the line 'the brief and the summary are not the area'. Only 'the final Write included' remains. P20.10 now flags an explorer under 6 calls from its self-reported 'tool calls:' count, so an explorer that does not know what to count reports an unreliable number.",
-            "resolution": "Restore one clause naming the countable calls (Read, Grep, Glob, Bash, Write). The pc9/pc11 400-char headroom tests forced the cut, so shorten elsewhere, for example drop the 'Fewer, or a node no edge touches, is flagged thin' sentence, which describes finish rather than the explorer's job.",
-            "fixTask": "P20.18-ng0"
+            "resolution": "fixed in P20.18-ng0 (08b12373a1b4): Restore one clause naming the countable calls (Read, Grep, Glob, Bash, Write). The pc9/pc11 400-char headroom tests forced the cut, so shorten elsewhere, for example drop the 'Fewer, or a node no edge touches, is flagged thin' sentence, which describes finish rather than the explorer's job.",
+            "fixTask": "P20.18-ng0",
+            "commit": "08b12373a1b4",
+            "status": "fixed"
           },
           {
             "id": "P20-R5",
@@ -19601,7 +19603,7 @@
             "resolution": "Give fix tasks a description copied from the bug's expected text and trim files to what the work touched."
           }
         ],
-        "outcome": "[findings: 9 - 0 high, 4 med, 5 low; 3 with a recorded fix commit]"
+        "outcome": "[findings: 9 - 0 high, 4 med, 5 low; 4 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -20874,7 +20876,7 @@
         {
           "id": "P20.18-ng0",
           "title": "fix P20-R4: The Budget paragraph lost what counts as a tool call ('Every Read...",
-          "status": "in_progress",
+          "status": "done",
           "description": "The Budget paragraph lost what counts as a tool call ('Every Read, Grep, Glob, Bash and Write counts, the final Write included') and the line 'the brief and the summary are not the area'. Only 'the final Write included' remains. P20.10 now flags an explorer under 6 calls from its self-reported 'tool calls:' count, so an explorer that does not know what to count reports an unreliable number.\n\nResolution asked: Restore one clause naming the countable calls (Read, Grep, Glob, Bash, Write). The pc9/pc11 400-char headroom tests forced the cut, so shorten elsewhere, for example drop the 'Fewer, or a node no edge touches, is flagged thin' sentence, which describes finish rather than the explorer's job.",
           "files": [
             "agents/archmap-explorer.md",
@@ -20900,14 +20902,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "08b12373a1b4",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "agents/archmap-explorer.md Budget paragraph: restored 'Every Read, Grep, Glob, Bash and Write counts, the final Write included.' and dropped the sentence 'Fewer, or a node no edge touches, is flagged thin.' to keep the pc9/pc11 400-char headroom. Added pc32 to tests/prescan-core.test.mjs (Budget section names the countable calls, keeps 20 tool calls and at least 6, and the agent file keeps 400 chars of room under 12000 for every node-api area). Gate: TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs -> ALL PASS: 793/793 cases passed. scripts/pipeline.mjs and tests/pipeline.test.mjs were declared but needed no change. Dependants: tests/agents.test.mjs a7 (at least 6 tool calls, 20 tool calls) still matches, suite green; tests/pipeline.test.mjs, README.md, CHANGELOG.md, readme tests, model/html/files.json basenames are unaffected, the change is wording inside one paragraph of the agent text and the suite is green. tests/prescan-core.test.mjs dependants (architecture.files.json, archmap.html basenames) unaffected: only a test case was appended. scripts/pipeline.mjs dependants unchanged: file untouched.",
+            "descriptive": "The explorer again knows which tool calls count toward its 6-call minimum, so the self-reported tool-call count P20.10 checks is reliable."
           },
           "startedAt": "2026-12-16T12:16:29Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T12:24:10Z",
+          "verifiedBy": [
+            "pc32: the explorer Budget paragraph names Read, Grep, Glob, Bash and Write as the calls that count, the final Write included, and the agent file keeps 400 characters of headroom"
+          ],
           "notes": [
             {
               "at": "2026-12-16T11:49:41Z",
@@ -20941,12 +20945,23 @@
             "runId": "2026-12-16T12:24:09Z.cc7153",
             "status": "passed",
             "at": "2026-12-16T12:24:09Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "08b12373a1b4",
+            "at": "2026-12-16T12:24:10Z",
+            "basis": "a fix task for P20-R4, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "status": "not-attempted",
+            "basis": "gate-only task with tests.expectRedFirst false; I still watched pc32 fail before the edit (SELFTEST FAILED: 31/32 cases passed, FAIL pc32) under TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/prescan-core.test.mjs",
+            "at": "2026-12-16 before the agents/archmap-explorer.md edit"
           }
         },
         {
           "id": "P20.19-ng0",
           "title": "fix P20-R5: contradicts task clause: BUG-77 expects no two lines sharing a se...",
-          "status": "pending",
+          "status": "in_progress",
           "description": "contradicts task clause: BUG-77 expects no two lines sharing a segment and no badge over another line in the overview and in each open-group state; l20 asserts zero only for the overview and caps open-group states at OPEN_CROWD_MAX = 24. The executor's own note puts the real trust map at 217 shared segments and 107 badges over lines in open-group states, deployment 367/123. The test locks in most of the filed defect.\n\nResolution asked: File a follow-up fix task for open-group crowding (mostly the state with the hub open) and ratchet OPEN_CROWD_MAX to 0, or amend BUG-77 to overview-only with the open-group residue logged as its own bug.",
           "files": [
             "tests/layout.test.mjs",
@@ -20970,14 +20985,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-16T12:24:12Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -20992,7 +21007,13 @@
           ],
           "fixes": [
             "P20-R5"
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T12:53:28Z.9f2072",
+            "status": "passed",
+            "at": "2026-12-16T12:53:28Z"
+          }
         },
         {
           "id": "P20.20-ng0",
@@ -21140,6 +21161,43 @@
           "fixes": [
             "P20-R8"
           ]
+        },
+        {
+          "id": "P20.23-ng0",
+          "title": "Fix BUG-80-ng0: lane overlap after corner offsets",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "scripts/layout.mjs",
+            "tests/layout.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/layout.test.mjs: on the spoke fixture every open-group state has zero shared segments before the track-repair pass runs (the repair re-routes nothing)"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-80-ng0"
         }
       ],
       "area": "viewer",
@@ -21232,7 +21290,8 @@
       "P20.20-ng0",
       "P20.22-ng0",
       "P20.19-ng0",
-      "P20.21-ng0"
+      "P20.21-ng0",
+      "P20.23-ng0"
     ],
     "tests/layout.test.mjs": [
       "P2.2",
@@ -21255,7 +21314,8 @@
       "P20.19-ng0",
       "P20.20-ng0",
       "P20.21-ng0",
-      "P20.22-ng0"
+      "P20.22-ng0",
+      "P20.23-ng0"
     ],
     "assets/viewer/template.html": [
       "P2.3",
@@ -24242,6 +24302,25 @@
         "tests/viewer.test.mjs"
       ],
       "taskId": null,
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-80-ng0",
+      "title": "laneDetours decides lengthwise overlap before lane offsets move the corners",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-16T12:51:33Z",
+      "reportedBy": null,
+      "description": "Two detour stretches of one line that touch end to end can overlap by a lane width once lane offsets shift their corners, because laneDetours computes overlap on the unshifted stretches. P20.19 repairs the drawn result afterwards (re-route of a line still sharing a track), so output is clean, but the cause stays and costs a repair pass.",
+      "repro": "Lay out the spoke fixture open-group states with the P20.19 track repair disabled.",
+      "expected": "laneDetours assigns lanes so no two stretches share a track after corner offsets; the repair pass finds nothing to repair.",
+      "actual": "the repair pass is needed for the hub-open and alpha-open states.",
+      "files": [
+        "scripts/layout.mjs",
+        "tests/layout.test.mjs"
+      ],
+      "taskId": "P20.23-ng0",
       "fixedIn": null,
       "notes": null
     }

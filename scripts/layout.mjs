@@ -1007,6 +1007,7 @@ function routeDetour(starts, goals, boxes, labels, used, avoid = null) {
   // coordinate inside it on each axis (the midline of two of its edges) and blocks the grid points within DETOUR_CLEAR of it, so
   // a step between two clear grid points never enters a box; only a step from or to a stub end is tested
   const stepCost = new Float64Array(nx * ny * 4).fill(-1);
+  const avoidBox = avoid ? avoid.map(bboxOf) : null;
   const step = (k, d) => {
     const key = k * 4 + d;
     if (stepCost[key] >= 0) return stepCost[key];
@@ -1023,7 +1024,11 @@ function routeDetour(starts, goals, boxes, labels, used, avoid = null) {
           if (n >= cap) c += DETOUR_FULL * (n - cap + 1);
         }
         if (labels.some((r) => polyEnters([p, q], r, 0))) c += DETOUR_LABEL;
-        if (avoid) for (const t of avoid) c += DETOUR_TRACK * runAlong([p, q], t);
+        if (avoid) {
+          // (runAlong's own first test, on the bounding boxes, made once per line instead of once per step and line)
+          const sb = { x0: Math.min(p.x, q.x), y0: Math.min(p.y, q.y), x1: Math.max(p.x, q.x), y1: Math.max(p.y, q.y) };
+          for (let j = 0; j < avoid.length; j++) if (bboxNear(sb, avoidBox[j], TRACK_GAP)) c += DETOUR_TRACK * runAlong([p, q], avoid[j]);
+        }
       }
     }
     stepCost[key] = c;
@@ -1378,9 +1383,12 @@ export async function layoutGroupState(sub, g, open, { route = routeDetour } = {
     joined.set(key, n);
     return n;
   };
+  const weighed = new Map(); // (a child's drawn ends do not change between the packings of one state, nor its weight)
   const weight = (x) => {
+    if (weighed.has(x)) return weighed.get(x);
     let n = 0;
     for (const [k, c] of edgeN) { const [a, b] = k.split('>'); if (holder.get(x).has(a) !== holder.get(x).has(b)) n += c; }
+    weighed.set(x, n);
     return n;
   };
   const measure = (c, maxW, wide) => {
@@ -1597,16 +1605,40 @@ export async function layoutGroupState(sub, g, open, { route = routeDetour } = {
       out.edges[l.key] = { sections: [{ startPoint: p, endPoint: q, ...(c.mid ? { bendPoints: [pt(c.mid)] } : {}) }] };
       directs[i] = curvePoints(p, q, c.mid && pt(c.mid));
     });
-    for (const d of detours) {
-      const p = d.pts[0], q = d.pts[d.pts.length - 1], bends = d.pts.slice(1, -1).map(pt);
-      // a detour has two or more bend points (one is a direct line's bow): an L-shaped one gets the middle of its last stretch, a
-      // straight one (two ports facing each other across a channel the widening opened) its thirds
-      if (!bends.length) bends.push(pt({ x: (2 * p.x + q.x) / 3, y: (2 * p.y + q.y) / 3 }), pt({ x: (p.x + 2 * q.x) / 3, y: (p.y + 2 * q.y) / 3 }));
-      if (bends.length < 2) bends.push(pt({ x: (bends[0].x + q.x) / 2, y: (bends[0].y + q.y) / 2 }));
-      out.edges[d.key] = { sections: [{ startPoint: p, endPoint: q, bendPoints: bends }] };
-    }
-    placeBadges(out.edges, typeN, new Set(g.list.map((x) => x.id)), [...boxes, ...labels]);
-    return { out, unrouted, demands, obstacles };
+    // the drawing of the packing the widening settles on (run once, on the last packing): the track repair, the detours written
+    // out, the count badges
+    const finish = () => {
+      // BUG-77 (P20-R5): the lanes keep the detours of one set apart, but a stretch whose corner a neighbouring set's lanes moved
+      // can still end on another set's lane, and a direct line no bow keeps off a lane stays on it. Each line still sharing a
+      // track with another (in key order) is routed again from its own two ports around the tracks of every other line as drawn
+      // (routeDetour's `avoid`), and drawn so when that clears it of every box and shares fewer tracks
+      const lineOf = new Map(lines.map((l) => [l.key, l]));
+      const drawnNow = new Map();
+      for (const d of detours) drawnNow.set(d.key, d);
+      for (const [k, i] of drawnAt) drawnNow.set(k, { key: k, pts: directs[i], direct: true });
+      for (const k of [...drawnNow.keys()].sort()) {
+        const me = drawnNow.get(k), others = [];
+        for (const [o, v] of drawnNow) if (o !== k) others.push(v.pts);
+        const now = tracksOf(me.pts, others);
+        if (!now) continue;
+        const l = lineOf.get(k), p = me.pts[0], q = me.pts[me.pts.length - 1];
+        const d = route([{ p, side: l.s[0] }], [{ p: q, side: l.s[1] }], boxes, labels, new Map(), others);
+        if (!d) continue;
+        const pts = d.pts.map(pt);
+        if (hitsOf(pts, keepOff(l.a, l.b)) || tracksOf(pts, others) >= now) continue;
+        if (me.direct) { const r = { key: k, pts }; detours.push(r); drawnNow.set(k, r); } else me.pts = pts;
+      }
+      for (const d of detours) {
+        const p = d.pts[0], q = d.pts[d.pts.length - 1], bends = d.pts.slice(1, -1).map(pt);
+        // a detour has two or more bend points (one is a direct line's bow): an L-shaped one gets the middle of its last stretch, a
+        // straight one (two ports facing each other across a channel the widening opened) its thirds
+        if (!bends.length) bends.push(pt({ x: (2 * p.x + q.x) / 3, y: (2 * p.y + q.y) / 3 }), pt({ x: (p.x + 2 * q.x) / 3, y: (p.y + 2 * q.y) / 3 }));
+        if (bends.length < 2) bends.push(pt({ x: (bends[0].x + q.x) / 2, y: (bends[0].y + q.y) / 2 }));
+        out.edges[d.key] = { sections: [{ startPoint: p, endPoint: q, bendPoints: bends }] };
+      }
+      placeBadges(out.edges, typeN, new Set(g.list.map((x) => x.id)), [...boxes, ...labels]);
+    };
+    return { out, unrouted, demands, obstacles, finish };
   };
   let wide = new Map(), drawn = draw(wide);
   for (let pass = 0; pass < WIDEN_PASSES && drawn.demands.length; pass++) {
@@ -1614,7 +1646,9 @@ export async function layoutGroupState(sub, g, open, { route = routeDetour } = {
     if (!next) break;
     wide = next;
     drawn = draw(wide);
-  }  const { out, unrouted } = drawn;
+  }
+  drawn.finish();
+  const { out, unrouted } = drawn;
   return { nodes: sorted(out.nodes), zones: sorted(out.zones), edges: sorted(out.edges), ...(unrouted.length ? { unrouted: unrouted.sort() } : {}) };
 }
 
@@ -1622,12 +1656,13 @@ export async function layoutGroupState(sub, g, open, { route = routeDetour } = {
 // on every line that is not one relation between two shown nodes; at the middle of each line the pills near a hub piled on each
 // other. Each such line of a route (one per relation type, the viewer setting them PEER_GAP apart across the route in type order)
 // gets the point its badge is drawn at, written as route.badges = {type: {x, y}}: the heaviest lines first (then key, type), each
-// on the first point along its line - the middle, then BADGE_STEP of its length either way, out to a tenth from its ends - whose
-// pill keeps BADGE_GAP off every pill placed before it, off the boxes and zone labels and off every other line of the state
-// (BUG-74: a pill sitting on another line reads as that line's count); failing that, the first one clear of the pills and the
-// other lines; then the first clear of the pills and the boxes; then the first clear of the pills only; failing that, the one
-// overlapping them least. A point is the route's (a bowed line's drawn curve, a detour's polyline) at that share of its length,
-// moved across it by the type's offset, as the viewer moves the line.
+// on a point along its line - the middle, then BADGE_STEP of its length either way, out to BADGE_STEP from its ends (BUG-77,
+// P20-R5: out to a tenth, a line through a crowded channel had no point clear of its neighbours, where its stretches near its
+// ports are) - whose pill keeps BADGE_GAP off every pill placed before it: of those, the one over the fewest other lines of the
+// state (BUG-74: a pill sitting on another line reads as that line's count; a line counted with the width the viewer spreads its
+// types over), then over the fewest of their middle lines, then off the boxes and zone labels, then the nearest the middle; failing
+// any clear of the pills, the one overlapping them least. A point is the route's (a bowed line's drawn curve, a detour's polyline)
+// at that share of its length, moved across it by the type's offset, as the viewer moves the line.
 const BADGE_H = 17;
 const BADGE_CHAR = 6.4;
 const BADGE_GAP = 4;
@@ -1663,22 +1698,31 @@ function placeBadges(edges, typeN, groupIds, obstacles) {
   }
   want.sort((u, v) => v.count - u.count || (u.key < v.key ? -1 : u.key > v.key ? 1 : 0) || (u.type < v.type ? -1 : 1));
   const shares = [0.5];
-  for (let k = 1; 0.5 - k * BADGE_STEP >= 0.1 - 1e-9; k++) shares.push(0.5 - k * BADGE_STEP, 0.5 + k * BADGE_STEP);
+  for (let k = 1; 0.5 - k * BADGE_STEP >= BADGE_STEP - 1e-9; k++) shares.push(0.5 - k * BADGE_STEP, 0.5 + k * BADGE_STEP);
   const placed = []; // [{w, c}] in placing order
   const onBox = (r) => obstacles.some((o) => pillOverlap(r, o, 0) > 0);
   const clash = (r, skip) => placed.reduce((s, o) => s + (o === skip ? 0 : pillOverlap(r, o.c.r, BADGE_GAP)), 0);
   // every line of the state as drawn, and how far the viewer spreads its types across it
   const drawn = Object.keys(edges).sort().map((key) => ({ key, pts: routeDrawn(edges[key]), spread: (PEER_GAP * (typeN.get(key).size - 1)) / 2 }));
-  const onLine = (r, key) => drawn.some((d) => d.key !== key && polyEnters(d.pts, r, d.spread));
+  // how many other lines a pill sits on, counted with their spread, and how many of their middle lines run inside it (a pill on
+  // no line's spread is on no middle line)
+  const onLines = (r, key) => drawn.filter((d) => d.key !== key && polyEnters(d.pts, r, d.spread)).length;
+  const onMiddles = (r, key) => drawn.filter((d) => d.key !== key && polyEnters(d.pts, r, -1)).length;
+  // the best of the points that pass `ok`, in the order above (the points come from the middle out), or null
+  const best = (cands, ok) => {
+    let b = null;
+    for (const c of cands) if (ok(c) && (!b || (c.lines - b.lines || c.middles - b.middles || c.boxes - b.boxes) < 0)) b = c;
+    return b;
+  };
   for (const w of want) {
     const pts = routeDrawn(edges[w.key]), bw = badgeWidth(w.count);
     w.cands = shares.map((f) => {
       const p = alongPoly(pts, f), x = p.x + p.nx * w.off, y = p.y + p.ny * w.off;
       const r = { x: x - bw / 2, y: y - BADGE_H / 2, w: bw, h: BADGE_H };
-      return { x, y, r, boxes: onBox(r), lines: onLine(r, w.key) };
+      const lines = onLines(r, w.key);
+      return { x, y, r, boxes: onBox(r) ? 1 : 0, lines, middles: lines ? onMiddles(r, w.key) : 0 };
     });
-    let pick = w.cands.find((c) => !c.boxes && !c.lines && !clash(c.r)) ?? w.cands.find((c) => !c.lines && !clash(c.r))
-      ?? w.cands.find((c) => !c.boxes && !clash(c.r)) ?? w.cands.find((c) => !clash(c.r));
+    let pick = best(w.cands, (c) => !clash(c.r));
     // no free point: a point whose only clash is one pill placed before, when that pill has another point clear of the rest and of
     // this one (two short lines between neighbouring boxes cannot both take the middle)
     if (!pick) {
@@ -1686,8 +1730,7 @@ function placeBadges(edges, typeN, groupIds, obstacles) {
         const hit = placed.filter((o) => pillOverlap(c.r, o.c.r, BADGE_GAP) > 0);
         if (hit.length !== 1) continue;
         const o = hit[0], free = (c2) => !clash(c2.r, o) && !pillOverlap(c2.r, c.r, BADGE_GAP);
-        const move = o.w.cands.find((c2) => !c2.boxes && !c2.lines && free(c2)) ?? o.w.cands.find((c2) => !c2.lines && free(c2))
-          ?? o.w.cands.find((c2) => !c2.boxes && free(c2)) ?? o.w.cands.find(free);
+        const move = best(o.w.cands, free);
         if (move) { o.c = move; pick = c; break; }
       }
     }
