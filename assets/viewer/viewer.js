@@ -2390,6 +2390,40 @@ if (!PANES.deployment) hideTab("deployment");
 if (!PANES.trust) hideTab("trust");
 document.querySelectorAll("#navlist [data-tab]").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
 
+/* ───────── tab strips (BUG-76) ─────────
+   The view tabs and the section nav are each one horizontally scrollable row. The CSS fades the edge that has more tabs behind it
+   (data-fade: "r" more to the right, "l" more to the left, "lr" both, absent when nothing overflows); the selected tab is kept in
+   view when it changes and when the strip first gets a width (its pane was hidden). The tabs stay buttons, so Tab reaches each. */
+function enhanceStrip(el){
+  if (!el || typeof el.addEventListener !== "function") return;
+  const PAD = 32;
+  let wasShown = false;
+  function fade(){
+    const max = el.scrollWidth - el.clientWidth, x = el.scrollLeft;
+    const side = max > 1 ? (x > 1 ? "l" : "") + (x < max - 1 ? "r" : "") : "";
+    if (side) el.setAttribute("data-fade", side); else el.removeAttribute("data-fade");
+  }
+  // bring a tab (the selected one by default) fully into the strip, clear of the fade; the page is not scrolled
+  function reveal(t){
+    t = t || el.querySelector('[aria-selected="true"]');
+    if (!t || !el.clientWidth || t.getClientRects().length === 0) return;
+    const a = el.getBoundingClientRect(), b = t.getBoundingClientRect();
+    if (b.left < a.left + PAD) el.scrollLeft += b.left - a.left - PAD;
+    else if (b.right > a.right - PAD) el.scrollLeft += b.right - a.right + PAD;
+  }
+  el.addEventListener("scroll", fade, {passive:true});
+  // a tab reached with Tab is brought in whole: the browser leaves one that is partly visible where it is, under the fade
+  el.addEventListener("focusin", ev => reveal(ev.target));
+  if (typeof MutationObserver === "function") new MutationObserver(() => { reveal(); fade(); }).observe(el, {childList:true, subtree:true, attributes:true, attributeFilter:["aria-selected", "hidden"]});
+  if (typeof ResizeObserver === "function") new ResizeObserver(() => {
+    const shown = el.clientWidth > 0;
+    if (shown && !wasShown) reveal();
+    wasShown = shown; fade();
+  }).observe(el);
+  fade();
+}
+document.querySelectorAll(".tabs, nav.sections ul").forEach(enhanceStrip);
+
 /* ───────── boot ───────── */
 function tabFromHash(){
   const h = decodeURIComponent((location.hash || "").slice(1));

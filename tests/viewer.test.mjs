@@ -3034,3 +3034,130 @@ test('v64 a real browser at 1280x800 and 1920x1080: every control with a hover r
     }
   }
 });
+
+// BF9.7 (BUG-76): the view tabs wrapped onto several rows (nine sequence tabs stood four rows tall at 400px) and the section nav
+// scrolled with no sign that more lay beyond the edge. Each strip is one horizontally scrollable row; an edge fade shows on the side
+// that has more tabs behind it, and only while it overflows; the active tab is scrolled into view; every tab is a tab stop.
+const manySeqs = () => {
+  const m = structuredClone(model), src = m.sequences[0];
+  m.sequences = Array.from({ length: 9 }, (_, i) => ({ ...structuredClone(src), id: `bf97-seq-${i + 1}`, title: `Flow ${i + 1}: from the cart to the payment` }));
+  return m;
+};
+const STRIP_HELPERS = `(function(){
+  function shown(el){ return !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden'; }
+  window.__strip = function(sel){
+    var el = document.querySelector(sel), cs = getComputedStyle(el), r = el.getBoundingClientRect();
+    var tabs = Array.prototype.filter.call(el.querySelectorAll('button'), shown);
+    var rects = tabs.map(function(b){ return b.getBoundingClientRect(); });
+    var mask = cs.maskImage && cs.maskImage !== 'none' ? cs.maskImage : (cs.webkitMaskImage || 'none');
+    var sel2 = tabs.filter(function(b){ return b.getAttribute('aria-selected') === 'true'; })[0];
+    var sr = sel2 && sel2.getBoundingClientRect();
+    return { n: tabs.length, rows: new Set(rects.map(function(x){ return Math.round(x.top); })).size, wrap: cs.flexWrap, overflowX: cs.overflowX,
+      sw: el.scrollWidth, cw: el.clientWidth, left: el.scrollLeft, max: el.scrollWidth - el.clientWidth, mask: mask,
+      activeIn: sr ? (sr.left >= r.left - 1 && sr.right <= r.right + 1) : null, activeLabel: sel2 ? sel2.textContent : null };
+  };
+  window.__scrollStrip = function(sel, x){ document.querySelector(sel).scrollLeft = x; return document.querySelector(sel).scrollLeft; };
+  window.__tabIn = function(sel, el){ var r = document.querySelector(sel).getBoundingClientRect(), t = el.getBoundingClientRect(); return t.left >= r.left - 1 && t.right <= r.right + 1; };
+  window.__clickTab = function(sel){ var bs = document.querySelectorAll(sel); bs[bs.length - 1].click(); return bs[bs.length - 1].textContent; };
+  window.__focusTab = function(sel, i){ var b = document.querySelectorAll(sel)[i]; b.focus(); return document.activeElement === b; };
+  window.__activeTab = function(sel){ var a = document.activeElement, bs = Array.prototype.slice.call(document.querySelectorAll(sel)); return { i: bs.indexOf(a), inside: a && document.querySelector(sel.split(' ')[0]).contains(a) }; };
+  return true;
+})()`;
+
+test('v65 a real browser at 400 and 1280: nine sequence tabs and the section nav are one scrolling row each; an edge fade shows on the sides with more behind them and only while the strip overflows; the active tab is scrolled into view; every tab is reachable with Tab', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const m = manySeqs();
+  const html = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  for (const width of [400, 1280]) {
+    await withTrustedPage(html, chrome, { width, height: 800 }, async (page) => {
+      assert.equal(await page.eval(STRIP_HELPERS), true, 'the strip helpers installed');
+      const at = `at ${width}`;
+      await page.eval(`document.querySelector('#navlist [data-tab="sequences"]').click()`); await page.frames(3);
+      // the nine tabs: one row, no wrapping, the strip scrolls sideways
+      const strip = '#seqtabs';
+      const s0 = await page.eval(`__strip(${JSON.stringify(strip)})`);
+      assert.equal(s0.n, 9, `${at}: nine sequence tabs`);
+      assert.equal(s0.rows, 1, `${at}: the nine tabs stand in ${s0.rows} rows (want one)`);
+      assert.equal(s0.wrap, 'nowrap', `${at}: the strip does not wrap`);
+      assert.match(s0.overflowX, /auto|scroll/, `${at}: the strip scrolls sideways`);
+      assert.ok(s0.sw > s0.cw + 50, `${at}: nine tabs overflow the strip (${s0.sw} in ${s0.cw})`);
+      // edge fades: start of the strip - more on the right only; the far end - more on the left only; between - both; the three differ
+      assert.equal((await page.eval(`__scrollStrip(${JSON.stringify(strip)}, 0)`)), 0); await page.frames(3);
+      const first = await page.eval(`__strip(${JSON.stringify(strip)})`);
+      await page.eval(`__scrollStrip(${JSON.stringify(strip)}, ${Math.round(first.max)})`); await page.frames(3);
+      const last = await page.eval(`__strip(${JSON.stringify(strip)})`);
+      await page.eval(`__scrollStrip(${JSON.stringify(strip)}, ${Math.round(first.max / 2)})`); await page.frames(3);
+      const mid = await page.eval(`__strip(${JSON.stringify(strip)})`);
+      for (const [name, s] of [['start', first], ['middle', mid], ['end', last]]) assert.notEqual(s.mask, 'none', `${at}: an overflowing strip shows an edge fade at its ${name}`);
+      assert.equal(new Set([first.mask, mid.mask, last.mask]).size, 3, `${at}: the fade follows the scroll position (start, middle and end read differently): ${JSON.stringify([first.mask, mid.mask, last.mask])}`);
+      // the active tab is scrolled into view: pick the last tab from the start
+      await page.eval(`__scrollStrip(${JSON.stringify(strip)}, 0)`);
+      assert.match(await page.eval(`__clickTab('#seqtabs .tab')`), /Flow 9/); await page.frames(3);
+      const picked = await page.eval(`__strip(${JSON.stringify(strip)})`);
+      assert.equal(picked.activeIn, true, `${at}: the selected tab ("${picked.activeLabel}") is inside the strip after it was picked`);
+      assert.ok(picked.left > 0 || width >= 2000, `${at}: the strip scrolled to bring it in`);
+      // keyboard: from the first tab, Tab walks the nine tabs in order and each one is in view when it has focus
+      await page.eval(`__scrollStrip(${JSON.stringify(strip)}, 0)`);
+      assert.ok(await page.eval(`__focusTab('#seqtabs .tab', 0)`), `${at}: the first tab takes focus`);
+      for (let i = 1; i < 9; i++) {
+        await press(page, 'Tab'); await page.frames(2);
+        const a = await page.eval(`__activeTab('#seqtabs .tab')`);
+        assert.equal(a.i, i, `${at}: Tab number ${i} lands on tab ${i} of the strip (got ${a.i})`);
+        assert.equal(await page.eval(`__tabIn('#seqtabs', document.activeElement)`), true, `${at}: the focused tab ${i} is inside the strip`);
+      }
+      // the section nav: the same
+      const nav = '#navlist';
+      const n0 = await page.eval(`__strip(${JSON.stringify(nav)})`);
+      assert.equal(n0.rows, 1, `${at}: the section nav is one row`);
+      assert.match(n0.overflowX, /auto|scroll/, `${at}: the section nav scrolls sideways`);
+      const overflows = n0.sw > n0.cw + 1;
+      if (width === 400) assert.ok(overflows, `${at}: seven section tabs overflow a 400px nav (${n0.sw} in ${n0.cw})`);
+      if (width === 1280) assert.ok(!overflows, `${at}: the section nav fits a 1280px window (${n0.sw} in ${n0.cw})`);
+      assert.equal(n0.mask !== 'none', overflows, `${at}: the section nav shows an edge fade exactly when it overflows (mask ${n0.mask}, ${n0.sw} in ${n0.cw})`);
+      // every graph/deployment/trust strip is one row as well, and its fade matches its overflow
+      for (const id of ['#arch-tabs']) {
+        await page.eval(`document.querySelector('#navlist [data-tab="graph"]').click()`); await page.frames(3);
+        const s = await page.eval(`__strip(${JSON.stringify(id)})`);
+        assert.equal(s.rows, 1, `${at}: ${id} is one row`);
+        assert.equal(s.mask !== 'none', s.sw > s.cw + 1, `${at}: ${id} shows an edge fade exactly when it overflows (${s.sw} in ${s.cw}, mask ${s.mask})`);
+      }
+      if (width === 400) {
+        // the last section tab picked from the start of the nav comes into view
+        await page.eval(`__scrollStrip('#navlist', 0)`);
+        await page.eval(`(function(){ var bs = Array.prototype.filter.call(document.querySelectorAll('#navlist [data-tab]'), function(b){ return !b.hidden; }); bs[bs.length - 1].click(); })()`); await page.frames(3);
+        const picked2 = await page.eval(`__strip('#navlist')`);
+        assert.equal(picked2.activeIn, true, `${at}: the selected section tab ("${picked2.activeLabel}") is inside the nav after it was picked`);
+        assert.ok(picked2.left > 0, `${at}: the nav scrolled to bring it in`);
+      }
+    });
+  }
+});
+
+// BF9.7 touches viewer.css (the two strips and their edge fades): the state parity of every control the sheet gives a hover rule is
+// measured again with the v27 probe at 1280x800 and 500x900, the tabs and section tabs included; .ent, .node and .grp in the focus
+// state too
+test('v66 a real browser at 1280x800 and 500x900: every control with a hover rule changes its own box in the hover state (#qres li, .btn, .ent, .evchip, .fld, .grp, .ilink, .lnk, .node, .opb, .tab, a, nav.sections .navtab); .ent, .node and .grp in the focus state', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const m = spreadModel();
+  const grouped = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  const focusOwed = ['.ent:not(.sel)', '.node:not(.sel)', '.grp[aria-expanded="false"]'];
+  const hoverOwed = [...PARITY_CONTROLS.map((c) => c.sel), 'a', '.grp[aria-expanded="false"]'];
+  for (const win of ['1280,800', '500,900']) {
+    const probe = (page, controls) => {
+      const p = page.replace('</body>', `<script type="application/json" id="parity-controls">${JSON.stringify(controls)}</script></body>`);
+      const probed = probeInBrowser(p, chrome, `try { (${parityProbe.toString()})(out); } catch (e) { out.probeError = String(e && e.stack); }`, win);
+      assert.ok(!probed.probeError, `the probe threw: ${probed.probeError}`);
+      return probed.parity;
+    };
+    const res = { ...probe(internal, [...PARITY_CONTROLS, PARITY_ANCHORS]), ...probe(grouped, [{ sel: '.grp[aria-expanded="false"]' }]) };
+    for (const sel of [...hoverOwed, ...focusOwed]) {
+      const r = res[sel];
+      assert.ok(r && r.found, `at ${win}: ${sel}: the page has no such control to measure`);
+      assert.ok(r.hover.restored, `at ${win}: ${sel}: the probe left the control in a different state than it found it`);
+      if (hoverOwed.includes(sel)) assert.ok(r.hover.n > 0, `at ${win}: ${sel} (${r.picked}) shows no change of its own box in the hover state: ${JSON.stringify(r.hover.sample)}`);
+      if (focusOwed.includes(sel)) assert.ok(r.focusable && r.focus.n > 0, `at ${win}: ${sel} (${r.picked}) shows no change of its own box in the focus state`);
+    }
+  }
+});

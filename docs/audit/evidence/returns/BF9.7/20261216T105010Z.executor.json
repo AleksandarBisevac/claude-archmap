@@ -1,0 +1,39 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs (full suite, TMPDIR=/tmp)": "pass",
+    "own tests v65+v66 (--test-name-pattern '^v6[56]')": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-16T11:00:01Z",
+    "basis": "`env TMPDIR=/tmp node --test tests/viewer.test.mjs --test-name-pattern=^v6[56] ` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "assets/viewer/viewer.css: .tabs is one nowrap row (flex:1 1 280px, min-width:0, overflow-x:auto, scrollbar hidden, 3px padding with equal negative margin so the focus ring fits), .tab flex:none; an edge fade via mask-image driven by a data-fade attribute (l, r, lr) on .tabs and nav.sections ul, fade width in --fl/--fr, off in print; nav.sections .navtab focus ring drawn inset. assets/viewer/viewer.js (scope widened by the coordinator): enhanceStrip(el) applied to every .tabs and nav.sections ul sets/clears data-fade from scroll position and overflow (scroll event, ResizeObserver, MutationObserver), scrolls the selected tab into view when aria-selected changes or the strip first gets a width, and brings a focused tab in whole on focusin. Tabs stay buttons so Tab reaches each. tests/viewer.test.mjs: v65 (real browser via trusted CDP page, 9 sequences, widths 400 and 1280: one row, nowrap, overflow-x scroll, computed mask-image differs at start/middle/end, none when the section nav fits at 1280 and set when it overflows at 400, picked last tab in view, Tab walks all nine tabs each in view, last section tab in view at 400) and v66 (parity probe at 1280x800 and 500x900 for every control with a hover rule and the focus state of .ent/.node/.grp). Re-rendered docs/architecture/archmap.html with the committed command. Looked at screenshots of a private many-sequence map (copy in /tmp/bf97, nothing in the repo) at 500 and 1280. Full suite: ALL PASS 740/740. Dependants: export.mjs, render.mjs and other readers of viewer.css/viewer.js still correct (full suite green, no interface changed); CHANGELOG.md and docs/design.md not in this task's files, not edited.",
+    "descriptive": "View tabs and the section nav are each a single scrolling row with edge fades only while they overflow, the active or focused tab kept in view, and every tab still reachable by keyboard."
+  },
+  "testsAdded": [
+    "v65: real browser at 400 and 1280, nine sequence tabs in one scrolling row, edge fade follows overflow and scroll position, active and focused tabs in view, section nav likewise",
+    "v66: parity probe at 1280x800 and 500x900 re-measuring hover (and focus for .ent/.node/.grp) of every interactive control after the strip changes"
+  ],
+  "casesAdded": [
+    "v65",
+    "v66",
+    "v66",
+    "v66",
+    "v66",
+    "v66",
+    "v66",
+    "v66",
+    "v66",
+    "v66",
+    "v66",
+    "v66",
+    "v66",
+    "v66"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:bbb62fb91ca35f18a1e44a39a5ae5f70cecb21e5f98bdf093e9c2b8bcdf659c8\",\"dirtyDigest\":\"sha256:1bdd3afdc34f39d0a6cb56c318580631e632d33259b9c7091ff71809d560f2f3\",\"dirtyPaths\":{\"assets/viewer/viewer.css\":\"164bfaf676bc5df1\",\"assets/viewer/viewer.js\":\"4b5f1c59b0658ba2\",\"docs/architecture/archmap.html\":\"8941ed3eefe8f414\",\"tests/viewer.test.mjs\":\"dcc5851c36133703\"},\"head\":\"2139db3\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"assets/viewer/viewer.css\",\"assets/viewer/viewer.js\",\"docs/architecture/archmap.html\",\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:71b07a342c3163edc3522f4508b76799dbb15fe36b8c67654779d602123414c2\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}
