@@ -1981,12 +1981,15 @@ test('p57 two runs with a fixed --generated-at give a byte-identical sidecar and
   assert.ok(first.html.equals(readFileSync(join(c.o, 'archmap.html'))), 'the HTML is byte-identical');
 });
 
-test('p58 render hands the sidecar to render.mjs with --files exactly when render.mjs takes that option', () => {
-  const takes = /--files\b/.test(spawnSync(process.execPath, [RENDER, '--help'], { encoding: 'utf8' }).stdout);
+test('p58 render hands the sidecar to render.mjs with --files, and the HTML embeds it', () => {
+  assert.match(spawnSync(process.execPath, [RENDER, '--help'], { encoding: 'utf8' }).stdout, /--files\b/, 'render.mjs takes --files');
   const r = fixtureRepo('node-api-fihand');
   const c = chain(r, 'fihand');
   const run = c.render.json.runs.find((x) => x.script === 'render.mjs');
-  assert.equal(run.args.includes('--files'), takes, `render.mjs ${takes ? 'takes' : 'does not take'} --files: ${run.args.join(' ')}`);
-  if (takes) assert.ok(readFileSync(join(c.o, 'archmap.html'), 'utf8').includes('id="archmap-files"'), 'the HTML embeds the index');
-  assert.equal(c.render.json.fileIndex.embedded, takes);
+  const at = run.args.indexOf('--files');
+  assert.ok(at !== -1, `render.mjs was not given --files: ${run.args.join(' ')}`);
+  assert.match(run.args[at + 1], /(?:^|[\\/])architecture\.files\.json$/, 'the file handed over is the sidecar');
+  const html = readFileSync(join(c.o, 'archmap.html'), 'utf8');
+  assert.ok(html.includes('id="archmap-files"'), 'the HTML embeds the index');
+  assert.equal(c.render.json.fileIndex.embedded, true);
 });

@@ -253,14 +253,10 @@ test('efx1 the whole chain on the fixture writes architecture.files.json at meta
   assert.equal(index.commit, git(repo9, 'rev-parse', 'HEAD'));
   assert.ok(index.dirs.some((d) => d.f.some((f) => f[0] === 'books.controller.ts')), 'the tracked files are listed');
   const html = readFileSync(render.files.html, 'utf8');
-  // render.mjs --files is P20.3's: until render.mjs takes the option the driver says the index was not embedded
-  const takesFiles = /--files\b/.test(run('render.mjs', ['--help']));
-  assert.equal(render.fileIndex.embedded, takesFiles);
+  assert.equal(render.fileIndex.embedded, true);
   const block = /<script type="application\/json" id="archmap-files">([\s\S]*?)<\/script>/.exec(html);
-  if (takesFiles) {
-    assert.ok(block, 'the HTML carries the archmap-files block');
-    assert.equal(JSON.parse(block[1]).commit, index.commit, 'the embedded index is the sidecar');
-  } else assert.equal(block, null, 'render.mjs does not take --files yet: no block');
+  assert.ok(block, 'the HTML carries the archmap-files block');
+  assert.equal(JSON.parse(block[1]).commit, index.commit, 'the embedded index is the sidecar');
 });
 
 // e6: the mixed fixture (an API, a compose file, a workflow, a Terraform module, a dbt project) through the whole

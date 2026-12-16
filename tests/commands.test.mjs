@@ -160,3 +160,17 @@ test('c10 build.md and update.md keep their frontmatter, point at the skill and 
   }
   assert.match(load('update').body, /--update/, 'update.md runs the driver in update mode');
 });
+
+test('c11 render.md builds the file index of meta.commit (with --model for the cap) when the map has no sidecar, and renders without one, saying so, when the commit is not in the clone', () => {
+  const r = load('render');
+  assert.ok(r.body.includes('${CLAUDE_PLUGIN_ROOT}/scripts/fileindex.mjs'), 'render.md runs fileindex.mjs via the plugin root');
+  assert.ok(r.body.includes('architecture.files.json'), 'render.md names the sidecar');
+  assert.match(r.body, /meta\.commit/, 'the index is built at the model\'s meta.commit');
+  assert.match(r.body, /--commit\b/, 'fileindex.mjs is given the commit');
+  assert.match(r.body, /--model\b/, 'fileindex.mjs is given the model for the cap');
+  assert.match(r.body, /not\s+in\s+the\s+clone/i, 'the missing-commit case is handled');
+  assert.match(r.body, /without an index/i, 'and renders without an index');
+  assert.match(r.body, /--files\b/, 'the internal and shared builds hand the index over with --files');
+  // the render command's description and hint are the README table's: unchanged
+  assert.equal(r.fm['argument-hint'], '"[--internal|--shared]"');
+});

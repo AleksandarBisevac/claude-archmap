@@ -1,0 +1,34 @@
+{
+  "gates": {
+    "test": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-16T08:36:55Z",
+    "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/render.test.mjs tests/validate.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases r10 (house FAIL), r11 (house FAIL), r12 (house FAIL), r13 (house FAIL), v24 (house FAIL), v25 (house FAIL), v26 (house FAIL), but none is the task's own (r10 without an index there is no archmap-files block, and model and layout round-trip as before; a sidecar beside the model is picked up in clean mode only: the runner locates it in no declared test file; r11 with an index the block round-trips exactly, even with markup-like characters in a file name, and two renders are byte-identical: the runner locates it in no declared test file; r12 a malformed, unsorted, wrong-count or wrong-commit index is refused: exit 1 and no output file: the runner locates it in no declared test file; r13 all three modes embed the same index, and the self-contained and clean-mode checks still hold with it: the runner locates it in no declared test file; v24 without --files nothing changes, and a valid index adds no finding: the runner locates it in no declared test file; v25 --files reports each index defect with a code and a pointer under /files: the runner locates it in no declared test file; v26 CLI --files: findings listed with pointer (human and --json), exit 1; exit 2 for a missing value or an unreadable file: the runner locates it in no declared test file) - a case is the task's only when the runner locates it in a declared test file (tests/render.test.mjs, tests/validate.test.mjs, tests/commands.test.mjs, tests/readme.test.mjs, tests/pipeline.test.mjs, tests/e2e.test.mjs) whose named class defines it, with no identical def in HEAD's test files - SELFTEST FAILED: 32/39 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "validate.mjs: new exported checkFiles(files, model) (schema via schema/archmap-files.schema.json, row shape, strict code-unit ordering of dirs/rows/skipped/collapsed, counts files/listed/dirs/skipped/unlisted/bytes/lines recomputed, commit equal to model meta.commit) with findings under /files (codes schema, files-shape, files-order, files-count, files-commit); validate(model,{files}) and CLI --files (exit 2 for missing value, unreadable or non-JSON index). render.mjs: --files option, clean mode also reads architecture.files.json beside the model, checkInputs/renderHtml take files, block archmap-files embedded via the shared jsonText escape in all three modes, invalid index exits 1 with nothing written, no index means no block and byte-identical output (docs/architecture/archmap.html re-rendered and compared with cmp: identical, so not touched). pipeline.mjs: removed the render.mjs --help probe, passes --files whenever a sidecar was written, embedded is true then. commands/render.md: step 3 builds the index with fileindex.mjs --commit <meta.commit> --model ... --out when the sidecar is missing, renders without an index and says so when the commit is not in the clone; internal/shared get --files. Description and argument-hint unchanged so README untouched. Tests: render r10-r13, validate v24-v26, commands c11, p58 made unconditional, efx1 made unconditional. Full suite: node --test --test-reporter=./tests/audit-reporter.mjs with TMPDIR=<outside-repo> -> ALL PASS 748/748. Slip to report: my first attempt at appending tests used a Bash heredoc and sed -i; the classifier denied it before anything was written (git diff showed no test change), and everything after was done with Edit only. Dependants: render.mjs/validate.mjs importers (golden, layout, viewer, export, issues, merge tests) still correct because without files the output and findings are unchanged (full suite green); render.md/README: README command table unchanged because description and argument-hint are unchanged; pipeline.test/e2e: updated as described.",
+    "descriptive": "render and validate now check the file index against the model and embed it as archmap-files in every mode; the pipeline always hands it over."
+  },
+  "testsAdded": [
+    "r10 no index means no block and a clean-mode sidecar is picked up; r11 round-trip with hostile strings and byte-identical renders; r12 malformed/unsorted/wrong-count/wrong-commit/unreadable index refused with no output; r13 same index in all three modes with self-contained and clean checks; v24 no change without --files; v25 each defect with code and pointer; v26 CLI --files; c11 render.md index step; p58 and efx1 unconditional"
+  ],
+  "casesAdded": [
+    [
+      "r10",
+      "r11",
+      "r12",
+      "r13"
+    ],
+    [
+      "v24",
+      "v25",
+      "v26"
+    ]
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:487ba834222e3a009c188b0d99c9840def4a378abf57fb7d5f3dfef94053497a\",\"dirtyDigest\":\"sha256:7238df897d9c0d3531d9168189290fcc57e82e7cb7cd22b8e53d7b14a0fe012a\",\"dirtyPaths\":{\"commands/render.md\":\"ed5ad6165b202d30\",\"scripts/pipeline.mjs\":\"c58434ef8090086d\",\"scripts/render.mjs\":\"d6297bebff69c8dc\",\"scripts/validate.mjs\":\"fd90fc8438a28579\",\"tests/commands.test.mjs\":\"0b0d78d25f2f6cea\",\"tests/e2e.test.mjs\":\"9f78f6c5409c0bcd\",\"tests/pipeline.test.mjs\":\"95f321488ed94e70\",\"tests/render.test.mjs\":\"0241f1d09c38e0f4\",\"tests/validate.test.mjs\":\"e02a0ee5f3bda156\"},\"head\":\"8152a2f\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"README.md\",\"commands/render.md\",\"docs/architecture/archmap.html\",\"scripts/pipeline.mjs\",\"scripts/render.mjs\",\"scripts/validate.mjs\",\"tests/commands.test.mjs\",\"tests/e2e.test.mjs\",\"tests/pipeline.test.mjs\",\"tests/readme.test.mjs\",\"tests/render.test.mjs\",\"tests/validate.test.mjs\"],\"scopeDigest\":\"sha256:18301e307872b810f9823b74a989d117fb71c31035b8ddf1f1c90365dc9ed0ba\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

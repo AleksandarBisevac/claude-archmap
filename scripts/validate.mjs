@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // validate.mjs - validate an archmap model (and optionally its issues overlay).
 //
-//   node scripts/validate.mjs <model.json> [--issues <issues.json>] [--repo <dir>] [--json]
+//   node scripts/validate.mjs <model.json> [--issues <issues.json>] [--files <files.json>] [--repo <dir>] [--json]
 //
 // Checks: (1) JSON Schema, (2) referential integrity and duplicate ids,
-// (3) with --repo, every evidence {path, lines} exists at meta.commit.
+// (3) with --repo, every evidence {path, lines} exists at meta.commit,
+// (4) with --files, the file index (architecture.files.json): schema, code-unit ordering, counts that add up and a
+//     commit equal to the model's meta.commit. Its findings sit under the /files pointer.
 // Exit 0 valid, 1 findings, 2 usage or unreadable input.
 // Node >= 18, ESM, zero npm dependencies.
 
@@ -12,6 +14,7 @@ import { readFileSync, realpathSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { validateSchema } from './lib/jsonschema.mjs';
+import { byCodeUnit } from './lib/prescan/inventory.mjs';
 
 const loadSchema = (name) =>
   JSON.parse(readFileSync(new URL(`../schema/archmap-${name}.schema.json`, import.meta.url), 'utf8'));
@@ -24,10 +27,11 @@ const LINES = /^([0-9]+)(?:-([0-9]+))?$/;
 /**
  * Validate a model (and optional issues overlay) in memory.
  * @param {object} model parsed architecture.model.json
- * @param {{issues?: object, repo?: string}} [opts] repo = a git working copy to check evidence against
+ * @param {{issues?: object, files?: object, repo?: string}} [opts] repo = a git working copy to check evidence against;
+ *   files = the parsed file index, checked against the model (see checkFiles)
  * @returns {{ok: boolean, findings: {code: string, pointer: string, message: string}[], evidence: 'checked'|'skipped'}}
  */
-export function validate(model, { issues, repo } = {}) {
+export function validate(model, { issues, files, repo } = {}) {
   const findings = [];
   const add = (code, pointer, message) => findings.push({ code, pointer, message });
 
@@ -36,6 +40,7 @@ export function validate(model, { issues, repo } = {}) {
   if (issues !== undefined) {
     for (const e of validateSchema(loadSchema('issues'), issues)) add('schema', e.pointer, e.message);
   }
+  if (files !== undefined) for (const f of checkFiles(files, model)) findings.push(f);
 
   // 2. referential integrity (best effort on schema-invalid input)
   checkIntegrity(model, issues, add);
@@ -184,6 +189,76 @@ function checkIntegrity(model, issues, add) {
 }
 
 // ---------------------------------------------------------------------------
+// the file index
+
+const isCount = (v) => Number.isInteger(v) && v >= 0;
+
+/**
+ * Check a file index (architecture.files.json, schema/archmap-files.schema.json) against its model: the schema, the row
+ * shapes, code-unit ordering of dirs, rows, skipped and collapsed, counts that add up, and a commit equal to the model's
+ * meta.commit. Pure; returns findings {code, pointer, message} with pointers under /files (empty means a sound index).
+ * The ordering and count checks run only on an index whose shape holds, so one defect is not reported twice.
+ */
+export function checkFiles(files, model) {
+  const out = [];
+  const add = (code, pointer, message) => out.push({ code, pointer: `/files${pointer}`, message });
+  for (const e of validateSchema(loadSchema('files'), files)) add('schema', e.pointer, e.message);
+  const modelCommit = isObj(model?.meta) && typeof model.meta.commit === 'string' ? model.meta.commit : undefined;
+  if (isObj(files) && typeof files.commit === 'string' && modelCommit !== undefined && files.commit !== modelCommit) {
+    add('files-commit', '/commit', `index commit "${files.commit}" is not the model's meta.commit "${modelCommit}"`);
+  }
+  if (out.some((f) => f.code === 'schema')) return out;
+
+  // row shapes the schema leaves open: [name, bytes, lines] with a plain file name
+  list(files.dirs).forEach((d, i) => {
+    if (d.x !== undefined && !isCount(d.x)) add('files-shape', `/dirs/${i}/x`, 'x must be a non-negative integer');
+    d.f.forEach((r, j) => {
+      const p = `/dirs/${i}/f/${j}`;
+      if (typeof r[0] !== 'string' || r[0] === '' || r[0].includes('/')) add('files-shape', `${p}/0`, 'a file name is a non-empty string without "/"');
+      if (!isCount(r[1])) add('files-shape', `${p}/1`, 'bytes must be a non-negative integer');
+      if (r[2] !== null && !isCount(r[2])) add('files-shape', `${p}/2`, 'lines must be a non-negative integer or null');
+    });
+  });
+  if (out.some((f) => f.code === 'files-shape')) return out;
+
+  // ordering: strictly ascending in code-unit order (so a duplicate is out of order too)
+  const ascending = (items, key, base, what) => {
+    for (let i = 1; i < items.length; i++) {
+      if (!(byCodeUnit(key(items[i - 1]), key(items[i])) < 0)) {
+        add('files-order', `${base}/${i}${what}`, `"${key(items[i])}" does not follow "${key(items[i - 1])}" in code-unit order`);
+      }
+    }
+  };
+  ascending(files.dirs, (d) => d.d, '/dirs', '/d');
+  files.dirs.forEach((d, i) => ascending(d.f, (r) => r[0], `/dirs/${i}/f`, ''));
+  ascending(list(files.skipped), (s) => s.dir, '/skipped', '/dir');
+  ascending(list(files.collapsed), (c) => c.dir, '/collapsed', '/dir');
+
+  // counts
+  const sum = (items, f) => items.reduce((n, x) => n + f(x), 0);
+  const rows = files.dirs.flatMap((d) => d.f);
+  const listed = rows.length;
+  const skipped = sum(list(files.skipped), (s) => s.files);
+  const unlisted = sum(files.dirs, (d) => d.x ?? 0);
+  const collapsed = list(files.collapsed);
+  const expect = {
+    files: listed + skipped + unlisted + sum(collapsed, (c) => c.files),
+    listed,
+    dirs: files.dirs.length,
+    skipped,
+    unlisted,
+    bytes: sum(rows, (r) => r[1]) + sum(collapsed, (c) => c.bytes),
+    lines: sum(rows, (r) => r[2] ?? 0) + sum(collapsed, (c) => c.lines),
+  };
+  for (const [k, v] of Object.entries(expect)) {
+    const have = files.counts[k];
+    if (have === undefined && !['files', 'listed', 'dirs'].includes(k)) continue;
+    if (have !== v) add('files-count', `/counts/${k}`, `counts.${k} is ${have} but the index adds up to ${v}`);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
 // evidence
 
 // Every {path, lines} object found under an "evidence" array, with its pointer.
@@ -272,17 +347,17 @@ function checkEvidenceAtCommit(model, refs, repo, add) {
 // ---------------------------------------------------------------------------
 // CLI
 
-const USAGE = 'usage: node scripts/validate.mjs <model.json> [--issues <issues.json>] [--repo <dir>] [--json]';
+const USAGE = 'usage: node scripts/validate.mjs <model.json> [--issues <issues.json>] [--files <files.json>] [--repo <dir>] [--json]';
 
 class UsageError extends Error {}
 
 function parseArgs(argv) {
-  const o = { model: undefined, issues: undefined, repo: undefined, json: false, help: false };
+  const o = { model: undefined, issues: undefined, files: undefined, repo: undefined, json: false, help: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--json') o.json = true;
     else if (a === '-h' || a === '--help') o.help = true;
-    else if (a === '--issues' || a === '--repo') {
+    else if (a === '--issues' || a === '--files' || a === '--repo') {
       const v = argv[++i];
       if (v === undefined || v.startsWith('--')) throw new UsageError(`${a} needs a value`);
       o[a.slice(2)] = v;
@@ -319,13 +394,14 @@ function main(argv) {
     }
     const model = readJson(opts.model, 'model');
     const issues = opts.issues === undefined ? undefined : readJson(opts.issues, 'issues file');
+    const files = opts.files === undefined ? undefined : readJson(opts.files, 'file index');
     if (opts.repo !== undefined) {
       let isDir = false;
       try { isDir = statSync(opts.repo).isDirectory(); } catch { /* not a dir */ }
       if (!isDir) throw new UsageError(`--repo ${opts.repo} is not a directory`);
       try { assertGitRepo(opts.repo); } catch (e) { throw new UsageError(e.message); }
     }
-    result = validate(model, { issues, repo: opts.repo });
+    result = validate(model, { issues, files, repo: opts.repo });
   } catch (e) {
     if (!(e instanceof UsageError)) throw e;
     console.error(`validate: ${e.message}\n${USAGE}`);

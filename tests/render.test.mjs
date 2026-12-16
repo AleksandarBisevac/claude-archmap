@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -231,4 +231,137 @@ test('r9 a model without a node-linked sequence renders the same static shell as
   // the clean render carries no player overlay text outside the script
   assert.doesNotMatch(staticShell(golden), /Play on graph|flowbar/);
   assert.equal(render([PM, '--layout', LAYOUT]).html, bare, 'and it is deterministic');
+});
+
+// ---- P20.3: the file index (architecture.files.json) is checked and embedded ------------------------------------------
+// A valid index for the golden model's commit. Every name is fictional. `extra` is a file name added to src/ (kept in
+// code-unit order: '<' sorts before every letter).
+const FILES_BLOCK = 'archmap-files';
+function makeIndex(commit, extra) {
+  const src = [['a.js', 100, 5], ['b.js', 50, 3]];
+  if (extra) src.unshift([extra, 7, 1]);
+  const listed = 1 + src.length;
+  return {
+    schemaVersion: 1,
+    commit,
+    scope: '',
+    counts: {
+      files: listed + 2 + 1 + 3,
+      listed,
+      dirs: 2,
+      bytes: 10 + src.reduce((n, r) => n + r[1], 0) + 30,
+      lines: 2 + src.reduce((n, r) => n + r[2], 0) + 6,
+      skipped: 2,
+      unlisted: 1,
+    },
+    dirs: [{ d: '', f: [['README.md', 10, 2]] }, { d: 'src', f: src, x: 1 }],
+    skipped: [{ dir: 'tests/data', files: 2, reason: 'test data' }],
+    collapsed: [{ dir: 'vendor', files: 3, bytes: 30, lines: 6 }],
+    marks: { entry: ['src/a.js'], manifests: [], ci: [], containers: [] },
+  };
+}
+// A file name has no "/", so the script-closing text goes into the strings that may carry one (a mark path, a reason).
+const EVIL_NAME = '<script><!--<script>window.__pwned=1 & "q"    .js';
+const EVIL_PATH = 'src/</script><script>window.__pwned=1</script><!-- &    .js';
+const writeIdx = (name, idx) => {
+  const p = join(tmp, name);
+  writeFileSync(p, typeof idx === 'string' ? idx : JSON.stringify(idx));
+  return p;
+};
+const GOOD = makeIndex(model.meta.commit);
+const GOOD_PATH = writeIdx('good.files.json', GOOD);
+
+test('r10 without an index there is no archmap-files block, and model and layout round-trip as before; a sidecar beside the model is picked up in clean mode only', () => {
+  for (const mode of MODES) {
+    const html = renderMode(mode);
+    assert.doesNotMatch(html, /id="archmap-files"/, `${mode}: an archmap-files block without an index`);
+  }
+  assert.deepEqual(block(renderMode('internal'), 'archmap-model'), model, 'model round-trip');
+  assert.deepEqual(block(renderMode('internal'), 'archmap-layout'), layout, 'layout round-trip');
+
+  const dir = join(tmp, 'sidecar');
+  mkdirSync(dir, { recursive: true });
+  const SM = join(dir, 'architecture.model.json');
+  writeFileSync(SM, JSON.stringify(model));
+  writeFileSync(join(dir, 'architecture.files.json'), JSON.stringify(GOOD));
+  const clean = render([SM, '--layout', LAYOUT]).html;
+  assert.deepEqual(block(clean, FILES_BLOCK), GOOD, 'clean mode picks up architecture.files.json beside the model');
+  // the sidecar is never read in the other modes: an index is embedded there only when named with --files
+  const internal = render([SM, '--layout', LAYOUT, '--issues', ISSUES_D, '--mode', 'internal']).html;
+  assert.doesNotMatch(internal, /id="archmap-files"/, 'internal mode read the sidecar');
+  // naming it explicitly gives the same bytes as the sidecar
+  assert.equal(render([SM, '--layout', LAYOUT, '--files', join(dir, 'architecture.files.json')]).html, clean);
+});
+
+test('r11 with an index the block round-trips exactly, even with markup-like characters in a file name, and two renders are byte-identical', () => {
+  const hostile = makeIndex(model.meta.commit, EVIL_NAME);
+  hostile.marks.entry.push(EVIL_PATH);
+  hostile.skipped[0].reason = EVIL_PATH;
+  const HP = writeIdx('hostile.files.json', hostile);
+  const html = render([MODEL, '--layout', LAYOUT, '--files', HP]).html;
+  assert.deepEqual(block(html, FILES_BLOCK), hostile, 'hostile index does not round-trip');
+  assert.ok(!html.includes('<script>window.__pwned'), 'a file name broke out of its script block');
+  assert.ok(!html.includes('<!-- &'), 'a file name opened an HTML comment');
+  assert.equal(render([MODEL, '--layout', LAYOUT, '--files', HP]).html, html, 'two renders differ');
+  assert.deepEqual(block(render([MODEL, '--layout', LAYOUT, '--files', GOOD_PATH]).html, FILES_BLOCK), GOOD);
+});
+
+test('r12 a malformed, unsorted, wrong-count or wrong-commit index is refused: exit 1 and no output file', () => {
+  const mutate = (f) => {
+    const i = clone(GOOD);
+    f(i);
+    return i;
+  };
+  const bad = {
+    malformed: { schemaVersion: 1 },
+    'missing counts': mutate((i) => delete i.counts),
+    'wrong type': mutate((i) => { i.dirs = 'src'; }),
+    'unsorted rows': mutate((i) => i.dirs[1].f.reverse()),
+    'unsorted dirs': mutate((i) => i.dirs.reverse()),
+    'wrong count': mutate((i) => { i.counts.files += 1; }),
+    'wrong listed': mutate((i) => { i.counts.listed -= 1; }),
+    'wrong commit': makeIndex('0000000000000000000000000000000000000000'),
+  };
+  for (const [what, idx] of Object.entries(bad)) {
+    const p = writeIdx(`bad-${what.replace(/\W+/g, '-')}.files.json`, idx);
+    for (const mode of MODES) {
+      const extra = mode === 'clean' ? [] : ['--issues', ISSUES_D, '--mode', mode];
+      const r = render([MODEL, '--layout', LAYOUT, '--files', p, ...extra], { expectOk: false });
+      assert.equal(r.r.status, 1, `${what} (${mode}): exit ${r.r.status}`);
+      assert.equal(r.html, null, `${what} (${mode}): output written for an invalid index`);
+    }
+  }
+  // an index that is not JSON, or cannot be read, is an unreadable input: exit 2, nothing written
+  for (const p of [writeIdx('broken.files.json', '{not json'), join(tmp, 'no-such.files.json')]) {
+    const r = render([MODEL, '--layout', LAYOUT, '--files', p], { expectOk: false });
+    assert.equal(r.r.status, 2, `unreadable index ${p}: exit ${r.r.status}`);
+    assert.equal(r.html, null);
+  }
+  // a bad sidecar is refused in clean mode too
+  const dir = join(tmp, 'bad-sidecar');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'architecture.model.json'), JSON.stringify(model));
+  writeFileSync(join(dir, 'architecture.files.json'), JSON.stringify(makeIndex('ffff')));
+  const s = render([join(dir, 'architecture.model.json'), '--layout', LAYOUT], { expectOk: false });
+  assert.equal(s.r.status, 1, `bad sidecar: exit ${s.r.status}`);
+  assert.equal(s.html, null, 'output written for a bad sidecar');
+});
+
+test('r13 all three modes embed the same index, and the self-contained and clean-mode checks still hold with it', () => {
+  const htmls = {};
+  for (const mode of MODES) {
+    const html = renderMode(mode, ISSUES_D, ['--files', GOOD_PATH]);
+    htmls[mode] = html;
+    assert.deepEqual(block(html, FILES_BLOCK), GOOD, `${mode}: index differs`);
+    assert.equal((html.match(/id="archmap-files"/g) ?? []).length, 1, `${mode}: block count`);
+    assert.doesNotMatch(html, /<script\b[^>]*\bsrc\s*=/i, `${mode}: external <script src>`);
+    assert.doesNotMatch(html, /<link\b/i, `${mode}: <link> element`);
+    assert.doesNotMatch(withoutJsonBlocks(html), /\bfetch\s*\(|XMLHttpRequest|new\s+WebSocket|sendBeacon/, `${mode}: network API`);
+  }
+  // clean mode still carries nothing from the issues and no Issues switch
+  for (const t of issueTexts(issuesWithDetail)) assert.ok(!htmls.clean.includes(t), `clean mode leaks issue text ${t}`);
+  assert.doesNotMatch(htmls.clean, /id=["']issues-switch["']/);
+  assert.match(htmls.internal, /id=["']issues-switch["']/);
+  // the index is the only addition: without it the output is the old output
+  assert.equal(htmls.clean.replace(/<script type="application\/json" id="archmap-files">[\s\S]*?<\/script>\s*/, ''), renderMode('clean'));
 });

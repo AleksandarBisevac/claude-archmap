@@ -1,11 +1,17 @@
 #!/usr/bin/env node
 // render.mjs - build the self-contained archmap HTML from a model and its layout.
 //
-//   node scripts/render.mjs <model.json> --layout <layout.json> [--issues <issues.json>]
+//   node scripts/render.mjs <model.json> --layout <layout.json> [--issues <issues.json>] [--files <files.json>]
 //                           [--theme <theme.json>] [--mode clean|internal|shared] [--out <file>]
 //
-// Inlines assets/viewer/template.html, viewer.css and viewer.js with the model, the layout and (per
-// mode) the issues into ONE offline HTML file: no external script, style, font or fetch.
+// Inlines assets/viewer/template.html, viewer.css and viewer.js with the model, the layout, the file index
+// (when there is one) and (per mode) the issues into ONE offline HTML file: no external script, style, font or fetch.
+//
+// The file index (architecture.files.json, written by fileindex.mjs) is embedded as
+// <script type="application/json" id="archmap-files"> in every mode, escaped like the other blocks. It comes from
+// --files; clean mode also reads architecture.files.json beside the model when --files is absent. An index that fails
+// checkFiles (schema, ordering, counts, commit equal to the model's meta.commit) is refused like any invalid input.
+// No index, no block: a map without one renders exactly as before.
 //
 //   clean    (default) physically contains no issues: no issues block, no Issues switch or section,
 //            and the model's step issue refs (steps[].i) are dropped. Safe to commit.
@@ -22,7 +28,7 @@
 // Exit 0 ok, 1 an input is invalid (nothing is written), 2 usage or unreadable input.
 // Node >= 18, ESM, zero npm dependencies.
 
-import { readFileSync, writeFileSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validate } from './validate.mjs';
@@ -41,12 +47,12 @@ const clone = (x) => JSON.parse(JSON.stringify(x));
 
 /**
  * Validate the render inputs. Returns findings as strings; empty means renderable.
- * @param {{model: object, layout: object, issues?: object, theme?: object}} inputs
+ * @param {{model: object, layout: object, issues?: object, files?: object, theme?: object}} inputs
  * @returns {string[]}
  */
-export function checkInputs({ model, layout, issues, theme }) {
+export function checkInputs({ model, layout, issues, files, theme }) {
   const out = [];
-  const v = validate(model, issues === undefined ? {} : { issues });
+  const v = validate(model, { ...(issues === undefined ? {} : { issues }), ...(files === undefined ? {} : { files }) });
   for (const f of v.findings) out.push(`${f.code}  ${f.pointer || '/'}  ${f.message}`);
   for (const f of checkLayout(layout)) out.push(`layout  ${f}`);
   if (theme !== undefined) for (const f of checkTheme(theme)) out.push(`theme  ${f}`);
@@ -55,15 +61,16 @@ export function checkInputs({ model, layout, issues, theme }) {
 
 /**
  * Render the HTML. Inputs are assumed valid (see checkInputs; the CLI checks first).
- * @param {{model: object, layout: object, issues?: object, theme?: object, mode?: 'clean'|'internal'|'shared'}} inputs
+ * @param {{model: object, layout: object, issues?: object, files?: object, theme?: object, mode?: 'clean'|'internal'|'shared'}} inputs
  * @returns {string} the complete HTML document
  */
-export function renderHtml({ model, layout, issues, theme, mode = 'clean' }) {
+export function renderHtml({ model, layout, issues, files, theme, mode = 'clean' }) {
   if (!MODES.includes(mode)) throw new Error(`unknown mode ${mode}`);
   if (mode !== 'clean' && issues === undefined) throw new Error(`mode ${mode} needs issues`);
   const withIssues = mode !== 'clean';
   const embeddedModel = withIssues ? model : stripIssueRefs(model);
   const blocks = [jsonBlock('archmap-model', embeddedModel), jsonBlock('archmap-layout', layout)];
+  if (files !== undefined) blocks.push(jsonBlock('archmap-files', files));
   if (withIssues) blocks.push(jsonBlock('archmap-issues', issuesFor(issues, mode)));
 
   let template = asset('template.html');
@@ -200,17 +207,17 @@ export function unplacedNodes(model, layout) {
 // CLI
 
 const USAGE =
-  'usage: node scripts/render.mjs <model.json> --layout <layout.json> [--issues <issues.json>] ' +
+  'usage: node scripts/render.mjs <model.json> --layout <layout.json> [--issues <issues.json>] [--files <files.json>] ' +
   '[--theme <theme.json>] [--mode clean|internal|shared] [--out <file>]';
 
 class UsageError extends Error {}
 
 function parseArgs(argv) {
-  const o = { model: undefined, layout: undefined, issues: undefined, theme: undefined, mode: 'clean', out: undefined, help: false };
+  const o = { model: undefined, layout: undefined, issues: undefined, files: undefined, theme: undefined, mode: 'clean', out: undefined, help: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '-h' || a === '--help') o.help = true;
-    else if (['--layout', '--issues', '--theme', '--mode', '--out'].includes(a)) {
+    else if (['--layout', '--issues', '--files', '--theme', '--mode', '--out'].includes(a)) {
       const v = argv[++i];
       if (v === undefined || v.startsWith('--')) throw new UsageError(`${a} needs a value`);
       o[a.slice(2)] = v;
@@ -254,7 +261,11 @@ function main(argv) {
     const layout = readJson(opts.layout, 'layout file');
     const issues = opts.issues === undefined ? undefined : readJson(opts.issues, 'issues file');
     const theme = opts.theme === undefined ? undefined : readJson(opts.theme, 'theme file');
-    const findings = checkInputs({ model, layout, issues, theme });
+    // --files names the index; clean mode alone also takes the sidecar beside the model (the build writes it there)
+    const sidecar = join(dirname(opts.model), 'architecture.files.json');
+    const filesPath = opts.files ?? (opts.mode === 'clean' && existsSync(sidecar) ? sidecar : undefined);
+    const files = filesPath === undefined ? undefined : readJson(filesPath, 'file index');
+    const findings = checkInputs({ model, layout, issues, files, theme });
     if (findings.length) {
       for (const f of findings) console.log(f);
       console.log(`FAIL: ${findings.length} finding(s); nothing rendered`);
@@ -264,7 +275,7 @@ function main(argv) {
     if (missing.length) {
       console.error(`render: ${missing.length} node(s) have no position in the layout and are not drawn: ${missing.join(', ')}; re-run layout.mjs`);
     }
-    const html = renderHtml({ model, layout, issues, theme, mode: opts.mode });
+    const html = renderHtml({ model, layout, issues, files, theme, mode: opts.mode });
     const target = opts.out ?? join(dirname(opts.model), 'archmap.html');
     writeFileSync(target, html);
     console.log(`OK: ${opts.mode} render written to ${target} (${Buffer.byteLength(html)} bytes)`);

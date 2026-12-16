@@ -417,3 +417,88 @@ test('v23 a node parent must resolve to another node that is not a section: dang
   assert.equal(sres.ok, false);
   assert.ok(find(sres, 'parent-self', '/nodes/3/parent'), JSON.stringify(sres.findings));
 });
+
+// ---- P20.3: the optional file index (--files) --------------------------------------------------------------------
+// A valid index for `commit`. Findings sit under the /files pointer, the way the issues file's sit under /issues.
+function baseFiles(commit) {
+  return {
+    schemaVersion: 1,
+    commit,
+    scope: '',
+    counts: { files: 9, listed: 3, dirs: 2, bytes: 190, lines: 16, skipped: 2, unlisted: 1 },
+    dirs: [{ d: '', f: [['README.md', 10, 2]] }, { d: 'src', f: [['a.js', 100, 5], ['b.js', 50, 3]], x: 1 }],
+    skipped: [{ dir: 'tests/data', files: 2, reason: 'test data' }],
+    collapsed: [{ dir: 'vendor', files: 3, bytes: 30, lines: 6 }],
+    marks: { entry: ['src/a.js'], manifests: [], ci: [], containers: [] },
+  };
+}
+const FILES_COMMIT = 'abc1234abc1234abc1234abc1234abc1234abc12';
+
+test('v24 without --files nothing changes, and a valid index adds no finding', () => {
+  const m = baseModel(FILES_COMMIT);
+  const plain = validate(m);
+  assert.deepEqual(plain.findings, []);
+  assert.equal(plain.ok, true);
+  const withIdx = validate(m, { files: baseFiles(FILES_COMMIT) });
+  assert.deepEqual(withIdx.findings, [], JSON.stringify(withIdx.findings));
+  assert.equal(withIdx.ok, true);
+  // the CLI: an index that would be refused is not even read without the flag
+  const bad = baseFiles('0000');
+  const mf = writeJson('m-files.json', m);
+  const bf = writeJson('files-bad-commit.json', bad);
+  assert.equal(run([mf]).status, 0);
+  assert.equal(run([mf, '--files', writeJson('files-ok.json', baseFiles(FILES_COMMIT))]).status, 0);
+  assert.equal(run([mf, '--files', bf]).status, 1);
+});
+
+test('v25 --files reports each index defect with a code and a pointer under /files', () => {
+  const m = baseModel(FILES_COMMIT);
+  const check = (mutate, code, pointer) => {
+    const idx = baseFiles(FILES_COMMIT);
+    mutate(idx);
+    const res = validate(m, { files: idx });
+    assert.equal(res.ok, false, `${code} ${pointer}: not refused`);
+    assert.ok(find(res, code, pointer), `${code} ${pointer}: ${JSON.stringify(res.findings)}`);
+  };
+  check((i) => { i.commit = '0000'; }, 'files-commit', '/files/commit');
+  check((i) => { i.counts.files += 1; }, 'files-count', '/files/counts/files');
+  check((i) => { i.counts.listed = 2; }, 'files-count', '/files/counts/listed');
+  check((i) => { i.counts.dirs = 3; }, 'files-count', '/files/counts/dirs');
+  check((i) => { i.counts.skipped = 1; }, 'files-count', '/files/counts/skipped');
+  check((i) => { i.counts.unlisted = 0; }, 'files-count', '/files/counts/unlisted');
+  check((i) => { i.counts.bytes += 1; }, 'files-count', '/files/counts/bytes');
+  check((i) => { i.counts.lines += 1; }, 'files-count', '/files/counts/lines');
+  check((i) => i.dirs.reverse(), 'files-order', '/files/dirs/1/d');
+  check((i) => i.dirs[1].f.reverse(), 'files-order', '/files/dirs/1/f/1');
+  check((i) => { i.dirs[1].f.push(['a.js', 1, 1]); i.counts.files += 1; i.counts.listed += 1; i.counts.bytes += 1; i.counts.lines += 1; }, 'files-order', '/files/dirs/1/f/2');
+  check((i) => { i.collapsed.push({ dir: 'a', files: 0, bytes: 0, lines: 0 }); }, 'files-order', '/files/collapsed/1/dir');
+  check((i) => { i.skipped.unshift({ dir: 'zz', files: 0, reason: 'r' }); }, 'files-order', '/files/skipped/1/dir');
+  check((i) => { i.dirs[1].f[0][0] = 'a/b.js'; }, 'files-shape', '/files/dirs/1/f/0/0');
+  check((i) => { i.dirs[1].f[0][1] = -1; }, 'files-shape', '/files/dirs/1/f/0/1');
+  // schema defects are reported as schema findings under /files
+  for (const [mutate, at] of [[(i) => delete i.counts, '/files/counts'], [(i) => { i.dirs = 'src'; }, '/files/dirs'], [(i) => { i.dirs[0].f[0] = ['x']; }, '/files/dirs/0/f/0']]) {
+    const idx = baseFiles(FILES_COMMIT);
+    mutate(idx);
+    const res = validate(m, { files: idx });
+    assert.equal(res.ok, false);
+    assert.ok(find(res, 'schema', at), `${at}: ${JSON.stringify(res.findings)}`);
+  }
+  assert.deepEqual(validate(m).findings, [], 'without the option nothing is checked');
+});
+
+test('v26 CLI --files: findings listed with pointer (human and --json), exit 1; exit 2 for a missing value or an unreadable file', () => {
+  const mf = writeJson('m-files2.json', baseModel(FILES_COMMIT));
+  const idx = baseFiles(FILES_COMMIT);
+  idx.counts.files += 5;
+  const bf = writeJson('files-bad-count.json', idx);
+  const human = run([mf, '--files', bf]);
+  assert.equal(human.status, 1);
+  assert.match(human.stdout, /files-count/);
+  assert.match(human.stdout, /\/files\/counts\/files/);
+  const js = run([mf, '--files', bf, '--json']);
+  assert.equal(js.status, 1);
+  assert.ok(JSON.parse(js.stdout).findings.some((f) => f.code === 'files-count' && f.pointer === '/files/counts/files'));
+  assert.equal(run([mf, '--files']).status, 2, '--files without a value');
+  assert.equal(run([mf, '--files', join(work, 'nope.files.json')]).status, 2, 'unreadable index');
+  assert.equal(run([mf, '--files', writeJson('files-broken.json', '{not json')]).status, 2, 'invalid JSON');
+});

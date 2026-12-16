@@ -38,8 +38,8 @@
 //         HTML (with archmap.theme.json when --out holds one). It prints the files, the counts, the ledger and a
 //         final report skeleton; with --issues it also prints the reviewer Agent call. Before the HTML it caps
 //         <work>/files.json (capFileIndex, --files-cap n, default 5000 rows; a file a node maps or evidence cites
-//         is collapsed last) into <out>/architecture.files.json and hands it to render.mjs with --files once
-//         render.mjs takes that option; the report's File index line names the file and the collapsed count.
+//         is collapsed last) into <out>/architecture.files.json and hands it to render.mjs with --files, which
+//         checks it against the model and embeds it; the report's File index line names the file and the collapsed count.
 // ledger  records the reviewer's row after an --issues review and prints the ledger.
 // issues  (after a plan with --issues and a render) reads the reviewer's object from <work>/reviewer.json, merges it
 //         into the overlay <home>/.claude/archmap/<repo-slug>/issues.json (issues.mjs merge, validated against the
@@ -784,12 +784,6 @@ function keeperOf(model) {
   return (path) => cited.has(path) || owner(path) !== null;
 }
 
-// Does render.mjs take --files? Until it does (P20.3) the driver still writes the sidecar and says it was not embedded.
-function renderTakesFiles() {
-  const r = spawnSync(process.execPath, [join(SCRIPTS, 'render.mjs'), '--help'], { encoding: 'utf8' });
-  return /--files\b/.test(r.stdout ?? '');
-}
-
 /**
  * Cap <work>/files.json with the final model and write <out>/architecture.files.json. The index must be of the model's
  * meta.commit: a work index of another commit (an update that found nothing affected keeps the old meta.commit) is rebuilt
@@ -1404,11 +1398,11 @@ function render(o, ctx) {
     if (exitCode === 0) {
       const theme = join(out, 'archmap.theme.json');
       fileIndex = writeSidecar(state, work, readJson(files.model, 'model'), o.filesCap ?? FILES_CAP);
-      fileIndex.embedded = fileIndex.path !== null && renderTakesFiles();
+      fileIndex.embedded = fileIndex.path !== null; // render.mjs embeds whatever --files names
       if (fileIndex.note) ctx.findings.push(fileIndex.note);
       const r = runScript(ctx, 'render.mjs', [
         files.model, '--layout', files.layout, ...(existsSync(theme) ? ['--theme', theme] : []),
-        ...(fileIndex.embedded ? ['--files', fileIndex.path] : []), '--out', files.html,
+        ...(fileIndex.path !== null ? ['--files', fileIndex.path] : []), '--out', files.html,
       ]);
       exitCode = r.exit;
     }
