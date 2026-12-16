@@ -4,7 +4,7 @@
 //   node scripts/merge.mjs <fragmentsDir> --out <model.json> [--previous <model.json>] [--synth <synth.json>]
 //        [--extracts <dir>] [--repo <dir>] [--digest <digest.json>]
 //        [--areas a,b [--changed <diffmap.json>]] [--commit sha] [--project name] [--profile p] [--generated-at iso]
-//        [--repo-url url] [--strict] [--json]
+//        [--repo-url url] [--tool-calls a=n,b=n] [--strict] [--json]
 //
 // Fragments (<work>/fragments/*.json, written by the explorers; one object per area, contract in
 // skills/architecture-map/references/model-schema.md): nodes, edges, entities, access (and, tolerated,
@@ -70,6 +70,13 @@
 // meta: schemaVersion, project, commit, profile and generatedAt come from the flags, else from --previous.
 // generatedAt is never invented (pass --generated-at; a missing value makes the result invalid). coverage[area]
 // is each fragment's coverage; sources holds one row per fragment (its skipped tally) plus any sources it lists.
+//
+// A thin fragment is flagged (BUG-72): the explorer brief asks for at least EXPLORER_MIN_TOOL_CALLS tool calls and a
+// connected area. With --tool-calls <area>=<n>[,<area>=<n>] (the counts the explorers reported) a fragment of an
+// area under the minimum, or with a node no edge touches (a section is never counted), gets one meta.sources row
+// {area, type: "thin-fragment", toolCalls?, minimum?, isolated?, note}; the result lists them as `thin`. An area
+// with no count is never reckoned under the minimum: only its isolated nodes flag it, and the note says the count
+// is unknown.
 //
 // Update mode (--previous with --areas a,b): only fragments of the listed areas are read. The elements owned
 // by those areas (first evidence path under a glob of the area's previous meta.coverage) are replaced; every
@@ -193,6 +200,8 @@ function ownerTest(areas, coverage) {
 // normalise and truncate one fragment (never a reason to ask the explorer again)
 
 export const CAPS = { nodes: 40, edges: 80, entities: 60, access: 80 };
+export const EXPLORER_MIN_TOOL_CALLS = 6; // the least an explorer's brief asks of it, the Write included
+const THIN_IDS = 5; // isolated node ids named in a thin-fragment note
 const CAP_LABEL = { nodes: 'nodes', edges: 'edges', entities: 'entities', access: 'access rows' };
 
 function fixLines(v) {
@@ -1824,7 +1833,7 @@ function monolithRows({ nodes, sources, prevSources, replaced, placed, coverage,
  * @returns {{model: object, digest: object, conflicts: {ids: string[], reason: string}[], renames: object[], notes: string[], zonesCreated: string[], evidenceChecked: boolean}}
  *   `evidenceChecked`: evidence was read at meta.commit in `repo` (so the caller validates with --repo)
  */
-export function merge({ fragments = [], previous, synth, areas, meta = {}, extracts, repo, changed } = {}) {
+export function merge({ fragments = [], previous, synth, areas, meta = {}, extracts, repo, changed, toolCalls = {} } = {}) {
   const conflicts = [];
   const renames = [];
   const notes = [];
@@ -2585,6 +2594,29 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
     if (x.map.has(x.id)) continue;
     sources.push({ area: x.area, type: 'dropped-changed', id: x.id, note: `area ${x.area}: ${x.what} ${x.id} removed: ${x.why} and the explorer no longer reports it` });
   }
+  // a thin fragment (BUG-72): an area read this run whose explorer reported fewer tool calls than the brief's minimum,
+  // or with a node no edge of the finished model touches. No count is never "under the minimum"; the note says so.
+  const thin = [];
+  const touchedByEdge = new Set();
+  for (const e of edges.values()) touchedByEdge.add(e?.from).add(e?.to);
+  for (const { area } of [...frags].sort((a, b) => cmp(a.area, b.area))) {
+    const n = toolCalls?.[area];
+    const calls = Number.isInteger(n) && n >= 0 ? n : undefined;
+    const isolated = [...new Set(list(placed.get(area)))].filter((id) => nodes.has(id) && !isSection(nodes.get(id)) && !touchedByEdge.has(id)).sort(cmp);
+    const under = calls !== undefined && calls < EXPLORER_MIN_TOOL_CALLS;
+    if (!under && !isolated.length) continue;
+    const parts = [];
+    if (under) parts.push(`${calls} tool calls, the minimum is ${EXPLORER_MIN_TOOL_CALLS}`);
+    else if (calls === undefined) parts.push('tool call count unknown');
+    if (isolated.length) parts.push(`no edge at ${isolated.slice(0, THIN_IDS).join(', ')}${isolated.length > THIN_IDS ? ` (+${isolated.length - THIN_IDS} more)` : ''}`);
+    thin.push({
+      area, type: 'thin-fragment',
+      ...(calls !== undefined ? { toolCalls: calls, minimum: EXPLORER_MIN_TOOL_CALLS } : {}),
+      ...(isolated.length ? { isolated } : {}),
+      note: `area ${area}: ${parts.join('; ')}`,
+    });
+  }
+  sources.push(...thin);
   if (extracts !== undefined || carriedCount !== null) {
     for (let i = sources.length - 1; i >= 0; i--) if (isObj(sources[i]) && sources[i].type === 'derivation') sources.splice(i, 1);
     // without extracts nothing was derived: the row counts the carry-over only
@@ -2779,7 +2811,7 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
   const sortRenames = renames.sort((a, b) => cmp(a.kind, b.kind) || cmp(a.from, b.from) || cmp(a.area, b.area));
   const drafts = draftSequences({ flows: derived.flows, model: ordered });
   const digest = buildDigest(ordered, { drafts });
-  return { model: ordered, digest, conflicts, renames: sortRenames, notes, zonesCreated, evidenceChecked: reader !== null, carried: synthCarried, dropped: synthDropped, droppedIds };
+  return { model: ordered, digest, conflicts, renames: sortRenames, notes, zonesCreated, evidenceChecked: reader !== null, carried: synthCarried, dropped: synthDropped, droppedIds, thin };
 }
 
 // ---------------------------------------------------------------------------
@@ -2788,13 +2820,13 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
 const USAGE =
   'usage: node scripts/merge.mjs <fragmentsDir> --out <model.json> [--previous <model.json>] [--synth <synth.json>] ' +
   '[--extracts <dir>] [--repo <dir>] [--digest <digest.json>] ' +
-  '[--areas a,b [--changed <diffmap.json>]] [--commit sha] [--project name] [--profile p] [--generated-at iso] [--repo-url url] [--strict] [--json]';
+  '[--areas a,b [--changed <diffmap.json>]] [--commit sha] [--project name] [--profile p] [--generated-at iso] [--repo-url url] [--tool-calls a=n,b=n] [--strict] [--json]';
 
 class UsageError extends Error {}
 
 const VALUE_FLAGS = new Set([
   '--out', '--previous', '--synth', '--areas', '--commit', '--project', '--profile', '--generated-at', '--repo-url',
-  '--extracts', '--repo', '--digest', '--changed',
+  '--extracts', '--repo', '--digest', '--changed', '--tool-calls',
 ]);
 
 function parseArgs(argv) {
@@ -2821,6 +2853,18 @@ function parseArgs(argv) {
     throw new UsageError('--profile must be max, balanced or economy');
   }
   return o;
+}
+
+/** --tool-calls `<area>=<n>[,<area>=<n>]` as {area: n}; anything else is a usage error. */
+function parseToolCalls(text) {
+  const out = {};
+  if (text === undefined) return out;
+  for (const part of text.split(',').filter(Boolean)) {
+    const m = /^([^=]+)=(\d+)$/.exec(part);
+    if (!m) throw new UsageError(`--tool-calls ${text}: expected <area>=<n>[,<area>=<n>], n a whole number`);
+    out[m[1]] = Number(m[2]);
+  }
+  return out;
 }
 
 function readJson(path, what) {
@@ -2910,6 +2954,7 @@ function main(argv) {
       areas,
       changed,
       extracts,
+      toolCalls: parseToolCalls(o.toolCalls),
       repo: o.repo,
       meta: {
         project: o.project, commit: o.commit, profile: o.profile, generatedAt: o.generatedAt, repoUrl: o.repoUrl,
@@ -2931,7 +2976,7 @@ function main(argv) {
   else if (o.strict && conflicts.length) code = 1;
 
   if (o.json) {
-    console.log(JSON.stringify({ ok: code === 0, written: code === 0, conflicts, renames, notes, carried: result.carried, dropped: result.dropped, droppedIds: result.droppedIds, findings: verdict.findings }, null, 2));
+    console.log(JSON.stringify({ ok: code === 0, written: code === 0, conflicts, renames, notes, carried: result.carried, dropped: result.dropped, droppedIds: result.droppedIds, thin: result.thin, findings: verdict.findings }, null, 2));
   }
   for (const c of conflicts) console.error(`conflict: ${list(c.ids).join(', ')}: ${c.reason}`);
   if (!verdict.ok) {

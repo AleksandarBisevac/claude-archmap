@@ -4,7 +4,7 @@
 //
 //   node scripts/pipeline.mjs plan <repo> [--work <dir>] [--out <dir>] [--scope <path>] [--profile max|balanced|economy]
 //        [--issues] [--update [--since <sha>]] [--project <name>] [--generated-at <iso>]
-//   node scripts/pipeline.mjs finish --work <dir> [--usage <area>=<tokens>[@<duration>] ...] [--allow-missing]
+//   node scripts/pipeline.mjs finish --work <dir> [--usage <area>=<tokens>[@<duration>][#<tool calls>] ...] [--allow-missing]
 //   node scripts/pipeline.mjs render --work <dir> [--usage <label>=<tokens>[@<duration>] ...] [--files-cap <n>]
 //   node scripts/pipeline.mjs issues --work <dir> [--usage <label>=<tokens>[@<duration>]] [--anchors a,b]
 //   node scripts/pipeline.mjs ledger --work <dir> [--usage reviewer=<tokens>[@<duration>]]
@@ -52,6 +52,10 @@
 // (agent rows from the pairs, a tokens-0 row per script it ran) in <work>/ledger/<step>.jsonl and rebuilds
 // <work>/usage.jsonl from the parts, so a step run twice records its rows once and the orchestrator never calls
 // usage.mjs. Script rows carry no wall-clock duration, so the same inputs give byte-identical files.
+// An explorer's pair may end in #<tool calls> (the number on its `tool calls:` reply line): not a ledger figure, but
+// what finish checks against the brief's minimum. A fragment under it, or with a node no edge touches, is a thin
+// fragment: one meta.sources row (type thin-fragment) from merge.mjs, `thin` in the finish and render results, and a
+// "Thin fragments" line in the report. An area with no count is never reckoned under the minimum.
 // meta.generatedAt is the one clock reading: the time plan ran (the run's timestamp, as `date -u` gave the old flow),
 // kept in <work>/pipeline.json for finish and render; --generated-at fixes it, which byte-identical reruns need.
 //
@@ -75,7 +79,7 @@ import { fileURLToPath } from 'node:url';
 import { matchAny } from './lib/glob.mjs';
 import { nodeResolver } from './lib/owner.mjs';
 import { FILES_CAP, buildFileIndex, capFileIndex, fileIndexText } from './lib/prescan/fileindex.mjs';
-import { CAPS, MONOLITH_LINES } from './merge.mjs';
+import { CAPS, EXPLORER_MIN_TOOL_CALLS, MONOLITH_LINES } from './merge.mjs';
 import { SKIPPED_CAP } from './prescan.mjs';
 import { makeRow, readLedger, renderTable, summarize } from './usage.mjs';
 
@@ -176,12 +180,16 @@ function parseArgs(step, argv) {
 
 const MULT = { '': 1, k: 1e3, K: 1e3, m: 1e6, M: 1e6 };
 
-/** Parse one --usage pair: `<label>=<tokens>[@<duration>]`. */
+/**
+ * Parse one --usage pair: `<label>=<tokens>[@<duration>][#<calls>]`. The calls are the tool-call count the explorer
+ * printed on its `tool calls: <n>` reply line (BUG-72); the ledger does not carry them, finish checks them.
+ */
 export function parseUsage(pair) {
   // the label is whatever the orchestrator copied off the completion line: dots, pluses and slashes included
-  const m = /^([^=]+)=(\d+(?:\.\d+)?)([kKmM]?)(?:@(.+))?$/.exec(pair);
-  if (!m) throw new StepError(`--usage ${pair}: expected <label>=<tokens>[@<duration>], tokens as 34500, 34.5k or 1.2M`);
+  const m = /^([^=]+)=(\d+(?:\.\d+)?)([kKmM]?)(?:@([^#]+))?(?:#(\d+))?$/.exec(pair);
+  if (!m) throw new StepError(`--usage ${pair}: expected <label>=<tokens>[@<duration>][#<tool calls>], tokens as 34500, 34.5k or 1.2M, tool calls a whole number`);
   const row = { label: m[1], tokens: Math.round(Number(m[2]) * MULT[m[3]]) };
+  if (m[5] !== undefined) row.toolCalls = Number(m[5]);
   if (m[4] !== undefined) {
     const d = m[4];
     let ms;
@@ -535,10 +543,8 @@ export function explorerBrief({ area, summary, fragment, profile, previous, stac
     '## Work',
     '',
     ...(terse
-      ? [`1. Read the summary; at least 6 and at most ${EXPLORER_TOOL_CALLS} tool calls in all, the Write included: Grep, then a line-range Read; never a whole tree.`,
-        '2. A node per frontend feature directory, backend router, handler or listed module, store, queue, job and external client.']
-      : [`1. Read the summary, then make at least 6 and at most ${EXPLORER_TOOL_CALLS} tool calls in all, the Write included.`,
-        '   Grep for the next fact, then a line-range Read; never read a whole tree or walk it file by file.',
+      ? [`1. Read the summary; at least ${EXPLORER_MIN_TOOL_CALLS} and at most ${EXPLORER_TOOL_CALLS} tool calls in all, the Write included: Grep, then a line-range Read; never a whole tree.`,        '2. A node per frontend feature directory, backend router, handler or listed module, store, queue, job and external client.']
+      : [`1. Read the summary, then make at least ${EXPLORER_MIN_TOOL_CALLS} and at most ${EXPLORER_TOOL_CALLS} tool calls in all, the Write included.`,        '   Grep for the next fact, then a line-range Read; never read a whole tree or walk it file by file.',
         '2. One node per feature directory of a frontend, per router, handler or listed module of a backend, plus every',
         '   store, queue, job and external client; then what prescan cannot see: what a handler does, which store it uses.']),
     '3. Never run the project\'s code; Bash only for read-only DB introspection; Write only the fragment.',
@@ -966,7 +972,7 @@ function plan(o, ctx) {
     agents,
     next: nothing
       ? `nothing is affected: run pipeline.mjs render --work ${work} (re-render only)`
-      : `dispatch the ${agents.length} Agent calls in ONE message, wait for all, then run pipeline.mjs finish --work ${work} --usage <area>=<tokens> per explorer`,
+      : `dispatch the ${agents.length} Agent calls in ONE message, wait for all, then run pipeline.mjs finish --work ${work} --usage <area>=<tokens>@<duration>#<tool calls> per explorer (the tool calls its reply printed)`,
   };
 }
 
@@ -1220,7 +1226,7 @@ function introspect(ctx, state, fragmentsDir) {
 // ---------------------------------------------------------------------------
 // finish
 
-function mergeArgs(state, { out, previous, synth, digest, areas }) {
+function mergeArgs(state, { out, previous, synth, digest, areas, toolCalls }) {
   const w = state.work;
   // update mode: the diffmap report plan kept, so merge carries what the commit did not touch (absent from a work dir
   // an older plan made: merge then replaces the affected areas wholesale, as before)
@@ -1233,6 +1239,7 @@ function mergeArgs(state, { out, previous, synth, digest, areas }) {
     ...(digest ? ['--digest', digest] : []),
     ...(areas ? ['--areas', areas.join(',')] : []),
     ...(changed ? ['--changed', changed] : []),
+    ...(toolCalls && Object.keys(toolCalls).length ? ['--tool-calls', Object.keys(toolCalls).sort(cmp).map((a) => `${a}=${toolCalls[a]}`).join(',')] : []),
     '--commit', state.commit ?? 'unknown', '--project', state.project, '--profile', state.profile,
     '--generated-at', state.generatedAt, '--json',
   ];
@@ -1249,6 +1256,11 @@ function mergeReport(stdout) {
   } catch {
     return { conflicts: [], renames: 0, findings: [], carried: seqViewCounts(), dropped: seqViewCounts(), droppedIds: { sequences: [], views: [] } };
   }
+}
+
+/** The thin-fragment rows of a model's meta.sources (BUG-72): the areas below the tool-call minimum or with isolated nodes. */
+function thinRows(model) {
+  return list(model?.meta?.sources).filter((s) => isObj(s) && s.type === 'thin-fragment').sort((a, b) => cmp(String(a.area), String(b.area)));
 }
 
 // the {sequences, views} counts merge.mjs reports of what a previous model brought in that this run did not write
@@ -1310,8 +1322,11 @@ function finish(o, ctx) {
   const digest = join(work, 'digest.json');
   for (const f of [model, digest, join(work, 'finish.json'), join(work, 'finish-error.json')]) rmSync(f, { force: true });
   const mergedAreas = state.areas.filter((a) => !missing.includes(a));
+  // the tool-call counts the explorers reported (--usage <area>=<tokens>#<calls>): merge flags a thin fragment with them,
+  // and render merges again with the same ones. An area with no count has none here: it is never guessed.
+  const toolCalls = Object.fromEntries(mergedAreas.filter((a) => usage.get(a)?.toolCalls !== undefined).map((a) => [a, usage.get(a).toolCalls]));
   const m = runScript(ctx, 'merge.mjs', mergeArgs(state, {
-    out: model, digest, previous: state.previous, areas: state.mode === 'update' && !state.update?.partitionChanged ? mergedAreas : null,
+    out: model, digest, previous: state.previous, areas: state.mode === 'update' && !state.update?.partitionChanged ? mergedAreas : null, toolCalls,
   }), { quietStdout: true });
   const report = mergeReport(m.stdout);
   const done = { areas: mergedAreas, notMapped: missing, introspection, conflicts: report.conflicts, carried: report.carried, dropped: report.dropped };
@@ -1326,7 +1341,7 @@ function finish(o, ctx) {
     const recorded = writeFinishError(work, {
       step: 'merge', exit: m.exit, findings,
       command: ['node "${CLAUDE_PLUGIN_ROOT}/scripts/merge.mjs"', ...mergeArgs(state, {
-        out: model, digest, previous: state.previous, areas: state.mode === 'update' && !state.update?.partitionChanged ? mergedAreas : null,
+        out: model, digest, previous: state.previous, areas: state.mode === 'update' && !state.update?.partitionChanged ? mergedAreas : null, toolCalls,
       }).map((a) => short(ctx, a))].join(' '),
     });
     return { exitCode: m.exit === 1 ? 1 : 2, ...done, findings, agents: [], next: `merge refused the result: report its findings, recorded in ${recorded}; do not patch the model by hand` };
@@ -1345,12 +1360,12 @@ function finish(o, ctx) {
     return { exitCode: v.exit === 1 ? 1 : 2, counts, ...done, validate: { command: v.command, exit: v.exit, evidenceChecked: v.evidence === 'checked' }, findings: v.findings, agents: [], next: `validate found the merged model invalid: report the findings, recorded in ${recorded}; do not patch the model by hand` };
   }
   // finish.json is what lets render run: only a model validate accepted gets one, as a merge refusal leaves none
-  writeJson(join(work, 'finish.json'), { ...done, droppedIds: report.droppedIds });
+  writeJson(join(work, 'finish.json'), { ...done, droppedIds: report.droppedIds, toolCalls });
   const synthPath = join(work, 'synth.json');
   const brief = join(work, 'briefs', 'synthesizer.md');
   writeBrief(brief, synthBrief({ digest, synth: synthPath, profile: state.profile, touched: state.update?.touched ?? null }));
   return {
-    counts, ...done,
+    counts, ...done, thin: thinRows(mj),
     validate: { command: v.command, exit: v.exit, evidenceChecked: v.evidence === 'checked' },
     agents: [agentCall('archmap-synthesizer', 'archmap synthesizer',
       `Your brief is ${brief}. Read it first and follow it: it names the digest you read and the one synth file you write. Reply with the three lines it specifies.`,
@@ -1392,6 +1407,7 @@ function render(o, ctx) {
     mkdirSync(out, { recursive: true });
     const m = runScript(ctx, 'merge.mjs', mergeArgs(state, {
       out: files.model, previous: join(work, 'model.json'), synth, areas: state.mode === 'update' && !state.update?.partitionChanged ? done.areas : null,
+      toolCalls: done.toolCalls,
     }), { quietStdout: true });
     const report = mergeReport(m.stdout);
     conflicts = report.conflicts;
@@ -1429,6 +1445,7 @@ function render(o, ctx) {
   writeLedger(work, 'render', [...rows, ...ctx.ledger]);
   const ledger = ledgerSummary(work);
   const model = readJson(files.model, 'model');
+  const thin = thinRows(model);
   const counts = {
     nodes: list(model.nodes).length, edges: list(model.edges).length, entities: list(model.entities).length,
     sequences: list(model.sequences).length, views: list(model.views).length,
@@ -1458,13 +1475,14 @@ function render(o, ctx) {
     counts,
     carried,
     dropped,
+    thin,
     conflicts,
     notMapped: done.notMapped,
     skipped,
     profile: state.profile,
     findings: v.findings,
     ledger: { total: ledger.total },
-    report: reportSkeleton({ state, files, fileIndex, v, counts, carried, dropped, conflicts, notMapped: done.notMapped, skipped, ledger }),
+    report: reportSkeleton({ state, files, fileIndex, v, counts, carried, dropped, thin, conflicts, notMapped: done.notMapped, skipped, ledger }),
     agents,
     next: exitCode !== 0
       ? 'a step found the model invalid and nothing was rendered: report the findings'
@@ -1481,13 +1499,14 @@ function fileIndexLine(fi) {
   return `File index: ${fi.path} (${fi.listed} files listed${cut}${fi.embedded ? '' : '; not embedded in the HTML by this render'})`;
 }
 
-function reportSkeleton({ state, files, fileIndex, v, counts, carried, dropped, conflicts, notMapped, skipped, ledger }) {
+function reportSkeleton({ state, files, fileIndex, v, counts, carried, dropped, thin, conflicts, notMapped, skipped, ledger }) {
   return [
     `Files written: ${files.model}, ${files.layout}, ${files.html}`,
     fileIndexLine(fileIndex),
     `Validate: ${v.command} -> exit ${v.exit} (evidence ${v.evidence === 'checked' ? 'checked at meta.commit' : v.evidence})`,
     `Elements: ${counts.nodes} nodes, ${counts.edges} edges, ${counts.entities} entities, ${counts.sequences} sequences, ${counts.views} views`,
     `Previous sequences and views: ${carried.sequences} sequences and ${carried.views} views kept from the previous model; ${dropped.sequences} sequences and ${dropped.views} views dropped (a build keeps only locked, noted or pinned ones the synthesis did not write)`,
+    `Thin fragments: ${thin.length ? thin.map((t) => `${t.area} (${String(t.note).replace(/^area [^:]*: /, '')})`).join('; ') : 'none'}`,
     `Not mapped: ${notMapped.length ? notMapped.join(', ') : 'none'}`,
     `Skipped or not checked: ${skipped.length ? skipped.join('; ') : 'none recorded'}`,
     `Conflicts: ${conflicts.length ? conflicts.map((c) => `${list(c.ids).join(', ')}: ${c.reason}`).join('; ') : 'none'}`,
@@ -1577,7 +1596,7 @@ function issuesStep(o, ctx) {
 const STEPS = { plan, finish, render, issues: issuesStep, ledger: ledgerStep };
 const USAGE_TEXT =
   'usage: node scripts/pipeline.mjs plan <repo> [--work <dir>] [--out <dir>] [--scope <path>] [--profile p] [--issues] [--update [--since sha]] ' +
-  '[--project name] [--generated-at iso] | finish --work <dir> [--usage <area>=<tokens>[@<duration>] ...] [--allow-missing] | ' +
+  '[--project name] [--generated-at iso] | finish --work <dir> [--usage <area>=<tokens>[@<duration>][#<tool calls>] ...] [--allow-missing] | ' +
   'render --work <dir> [--usage <label>=<tokens>[@<duration>] ...] [--files-cap <n>] | issues --work <dir> [--usage reviewer=<tokens>[@<duration>]] [--anchors a,b] | ledger --work <dir> [--usage reviewer=<tokens>[@<duration>]]';
 
 export function main(argv) {

@@ -50,7 +50,7 @@ test('m1 fragments merge into a model that validate() accepts, with meta filled 
   assert.deepEqual(model.meta.coverage, {
     api: ['api/**'], introspection: ['db/**'], web: ['web/**', 'lib/**'],
   });
-  const web = model.meta.sources.find((s) => s.area === 'web');
+  const web = model.meta.sources.find((s) => s.area === 'web' && s.type === 'explorer');
   assert.deepEqual(web.skipped, { count: 1, reasons: ['generated client'] });
   const intro = model.meta.sources.filter((s) => s.area === 'introspection');
   assert.ok(intro.some((s) => s.tool === 'sqlite3'), 'fragment-declared sources are kept');
@@ -3264,4 +3264,37 @@ test('m54c a locked sequence or view the synthesizer rewrites keeps its content 
   assert.equal(r.model.views.find((v) => v.id === 'locked-view').title, 'Locked');
   const c = r.conflicts.find((x) => x.ids.includes('locked-flow') && x.ids.includes('locked-view'));
   assert.ok(c && /locked/i.test(c.reason), JSON.stringify(r.conflicts));
+});
+
+test('m55 a fragment under the tool-call minimum, or with a node no edge touches, gets one thin-fragment row; no count flags the isolated nodes only, a section is not isolated, and --tool-calls reaches the CLI', () => {
+  const e = (id, from, to) => ({ id, from, to, type: 'call', desc: id, evidence: ev(`x/${from}.js`), confidence: 'inferred' });
+  const fragments = [
+    frag('good', { nodes: [node('g1', { paths: ['g/1/**'] }), node('g2', { paths: ['g/2/**'] })], edges: [e('g1-g2', 'g1', 'g2')] }),
+    frag('few', { nodes: [node('f1', { paths: ['f/1/**'] }), node('f2', { paths: ['f/2/**'] })], edges: [e('f1-f2', 'f1', 'f2')] }),
+    frag('lone', {
+      nodes: [node('l1', { paths: ['l/1/**'] }), node('l2', { paths: ['l/2/**'] }), node('l3', { paths: ['l/3/**'] }),
+        node('l3-part', { paths: ['l/3/**'], kind: 'section', level: 3, parent: 'l3', evidence: ev('x/l3.js', '1-2') })],
+      edges: [e('l1-l2', 'l1', 'l2')],
+    }),
+  ];
+  const rows = (model) => model.meta.sources.filter((s) => s.type === 'thin-fragment');
+  const r = merge({ fragments, meta: META, toolCalls: { good: 6, few: 5, lone: 9 } });
+  assert.deepEqual(validate(r.model).findings, []);
+  assert.deepEqual(rows(r.model).map((s) => [s.area, s.toolCalls, s.minimum, s.isolated]), [['few', 5, 6, undefined], ['lone', 9, 6, ['l3']]]);
+  assert.deepEqual(r.thin.map((s) => s.area), ['few', 'lone'], 'the result lists them');
+  assert.match(rows(r.model)[0].note, /5 tool calls, the minimum is 6/);
+  // no count: only the isolated nodes flag, and the note says the count is unknown
+  const none = merge({ fragments, meta: META });
+  assert.deepEqual(rows(none.model).map((s) => [s.area, s.toolCalls, s.isolated]), [['lone', undefined, ['l3']]]);
+  assert.match(rows(none.model)[0].note, /tool call count unknown; no edge at l3/);
+  // the CLI takes the counts
+  const d = tmp();
+  mkdirSync(join(d, 'frags'));
+  for (const f of fragments) writeFileSync(join(d, 'frags', `${f.area}.json`), JSON.stringify(f));
+  const run = cli([join(d, 'frags'), '--out', join(d, 'm.json'), '--commit', 'abc123', '--project', 'shop', '--generated-at', '2026-01-01T00:00:00Z', '--tool-calls', 'few=5,good=7', '--json']);
+  assert.equal(run.status, 0, run.stderr);
+  assert.deepEqual(JSON.parse(run.stdout).thin.map((s) => s.area), ['few', 'lone']);
+  assert.deepEqual(rows(readJson(join(d, 'm.json'))).map((s) => s.area), ['few', 'lone']);
+  assert.equal(cli([join(d, 'frags'), '--out', join(d, 'x.json'), '--tool-calls', 'few=x']).status, 2, 'a count that is not a number is a usage error');
+  rmSync(d, { recursive: true, force: true });
 });

@@ -181,11 +181,14 @@ In one message: the partition as one short list for the user, and every call in 
 ### 3. Finish
 
 ```sh
-node "${CLAUDE_PLUGIN_ROOT}/scripts/pipeline.mjs" finish --work <work> --usage <area>=<tokens>@<duration> ...
+node "${CLAUDE_PLUGIN_ROOT}/scripts/pipeline.mjs" finish --work <work> --usage <area>=<tokens>@<duration>#<tool calls> ...
 ```
 
-One `--usage` per explorer, copied off its completion line (`--usage api=34.5k@1m2s`); leave out a figure you could not
-read and the ledger prints it as unknown, never as zero. Exit 0: the model is merged and validated with `--repo`, and
+One `--usage` per explorer, copied off its completion line (`--usage api=34.5k@1m2s#14`); the `#` number is the count on
+the explorer's own `tool calls:` reply line, which you pass on. Leave out a figure you could not read and the ledger
+prints it as unknown, never as zero; a missing `#` count is never guessed. A fragment under 6 tool calls, or with a node
+no edge touches, is listed in `thin` and in the report's `Thin fragments` line; with no `#` count only the isolated
+nodes are flagged. Exit 0: the model is merged and validated with `--repo`, and
 `agents` holds the synthesizer call. Exit 2 with `missing`: those areas wrote no fragment; run finish again with
 `--allow-missing` and name them in the report as not mapped. Exit 1: the merged result is invalid; report `findings`
 and stop, never patch the model by hand. Report any `conflicts`; do not resolve them silently.

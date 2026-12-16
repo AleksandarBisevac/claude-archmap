@@ -2021,3 +2021,77 @@ test('p59 a full build over an earlier model drops the sequences and views the n
   assert.deepEqual(render.json.dropped, { sequences: 1, views: 1 }, 'render reports the build\'s drops, finish\'s included');
   assert.match(render.json.report, /1 sequences and 0 views kept from the previous model; 1 sequences and 1 views dropped/);
 });
+
+// BUG-72-ng0: the brief asks an explorer for at least 6 tool calls and a connected area, and nothing checked it. The
+// count is one the explorer reports in its reply, so it rides on the --usage pair (`<area>=<tokens>[@<duration>][#<calls>]`).
+test('p60 finish flags a fragment below the explorer tool-call minimum or with isolated nodes, in the result, meta.sources and the report; a healthy fragment is not flagged, and an unknown count flags only the isolated nodes', () => {
+  const thinRows = (model) => (model.meta.sources ?? []).filter((s) => s.type === 'thin-fragment');
+  // src: 14 calls, every node connected: healthy. prisma: 4 calls and one node with no edge: thin on both counts.
+  const w = join(tmp, 'work-thin');
+  assert.equal(planInto(w).status, 0);
+  cannedInto(w);
+  const r = step(['finish', '--work', w, '--usage', 'src=34.5k@62s#14', '--usage', 'prisma=12000#4', '--usage', 'root=8100@9500ms#8']);
+  assert.equal(r.status, 0, r.stdout);
+  assert.deepEqual(r.json.thin.map((t) => t.area), ['prisma'], 'only the thin area is flagged');
+  const t = r.json.thin[0];
+  assert.equal(t.toolCalls, 4);
+  assert.equal(t.minimum, 6);
+  assert.deepEqual(t.isolated, ['orders-db']);
+  assert.match(t.note, /4 tool calls/);
+  assert.match(t.note, /orders-db/);
+  const rows = thinRows(readJson(join(w, 'model.json')));
+  assert.deepEqual(rows.map((x) => x.area), ['prisma'], 'meta.sources carries one row, for the thin area');
+  assert.equal(rows[0].toolCalls, 4);
+  assert.deepEqual(rows[0].isolated, ['orders-db']);
+  // the ledger still books the tokens and the duration: the call count is not a token figure
+  const byLabel = Object.fromEntries(ledgerRows(w).filter((x) => x.phase === 'explorer').map((x) => [x.label, x]));
+  assert.equal(byLabel.src.tokens, 34500);
+  assert.equal(byLabel.src.durationMs, 62000);
+  assert.equal(byLabel.root.durationMs, 9500);
+  // render re-merges: the row survives into the model and the report names the area and the reason
+  cpSync(SYNTH, join(w, 'synth.json'));
+  const render = step(['render', '--work', w]);
+  assert.equal(render.status, 0, render.stdout);
+  assert.deepEqual(thinRows(readJson(join(tmp, 'out-work-thin', 'architecture.model.json'))).map((x) => x.area), ['prisma']);
+  assert.match(render.json.report, /Thin fragments: prisma \(4 tool calls, the minimum is 6; no edge at orders-db\)/);
+  assert.deepEqual(render.json.thin.map((x) => x.area), ['prisma']);
+
+  // no count at all: the count is not guessed, only the isolated node is flagged and the note says it is unknown
+  const w2 = join(tmp, 'work-thin-unknown');
+  assert.equal(planInto(w2).status, 0);
+  cannedInto(w2);
+  const u = step(['finish', '--work', w2, '--usage', 'src=9k', '--usage', 'prisma=9k']);
+  assert.equal(u.status, 0, u.stdout);
+  assert.deepEqual(u.json.thin.map((x) => x.area), ['prisma']);
+  assert.equal(u.json.thin[0].toolCalls, undefined, 'no count is invented');
+  assert.match(u.json.thin[0].note, /tool call count unknown/);
+  assert.doesNotMatch(u.json.thin[0].note, /below|minimum/i, 'an unknown count is not reported as under the minimum');
+  assert.deepEqual(thinRows(readJson(join(w2, 'model.json'))).map((x) => [x.area, x.toolCalls]), [['prisma', undefined]]);
+
+  // a build where every fragment is healthy flags nothing and says so
+  const w3 = join(tmp, 'work-thin-none');
+  assert.equal(planInto(w3).status, 0);
+  cannedInto(w3);
+  const fp = join(w3, 'fragments', 'src.json');
+  const frag = readJson(fp);
+  frag.edges.push({
+    id: 'orders-reads-prisma', from: 'orders-api', to: 'area:prisma', type: 'sql', desc: 'by area id',
+    evidence: [{ path: 'src/books/books.controller.ts', lines: '3-4' }], confidence: 'inferred',
+  });
+  writeFileSync(fp, JSON.stringify(frag));
+  const h = step(['finish', '--work', w3, '--usage', 'src=9k#6', '--usage', 'prisma=9k#20']);
+  assert.equal(h.status, 0, h.stdout);
+  assert.deepEqual(h.json.thin, [], 'six calls is the minimum, not under it, and every node has an edge');
+  assert.deepEqual(thinRows(readJson(join(w3, 'model.json'))), []);
+  cpSync(SYNTH, join(w3, 'synth.json'));
+  const hr = step(['render', '--work', w3]);
+  assert.equal(hr.status, 0, hr.stdout);
+  assert.match(hr.json.report, /Thin fragments: none/);
+
+  // a count that is not a whole number is a usage error
+  for (const bad of ['src=9k#x', 'src=9k#-1', 'src=9k#1.5', 'src=9k@62s#']) {
+    const e = step(['finish', '--work', w3, '--usage', bad]);
+    assert.equal(e.status, 2, bad);
+    assert.match(e.json.error, /--usage/);
+  }
+});

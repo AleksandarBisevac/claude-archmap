@@ -42,10 +42,11 @@ node <clone>/scripts/pipeline.mjs plan . [--scope <path>] [--profile max|balance
 
 `plan` prints one explorer brief per area (`<work>/briefs/<area>.md`) and the work directory. Dispatch each brief as a
 general-purpose agent, all in one message, telling it to follow `<clone>/agents/archmap-explorer.md` and to read its
-brief. Then, copying each agent's tokens and duration off its completion line:
+brief. Then, copying each agent's tokens and duration off its completion line, and the count on its `tool calls:` reply
+line after a `#`:
 
 ```
-node <clone>/scripts/pipeline.mjs finish --work <work> --usage <area>=<tokens>@<duration> ...
+node <clone>/scripts/pipeline.mjs finish --work <work> --usage <area>=<tokens>@<duration>#<tool calls> ...
 ```
 
 `finish` merges and validates the fragments and prints the synthesizer brief. Dispatch it alone as one general-purpose
