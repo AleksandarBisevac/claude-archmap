@@ -700,6 +700,37 @@ test('l23 an ER whose first pass is wider than aspect 2.6 is laid out within 1.0
   for (const r of Object.values(a.er.relations)) for (const s of r.sections) for (const p of [s.startPoint, s.endPoint]) assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y));
 });
 
+// BF9-R2: BUG-87 expects relations to stay routed, but the aspect cases above would pass if every relation lost its sections
+// (the aspect would then come from the entities alone). Every relation of the model has a layout entry, every entry has at least one
+// section with finite points, and the line's two ends touch the two entities it relates.
+const assertRelationsRouted = (er, m) => {
+  assert.equal(Object.keys(er.relations).length, m.relations.length, 'every relation has a layout entry');
+  const touches = (p, e) => p.x >= e.x - 1 && p.x <= e.x + e.w + 1 && p.y >= e.y - 1 && p.y <= e.y + e.h + 1;
+  for (const r of m.relations) {
+    const key = `${r.from.entity}.${r.from.field}->${r.to.entity}.${r.to.field}`;
+    const rel = er.relations[key];
+    assert.ok(rel && rel.sections.length >= 1, `${key}: no routed section`);
+    for (const s of rel.sections) for (const p of [s.startPoint, ...(s.bendPoints ?? []), s.endPoint]) assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y), `${key}: a point is not finite`);
+    const first = rel.sections[0].startPoint;
+    const last = rel.sections[rel.sections.length - 1].endPoint;
+    assert.ok(touches(first, er.entities[r.from.entity]), `${key}: the start does not touch ${r.from.entity}`);
+    assert.ok(touches(last, er.entities[r.to.entity]), `${key}: the end does not touch ${r.to.entity}`);
+  }
+};
+
+test('l26 the hub ER (13 relations) and the wide-chain ER keep every relation routed: a layout entry each, finite section points, both ends touching their entities', async () => {
+  const { layoutModel } = await lazy();
+  const hub = erHub();
+  const a = await layoutModel(hub);
+  assert.equal(hub.relations.length, 13);
+  assert.equal(Object.keys(a.er.relations).length, 13);
+  assertRelationsRouted(a.er, hub);
+  const chain = erChain(12);
+  const c = await layoutModel(chain);
+  assert.equal(Object.keys(c.er.relations).length, 11);
+  assertRelationsRouted(c.er, chain);
+});
+
 // BUG-78: a seed box that still holds its nodes is kept, so a view seeded from a large previous layout stayed as sparse as it was
 // (two unconnected nodes 250 units apart in a zone of 436 x 491). A view whose zone box is mostly empty is laid out compactly again;
 // a pinned node keeps its place, and the output stays deterministic.

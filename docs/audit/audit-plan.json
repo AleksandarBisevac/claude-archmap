@@ -19528,8 +19528,10 @@
             "severity": "low",
             "file": "scripts/layout.mjs:434-446",
             "issue": "BF9.9 (BUG-78): the seeded branch of layoutGraph now ALWAYS runs a full fresh ELK layout (`const fresh = await elkGraphLayout(model, sizes)`) just to compare zone areas, for the global graph and for every view. Before, a seeded layout ran no ELK at all (kept nodes, parked new ones). The executor's outcome records the threshold but no timing; an earlier fix in this repo (P20-R6) was a layout cost regression, so this cost matters here. Not measured by me (reading only).",
-            "resolution": "Gate the fresh ELK run behind a cheap precheck, for example only when some zone box area exceeds SPARSE_RATIO times the summed area of its member node rects plus padding, so a seeded layout that is already compact still skips ELK. Record the before and after time on the self map.",
-            "fixTask": "BF9.26-7q7"
+            "resolution": "fixed in BF9.26-7q7 (4e9bcd942501): Gate the fresh ELK run behind a cheap precheck, for example only when some zone box area exceeds SPARSE_RATIO times the summed area of its member node rects plus padding, so a seeded layout that is already compact still skips ELK. Record the before and after time on the self map.",
+            "fixTask": "BF9.26-7q7",
+            "commit": "4e9bcd942501",
+            "status": "fixed"
           },
           {
             "id": "BF9-R2",
@@ -19556,7 +19558,7 @@
             "fixTask": "BF9.29-7q7"
           }
         ],
-        "outcome": "[findings: 4 - 0 high, 0 med, 4 low; 0 with a recorded fix commit]"
+        "outcome": "[findings: 4 - 0 high, 0 med, 4 low; 1 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -21355,7 +21357,7 @@
         {
           "id": "BF9.26-7q7",
           "title": "fix BF9-R1: BF9.9 (BUG-78): the seeded branch of layoutGraph now ALWAYS runs ...",
-          "status": "in_progress",
+          "status": "done",
           "description": "BF9.9 (BUG-78): the seeded branch of layoutGraph now ALWAYS runs a full fresh ELK layout (`const fresh = await elkGraphLayout(model, sizes)`) just to compare zone areas, for the global graph and for every view. Before, a seeded layout ran no ELK at all (kept nodes, parked new ones). The executor's outcome records the threshold but no timing; an earlier fix in this repo (P20-R6) was a layout cost regression, so this cost matters here. Not measured by me (reading only).\n\nResolution asked: Gate the fresh ELK run behind a cheap precheck, for example only when some zone box area exceeds SPARSE_RATIO times the summed area of its member node rects plus padding, so a seeded layout that is already compact still skips ELK. Record the before and after time on the self map.",
           "files": [
             "scripts/layout.mjs",
@@ -21379,14 +21381,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "4e9bcd942501",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/layout.mjs: the seeded branch of layoutGraph no longer runs elkGraphLayout unconditionally. New zoneAreaEstimate() (member nodes inflated by NODE_SPACING 32, plus a padding ring per zone in the subtree, floor label width x vertical padding); the fresh run happens only when some non-pinned seeded zone box area > SPARSE_RATIO * SPARSE_ESTIMATE_SLACK(1.5) * estimate. layoutModel takes an optional stats observer and sets stats.freshElkRuns (threaded through layoutGraph/layoutView/layoutViews). tests/layout.test.mjs: l25 asserts freshElkRuns === 0 for the golden model seeded with its own output and for it plus one parked node, >= 1 and compaction for the l19 sparse setup, and that the output with and without the observer is byte-identical. Evidence: self map (docs/architecture/architecture.model.json seeded with docs/architecture/architecture.layout.json) output cmp-identical before and after (cmp exit 0), golden fixture seeded output cmp-identical, fresh ELK runs on both 7 -> 0, CLI wall time self map 0.29s -> 0.07s, golden 0.37s -> 0.08s (3 runs each, /usr/bin/time). l19 still passes unchanged. Full suite: ALL PASS 769/769, exit 0. LIMITATION: a provably sound floor (members area + padding) was tried first and fired on every real map (real zone boxes are 2-4x member area from ELK spacing and nested zone padding), so it saved nothing; the shipped estimate is a heuristic tuned on the self map and golden (dense boxes are <= 2.6x the estimate, gate fires at 3x). A seeded zone between 2x and about 3x a fresh layout's area is therefore no longer compacted, where the always-fresh comparison would have compacted it (BUG-78's own case is about 16x). Dependants: scripts/export.mjs, tests/export.test.mjs, tests/golden.test.mjs, tests/issues-overlay.test.mjs, tests/render.test.mjs, tests/viewer.test.mjs, architecture.model.json still correct: layoutModel's signature only gained an optional stats key and layout output is unchanged for the fixtures they use (full suite green).",
+            "descriptive": "A compact seeded layout skips the fresh ELK run (7 runs to 0 on the self map, 0.29s to 0.07s) with byte-identical output; sparse seeds still get it."
           },
           "startedAt": "2026-12-16T14:11:24Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T14:20:08Z",
+          "verifiedBy": [
+            "l25: dense seeded layouts (golden self-seeded, and plus one parked node) run zero fresh ELK layouts; the l19 sparse seed still runs one and compacts; the stats observer does not change the output"
+          ],
           "notes": [
             {
               "at": "2026-12-16T14:11:23Z",
@@ -21405,12 +21409,24 @@
             "runId": "2026-12-16T14:20:06Z.d83174",
             "status": "passed",
             "at": "2026-12-16T14:20:06Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "4e9bcd942501",
+            "at": "2026-12-16T14:20:08Z",
+            "basis": "a fix task for BF9-R1, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "at": "2026-12-16T14:17:54Z",
+            "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: l25 (house FAIL) (l25 a dense seeded layout runs no fresh ELK layout, a sparse one still does, and the output is unchanged: the runner locates it in no declared test file) - SELFTEST FAILED: 25/26 cases passed; --case l25 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF9.27-7q7",
           "title": "fix BF9-R2: BF9.17 (BUG-87): BUG-87 expects 'relations still routed', but l21...",
-          "status": "pending",
+          "status": "in_progress",
           "description": "BF9.17 (BUG-87): BUG-87 expects 'relations still routed', but l21 only asserts aspect, entity overlap and determinism. If every relation lost its sections, `pts` would be empty and the aspect would come from the entities alone, so the case would still pass.\n\nResolution asked: Assert `Object.keys(a.er.relations).length === 13` and that every relation has at least one section with finite start and end points, as l18 does.",
           "files": [
             "tests/layout.test.mjs"
@@ -21431,14 +21447,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-16T14:20:09Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -21453,7 +21469,13 @@
           ],
           "fixes": [
             "BF9-R2"
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T14:24:42Z.28f019",
+            "status": "passed",
+            "at": "2026-12-16T14:24:42Z"
+          }
         },
         {
           "id": "BF9.28-7q7",
