@@ -2161,3 +2161,534 @@ test('v45 a real browser: every control with a hover rule, the group box and the
     if (focusOwed.includes(sel)) assert.ok(r.focusable && r.focus.n > 0, `${sel} shows no change of its own box in the focus state`);
   }
 });
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The Explorer's pure functions (P20.4): everything the file tree computes, DOM-free, in part (1) of viewer.js. Each is held
+// to a reference written here in a different style (a brute-force count, the script-side resolver and glob matcher), not to
+// the viewer's own helpers.
+const { nodeResolver } = await import('../scripts/lib/owner.mjs');
+const scriptGlob = await import('../scripts/lib/glob.mjs');
+const cmpStr = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+// every path the golden model cites, found by a generic walk (any `evidence` list, and the `r` refs of sequence steps)
+const citedRefs = (m) => {
+  const out = [];
+  const walk = (v) => {
+    if (Array.isArray(v)) return v.forEach(walk);
+    if (!v || typeof v !== 'object') return;
+    if (Array.isArray(v.evidence)) v.evidence.forEach((e) => out.push({ path: e.path, lines: e.lines }));
+    for (const [k, x] of Object.entries(v)) if (k !== 'evidence') walk(x);
+  };
+  const { sequences, ...rest } = m;
+  walk(rest);
+  for (const s of sequences) for (const st of s.steps) for (const r of st.r ?? []) { const i = r.lastIndexOf(':'); out.push({ path: r.slice(0, i), lines: r.slice(i + 1) }); }
+  return out;
+};
+// the listed files of a pretend repository: every cited file, plus files the model's globs reach, files only a coverage glob
+// reaches, a file two nodes of different level match, and files nothing maps
+const EXPL_FILES = [...new Set([
+  ...citedRefs(model).map((c) => c.path),
+  'backend/app/security/helper.py', 'backend/app/routers/extra.py', 'frontend/src/screens/orders/OrdersScreen.test.tsx',
+  'frontend/public/logo.svg', 'frontend/package.json', 'backend/migrations/versions/0001_init.py', 'README.md',
+  'docs/guide/intro.md', 'docs/guide/setup.md', 'tools/gen/templates/one.txt', 'scripts/dev/run.sh', 'scripts/dev/seed.py',
+])].sort(cmpStr);
+// a file index of those files (the shape of schema/archmap-files.schema.json) with a skipped directory, a collapsed one and
+// three unlisted files in one directory
+function explIndex(paths = EXPL_FILES, { skipped = [{ dir: 'tests/fixtures', files: 12, reason: 'test data' }], collapsed = [{ dir: 'vendor/blob', files: 7, bytes: 7000, lines: 700 }], unlisted = { 'frontend/public': 3 } } = {}) {
+  const by = new Map();
+  for (const p of paths) {
+    const i = p.lastIndexOf('/');
+    const d = i < 0 ? '' : p.slice(0, i);
+    if (!by.has(d)) by.set(d, []);
+    by.get(d).push([p.slice(i + 1), 100 + p.length, 10 + (p.length % 7)]);
+  }
+  const dirs = [...by.keys()].sort(cmpStr).map((d) => {
+    const e = { d, f: by.get(d).sort((a, b) => cmpStr(a[0], b[0])) };
+    if (unlisted[d]) e.x = unlisted[d];
+    return e;
+  });
+  const sum = (i) => dirs.reduce((n, e) => n + e.f.reduce((m, r) => m + r[i], 0), 0);
+  const xs = Object.values(unlisted).reduce((a, b) => a + b, 0);
+  return {
+    schemaVersion: 1, commit: 'abc1234', scope: '',
+    counts: {
+      files: paths.length + xs + skipped.reduce((n, s) => n + s.files, 0) + collapsed.reduce((n, c) => n + c.files, 0),
+      listed: paths.length, dirs: dirs.length, bytes: sum(1) + collapsed.reduce((n, c) => n + c.bytes, 0),
+      lines: sum(2) + collapsed.reduce((n, c) => n + c.lines, 0), skipped: skipped.reduce((n, s) => n + s.files, 0), unlisted: xs,
+    },
+    dirs, skipped, collapsed, marks: {},
+  };
+}
+const nodesById = new Map(model.nodes.map((n) => [n.id, n]));
+const refOwner = nodeResolver(nodesById);
+const everyNode = (t, fn) => { fn(t); (t.children ?? []).forEach((c) => everyNode(c, fn)); };
+const nodeAt = (t, path) => { let hit = null; everyNode(t, (n) => { if (n.path === path && hit === null) hit = n; }); return hit; };
+const leavesOf = (t, type = 'file') => { const out = []; everyNode(t, (n) => { if (n.type === type) out.push(n); }); return out; };
+// every directory path a tree holds, a compacted row (a/b/c) standing for a, a/b and a/b/c
+const treePaths = (t) => {
+  const out = new Set();
+  everyNode(t, (n) => { if (n.path === '' || n.path === undefined) return; const seg = n.path.split('/'); for (let i = 1; i <= seg.length; i++) out.add(seg.slice(0, i).join('/')); });
+  return out;
+};
+
+test('v49 the viewer glob matcher agrees with scripts/lib/glob.mjs on every row of the shared table tests/fixtures/glob-cases.json', () => {
+  const rows = JSON.parse(readFileSync(fileURLToPath(new URL('./fixtures/glob-cases.json', import.meta.url)), 'utf8'));
+  assert.equal(typeof V.matchGlob, 'function', 'the viewer exports matchGlob(glob, path)');
+  assert.equal(typeof V.globToRegExp, 'function', 'the viewer exports globToRegExp(glob)');
+  assert.ok(rows.length >= 30);
+  for (const r of rows) {
+    assert.equal(V.matchGlob(r.glob, r.path), r.expected, `viewer matchGlob(${JSON.stringify(r.glob)}, ${JSON.stringify(r.path)}) should be ${r.expected}`);
+    assert.equal(V.matchGlob(r.glob, r.path), scriptGlob.matchGlob(r.glob, r.path), `viewer and script disagree on ${JSON.stringify(r)}`);
+  }
+  assert.ok(V.globToRegExp('a/**') instanceof RegExp);
+  assert.equal(V.matchGlob(undefined, 'a'), false);
+});
+
+test('v50 ownerOf agrees with the script resolver nodeResolver on the golden model for every listed file, a file two nodes match, a tie, a longer glob, a section and the evidence fallback included', () => {
+  assert.equal(typeof V.ownerIndex, 'function', 'the viewer exports ownerIndex(nodes, coverage)');
+  const idx = V.ownerIndex(model.nodes, model.meta.coverage);
+  let owned = 0;
+  for (const p of EXPL_FILES) {
+    const want = refOwner(p);
+    assert.equal(V.ownerOf(idx, p), want, `${p}: the owner differs from nodeResolver`);
+    assert.equal(idx.ownerOf(p), want);
+    if (want) owned++;
+  }
+  assert.ok(owned > 20 && owned < EXPL_FILES.length, `some files are owned and some are not (${owned} of ${EXPL_FILES.length})`);
+  // matched by two nodes: api-service (level 2, backend/app/**) and token-guard (level 3): the deeper level wins
+  assert.equal(V.ownerOf(idx, 'backend/app/security/helper.py'), 'token-guard');
+  assert.equal(V.ownerOf(idx, 'backend/app/routers/extra.py'), 'api-service');
+  assert.equal(V.ownerOf(idx, 'README.md'), null);
+  // synthetic: same level and glob length -> the lower id; a longer glob beats a shorter one; a section never owns; evidence is a fallback
+  const nodes = [
+    { id: 'b', level: 3, paths: ['x/**'] }, { id: 'a', level: 3, paths: ['x/**'] }, { id: 'c', level: 3, paths: ['x/y/**'] },
+    { id: 's', level: 4, parent: 'a', paths: ['x/y/z/**'] }, { id: 'e', level: 1, paths: [], evidence: [{ path: 'q/r.txt', lines: '1-2' }] },
+    { id: 'top', level: 5, paths: ['x/y/k.txt'] },
+  ];
+  const ref = nodeResolver(new Map(nodes.map((n) => [n.id, n])));
+  const syn = V.ownerIndex(nodes);
+  for (const p of ['x/a.txt', 'x/y/b.txt', 'x/y/z/w.txt', 'q/r.txt', 'q/other.txt', 'x/y/k.txt', 'nope/a.txt']) assert.equal(V.ownerOf(syn, p), ref(p), `${p}: synthetic owner`);
+  assert.equal(V.ownerOf(syn, 'x/a.txt'), 'a');
+  assert.equal(V.ownerOf(syn, 'x/y/b.txt'), 'c');
+  assert.equal(V.ownerOf(syn, 'x/y/z/w.txt'), 'c', 'a section does not own');
+  assert.equal(V.ownerOf(syn, 'q/r.txt'), 'e');
+  assert.equal(V.ownerOf(syn, 'x/y/k.txt'), 'top');
+  assert.equal(V.ownerOf(V.ownerIndex([]), 'a'), null);
+  assert.equal(V.ownerOf(V.ownerIndex(undefined), 'a'), null);
+});
+
+test('v51 claimsByFile lists every evidence of nodes, edges, entities, fields and access rows and every sequence step ref exactly once per file, sorted by start line', () => {
+  assert.equal(typeof V.claimsByFile, 'function', 'the viewer exports claimsByFile(model)');
+  const claims = V.claimsByFile(model);
+  const want = citedRefs(model);
+  let total = 0;
+  const byPath = new Map();
+  for (const [path, list] of claims) {
+    total += list.length;
+    byPath.set(path, list);
+    for (let i = 1; i < list.length; i++) assert.ok(list[i - 1].start <= list[i].start, `${path}: claims are not sorted by start line`);
+    for (const c of list) {
+      assert.ok(['node', 'edge', 'entity', 'field', 'access', 'step'].includes(c.kind), `claim kind ${c.kind}`);
+      assert.equal(typeof c.id, 'string');
+      assert.equal(c.start, Number.parseInt(String(c.lines), 10) || 0, `${path}: start is the first line of "${c.lines}"`);
+    }
+  }
+  assert.equal(total, want.length, 'every evidence and every step ref is listed once');
+  assert.deepEqual([...claims.keys()].sort(cmpStr), [...new Set(want.map((w) => w.path))].sort(cmpStr), 'exactly the cited files are keys');
+  const asKey = (p, l) => `${p}\u0000${l}`;
+  assert.deepEqual(
+    [...claims].flatMap(([p, list]) => list.map((c) => asKey(p, c.lines))).sort(cmpStr),
+    want.map((w) => asKey(w.path, w.lines)).sort(cmpStr),
+    'the same (file, lines) pairs as the model cites',
+  );
+  // the kinds add up to what the model holds
+  const count = (k) => [...claims.values()].flat().filter((c) => c.kind === k).length;
+  assert.equal(count('node'), model.nodes.reduce((n, x) => n + (x.evidence?.length ?? 0), 0));
+  assert.equal(count('edge'), model.edges.reduce((n, x) => n + (x.evidence?.length ?? 0), 0));
+  assert.equal(count('entity'), model.entities.reduce((n, x) => n + (x.evidence?.length ?? 0), 0));
+  assert.equal(count('field'), model.entities.reduce((n, e) => n + e.fields.reduce((m, f) => m + (f.evidence?.length ?? 0), 0), 0));
+  assert.equal(count('access'), model.access.reduce((n, x) => n + (x.evidence?.length ?? 0), 0));
+  assert.equal(count('step'), model.sequences.reduce((n, s) => n + s.steps.reduce((m, st) => m + (st.r?.length ?? 0), 0), 0));
+  // a file with several claims, out of order in the model, comes back by line
+  const m2 = { nodes: [{ id: 'n1', evidence: [{ path: 'f.js', lines: '40-50' }, { path: 'f.js', lines: '3-9' }] }], edges: [{ id: 'e1', from: 'n1', to: 'n1', type: 'call', evidence: [{ path: 'f.js', lines: '20' }] }], sequences: [{ id: 's1', steps: [{ m: ['a', 'a'], r: ['f.js:1-2', 'g.js'] }] }] };
+  assert.deepEqual(V.claimsByFile(m2).get('f.js').map((c) => [c.kind, c.id, c.start]), [['step', 's1#1', 1], ['node', 'n1', 3], ['edge', 'e1', 20], ['node', 'n1', 40]]);
+  assert.equal(V.claimsByFile(m2).get('g.js').length, 1, 'a step ref without lines is still a claim');
+  assert.equal(V.claimsByFile({}).size, 0);
+});
+
+test('v52 coverageState is read for a file in a meta.coverage glob, mapped for a file in a node glob only, unmapped for neither', () => {
+  assert.equal(typeof V.coverageState, 'function', 'the viewer exports coverageState(index, path)');
+  const idx = V.ownerIndex(model.nodes, model.meta.coverage);
+  const covered = (p) => Object.values(model.meta.coverage).some((gs) => scriptGlob.matchAny(gs, p));
+  assert.equal(V.coverageState(idx, 'backend/app/routers/orders.py'), 'read', 'in a coverage glob and a node glob');
+  assert.equal(V.coverageState(idx, 'frontend/public/logo.svg'), 'read', 'in a coverage glob, no node owns it');
+  assert.equal(V.coverageState(idx, 'backend/migrations/versions/0001_init.py'), 'mapped', 'in a node glob only');
+  assert.equal(V.coverageState(idx, 'README.md'), 'unmapped');
+  assert.equal(V.coverageState(idx, 'tools/gen/templates/one.txt'), 'unmapped');
+  for (const p of EXPL_FILES) {
+    const want = covered(p) ? 'read' : refOwner(p) ? 'mapped' : 'unmapped';
+    assert.equal(V.coverageState(idx, p), want, `${p}: coverage state`);
+    assert.equal(idx.coverageState(p), want);
+  }
+  const states = new Set(EXPL_FILES.map((p) => V.coverageState(idx, p)));
+  assert.deepEqual([...states].sort(), ['mapped', 'read', 'unmapped'], 'the file list reaches all three states');
+  // an index built without a coverage map has no read files
+  assert.equal(V.coverageState(V.ownerIndex(model.nodes), 'backend/app/routers/orders.py'), 'mapped');
+});
+
+test('v53 treeFromIndex compacts single-child folder chains, keeps skipped and collapsed rows as summary rows, and its rollups add up to the index counts', () => {
+  assert.equal(typeof V.treeFromIndex, 'function', 'the viewer exports treeFromIndex(index)');
+  const index = explIndex();
+  const before = JSON.stringify(index);
+  const tree = V.treeFromIndex(index);
+  assert.equal(JSON.stringify(index), before, 'the index is not changed');
+  assert.equal(tree.type, 'dir');
+  assert.equal(tree.path, '');
+  // compact chains: tools/gen/templates is one row; tools and tools/gen are not rows of their own
+  const chain = nodeAt(tree, 'tools/gen/templates');
+  assert.ok(chain, 'the chain tools/gen/templates is one row');
+  assert.equal(chain.type, 'dir');
+  assert.equal(chain.name, 'tools/gen/templates');
+  assert.equal(nodeAt(tree, 'tools'), null);
+  assert.equal(nodeAt(tree, 'tools/gen'), null);
+  // a folder with two children is not compacted into its child
+  assert.ok(nodeAt(tree, 'frontend/src'), 'frontend/src is a row');
+  assert.equal(nodeAt(tree, 'frontend').name, 'frontend');
+  // skipped and collapsed rows survive as non-expandable summary rows, with their reason and count
+  const sk = nodeAt(tree, 'tests/fixtures');
+  assert.ok(sk && sk.type === 'skipped', 'the skipped directory is a summary row');
+  assert.equal(sk.files, 12);
+  assert.equal(sk.reason, 'test data');
+  assert.ok(!sk.children || sk.children.length === 0);
+  const co = nodeAt(tree, 'vendor/blob');
+  assert.ok(co && co.type === 'collapsed', 'the collapsed directory is a summary row');
+  assert.deepEqual([co.files, co.bytes, co.lines], [7, 7000, 700]);
+  assert.equal(nodeAt(tree, 'tests').type, 'dir', 'a folder holding only a skipped row stays a folder');
+  // folders first, then files, each by name
+  const kids = nodeAt(tree, 'backend/app/routers').children.map((c) => c.name);
+  assert.deepEqual(kids, [...kids].sort(cmpStr), 'children are sorted by name');
+  const rootKids = tree.children.map((c) => [c.type === 'file' ? 1 : 0, c.name]);
+  assert.deepEqual(rootKids, [...rootKids].sort((a, b) => a[0] - b[0] || cmpStr(a[1], b[1])), 'folders come before files');
+  // rollups add up
+  assert.equal(tree.files, index.counts.files, 'files: listed + unlisted + skipped + collapsed');
+  assert.equal(tree.lines, index.counts.lines);
+  assert.equal(tree.bytes, index.counts.bytes);
+  everyNode(tree, (n) => {
+    if (n.type !== 'dir') return;
+    assert.equal(n.files, n.children.reduce((s, c) => s + c.files, 0) + (n.unlisted ?? 0), `${n.path || '(root)'}: files = children + unlisted`);
+    assert.equal(n.lines, n.children.reduce((s, c) => s + c.lines, 0), `${n.path || '(root)'}: lines = children`);
+  });
+  assert.equal(nodeAt(tree, 'frontend/public').unlisted, 3, 'unlisted files are counted on their folder');
+  assert.equal(leavesOf(tree).length, index.counts.listed, 'one file row per listed file');
+  // owners, coverage and zones add up too
+  const idx = V.ownerIndex(model.nodes, model.meta.coverage);
+  const out = V.rollups(tree, idx, model);
+  assert.equal(out, tree, 'rollups fills the tree in and returns it');
+  const brute = (paths) => {
+    const owners = {}, zones = {};
+    let mapped = 0, read = 0;
+    for (const p of paths) {
+      const o = refOwner(p);
+      if (o) { owners[o] = (owners[o] ?? 0) + 1; const z = nodesById.get(o).zone; zones[z] = (zones[z] ?? 0) + 1; }
+      const cov = Object.values(model.meta.coverage).some((gs) => scriptGlob.matchAny(gs, p));
+      if (cov) read++;
+      if (o || cov) mapped++;
+    }
+    const top = Object.entries(owners).sort((a, b) => b[1] - a[1] || cmpStr(a[0], b[0])).slice(0, 2).map(([id, files]) => ({ id, files }));
+    return { listed: paths.length, mapped, read, top, zones };
+  };
+  const check = (n) => {
+    const want = brute(leavesOf(n).map((l) => l.path));
+    assert.equal(n.listed, want.listed, `${n.path || '(root)'}: listed`);
+    assert.equal(n.mapped, want.mapped, `${n.path || '(root)'}: mapped`);
+    assert.equal(n.read, want.read, `${n.path || '(root)'}: read`);
+    assert.deepEqual(n.topOwners, want.top, `${n.path || '(root)'}: top owners`);
+    assert.deepEqual(n.zones, want.zones, `${n.path || '(root)'}: zone mix`);
+  };
+  check(tree);
+  check(nodeAt(tree, 'backend/app'));
+  check(nodeAt(tree, 'frontend'));
+  check(nodeAt(tree, 'docs/guide'));
+  assert.equal(tree.listed, index.counts.listed);
+  assert.ok(tree.mapped > 0 && tree.mapped < tree.listed, 'some files are mapped and some are not');
+  // an index with nothing in it still gives a root
+  const empty = V.treeFromIndex({ schemaVersion: 1, commit: 'x', counts: { files: 0, listed: 0, dirs: 0 }, dirs: [] });
+  assert.deepEqual([empty.type, empty.files, empty.children.length], ['dir', 0, 0]);
+});
+
+test('v54 the fallback treeFromModel (a map without an index) holds exactly the owned prefixes and the cited paths', () => {
+  assert.equal(typeof V.treeFromModel, 'function', 'the viewer exports treeFromModel(model)');
+  const tree = V.treeFromModel(model);
+  assert.equal(tree.derived, true, 'the tree says it is built from the model, not from a file index');
+  // expected: the literal directory prefix of each node glob (a glob with no wildcard is a file), and each cited path
+  const wantFiles = new Set(citedRefs(model).map((c) => c.path));
+  const wantDirs = new Set();
+  for (const n of model.nodes) for (const g of n.paths ?? []) {
+    const seg = g.split('/');
+    const w = seg.findIndex((s) => /[*?]/.test(s));
+    if (w < 0) { wantFiles.add(g); continue; }
+    if (w > 0) wantDirs.add(seg.slice(0, w).join('/'));
+  }
+  const expected = new Set();
+  for (const p of [...wantFiles, ...wantDirs]) { const seg = p.split('/'); for (let i = 1; i <= seg.length; i++) expected.add(seg.slice(0, i).join('/')); }
+  assert.deepEqual([...treePaths(tree)].sort(cmpStr), [...expected].sort(cmpStr), 'every row is an owned prefix or a cited path, and every one of those is a row');
+  assert.deepEqual(leavesOf(tree).map((l) => l.path).sort(cmpStr), [...wantFiles].sort(cmpStr).filter((p) => !wantDirs.has(p)), 'the file rows are the cited paths and the single-file globs');
+  // a cited file under an owned prefix sits under that folder; the chain frontend/src/screens is one row only when it has one child
+  assert.ok(nodeAt(tree, 'backend/app/security'), 'an owned prefix is a folder row');
+  assert.equal(nodeAt(tree, 'backend/app/security/token_guard.py').type, 'file');
+  assert.equal(tree.files, wantFiles.size, 'files are the file rows');
+  // an empty or missing model gives an empty root
+  assert.equal(V.treeFromModel({}).children.length, 0);
+});
+
+test('v55 the Folder, Component and Flow lenses hold the same set of files; Component ends with an unmapped bucket and Flow lists the files its steps cite in step order', () => {
+  assert.equal(typeof V.groupTree, 'function', 'the viewer exports groupTree(tree, lens, model, index)');
+  const tree = V.rollups(V.treeFromIndex(explIndex()), V.ownerIndex(model.nodes, model.meta.coverage), model);
+  const idx = V.ownerIndex(model.nodes, model.meta.coverage);
+  const base = leavesOf(tree).map((l) => l.path).sort(cmpStr);
+  assert.equal(V.groupTree(tree, 'folder', model, idx), tree, 'the Folder lens is the tree itself');
+  const comp = V.groupTree(tree, 'component', model, idx);
+  const flow = V.groupTree(tree, 'flow', model, idx);
+  assert.deepEqual(leavesOf(comp).map((l) => l.path).sort(cmpStr), base, 'Component holds every file once');
+  assert.deepEqual([...new Set(leavesOf(flow).map((l) => l.path))].sort(cmpStr), base, 'Flow holds every file at least once');
+  // Component: zone > component > file; the last row is the unmapped bucket, holding exactly the unowned files
+  const last = comp.children[comp.children.length - 1];
+  assert.equal(last.type, 'group');
+  assert.equal(last.kind, 'unmapped', 'Component ends with an unmapped bucket');
+  assert.deepEqual(leavesOf(last).map((l) => l.path).sort(cmpStr), base.filter((p) => !refOwner(p)));
+  assert.ok(leavesOf(last, 'skipped').length === 1 && leavesOf(last, 'collapsed').length === 1, 'skipped and collapsed summary rows are not dropped');
+  const zoneGroups = comp.children.slice(0, -1);
+  assert.ok(zoneGroups.length >= 4 && zoneGroups.every((z) => z.type === 'group' && z.kind === 'zone'));
+  for (const z of zoneGroups) for (const g of z.children) {
+    assert.equal(g.kind, 'component');
+    assert.equal(nodesById.get(g.id).zone, z.id, `${g.id} sits under its own zone`);
+    for (const l of leavesOf(g)) assert.equal(refOwner(l.path), g.id, `${l.path} sits under its owner`);
+  }
+  const keys = []; everyNode(comp, (n) => keys.push(n.key));
+  assert.equal(new Set(keys).size, keys.length, 'every row of the Component lens has its own key');
+  assert.equal(comp.files, tree.files, 'the Component lens counts the same files as the Folder lens');
+  // Flow: one group per sequence that cites a listed file, files in order of first citation; the rest in a last bucket
+  const seqGroups = flow.children.filter((g) => g.kind === 'sequence');
+  assert.ok(seqGroups.length >= 5);
+  const listed = new Set(base);
+  for (const g of seqGroups) {
+    const seq = model.sequences.find((s) => s.id === g.id);
+    const order = [];
+    for (const st of seq.steps) for (const r of st.r ?? []) { const p = r.slice(0, r.lastIndexOf(':')); if (listed.has(p) && !order.includes(p)) order.push(p); }
+    assert.deepEqual(g.children.filter((c) => c.type === 'file').map((c) => c.path), order, `${g.id}: files in step order`);
+    assert.ok(g.children.every((c) => c.type !== 'file' || Array.isArray(c.steps) && c.steps.length > 0), `${g.id}: each file says which steps cite it`);
+  }
+  const rest = flow.children[flow.children.length - 1];
+  assert.equal(rest.kind, 'noflow', 'Flow ends with the files no sequence cites');
+  const cited = new Set(seqGroups.flatMap((g) => leavesOf(g).map((l) => l.path)));
+  assert.deepEqual(leavesOf(rest).map((l) => l.path).sort(cmpStr), base.filter((p) => !cited.has(p)));
+  const fkeys = []; everyNode(flow, (n) => fkeys.push(n.key));
+  assert.equal(new Set(fkeys).size, fkeys.length, 'every row of the Flow lens has its own key even when a file is cited by two sequences');
+  // a model without nodes: everything is unmapped
+  const bare = V.groupTree(V.treeFromIndex(explIndex(['a/b.txt', 'c.txt'], { skipped: [], collapsed: [], unlisted: {} })), 'component', {}, V.ownerIndex([]));
+  assert.deepEqual(bare.children.map((c) => c.kind), ['unmapped']);
+});
+
+test('v56 filterTree keeps the ancestors of every match and the explorer state restores the earlier expansion when the filter is cleared', () => {
+  assert.equal(typeof V.filterTree, 'function', 'the viewer exports filterTree(tree, query)');
+  const tree = V.treeFromIndex(explIndex());
+  const all = leavesOf(tree).map((l) => l.path);
+  const q = 'orders';
+  const view = V.filterTree(tree, q);
+  const wantFiles = all.filter((p) => p.toLowerCase().includes(q));
+  assert.ok(wantFiles.length >= 2);
+  assert.deepEqual(leavesOf(view).map((l) => l.path).sort(cmpStr), wantFiles.sort(cmpStr), 'exactly the matching files remain');
+  for (const p of wantFiles) { const seg = p.split('/'); for (let i = 1; i < seg.length; i++) assert.ok(treePaths(view).has(seg.slice(0, i).join('/')), `${p}: ancestor ${seg.slice(0, i).join('/')} is kept`); }
+  assert.equal(view.files, wantFiles.length, 'counts follow the filter');
+  assert.equal(V.filterTree(tree, 'ORDERS').files, view.files, 'case-insensitive');
+  assert.equal(V.filterTree(tree, '').children.length, tree.children.length, 'an empty query keeps everything');
+  assert.equal(V.filterTree(tree, 'zzz-no-such-file').children.length, 0);
+  assert.equal(JSON.stringify(tree), JSON.stringify(V.treeFromIndex(explIndex())), 'the full tree is not changed');
+  // state: open one folder, filter, change the filter, clear
+  const s0 = V.explorerState(tree, { open: ['backend', 'backend/app'] });
+  const open0 = [...s0.expanded].sort(cmpStr);
+  const s1 = V.setFilter(s0, q);
+  assert.notEqual(s1.view, tree);
+  assert.equal(s1.query, q);
+  for (const p of wantFiles) { const seg = p.split('/'); for (let i = 1; i < seg.length; i++) { const dir = seg.slice(0, i).join('/'); if (nodeAt(s1.view, dir)) assert.ok(s1.expanded.has(dir), `${dir} is open so the match shows`); } }
+  assert.ok(V.visibleRows(s1).some((r) => r.node.path === 'backend/app/routers/orders.py'), 'a match is visible without opening anything by hand');
+  const s2 = V.setFilter(s1, 'ord');
+  assert.ok(leavesOf(s2.view).length >= wantFiles.length);
+  const s3 = V.setFilter(s2, '');
+  assert.equal(s3.view, tree, 'the full tree is back');
+  assert.deepEqual([...s3.expanded].sort(cmpStr), open0, 'the expansion from before the first filter is restored, not the one the filter forced');
+  assert.equal(s3.query, '');
+  assert.equal(V.setFilter(s3, '   ').view, tree, 'a blank query is no filter');
+});
+
+test('v57 treeKey covers every key of the ARIA tree pattern (Up, Down, Left, Right, Home, End, Enter, *, a typed letter) and stops at the ends', () => {
+  assert.equal(typeof V.treeKey, 'function', 'the viewer exports treeKey(state, key)');
+  const tree = V.treeFromIndex(explIndex(['a/x.txt', 'a/y.txt', 'a/sub/z.txt', 'b.txt', 'c/d/e/f.txt', 'docs/readme.md'], { skipped: [], collapsed: [], unlisted: {} }));
+  const keyRows = (s) => V.visibleRows(s).map((r) => r.key);
+  const s0 = V.explorerState(tree, { open: [] });
+  assert.deepEqual(keyRows(s0), ['a', 'c/d/e', 'docs', 'b.txt'], 'closed: folders first, the chain c/d/e is one row');
+  assert.equal(s0.focus, null);
+  const press = (s, ...keys) => keys.reduce((st, k) => V.treeKey(st, k), s);
+  // Down / Up
+  const s1 = press(s0, 'ArrowDown');
+  assert.equal(s1.focus, 'a', 'Down from nothing focuses the first row');
+  assert.equal(press(s1, 'ArrowUp').focus, 'a', 'Up stops at the first row');
+  assert.equal(press(s1, 'ArrowDown').focus, 'c/d/e');
+  assert.equal(press(s1, 'ArrowDown', 'ArrowDown', 'ArrowDown').focus, 'b.txt');
+  assert.equal(press(s1, 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown').focus, 'b.txt', 'Down stops at the last row');
+  // Right: opens a closed folder, then moves to its first child; nothing on a file
+  const s2 = press(s1, 'ArrowRight');
+  assert.ok(s2.expanded.has('a'), 'Right opens the folder');
+  assert.equal(s2.focus, 'a');
+  assert.deepEqual(keyRows(s2), ['a', 'a/sub', 'a/x.txt', 'a/y.txt', 'c/d/e', 'docs', 'b.txt']);
+  const s3 = press(s2, 'ArrowRight');
+  assert.equal(s3.focus, 'a/sub', 'Right on an open folder moves to its first child');
+  assert.equal(press(s3, 'ArrowRight').focus, 'a/sub', 'sub is a folder: Right opens it first');
+  assert.ok(press(s3, 'ArrowRight').expanded.has('a/sub'));
+  const onFile = press(s3, 'ArrowDown');
+  assert.equal(onFile.focus, 'a/x.txt');
+  assert.equal(press(onFile, 'ArrowRight').focus, 'a/x.txt', 'Right on a file does nothing');
+  assert.deepEqual([...press(onFile, 'ArrowRight').expanded], [...onFile.expanded], 'and leaves the expansion as it was');
+  // Left: closes an open folder, else moves to the parent, nothing at the top
+  assert.equal(press(s3, 'ArrowLeft').focus, 'a', 'Left on a closed folder moves to its parent');
+  assert.ok(!press(s2, 'ArrowLeft').expanded.has('a'), 'Left on an open folder closes it');
+  assert.equal(press(s2, 'ArrowLeft').focus, 'a');
+  assert.equal(press(onFile, 'ArrowLeft').focus, 'a', 'Left on a file moves to its folder');
+  const top = press(s0, 'ArrowDown', 'ArrowLeft');
+  assert.equal(top.focus, 'a', 'Left on a closed top-level folder does nothing');
+  // Home / End
+  assert.equal(press(s2, 'End').focus, 'b.txt');
+  assert.equal(press(s2, 'End', 'End').focus, 'b.txt');
+  assert.equal(press(s2, 'End', 'Home').focus, 'a');
+  // Enter selects the focused row and leaves the expansion alone
+  const picked = press(s0, 'End', 'Enter');
+  assert.equal(picked.selected, 'b.txt');
+  assert.equal(press(s2, 'Enter').selected, 'a');
+  assert.equal(press(s2, 'Enter').expanded.has('a'), true);
+  // * opens every sibling folder of the focused row
+  const star = press(s0, 'ArrowDown', '*');
+  assert.deepEqual([...star.expanded].sort(cmpStr), ['a', 'c/d/e', 'docs']);
+  assert.equal(star.focus, 'a');
+  // type-ahead: the next row (after the focus, wrapping) whose name starts with the letter, any case
+  assert.equal(press(star, 'd').focus, 'docs');
+  assert.equal(press(star, 'D').focus, 'docs');
+  assert.equal(press(star, 'd', 'x').focus, 'a/x.txt', 'wraps round to the start');
+  assert.equal(press(star, 'z').focus, 'a', 'no row starts with z: the focus stays');
+  assert.equal(press(star, 'r').focus, 'docs/readme.md');
+  // keys the pattern does not use leave the state as it was
+  assert.equal(V.treeKey(star, 'Shift'), star);
+  assert.equal(V.treeKey(star, 'Tab'), star);
+  assert.equal(V.treeKey(star, 'F5'), star);
+  // an empty tree: no row, no crash
+  const none = V.explorerState(V.treeFromIndex({ schemaVersion: 1, commit: 'x', counts: { files: 0, listed: 0, dirs: 0 }, dirs: [] }), { open: [] });
+  for (const k of ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'Enter', '*', 'a']) assert.doesNotThrow(() => V.treeKey(none, k), k);
+});
+
+test('v58 visibleRows gives aria-level, aria-setsize and aria-posinset for each row, lists only the children of open folders, and caps the rows of one folder with a show-more row', () => {
+  assert.equal(typeof V.visibleRows, 'function', 'the viewer exports visibleRows(state)');
+  const tree = V.treeFromIndex(explIndex());
+  const state = V.explorerState(tree, { open: ['backend', 'backend/app', 'backend/app/routers', 'frontend', 'frontend/src', 'tests'] });
+  const rows = V.visibleRows(state);
+  const byParent = new Map();
+  for (const r of rows) { if (!byParent.has(r.parentKey)) byParent.set(r.parentKey, []); byParent.get(r.parentKey).push(r); }
+  assert.ok(byParent.has(''), 'the top-level rows have the root as parent');
+  for (const [parent, list] of byParent) {
+    list.forEach((r, i) => {
+      assert.equal(r.posinset, i + 1, `${r.key}: aria-posinset`);
+      assert.equal(r.setsize, list.length, `${r.key}: aria-setsize counts the siblings`);
+    });
+    const lv = new Set(list.map((r) => r.level));
+    assert.equal(lv.size, 1, `${parent}: siblings share a level`);
+  }
+  for (const r of rows) {
+    if (r.parentKey === '') assert.equal(r.level, 1);
+    else assert.equal(r.level, rows.find((p) => p.key === r.parentKey).level + 1, `${r.key}: one level below its folder`);
+    if (r.node.type === 'dir') assert.equal(typeof r.expanded, 'boolean', `${r.key}: a folder has aria-expanded`);
+    else assert.equal(r.expanded, undefined, `${r.key}: only folders have aria-expanded`);
+    assert.equal(r.node.type === 'dir' && state.expanded.has(r.key), r.expanded === true);
+  }
+  assert.ok(rows.some((r) => r.key === 'backend/app/routers/orders.py'), 'the children of an open folder are rows');
+  assert.ok(rows.some((r) => r.key === 'backend/migrations/versions' && r.expanded === false), 'a closed folder is a row (the chain migrations/versions is one)');
+  assert.ok(!rows.some((r) => r.key.startsWith('backend/migrations/versions/')), 'the children of a closed folder are not');
+  assert.ok(rows.some((r) => r.node.type === 'skipped' && r.expanded === undefined), 'a skipped row is a row but not expandable');
+  // the cap: one folder shows at most rowCap children and then a "show more" row that counts the rest
+  const wide = V.treeFromIndex(explIndex(Array.from({ length: 12 }, (_, i) => `w/f${String(i).padStart(2, '0')}.txt`), { skipped: [], collapsed: [], unlisted: {} }));
+  const capped = V.explorerState(wide, { open: ['w'], rowCap: 5 });
+  const cr = V.visibleRows(capped);
+  const kids = cr.filter((r) => r.parentKey === 'w');
+  assert.equal(kids.length, 6, 'five files and the show-more row');
+  assert.equal(kids[5].type, 'more');
+  assert.equal(kids[5].hidden, 7);
+  assert.equal(kids[5].posinset, 6);
+  assert.equal(kids[5].setsize, 6);
+  assert.equal(kids[0].setsize, 6);
+  const more = V.showAll(capped, 'w');
+  assert.equal(V.visibleRows(more).filter((r) => r.parentKey === 'w').length, 12, 'show more reveals every child');
+  assert.equal(V.visibleRows(more).filter((r) => r.parentKey === 'w').at(-1).setsize, 12);
+  assert.equal(V.visibleRows(V.explorerState(wide, { open: ['w'] })).filter((r) => r.parentKey === 'w').length, 12, 'the default cap is above 12');
+  // the type-ahead and keys see the more row as an end of the list, not a folder
+  assert.equal(V.treeKey(V.treeKey(capped, 'End'), 'ArrowRight').focus, kids[5].key);
+});
+
+test('v59 folderLinks equals a brute-force count of the model edges that cross the subtree boundary, aggregated through aggregateEdges', () => {
+  assert.equal(typeof V.folderLinks, 'function', 'the viewer exports folderLinks(model, index, subtree)');
+  const idx = V.ownerIndex(model.nodes, model.meta.coverage);
+  const tree = V.treeFromIndex(explIndex());
+  const check = (path) => {
+    const sub = path === '' ? tree : nodeAt(tree, path);
+    assert.ok(sub, `${path}: the subtree exists`);
+    const inside = new Set(leavesOf(sub).map((l) => refOwner(l.path)).filter(Boolean));
+    const out = {}, inn = {};
+    let internal = 0;
+    for (const e of model.edges) {
+      const a = inside.has(e.from), b = inside.has(e.to);
+      if (a && b) internal++;
+      else if (a) { const k = `${e.to}|${e.type}`; (out[k] ??= []).push(e.id); }
+      else if (b) { const k = `${e.from}|${e.type}`; (inn[k] ??= []).push(e.id); }
+    }
+    const got = V.folderLinks(model, idx, sub);
+    assert.deepEqual(got.inside, [...inside].sort(cmpStr), `${path}: the components inside`);
+    assert.equal(got.internal, internal, `${path}: relations inside the subtree`);
+    const rowsOf = (list) => list.map((r) => [`${r.id}|${r.type}`, r.count, [...r.ids].sort(cmpStr)]).sort((x, y) => cmpStr(x[0], y[0]));
+    const wantRows = (o) => Object.entries(o).map(([k, ids]) => [k, ids.length, [...ids].sort(cmpStr)]).sort((x, y) => cmpStr(x[0], y[0]));
+    assert.deepEqual(rowsOf(got.dependsOn), wantRows(out), `${path}: depends on`);
+    assert.deepEqual(rowsOf(got.usedBy), wantRows(inn), `${path}: used by`);
+    return got;
+  };
+  const fe = check('frontend');
+  assert.ok(fe.dependsOn.length > 0, 'the front end depends on something outside it');
+  const be = check('backend/app');
+  assert.ok(be.usedBy.length > 0);
+  check('backend/app/security');
+  check('.github/workflows');
+  check('');
+  const none = V.folderLinks(model, idx, nodeAt(tree, 'docs/guide'));
+  assert.deepEqual([none.inside, none.dependsOn, none.usedBy, none.internal], [[], [], [], 0], 'a folder with no owned file has no links');
+  assert.ok(fe.dependsOn.every((r) => ['verified', 'inferred', 'mixed'].includes(r.confidence)), 'rows carry the honest confidence of aggregateEdges');
+});
+
+test('v60 searchModel with a file list adds file hits after every node hit, matches every word against the path, and leaves a search without files as it was', () => {
+  const files = EXPL_FILES;
+  const plain = V.searchModel(model, 'orders', 50);
+  assert.deepEqual(V.searchModel(model, 'orders', 50, []), plain, 'no files: the same hits');
+  assert.deepEqual(V.searchModel(model, 'orders', 50, undefined), plain);
+  const hits = V.searchModel(model, 'orders', 100, files);
+  const fileHits = hits.filter((h) => h.kind === 'file');
+  const want = files.filter((p) => p.toLowerCase().includes('orders'));
+  assert.ok(want.length >= 2);
+  assert.deepEqual(fileHits.map((h) => h.id).sort(cmpStr), want.sort(cmpStr), 'every file whose path holds the word, and no other');
+  assert.ok(hits.some((h) => h.kind === 'node'), 'node hits are there too');
+  const lastNode = hits.map((h) => h.kind).lastIndexOf('node');
+  const firstFile = hits.findIndex((h) => h.kind === 'file');
+  assert.ok(firstFile > lastNode, `file hits (from ${firstFile}) come after the last node hit (${lastNode})`);
+  assert.deepEqual(hits.filter((h) => h.kind !== 'file'), plain, 'the model hits keep their order');
+  for (const h of fileHits) { assert.equal(typeof h.title, 'string'); assert.ok(h.title.length > 0); assert.equal(typeof h.detail, 'string'); }
+  // every word must occur in the path; a word of no path gives no file hit; the limit counts the file hits
+  assert.deepEqual(V.searchModel(model, 'routers extra', 20, files).filter((h) => h.kind === 'file').map((h) => h.id), ['backend/app/routers/extra.py']);
+  assert.equal(V.searchModel(model, 'zzzz-nothing-matches', 5, files).length, 0);
+  assert.equal(V.searchModel(model, 'orders', 3, files).length, 3);
+  assert.deepEqual(V.searchModel(model, '  ', 5, files), []);
+  // a file hit with no node hit at all still comes out
+  const only = V.searchModel(model, 'seed.py', 5, files);
+  assert.deepEqual(only.map((h) => [h.kind, h.id]), [['file', 'scripts/dev/seed.py']]);
+});

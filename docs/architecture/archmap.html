@@ -905,8 +905,9 @@ function lineageOf(model, entityId, maxDepth){
           nodes:Array.from(depth.keys()), edges:edges.filter(e => used.has(e.id)).map(e => e.id)};
 }
 
-/* search over nodes, edges, entities and sequences. Every word of the query must occur in the item. */
-function searchModel(model, query, limit){
+/* search over nodes, edges, entities and sequences. Every word of the query must occur in the item. `files` (optional, repo
+   paths) adds a "file" hit for each path that holds every word; the file hits come after the last node hit. */
+function searchModel(model, query, limit, files){
   const words = String(query || "").toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return [];
   const nodeTitle = {}; (model.nodes || []).forEach(n => { nodeTitle[n.id] = n.title; });
@@ -929,7 +930,22 @@ function searchModel(model, query, limit){
     out.push({kind:it.kind, id:it.id, title:it.title, detail:it.detail, score:score});
   });
   out.sort((a, b) => (b.score - a.score) || (order[a.kind] - order[b.kind]) || (a.title < b.title ? -1 : a.title > b.title ? 1 : 0));
-  return out.slice(0, limit === undefined ? 20 : limit);
+  const max = limit === undefined ? 20 : limit;
+  if (Array.isArray(files) && files.length){
+    const hits = [];
+    files.forEach(p => {
+      const low = String(p).toLowerCase();
+      if (words.every(w => low.indexOf(w) >= 0)){
+        const base = low.slice(low.lastIndexOf("/") + 1), cut = String(p).lastIndexOf("/");
+        hits.push({kind:"file", id:String(p), title:String(p).slice(cut + 1), detail:cut < 0 ? "" : String(p).slice(0, cut), score:words.every(w => base.indexOf(w) === 0) ? 3 : 1});
+      }
+    });
+    hits.sort((a, b) => (b.score - a.score) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    let last = -1;
+    out.forEach((h, i) => { if (h.kind === "node") last = i; });
+    out.splice.apply(out, [last + 1, 0].concat(hits.slice(0, Math.max(0, max))));
+  }
+  return out.slice(0, max);
 }
 
 /* CRUD matrix: nodes that have access rows (model order) by all entities (model order). One cell per
@@ -1305,6 +1321,476 @@ function parentLinkHtml(parent, section){
   return '<p class="d-parent">Section of <button class="lnk" data-node="' + esc(parent.id) + '">' + esc(parent.title) + '</button>' + (section ? ' ' + sectionLines(section) : '') + '</p>';
 }
 
+/* ───────── Explorer: the file tree, as pure functions (P20.4) ─────────
+   Everything the Explorer panel computes, with no DOM, so it is unit-tested under node:test. The file tree comes from the file
+   index (treeFromIndex) or, for a map without one, from the model alone (treeFromModel). A tree node is
+     {type:"dir"|"file"|"skipped"|"collapsed"|"group", key, name, path, children?, files, lines, bytes, ...}
+   `key` is unique within one tree (a file listed under two sequences of the Flow lens has two keys, one path); `path` is the
+   repo path. A dir that is the only child of a dir is merged into one row (a/b/c). The matcher and the owner rule are ports of
+   scripts/lib/glob.mjs and scripts/lib/owner.mjs (the viewer is one offline file and imports nothing); the tests hold them to
+   the originals row for row. */
+const cmpU = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+const GLOB_NORM = p => String(p).replace(/\\/g, "/").replace(/^(\.\/)+/, "");
+const GLOB_CACHE = new Map();
+/* The RegExp of one glob, anchored at both ends: ** crosses "/", **\/ also matches no directory, * and ? stay inside one segment. */
+function globToRegExp(glob){
+  const g = GLOB_NORM(glob);
+  let rx = GLOB_CACHE.get(g);
+  if (rx) return rx;
+  let re = "";
+  for (let i = 0; i < g.length; i++){
+    const c = g[i];
+    if (c === "*"){
+      if (g[i + 1] === "*"){
+        i++;
+        if (g[i + 1] === "/"){ re += "(?:.*/)?"; i++; } else re += ".*";
+      } else re += "[^/]*";
+    } else if (c === "?") re += "[^/]";
+    else re += c.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&");
+  }
+  rx = new RegExp("^" + re + "$", "s");
+  GLOB_CACHE.set(g, rx);
+  return rx;
+}
+function matchGlob(glob, path){
+  if (typeof glob !== "string" || glob === "") return false;
+  return globToRegExp(glob).test(GLOB_NORM(path));
+}
+
+/* The owner of a file: the node whose `paths` glob matches, the deepest level first, then the longest matching glob, then the
+   lowest id (what nodeResolver in scripts/lib/owner.mjs does); a section (a node with a parent) never owns a file; a node's
+   evidence path is only a fallback when no glob matches. `dir/**` and a single file are looked up in maps (a path is tested
+   against its own ancestors), every other glob by its regular expression. `coverage` is meta.coverage (area -> globs): a file
+   in one of its globs was read by an explorer. Returns {ownerOf(path), coverageState(path), nodeOf(id)}. */
+function ownerIndex(nodes, coverage){
+  const list = (Array.isArray(nodes) ? nodes : []).filter(n => n && typeof n === "object" && typeof n.parent !== "string")
+    .sort((a, b) => cmpU(String(a.id), String(b.id)));
+  const byId = new Map();
+  (Array.isArray(nodes) ? nodes : []).forEach(n => { if (n && typeof n === "object") byId.set(String(n.id), n); });
+  const dirGlobs = new Map(), fileGlobs = new Map(), rxGlobs = [], evidence = new Map();
+  const put = (m, k, v) => { let a = m.get(k); if (!a){ a = []; m.set(k, a); } a.push(v); };
+  list.forEach((n, i) => {
+    (Array.isArray(n.paths) ? n.paths : []).forEach(g => {
+      if (typeof g !== "string" || g === "") return;
+      const s = GLOB_NORM(g), item = {i:i, len:g.length};
+      if (/^[^*?]+\/\*\*$/.test(s)) put(dirGlobs, s.slice(0, -3), item);
+      else if (!/[*?]/.test(s)) put(fileGlobs, s, item);
+      else rxGlobs.push({i:i, len:g.length, rx:globToRegExp(g)});
+    });
+    (Array.isArray(n.evidence) ? n.evidence : []).forEach(e => {
+      if (e && typeof e === "object" && typeof e.path === "string" && !evidence.has(e.path)) evidence.set(e.path, n.id);
+    });
+  });
+  const covGlobs = [];
+  if (coverage && typeof coverage === "object") Object.keys(coverage).forEach(a => {
+    if (Array.isArray(coverage[a])) coverage[a].forEach(g => { if (typeof g === "string" && g !== "") covGlobs.push(g); });
+  });
+  const owned = new Map(), states = new Map();
+  function ownerOf(path){
+    path = String(path);
+    if (owned.has(path)) return owned.get(path);
+    const p = GLOB_NORM(path), hit = new Map();
+    const add = it => { if (!hit.has(it.i) || hit.get(it.i) < it.len) hit.set(it.i, it.len); };
+    (fileGlobs.get(p) || []).forEach(add);
+    for (let k = p.indexOf("/"); k >= 0; k = p.indexOf("/", k + 1)) (dirGlobs.get(p.slice(0, k)) || []).forEach(add);
+    rxGlobs.forEach(it => { if (it.rx.test(p)) add(it); });
+    let best = -1, level = 0, len = 0;
+    Array.from(hit.keys()).sort((a, b) => a - b).forEach(i => {
+      const lv = Number(list[i].level) || 0, ln = hit.get(i);
+      if (best < 0 || lv > level || (lv === level && ln > len)){ best = i; level = lv; len = ln; }
+    });
+    const id = best >= 0 ? list[best].id : (evidence.has(path) ? evidence.get(path) : null);
+    owned.set(path, id);
+    return id;
+  }
+  function coverageState(path){
+    path = String(path);
+    let s = states.get(path);
+    if (s) return s;
+    s = covGlobs.some(g => matchGlob(g, path)) ? "read" : ownerOf(path) !== null ? "mapped" : "unmapped";
+    states.set(path, s);
+    return s;
+  }
+  return {ownerOf:ownerOf, coverageState:coverageState, nodeOf:id => byId.get(String(id)) || null};
+}
+function ownerOf(index, path){ return index ? index.ownerOf(path) : null; }
+/* "read" (inside a meta.coverage glob: an explorer read it), "mapped" (a node owns it, no explorer read it) or "unmapped". */
+function coverageState(index, path){ return index ? index.coverageState(path) : "unmapped"; }
+
+/* Every claim the model makes about a file: each evidence on nodes, edges, entities, fields and access rows, and each step ref
+   ("path:lines") of a sequence. Map path -> [{kind, id, lines, start}] sorted by start line (then kind and id). */
+function claimsByFile(model){
+  const out = new Map(), m = model || {};
+  const KIND = {node:0, edge:1, entity:2, field:3, access:4, step:5};
+  const add = (path, lines, kind, id) => {
+    if (typeof path !== "string" || path === "") return;
+    lines = lines === undefined || lines === null ? "" : String(lines);
+    const n = parseInt(lines, 10);
+    let a = out.get(path);
+    if (!a){ a = []; out.set(path, a); }
+    a.push({kind:kind, id:String(id), lines:lines, start:isFinite(n) ? n : 0});
+  };
+  const ev = (list, kind, id) => { (Array.isArray(list) ? list : []).forEach(e => { if (e && typeof e === "object") add(e.path, e.lines, kind, id); }); };
+  (m.nodes || []).forEach(n => ev(n.evidence, "node", n.id));
+  (m.edges || []).forEach(e => ev(e.evidence, "edge", e.id));
+  (m.entities || []).forEach(e => { ev(e.evidence, "entity", e.id); (e.fields || []).forEach(f => ev(f.evidence, "field", e.id + "." + f.name)); });
+  (m.access || []).forEach(a => ev(a.evidence, "access", a.node + ">" + a.entity));
+  (m.sequences || []).forEach(s => (s.steps || []).forEach((st, i) => (Array.isArray(st.r) ? st.r : []).forEach(r => {
+    r = String(r);
+    const k = r.lastIndexOf(":");
+    if (k > 0 && /^\d[\d,\s\-–]*$/.test(r.slice(k + 1))) add(r.slice(0, k), r.slice(k + 1), "step", s.id + "#" + (i + 1));
+    else add(r, "", "step", s.id + "#" + (i + 1));
+  })));
+  out.forEach(a => a.sort((p, q) => (p.start - q.start) || (KIND[p.kind] - KIND[q.kind]) || cmpU(p.id, q.id) || cmpU(p.lines, q.lines)));
+  return out;
+}
+
+/* ── the tree ── */
+const ROW_CAP = 200;   // children of one folder drawn before a "show more" row
+const newDir = (name, path) => ({type:"dir", key:path, name:name, path:path, children:[], files:0, lines:0, bytes:0, unlisted:0});
+const isFolderLike = n => n.type !== "file";
+const parentOf = path => { const i = path.lastIndexOf("/"); return i < 0 ? "" : path.slice(0, i); };
+const baseOf = path => path.slice(path.lastIndexOf("/") + 1);
+/* Merge every dir that has a single dir child (and no unlisted file of its own) into one row, sort each folder (folders first,
+   then files, by name in code-unit order) and add up files, lines and bytes. */
+function finishTree(node, isRoot){
+  node.children.forEach(c => { if (c.type === "dir") finishTree(c, false); });
+  if (!isRoot && node.type === "dir"){
+    while (node.children.length === 1 && node.children[0].type === "dir" && !node.unlisted){
+      const c = node.children[0];
+      node.name = node.name + "/" + c.name; node.path = c.path; node.key = c.key; node.children = c.children; node.unlisted = c.unlisted;
+    }
+  }
+  node.children.sort((a, b) => (isFolderLike(b) - isFolderLike(a)) || cmpU(a.name, b.name));
+  tally(node);
+  return node;
+}
+function tally(node){
+  node.files = node.children.reduce((s, c) => s + c.files, node.unlisted || 0);
+  node.lines = node.children.reduce((s, c) => s + (c.lines || 0), 0);
+  node.bytes = node.children.reduce((s, c) => s + (c.bytes || 0), 0);
+}
+function dirMaker(root){
+  const dirs = new Map([["", root]]);
+  const dirAt = path => {
+    let d = dirs.get(path);
+    if (d) return d;
+    const parent = dirAt(parentOf(path));
+    d = newDir(baseOf(path), path);
+    parent.children.push(d);
+    dirs.set(path, d);
+    return d;
+  };
+  return dirAt;
+}
+/* The tree of a file index (schema/archmap-files.schema.json): one file row per listed file, a summary row per skipped and per
+   collapsed directory, the count of unlisted files on their folder. The root's files, lines and bytes are the index counts. */
+function treeFromIndex(index){
+  const root = newDir("", ""), dirAt = dirMaker(root), ix = index || {};
+  (Array.isArray(ix.dirs) ? ix.dirs : []).forEach(e => {
+    const d = dirAt(String(e.d || ""));
+    d.unlisted = (d.unlisted || 0) + (e.x || 0);
+    (e.f || []).forEach(r => {
+      const path = d.path === "" ? String(r[0]) : d.path + "/" + r[0];
+      d.children.push({type:"file", key:path, name:String(r[0]), path:path, files:1, bytes:r[1] || 0, lines:r[2] === undefined ? null : r[2]});
+    });
+  });
+  (Array.isArray(ix.skipped) ? ix.skipped : []).forEach(s => {
+    dirAt(parentOf(s.dir)).children.push({type:"skipped", key:s.dir, name:baseOf(s.dir), path:s.dir, files:s.files || 0, lines:0, bytes:0, reason:s.reason});
+  });
+  (Array.isArray(ix.collapsed) ? ix.collapsed : []).forEach(c => {
+    dirAt(parentOf(c.dir)).children.push({type:"collapsed", key:c.dir, name:baseOf(c.dir), path:c.dir, files:c.files || 0, lines:c.lines || 0, bytes:c.bytes || 0});
+  });
+  return finishTree(root, true);
+}
+/* The fallback tree of a map with no file index: the literal directory prefix of each node glob (a glob with no wildcard is a
+   file) and every cited path. No sizes, so files only. Marked `derived`. */
+function treeFromModel(model){
+  const root = newDir("", ""), dirAt = dirMaker(root), m = model || {};
+  root.derived = true;
+  const files = new Set();
+  (m.nodes || []).forEach(n => (Array.isArray(n.paths) ? n.paths : []).forEach(g => {
+    if (typeof g !== "string" || g === "") return;
+    const seg = GLOB_NORM(g).split("/"), w = seg.findIndex(s => /[*?]/.test(s));
+    if (w < 0) files.add(seg.join("/"));
+    else if (w > 0) dirAt(seg.slice(0, w).join("/"));
+  }));
+  claimsByFile(m).forEach((v, p) => files.add(p));
+  Array.from(files).sort(cmpU).forEach(p => {
+    dirAt(parentOf(p)).children.push({type:"file", key:p, name:baseOf(p), path:p, files:1, bytes:0, lines:null});
+  });
+  return finishTree(root, true);
+}
+function everyNodeOf(node, fn){ fn(node); (node.children || []).forEach(c => everyNodeOf(c, fn)); }
+/* Fill in, in place, what the model says about a tree: per folder or group `listed` (file rows), `mapped` (files an explorer read
+   or a node owns), `read`, `topOwners` (the two nodes owning most of its files) and `zones` (files per zone). Returns the tree. */
+function rollups(tree, index, model){
+  const walk = node => {
+    if (node.type === "file"){
+      const o = index ? index.ownerOf(node.path) : null, st = index ? index.coverageState(node.path) : "unmapped";
+      return {listed:1, mapped:st === "unmapped" ? 0 : 1, read:st === "read" ? 1 : 0, owners:o === null ? {} : {[o]:1}};
+    }
+    const sum = {listed:0, mapped:0, read:0, owners:{}};
+    (node.children || []).forEach(c => {
+      const s = walk(c);
+      sum.listed += s.listed; sum.mapped += s.mapped; sum.read += s.read;
+      Object.keys(s.owners).forEach(id => { sum.owners[id] = (sum.owners[id] || 0) + s.owners[id]; });
+    });
+    if (node.children){
+      node.listed = sum.listed; node.mapped = sum.mapped; node.read = sum.read;
+      node.topOwners = Object.keys(sum.owners).map(id => ({id:id, files:sum.owners[id]}))
+        .sort((a, b) => (b.files - a.files) || cmpU(a.id, b.id)).slice(0, 2);
+      node.zones = {};
+      Object.keys(sum.owners).forEach(id => {
+        const n = index ? index.nodeOf(id) : null;
+        if (n && typeof n.zone === "string") node.zones[n.zone] = (node.zones[n.zone] || 0) + sum.owners[id];
+      });
+    }
+    return sum;
+  };
+  walk(tree);
+  return tree;
+}
+
+/* ── lenses ── */
+const LENSES = ["folder", "component", "flow"];
+function copyLeaf(leaf, groupKey, extra){
+  return Object.assign({}, leaf, {key:groupKey + ">" + leaf.key}, extra || {});
+}
+function makeGroup(kind, id, name, key, children, unlisted){
+  const g = {type:"group", kind:kind, id:id, name:name, key:key, children:children, files:0, lines:0, bytes:0, unlisted:unlisted || 0};
+  tally(g);
+  return g;
+}
+const byFileName = (a, b) => cmpU(a.path, b.path);
+/* Re-root the same files under virtual folders. "folder" is the tree itself. "component": zone, then node, then its files, and a
+   last bucket "Unmapped" for the files no node owns (and for the summary rows and unlisted files, which have no owner).
+   "flow": one group per sequence holding the files its steps cite, in the order of first citation (each file says which steps
+   cite it), and a last bucket for the files no sequence cites. Component holds every file once; Flow lists a file under every
+   sequence that cites it. `model` is the architecture model, `index` the ownerOf index. */
+function groupTree(tree, lens, model, index){
+  if (lens !== "component" && lens !== "flow") return tree;
+  const m = model || {}, files = [], rest = [];
+  let unlisted = 0;
+  everyNodeOf(tree, n => {
+    if (n.type === "file") files.push(n);
+    else if (n.type === "skipped" || n.type === "collapsed") rest.push(n);
+    else if (n.type === "dir") unlisted += n.unlisted || 0;
+  });
+  files.sort(byFileName);
+  rest.sort(byFileName);
+  const root = {type:"dir", key:"", name:"", path:"", children:[], files:0, lines:0, bytes:0, unlisted:0};
+  if (lens === "component"){
+    const by = new Map(), loose = [];
+    files.forEach(f => {
+      const o = index ? index.ownerOf(f.path) : null;
+      if (o === null) loose.push(f); else { if (!by.has(o)) by.set(o, []); by.get(o).push(f); }
+    });
+    const zones = new Map();
+    Array.from(by.keys()).forEach(id => {
+      const n = index.nodeOf(id), z = n && typeof n.zone === "string" ? n.zone : "";
+      if (!zones.has(z)) zones.set(z, []);
+      zones.get(z).push(id);
+    });
+    const zoneList = (m.zones || []).filter(z => z && zones.has(z.id)).map(z => ({id:z.id, label:z.label || z.id}));
+    zones.forEach((v, z) => { if (!zoneList.some(x => x.id === z)) zoneList.push({id:z, label:z === "" ? "No zone" : z}); });
+    zoneList.forEach(z => {
+      const comps = zones.get(z.id).map(id => ({id:id, title:(index.nodeOf(id) || {}).title || id}))
+        .sort((a, b) => cmpU(a.title, b.title) || cmpU(a.id, b.id));
+      const zkey = "zone:" + z.id;
+      root.children.push(makeGroup("zone", z.id, z.label, zkey, comps.map(c => {
+        const key = zkey + "/comp:" + c.id;
+        return makeGroup("component", c.id, c.title, key, by.get(c.id).map(f => copyLeaf(f, key)));
+      })));
+    });
+    if (loose.length || rest.length || unlisted){
+      root.children.push(makeGroup("unmapped", "unmapped", "Unmapped", "unmapped", loose.map(f => copyLeaf(f, "unmapped")).concat(rest.map(r => copyLeaf(r, "unmapped"))), unlisted));
+    }
+  } else {
+    const listed = new Map();
+    files.forEach(f => listed.set(f.path, f));
+    const cited = new Set();
+    (m.sequences || []).forEach(s => {
+      const order = [], stepsOf = new Map();
+      (s.steps || []).forEach((st, i) => (Array.isArray(st.r) ? st.r : []).forEach(r => {
+        r = String(r);
+        const k = r.lastIndexOf(":"), p = k > 0 && /^\d[\d,\s\-–]*$/.test(r.slice(k + 1)) ? r.slice(0, k) : r;
+        if (!listed.has(p)) return;
+        if (!stepsOf.has(p)){ stepsOf.set(p, []); order.push(p); }
+        if (stepsOf.get(p).indexOf(i + 1) < 0) stepsOf.get(p).push(i + 1);
+      }));
+      if (!order.length) return;
+      const key = "seq:" + s.id;
+      order.forEach(p => cited.add(p));
+      root.children.push(makeGroup("sequence", s.id, s.title || s.id, key, order.map(p => copyLeaf(listed.get(p), key, {steps:stepsOf.get(p)}))));
+    });
+    const left = files.filter(f => !cited.has(f.path)).map(f => copyLeaf(f, "noflow")).concat(rest.map(r => copyLeaf(r, "noflow")));
+    if (left.length || unlisted) root.children.push(makeGroup("noflow", "noflow", "Not in a flow", "noflow", left, unlisted));
+  }
+  tally(root);
+  if (tree.listed !== undefined) rollups(root, index, model);
+  return root;
+}
+
+/* ── filter, state, rows, keys ── */
+// copy a tree keeping only the rows whose path holds `q` (lower case) and their ancestors; a folder whose own path matches
+// keeps its whole subtree (every path below it holds its path)
+function pruneTree(n, q){
+  if (n.type !== "dir" && n.type !== "group"){
+    return typeof n.path === "string" && n.path.toLowerCase().indexOf(q) >= 0 ? n : null;
+  }
+  if (n.type === "dir" && n.path !== "" && n.path.toLowerCase().indexOf(q) >= 0) return n;
+  const kids = (n.children || []).map(c => pruneTree(c, q)).filter(Boolean);
+  if (!kids.length) return null;
+  const c = Object.assign({}, n, {children:kids, unlisted:0});
+  delete c.listed; delete c.mapped; delete c.read; delete c.topOwners; delete c.zones;
+  tally(c);
+  return c;
+}
+/* The tree with only the rows whose path holds the query (case-insensitive) and their ancestors; counts follow. The input is not
+   changed. A blank query returns the tree itself. */
+function filterTree(tree, query){
+  const q = String(query || "").trim().toLowerCase();
+  if (!q) return tree;
+  const out = pruneTree(tree, q);
+  if (out) return out;
+  const empty = Object.assign({}, tree, {children:[], unlisted:0});
+  delete empty.listed; delete empty.mapped; delete empty.read; delete empty.topOwners; delete empty.zones;
+  tally(empty);
+  return empty;
+}
+const canOpen = n => n.type === "dir" || n.type === "group";
+/* The Explorer's state: {tree, view, expanded:Set, query, saved, focus, selected, showAll:Set, rowCap, owners}. `opts.open` is
+   the keys to open; by default the top levels are opened as far as `opts.rows` (30) rows allow. Reducers return a new state. */
+function explorerState(tree, opts){
+  const o = opts || {};
+  const state = {tree:tree, view:tree, expanded:new Set(Array.isArray(o.open) ? o.open : []), query:"", saved:null, focus:null, selected:null,
+    showAll:new Set(), rowCap:o.rowCap > 0 ? o.rowCap : ROW_CAP, owners:o.owners || null};
+  if (!Array.isArray(o.open)){
+    const limit = o.rows > 0 ? o.rows : 30;
+    for (let depth = 0; depth < 8; depth++){
+      const next = new Set(state.expanded);
+      let grew = false;
+      // a row of level depth + 1 opens when its parent is open, so the next level of rows shows
+      (function walk(n, d){ if (canOpen(n) && d === depth + 1 && n.children.length && !next.has(n.key)){ next.add(n.key); grew = true; } if (d <= depth) (n.children || []).forEach(c => walk(c, d + 1)); })(tree, 0);
+      if (!grew) break;
+      if (visibleRows(Object.assign({}, state, {expanded:next})).length > limit) break;
+      state.expanded = next;
+    }
+  }
+  return state;
+}
+/* The rows to draw, in order: the children of every open folder, each with the ARIA numbers of the tree pattern (level from 1,
+   setsize, posinset), `expanded` on folders only, and `parentKey` ("" for the top). A folder shows at most state.rowCap children
+   and then one {type:"more", hidden} row, which counts as the last sibling, until showAll(state, key) is applied. */
+function visibleRows(state){
+  const rows = [], cap = state.rowCap || ROW_CAP;
+  (function walk(node, level, parentKey){
+    const kids = node.children || [];
+    const shown = state.showAll && state.showAll.has(node.key) || kids.length <= cap ? kids : kids.slice(0, cap);
+    const hidden = kids.length - shown.length, size = shown.length + (hidden > 0 ? 1 : 0);
+    shown.forEach((c, i) => {
+      const row = {key:c.key, node:c, type:c.type, name:c.name, level:level, setsize:size, posinset:i + 1, parentKey:parentKey};
+      if (canOpen(c)) row.expanded = state.expanded.has(c.key);
+      rows.push(row);
+      if (row.expanded) walk(c, level + 1, c.key);
+    });
+    if (hidden > 0) rows.push({key:node.key + "\u0000more", node:{type:"more", name:"Show " + hidden + " more", path:node.path, key:node.key + "\u0000more"},
+      type:"more", name:"Show " + hidden + " more", hidden:hidden, level:level, setsize:size, posinset:size, parentKey:parentKey});
+  })(state.view || state.tree, 1, "");
+  return rows;
+}
+function showAll(state, key){
+  const s = new Set(state.showAll || []);
+  s.add(key);
+  return Object.assign({}, state, {showAll:s});
+}
+/* Filter the tree by a path query. The first non-blank query remembers the open folders; every folder holding a match opens; a
+   blank query puts the remembered ones back and shows the whole tree. */
+function setFilter(state, query){
+  const q = String(query || "").trim();
+  if (!q){
+    return Object.assign({}, state, {view:state.tree, query:"", expanded:state.saved ? state.saved : state.expanded, saved:null});
+  }
+  const view = filterTree(state.tree, q);
+  if (state.owners && view !== state.tree) rollups(view, state.owners);
+  const open = new Set();
+  everyNodeOf(view, n => { if (canOpen(n) && n.key !== "" && n.children.length) open.add(n.key); });
+  return Object.assign({}, state, {view:view, query:q, expanded:open, saved:state.saved || new Set(state.expanded)});
+}
+/* The key handling of the WAI-ARIA tree pattern as a pure reducer (state, KeyboardEvent.key) -> state, like flowKeyAction:
+   Down/Up move (and stop at the ends), Right opens a closed folder or moves to the first child of an open one, Left closes an
+   open folder or moves to the parent, Home/End, Enter selects (and reveals the rows of a show-more row), * opens every folder
+   among the focused row's siblings, a single character jumps to the next row whose name starts with it. A key it does not use
+   returns the state it was given. */
+function treeKey(state, key){
+  const rows = visibleRows(state);
+  if (!rows.length) return state;
+  const i = rows.findIndex(r => r.key === state.focus);
+  const go = j => (rows[j].key === state.focus ? state : Object.assign({}, state, {focus:rows[j].key}));
+  const row = i >= 0 ? rows[i] : null;
+  const withOpen = (keys, on) => {
+    const s = new Set(state.expanded);
+    keys.forEach(k => { if (on) s.add(k); else s.delete(k); });
+    return Object.assign({}, state, {expanded:s});
+  };
+  switch (key){
+    case "ArrowDown": return go(i < 0 ? 0 : Math.min(rows.length - 1, i + 1));
+    case "ArrowUp": return go(i < 0 ? 0 : Math.max(0, i - 1));
+    case "Home": return go(0);
+    case "End": return go(rows.length - 1);
+    case "ArrowRight":
+      if (!row || row.expanded === undefined) return state;
+      if (!row.expanded) return withOpen([row.key], true);
+      return rows[i + 1] && rows[i + 1].parentKey === row.key ? go(i + 1) : state;
+    case "ArrowLeft": {
+      if (!row) return state;
+      if (row.expanded === true) return withOpen([row.key], false);
+      const p = rows.findIndex(r => r.key === row.parentKey);
+      return p >= 0 ? go(p) : state;
+    }
+    case "Enter": {
+      if (!row) return state;
+      if (row.type === "more"){
+        const next = showAll(state, row.parentKey), after = rows[i - 1] ? visibleRows(next) : [];
+        const at = rows[i - 1] ? after.findIndex(r => r.key === rows[i - 1].key) : -1;
+        return Object.assign({}, next, {focus:at >= 0 && after[at + 1] ? after[at + 1].key : state.focus});
+      }
+      return Object.assign({}, state, {selected:row.key});
+    }
+    case "*": {
+      if (!row) return state;
+      const sib = rows.filter(r => r.parentKey === row.parentKey && r.expanded === false).map(r => r.key);
+      return sib.length ? withOpen(sib, true) : state;
+    }
+  }
+  if (typeof key === "string" && key.length === 1 && key !== " "){
+    const c = key.toLowerCase();
+    for (let k = 1; k <= rows.length; k++){
+      const j = (i + k + rows.length) % rows.length;
+      if (rows[j].type !== "more" && String(rows[j].name).toLowerCase().charAt(0) === c) return go(j);
+    }
+  }
+  return state;
+}
+
+/* What a folder (or any tree row with files under it) depends on and is used by: the model edges that cross the boundary of the
+   set of components owning its files, grouped through aggregateEdges into one entry per other component and relation type.
+   Returns {inside:[node ids], internal:<edges inside>, dependsOn:[{id,type,count,ids,confidence,inferred}], usedBy:[...]}. */
+function folderLinks(model, index, subtree){
+  const inside = new Set();
+  if (subtree) everyNodeOf(subtree, n => { if (n.type === "file"){ const o = ownerOf(index, n.path); if (o !== null) inside.add(String(o)); } });
+  const IN = "\u0000inside";
+  const agg = aggregateEdges((model && model.edges) || [], id => (inside.has(String(id)) ? IN : String(id)));
+  const row = (a, other) => ({id:other, type:a.type, count:a.count, ids:a.ids, confidence:a.confidence, inferred:a.inferred});
+  return {
+    inside:Array.from(inside).sort(cmpU),
+    internal:agg.filter(a => a.from === IN && a.to === IN).reduce((s, a) => s + a.count, 0),
+    dependsOn:agg.filter(a => a.from === IN && a.to !== IN).map(a => row(a, a.to)),
+    usedBy:agg.filter(a => a.to === IN && a.from !== IN).map(a => row(a, a.from)),
+  };
+}
+
 if (typeof document === "undefined"){
   if (typeof module !== "undefined" && module && typeof module === "object") {
     module.exports = {nodeNotesHtml:nodeNotesHtml, coverageSourcesHtml:coverageSourcesHtml,monolithRows:monolithRows,monolithNoteHtml:monolithNoteHtml, sectionsOf:sectionsOf, sectionsHtml:sectionsHtml, parentLinkHtml:parentLinkHtml, findPath:findPath, lineageOf:lineageOf, searchModel:searchModel, crudMatrix:crudMatrix, crudHtml:crudHtml,
@@ -1314,7 +1800,10 @@ if (typeof document === "undefined"){
       REL:REL, relOf:relOf, edgeDash:edgeDash, edgeMarkerId:edgeMarkerId,
       aggregateEdges:aggregateEdges, aggregateDetailHtml:aggregateDetailHtml, aggDash:aggDash, aggWidth:aggWidth, EDGE_DENSE_MIN:EDGE_DENSE_MIN, MIXED_DASH:MIXED_DASH,
       linesShown:linesShown, LINE_WEIGHT_MIN:LINE_WEIGHT_MIN, LINE_SHOW_MAX:LINE_SHOW_MAX, curveGeom:curveGeom, routeGeom:routeGeom, sceneRoute:sceneRoute, PEER_GAP:PEER_GAP,
-      drawnAs:drawnAs, groupToOpen:groupToOpen, viewGroups:viewGroups};
+      drawnAs:drawnAs, groupToOpen:groupToOpen, viewGroups:viewGroups,
+      globToRegExp:globToRegExp, matchGlob:matchGlob, ownerIndex:ownerIndex, ownerOf:ownerOf, coverageState:coverageState, claimsByFile:claimsByFile,
+      treeFromIndex:treeFromIndex, treeFromModel:treeFromModel, rollups:rollups, groupTree:groupTree, LENSES:LENSES, filterTree:filterTree,
+      explorerState:explorerState, visibleRows:visibleRows, showAll:showAll, setFilter:setFilter, treeKey:treeKey, folderLinks:folderLinks, ROW_CAP:ROW_CAP};
   }
   return;
 }

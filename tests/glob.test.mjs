@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { matchGlob, matchAny, globToRegExp } from '../scripts/lib/glob.mjs';
 
 // Case ids (g1, g2, ...) lead every title so the suite prints them first.
@@ -60,4 +61,17 @@ test('g6 matchAny is true when any glob matches, false for an empty or missing l
   assert.ok(!matchAny([], 'api/a.js'));
   assert.ok(!matchAny(undefined, 'api/a.js'));
   assert.ok(globToRegExp('a/**') instanceof RegExp);
+});
+
+// The one shared table (glob, path, expected): the viewer's own matcher is held to the same rows (viewer.test.mjs, v49).
+test('g7 every row of tests/fixtures/glob-cases.json passes against scripts/lib/glob.mjs', () => {
+  const rows = JSON.parse(readFileSync(new URL('./fixtures/glob-cases.json', import.meta.url), 'utf8'));
+  assert.ok(Array.isArray(rows) && rows.length >= 30, 'the shared table has at least 30 rows');
+  for (const r of rows) {
+    assert.equal(typeof r.glob, 'string');
+    assert.equal(typeof r.path, 'string');
+    assert.equal(typeof r.expected, 'boolean');
+    assert.equal(matchGlob(r.glob, r.path), r.expected, `matchGlob(${JSON.stringify(r.glob)}, ${JSON.stringify(r.path)}) should be ${r.expected}`);
+  }
+  assert.ok(rows.some((r) => r.expected) && rows.some((r) => !r.expected), 'the table holds both matches and misses');
 });

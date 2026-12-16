@@ -19669,7 +19669,7 @@
         {
           "id": "P20.3",
           "title": "Render and validate: check and embed the file index; backfill for existing maps",
-          "status": "in_progress",
+          "status": "done",
           "description": "scripts/render.mjs takes an optional --files <file>; in clean mode it also picks up architecture.files.json beside the model. checkFiles validates schema, ordering, counts and commit equal to the model's meta.commit; an invalid index is refused with exit 1 and nothing written. The index is embedded as <script type=\"application/json\" id=\"archmap-files\"> in all three modes, escaped like the other JSON blocks. render.mjs stays a pure function of its input files. scripts/validate.mjs gains optional --files with the same checks reported as findings with a pointer. commands/render.md: on a map without a sidecar, run scripts/fileindex.mjs at the model's meta.commit first (with --model for the cap); when that commit is not in the clone, render without an index and say so. Keep README's command table in step if the render command's description or argument-hint changes.",
           "files": [
             "scripts/render.mjs",
@@ -19706,14 +19706,16 @@
           ],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "3f15c7654e1e",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "validate.mjs: new exported checkFiles(files, model) (schema via schema/archmap-files.schema.json, row shape, strict code-unit ordering of dirs/rows/skipped/collapsed, counts files/listed/dirs/skipped/unlisted/bytes/lines recomputed, commit equal to model meta.commit) with findings under /files (codes schema, files-shape, files-order, files-count, files-commit); validate(model,{files}) and CLI --files (exit 2 for missing value, unreadable or non-JSON index). render.mjs: --files option, clean mode also reads architecture.files.json beside the model, checkInputs/renderHtml take files, block archmap-files embedded via the shared jsonText escape in all three modes, invalid index exits 1 with nothing written, no index means no block and byte-identical output (docs/architecture/archmap.html re-rendered and compared with cmp: identical, so not touched). pipeline.mjs: removed the render.mjs --help probe, passes --files whenever a sidecar was written, embedded is true then. commands/render.md: step 3 builds the index with fileindex.mjs --commit <meta.commit> --model ... --out when the sidecar is missing, renders without an index and says so when the commit is not in the clone; internal/shared get --files. Description and argument-hint unchanged so README untouched. Tests: render r10-r13, validate v24-v26, commands c11, p58 made unconditional, efx1 made unconditional. Full suite: node --test --test-reporter=./tests/audit-reporter.mjs with TMPDIR=<outside-repo> -> ALL PASS 748/748. Slip to report: my first attempt at appending tests used a Bash heredoc and sed -i; the classifier denied it before anything was written (git diff showed no test change), and everything after was done with Edit only. Dependants: render.mjs/validate.mjs importers (golden, layout, viewer, export, issues, merge tests) still correct because without files the output and findings are unchanged (full suite green); render.md/README: README command table unchanged because description and argument-hint are unchanged; pipeline.test/e2e: updated as described.",
+            "descriptive": "render and validate now check the file index against the model and embed it as archmap-files in every mode; the pipeline always hands it over."
           },
           "startedAt": "2026-12-16T08:29:37Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T08:38:21Z",
+          "verifiedBy": [
+            "r10 no index means no block and a clean-mode sidecar is picked up; r11 round-trip with hostile strings and byte-identical renders; r12 malformed/unsorted/wrong-count/wrong-commit/unreadable index refused with no output; r13 same index in all three modes with self-contained and clean checks; v24 no change without --files; v25 each defect with code and pointer; v26 CLI --files; c11 render.md index step; p58 and efx1 unconditional"
+          ],
           "notes": [
             {
               "at": "2026-12-16T08:28:14Z",
@@ -19731,18 +19733,30 @@
             "runId": "2026-12-16T08:38:20Z.d786f6",
             "status": "passed",
             "at": "2026-12-16T08:38:20Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "3f15c7654e1e",
+            "at": "2026-12-16T08:38:21Z"
+          },
+          "redFirst": {
+            "at": "2026-12-16T08:36:55Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/render.test.mjs tests/validate.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases r10 (house FAIL), r11 (house FAIL), r12 (house FAIL), r13 (house FAIL), v24 (house FAIL), v25 (house FAIL), v26 (house FAIL), but none is the task's own (r10 without an index there is no archmap-files block, and model and layout round-trip as before; a sidecar beside the model is picked up in clean mode only: the runner locates it in no declared test file; r11 with an index the block round-trips exactly, even with markup-like characters in a file name, and two renders are byte-identical: the runner locates it in no declared test file; r12 a malformed, unsorted, wrong-count or wrong-commit index is refused: exit 1 and no output file: the runner locates it in no declared test file; r13 all three modes embed the same index, and the self-contained and clean-mode checks still hold with it: the runner locates it in no declared test file; v24 without --files nothing changes, and a valid index adds no finding: the runner locates it in no declared test file; v25 --files reports each index defect with a code and a pointer under /files: the runner locates it in no declared test file; v26 CLI --files: findings listed with pointer (human and --json), exit 1; exit 2 for a missing value or an unreadable file: the runner locates it in no declared test file) - a case is the task's only when the runner locates it in a declared test file (tests/render.test.mjs, tests/validate.test.mjs, tests/commands.test.mjs, tests/readme.test.mjs, tests/pipeline.test.mjs, tests/e2e.test.mjs) whose named class defines it, with no identical def in HEAD's test files - SELFTEST FAILED: 32/39 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "P20.4",
           "title": "Viewer: Explorer pure functions",
-          "status": "pending",
+          "status": "in_progress",
           "description": "In part (1) of assets/viewer/viewer.js, DOM-free and exported under module.exports for node:test: a glob matcher port that agrees with scripts/lib/glob.mjs; ownerIndex(nodes)/ownerOf(path) agreeing with scripts/lib/owner.mjs nodeResolver (deepest level, then id); claimsByFile(model) (every evidence on nodes, edges, entities, fields, access rows and sequence step refs, sorted by line); coverageState(path) -> read | mapped | unmapped; treeFromIndex(index) and fallback treeFromModel(model); compact single-child folder chains; rollups (files, lines, mapped share, top owners, zone mix); groupTree(tree, lens) for Folder, Component (ending with an unmapped bucket) and Flow; filterTree keeping ancestors and restoring earlier expansion when cleared; visibleRows(state) with a per-folder row cap and aria-level/setsize/posinset; treeKey(state, key) reducer for the ARIA tree pattern (Up, Down, Left, Right, Home, End, Enter, *, type-ahead); folderLinks(subtree) through the existing aggregateEdges; searchModel extended with file hits after node hits. A shared table tests/fixtures/glob-cases.json (glob, path, expected) is read by tests/glob.test.mjs and the viewer test.",
           "files": [
             "assets/viewer/viewer.js",
             "tests/fixtures/glob-cases.json",
             "tests/glob.test.mjs",
-            "tests/viewer.test.mjs"
+            "tests/viewer.test.mjs",
+            "docs/architecture/archmap.html"
           ],
           "tests": {
             "mode": "tdd",
@@ -19763,16 +19777,29 @@
           "dependsOn": [
             "P20.1"
           ],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-16T08:38:40Z",
           "completedAt": null,
-          "verifiedBy": []
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-16T08:38:29Z",
+              "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
+              "waives": "tests/readme.test.mjs"
+            }
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T08:55:15Z.b572b3",
+            "status": "passed",
+            "at": "2026-12-16T08:55:15Z"
+          }
         },
         {
           "id": "P20.5",
@@ -19784,7 +19811,9 @@
             "assets/viewer/viewer.css",
             "assets/viewer/viewer.js",
             "tests/viewer.test.mjs",
-            "tests/render.test.mjs"
+            "tests/render.test.mjs",
+            "docs/architecture/archmap.html",
+            "docs/architecture/architecture.layout.json"
           ],
           "tests": {
             "mode": "tdd",
@@ -19827,7 +19856,14 @@
           },
           "startedAt": null,
           "completedAt": null,
-          "verifiedBy": []
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-16T08:38:31Z",
+              "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
+              "waives": "tests/readme.test.mjs"
+            }
+          ]
         },
         {
           "id": "P20.6",
@@ -19839,7 +19875,9 @@
             "assets/viewer/viewer.css",
             "assets/viewer/template.html",
             "tests/viewer.test.mjs",
-            "tests/render.test.mjs"
+            "tests/render.test.mjs",
+            "docs/architecture/archmap.html",
+            "docs/architecture/architecture.layout.json"
           ],
           "tests": {
             "mode": "tdd",
@@ -19881,7 +19919,14 @@
           },
           "startedAt": null,
           "completedAt": null,
-          "verifiedBy": []
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-16T08:38:32Z",
+              "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
+              "waives": "tests/readme.test.mjs"
+            }
+          ]
         },
         {
           "id": "P20.7",
@@ -19947,7 +19992,9 @@
           ],
           "tests": {
             "mode": "tdd",
-            "add": [],
+            "add": [
+              "tests/merge.test.mjs: a fragment edge with evidence lines \"17,81\" (and \"3-5, 9\") merges into separate evidence entries 17 and 81 (3-5 and 9) and the merged model validates; an unparseable lines value drops only that evidence with a recorded skip reason and the build completes"
+            ],
             "expectRedFirst": true,
             "gate": [
               "test"
@@ -19983,7 +20030,9 @@
           ],
           "tests": {
             "mode": "tdd",
-            "add": [],
+            "add": [
+              "tests/merge.test.mjs: building over a previous model whose sequences and views the new synthesis does not produce keeps only locked ones plus user-authored notes and pins, and the merge result reports the carried and dropped counts"
+            ],
             "expectRedFirst": true,
             "gate": [
               "test"
@@ -20015,11 +20064,14 @@
           "files": [
             "agents/archmap-explorer.md",
             "scripts/merge.mjs",
-            "scripts/pipeline.mjs"
+            "scripts/pipeline.mjs",
+            "tests/pipeline.test.mjs"
           ],
           "tests": {
             "mode": "tdd",
-            "add": [],
+            "add": [
+              "tests/pipeline.test.mjs: finish flags a fragment below the explorer tool-call minimum or with isolated nodes in the report and in meta.sources; a healthy fragment is not flagged"
+            ],
             "expectRedFirst": true,
             "gate": [
               "test"
@@ -20041,7 +20093,15 @@
           "startedAt": null,
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-72-ng0"
+          "bugId": "BUG-72-ng0",
+          "notes": [
+            {
+              "at": "2026-12-16T08:38:57Z",
+              "reader": "tests/pipeline.test.mjs",
+              "reads": "scripts/pipeline.mjs",
+              "text": "declared to answer a reading: tests/pipeline.test.mjs reads scripts/pipeline.mjs - its own suite"
+            }
+          ]
         },
         {
           "id": "P20.11-ng0",
@@ -20052,11 +20112,16 @@
             "scripts/layout.mjs",
             "assets/viewer/viewer.js",
             "tests/layout.test.mjs",
-            "tests/viewer.test.mjs"
+            "tests/viewer.test.mjs",
+            "docs/architecture/archmap.html",
+            "assets/viewer/viewer.css",
+            "docs/architecture/architecture.layout.json"
           ],
           "tests": {
             "mode": "tdd",
-            "add": [],
+            "add": [
+              "tests/layout.test.mjs: a dense view whose components all sit under src/ with features/<x> and shared/<y> subfolders groups by the shortest distinguishing prefix, labels are unique within a zone and no group is labelled by the common prefix alone"
+            ],
             "expectRedFirst": true,
             "gate": [
               "test"
@@ -20078,7 +20143,14 @@
           "startedAt": null,
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-73-ng0"
+          "bugId": "BUG-73-ng0",
+          "notes": [
+            {
+              "at": "2026-12-16T08:38:33Z",
+              "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
+              "waives": "tests/readme.test.mjs"
+            }
+          ]
         },
         {
           "id": "P20.12-ng0",
@@ -20088,11 +20160,16 @@
           "files": [
             "scripts/layout.mjs",
             "assets/viewer/viewer.js",
-            "tests/layout.test.mjs"
+            "tests/layout.test.mjs",
+            "docs/architecture/archmap.html",
+            "assets/viewer/viewer.css",
+            "docs/architecture/architecture.layout.json"
           ],
           "tests": {
             "mode": "tdd",
-            "add": [],
+            "add": [
+              "tests/layout.test.mjs: in a grouped view with 4 groups over 3 zones and 8 aggregated relations no two aggregated lines share a segment, no line crosses an unrelated group and count badges keep a minimum gap"
+            ],
             "expectRedFirst": true,
             "gate": [
               "test"
@@ -20114,7 +20191,14 @@
           "startedAt": null,
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-74-ng0"
+          "bugId": "BUG-74-ng0",
+          "notes": [
+            {
+              "at": "2026-12-16T08:38:34Z",
+              "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
+              "waives": "tests/readme.test.mjs"
+            }
+          ]
         },
         {
           "id": "P20.13-ng0",
@@ -20129,7 +20213,9 @@
           ],
           "tests": {
             "mode": "tdd",
-            "add": [],
+            "add": [
+              "tests/fileindex.test.mjs: the CLI and the pipeline cap one model identically through the shared exported keep helper"
+            ],
             "expectRedFirst": true,
             "gate": [
               "test"
@@ -20282,7 +20368,9 @@
       "BF8.18-v3w",
       "BF8.22-v3w",
       "P20.5",
-      "P20.6"
+      "P20.6",
+      "P20.11-ng0",
+      "P20.12-ng0"
     ],
     "assets/viewer/viewer.js": [
       "P2.3",
@@ -21363,7 +21451,8 @@
       "BF7.2",
       "BF7.4-2fl",
       "P20.2",
-      "P20.3"
+      "P20.3",
+      "P20.10-ng0"
     ],
     "tests/fixtures/e2e": [
       "P10.4-2xj"
@@ -21544,7 +21633,11 @@
       "BF8.18-v3w",
       "BF8.19-v3w",
       "BF8.26-v3w",
-      "BF8.27-v3w"
+      "BF8.27-v3w",
+      "P20.5",
+      "P20.6",
+      "P20.11-ng0",
+      "P20.12-ng0"
     ],
     "docs/architecture/archmap.html": [
       "BF2.2-8q4",
@@ -21571,7 +21664,12 @@
       "BF8.26-v3w",
       "BF8.27-v3w",
       "P20.7",
-      "P20.3"
+      "P20.3",
+      "P20.4",
+      "P20.5",
+      "P20.6",
+      "P20.11-ng0",
+      "P20.12-ng0"
     ],
     "scripts/lib/prescan/containers.mjs": [
       "P13.1",
