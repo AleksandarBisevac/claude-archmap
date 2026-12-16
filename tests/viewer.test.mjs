@@ -2493,7 +2493,9 @@ async function withTrustedPage(html, chrome, opts, fn) {
     return await fn(page);
   } finally { await page.close(); rmSync(dir, { recursive: true, force: true }); }
 }
-const KEY_CODES = { '+': ['Equal', 187], '-': ['Minus', 189], '0': ['Digit0', 48], '1': ['Digit1', 49], Tab: ['Tab', 9] };
+const KEY_CODES = { '+': ['Equal', 187], '-': ['Minus', 189], '0': ['Digit0', 48], '1': ['Digit1', 49], Tab: ['Tab', 9],
+  ArrowLeft: ['ArrowLeft', 37], ArrowUp: ['ArrowUp', 38], ArrowRight: ['ArrowRight', 39], ArrowDown: ['ArrowDown', 40],
+  Enter: ['Enter', 13], ' ': ['Space', 32], Home: ['Home', 36], End: ['End', 35], Escape: ['Escape', 27], f: ['KeyF', 70] };
 const press = (page, key, modifiers = 0) => page.key(key, { code: KEY_CODES[key][0], keyCode: KEY_CODES[key][1], modifiers });
 
 test('v56 a real browser, trusted input: the canvas is one labelled tab stop; + - 0 1 zoom with a readout; Ctrl/Cmd+wheel zooms at the cursor and the page does not scroll; a drag pans by the pointer delta, shows grab/grabbing and selects nothing, a still click selects; an overflowing canvas shows edge shadows', async (t) => {
@@ -2505,20 +2507,19 @@ test('v56 a real browser, trusted input: the canvas is one labelled tab stop; + 
     await page.eval('__toCanvas(60)');
     // one labelled tab stop: the canvas is focusable once, labelled, and the boxes inside follow it in the tab order
     const s0 = await cam();
-    assert.equal(s0.tabindex, '0', 'the canvas is a tab stop (tabindex="0")');
+    // BF9.11: the figure is ONE tab stop, its roving box (v72); the canvas is labelled and focusable (-1) by a click or Escape
+    assert.equal(s0.tabindex, '-1', 'the canvas is focusable by script and click, not a tab stop (the roving box is)');
     assert.equal(s0.role, 'group', 'the canvas is a group');
     assert.match(s0.label, /zoom/i, `the canvas label names the figure and its zoom keys: "${s0.label}"`);
     assert.equal(s0.svgTabindex, null, 'the drawing itself is not a second tab stop');
     assert.equal(s0.scrollBehavior, 'auto', 'the canvas scrolls instantly (no smooth scroll inherited from the page)');
     assert.ok(await page.eval('__focusFirstInside()'), 'a box inside the drawing is focusable');
     await press(page, 'Tab', MOD.shift);
-    assert.equal((await cam()).active, 'canvas', 'Shift+Tab from the first box lands on the canvas');
-    await press(page, 'Tab', MOD.shift);
-    assert.equal((await cam()).active, 'outside', 'one more Shift+Tab leaves the figure: the canvas is one stop, not several');
+    assert.equal((await cam()).active, 'outside', 'Shift+Tab from the roving box leaves the figure: one stop, not several');
     await press(page, 'Tab');
-    assert.equal((await cam()).active, 'canvas', 'Tab comes back to the canvas');
+    assert.equal((await cam()).active, 'inside', 'Tab comes back to the roving box inside it');
     await press(page, 'Tab');
-    assert.equal((await cam()).active, 'inside', 'and the next Tab goes to the boxes inside it');
+    assert.equal((await cam()).active, 'outside', 'and the next Tab leaves the figure');
     await page.eval('__toCanvas(60)');
     // keys on the focused canvas: 0 is 100%, + and - step the ladder, 1 is Fit; the readout follows k
     assert.ok(await page.eval('__focusCanvas()'));
@@ -3307,5 +3308,206 @@ test('v70 a real browser: a switched-off legend chip keeps its label at full con
     assert.equal(got.off.label, '1', 'the label stays at full contrast');
     assert.match(got.off.deco, /line-through/, 'the label is struck through');
     assert.ok(Number(got.off.sample) < 1, `the line sample fades (opacity ${got.off.sample})`);
+  });
+});
+
+// BF9.11 (BUG-80): roving focus between the boxes of a graph figure, driven with trusted keys. One model is chosen and held here: the
+// ROVING BOX is the figure's tab stop (exactly one box has tabindex 0, the canvas has -1), Escape moves focus to the canvas, and the
+// zoom keys keep working from a box because they bubble to the canvas.
+const ROVING_HELPERS = `(function(){
+  var svg = document.getElementById('arch'), sc = svg.parentNode;
+  function rect(el){ var r = el.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, cx: (r.left + r.right) / 2, cy: (r.top + r.bottom) / 2 }; }
+  window.__rv = function(){
+    var a = document.activeElement;
+    var stops = Array.prototype.map.call(sc.querySelectorAll('[tabindex="0"]'), function(e){ return e.dataset.id || e.dataset.group || e.tagName; });
+    var nodes = Array.prototype.map.call(svg.querySelectorAll('.node'), function(n){ var r = rect(n.querySelector('.nb')); return { id: n.dataset.id, cx: r.cx, cy: r.cy }; });
+    var c = rect(sc), cr = { l: c.l + sc.clientLeft, t: c.t + sc.clientTop }; cr.r = cr.l + sc.clientWidth; cr.b = cr.t + sc.clientHeight;
+    var act = a && a.closest ? a.closest('.node') : null, ab = act ? rect(act.querySelector('.nb')) : null;
+    return { stops: stops, canvasTabindex: sc.getAttribute('tabindex'), nodes: nodes, scrollY: window.scrollY, k: svg.getBoundingClientRect().width / svg.viewBox.baseVal.width,
+      where: a === sc ? 'canvas' : (sc.contains(a) ? 'inside' : 'outside'), activeId: act ? act.dataset.id : null, activeIsNode: act === a,
+      activeInside: ab ? ab.l >= cr.l - 0.5 && ab.r <= cr.r + 0.5 && ab.t >= cr.t - 0.5 && ab.b <= cr.b + 0.5 : null,
+      selected: Array.prototype.map.call(svg.querySelectorAll('.node.sel'), function(x){ return x.dataset.id; }),
+      order: Array.prototype.map.call(svg.querySelectorAll('.node'), function(n){ return n.dataset.id; }) };
+  };
+  window.__focusNode = function(id){ var n = svg.querySelector('.node[data-id="' + id + '"]'); n.focus({ preventScroll: true }); return document.activeElement === n; };
+  return true;
+})()`;
+// the nearest box in a direction, by geometry: among the boxes whose centre lies in the 90 degree cone of that direction the one whose
+// centre is closest (null when the cone is empty)
+const nearestIn = (nodes, from, dir) => {
+  let best = null;
+  for (const n of nodes) {
+    if (n.id === from.id) continue;
+    const dx = n.cx - from.cx, dy = n.cy - from.cy;
+    const inCone = dir === 'ArrowRight' ? dx > 0 && dx >= Math.abs(dy) : dir === 'ArrowLeft' ? dx < 0 && -dx >= Math.abs(dy) : dir === 'ArrowDown' ? dy > 0 && dy >= Math.abs(dx) : dy < 0 && -dy >= Math.abs(dx);
+    if (!inCone) continue;
+    const d = Math.hypot(dx, dy);
+    if (!best || d < best.d - 1e-6) best = { id: n.id, d };
+  }
+  return best && best.id;
+};
+
+test('v72 a real browser, trusted keys: a graph figure is one tab stop (one roving box); arrows move focus to the nearest box in that direction, Home and End to the first and last, Enter and Space open the detail, + - 0 1 f still zoom, the camera reveals the focused box, Escape goes to the canvas', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  await withTrustedPage(clean, chrome, { width: 1280, height: 800 }, async (page) => {
+    assert.equal(await page.eval(ROVING_HELPERS), true, 'the roving helpers installed');
+    const rv = () => page.eval('__rv()'), cam = () => page.eval('__cam()');
+    await page.eval('__toCanvas(60)');
+    // one tab stop: exactly one box has tabindex 0, the canvas has -1 (it stays focusable by Escape and by a click)
+    const s0 = await rv();
+    assert.equal(s0.stops.length, 1, `exactly one element of the figure has tabindex 0: ${JSON.stringify(s0.stops)}`);
+    assert.ok(s0.order.includes(s0.stops[0]), 'that element is a box of the graph');
+    assert.equal(s0.canvasTabindex, '-1', 'the canvas is not a second tab stop');
+    // Tab from before the figure enters at the roving box; the next Tab leaves the figure
+    assert.ok(await page.eval('__focusCanvas()'));
+    for (let i = 0; i < 12 && (await rv()).where !== 'outside'; i++) await press(page, 'Tab', MOD.shift);
+    assert.equal((await rv()).where, 'outside', 'Shift+Tab from the canvas leaves the figure');
+    let entered = null;
+    for (let i = 0; i < 12 && !entered; i++) { await press(page, 'Tab'); const s = await rv(); if (s.where !== 'outside') entered = s; }
+    assert.ok(entered, 'Tab reaches the figure');
+    assert.equal(entered.where, 'inside', 'Tab enters the figure at a box, not at the canvas');
+    assert.equal(entered.activeId, s0.stops[0], 'the box Tab enters at is the roving box');
+    await press(page, 'Tab');
+    assert.equal((await rv()).where, 'outside', 'the next Tab leaves the figure: one tab stop');
+    await page.eval(`__focusNode(${JSON.stringify(s0.stops[0])})`);
+    // arrows: focus moves to the nearest box in that direction; the roving tabindex follows; the page does not scroll
+    let moved = 0;
+    for (const dir of ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'ArrowUp']) {
+      const before = await rv(), from = before.nodes.find((n) => n.id === before.activeId);
+      const want = nearestIn(before.nodes, from, dir);
+      await press(page, dir);
+      const after = await rv();
+      assert.equal(after.scrollY, before.scrollY, `${dir}: the page did not scroll`);
+      assert.equal(after.where, 'inside', `${dir}: focus stays in the figure`);
+      assert.deepEqual(after.stops, [after.activeId], `${dir}: the focused box is the one box with tabindex 0`);
+      if (want) { assert.equal(after.activeId, want, `${dir} from ${before.activeId} goes to the nearest box in that direction`); moved++; }
+      else assert.equal(after.activeId, before.activeId, `${dir} from ${before.activeId}: nothing in that direction, focus stays`);
+    }
+    assert.ok(moved >= 6, `the arrow sequence moved focus ${moved} times`);
+    // Enter and Space open the detail of the focused box
+    const a1 = await rv();
+    await press(page, 'Enter');
+    const e1 = await rv();
+    assert.deepEqual(e1.selected, [a1.activeId], 'Enter opens the detail of the focused box');
+    assert.equal(e1.activeId, a1.activeId, 'Enter keeps focus on the box');
+    await press(page, 'Home');
+    const h = await rv();
+    assert.equal(h.activeId, h.order[0], 'Home goes to the first box');
+    assert.deepEqual(h.stops, [h.order[0]], 'Home moves the roving tabindex');
+    await press(page, 'End');
+    const en = await rv();
+    assert.equal(en.activeId, en.order[en.order.length - 1], 'End goes to the last box');
+    await press(page, ' ');
+    const sp = await rv();
+    assert.deepEqual(sp.selected, [en.activeId], 'Space opens the detail of the focused box');
+    assert.equal(sp.scrollY, en.scrollY, 'Space does not scroll the page');
+    // the zoom keys keep working from a box, and focus stays on it
+    await press(page, '0');
+    near((await rv()).k, 1, 0.002, 'key 0 from a box is 100%');
+    await press(page, '+');
+    const z1 = await rv();
+    near(z1.k, 1.1, 0.002, 'key + from a box steps the zoom');
+    assert.equal(z1.activeId, en.activeId, 'zooming keeps focus on the box');
+    await press(page, '-'); await press(page, '-');
+    near((await rv()).k, 0.9, 0.002, 'key - from a box steps the zoom');
+    await press(page, '1');
+    const fit = await cam();
+    near(fit.k, V.fitScale(fit.natW, fit.natH, fit.cw, fit.ch), 0.005, 'key 1 from a box is Fit');
+    await press(page, '0'); await press(page, 'f');
+    const ff = await cam();
+    near(ff.k, V.fitScale(ff.natW, ff.natH, ff.cw, ff.ch), 0.005, 'key f from a box is Fit');
+    assert.equal((await rv()).activeId, en.activeId, 'Fit keeps focus on the box');
+    // the camera reveals the focused box: zoomed in and scrolled away, every move brings the box into the visible canvas
+    for (let i = 0; i < 30 && (await cam()).k < 2.5; i++) await press(page, '+');
+    const big = await cam();
+    assert.ok(big.k >= 2.5 && big.sw > big.cw + 200, `zoomed in the drawing overflows the canvas (k ${big.k})`);
+    await page.eval('__scrollCanvas(0, 0)'); await page.frames(3);
+    for (const key of ['End', 'Home', 'ArrowDown', 'ArrowRight', 'End', 'ArrowUp', 'ArrowLeft']) {
+      await press(page, key); await page.frames(3);
+      const s = await rv();
+      assert.equal(s.activeInside, true, `after ${key} at ${Math.round(big.k * 100)}% the focused box ${s.activeId} is inside the visible canvas`);
+    }
+    // Escape: focus to the canvas (still the zoom keys' target); Tab from there goes back into the figure at the roving box
+    await press(page, 'Escape');
+    assert.equal((await rv()).where, 'canvas', 'Escape moves focus to the canvas');
+    await press(page, '0');
+    near((await rv()).k, 1, 0.002, 'key 0 on the canvas is 100%');
+    await press(page, 'Tab');
+    const back = await rv();
+    assert.equal(back.where, 'inside', 'Tab from the canvas goes to the boxes');
+    assert.equal(back.activeId, back.stops[0], 'and lands on the roving box');
+    // parity: the focused box isolates its connections as a hover does (same classes), and a blur ends it
+    await page.eval(`__focusNode(${JSON.stringify(back.stops[0])})`);
+    const par = await page.eval(`(function(){ var svg = document.getElementById('arch'), f = svg.querySelector('.node:focus');
+      return { focusing: svg.classList.contains('focusing'), hl: f ? f.classList.contains('hl') : null }; })()`);
+    assert.deepEqual(par, { focusing: true, hl: true }, 'a focused box is isolated like a hovered one');
+  });
+});
+
+test('v73 a real browser, trusted keys: in a grouped view the groups and count lines are boxes of the same roving focus (one tab stop); Enter opens a group and focus follows to a box inside it; Escape goes from there to the frame, then to the canvas; Enter on the frame closes the group and focus stays on its box', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const m = spreadModel();
+  const grouped = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  await withTrustedPage(grouped, chrome, { width: 1280, height: 800 }, async (page) => {
+    assert.equal(await page.eval(ROVING_HELPERS), true, 'the roving helpers installed');
+    const st = () => page.eval(`(function(){
+      var svg = document.getElementById('arch'), sc = svg.parentNode, a = document.activeElement, open = svg.querySelector('.grp.open');
+      var r = function(el){ var b = el.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
+      var item = a && a.closest ? a.closest('.grp,.node,.edge.agg') : null, ob = open ? r(open.querySelector('.gb')) : null, ab = item ? r(item.querySelector('.nb,.gb,.agg-b') || item) : null;
+      return { zeros: sc.querySelectorAll('[tabindex="0"]').length, canvasTabindex: sc.getAttribute('tabindex'), where: a === sc ? 'canvas' : (sc.contains(a) ? 'inside' : 'outside'),
+        kind: item ? (item.classList.contains('node') ? 'node' : item.classList.contains('grp') ? (item.classList.contains('open') ? 'frame' : 'group') : 'line') : null,
+        group: item && item.dataset.group || null, open: open ? open.dataset.group : null, expanded: item ? item.getAttribute('aria-expanded') : null,
+        within: !!(ob && ab && item !== open && ab.l >= ob.l - 0.5 && ab.r <= ob.r + 0.5 && ab.t >= ob.t - 0.5 && ab.b <= ob.b + 0.5), scrollY: window.scrollY,
+        groups: svg.querySelectorAll('.grp').length, lines: svg.querySelectorAll('.edge.agg').length };
+    })()`);
+    await page.eval('__toCanvas(60)');
+    const s0 = await st();
+    assert.ok(s0.groups > 1, `the grouped map draws closed groups (${s0.groups})`);
+    assert.equal(s0.zeros, 1, 'one tab stop in a grouped figure: exactly one box has tabindex 0');
+    assert.equal(s0.canvasTabindex, '-1', 'the canvas is no second tab stop');
+    // Home is the first box; an arrow moves between boxes (groups and count lines included) and keeps one tab stop
+    assert.ok(await page.eval(`document.querySelector('#arch .grp').focus(), document.activeElement.classList.contains('grp')`), 'a group box is focusable');
+    await press(page, 'Home');
+    assert.equal((await st()).kind, 'group', 'Home goes to the first box, a closed group');
+    for (const key of ['ArrowRight', 'ArrowDown', 'ArrowDown', 'ArrowLeft']) {
+      await press(page, key);
+      const s = await st();
+      assert.equal(s.zeros, 1, `after ${key} one box has tabindex 0`);
+      assert.equal(s.where, 'inside', `after ${key} focus stays in the figure`);
+    }
+    // open a group from the keyboard: focus follows into it
+    await page.eval(`document.querySelector('#arch .grp').focus()`);
+    const gid = (await page.eval(`document.activeElement.dataset.group`));
+    await press(page, 'Enter'); await page.frames(3);
+    const o = await st();
+    assert.equal(o.open, gid, 'Enter opened the group');
+    assert.equal(o.kind, 'node', `focus follows into the opened group, onto one of its boxes (it is on a ${o.kind})`);
+    assert.ok(o.within, 'that box lies inside the open frame');
+    assert.equal(o.zeros, 1, 'still one tab stop');
+    // Escape: to the frame, then to the canvas
+    await press(page, 'Escape');
+    const e1 = await st();
+    assert.equal(e1.kind, 'frame', 'Escape inside an open group goes to its frame');
+    assert.equal(e1.group, gid);
+    await press(page, 'Escape');
+    assert.equal((await st()).where, 'canvas', 'Escape on the frame goes to the canvas');
+    // Enter on the frame closes the group; focus stays on that group's box
+    await page.eval(`document.querySelector('#arch .grp.open').focus()`);
+    await press(page, 'Enter'); await page.frames(3);
+    const c = await st();
+    assert.equal(c.open, null, 'Enter on the frame closed the group');
+    assert.equal(c.kind, 'group', 'focus is on a closed group box');
+    assert.equal(c.group, gid, 'the box of the group that was closed');
+    assert.equal(c.zeros, 1, 'still one tab stop');
+    // a count line is a box too: reach one by End when the view draws any, and it has the same focus isolation as a hover
+    if (c.lines > 0) {
+      await press(page, 'End');
+      const l = await st();
+      assert.equal(l.kind, 'line', 'End goes to the last box, a count line');
+      assert.equal(l.zeros, 1);
+      assert.equal(await page.eval(`document.getElementById('arch').classList.contains('focusing')`), true, 'a focused count line isolates its relation like a hover');
+    }
   });
 });

@@ -1504,7 +1504,7 @@ if (typeof document === "undefined"){
       erScene:erScene, erMarkup:erMarkup, crowFoot:crowFoot, manyEnds:manyEnds, relationKeys:relationKeys, evidenceUrl:evidenceUrl,
       evidenceChipHtml:evidenceChipHtml, viewRole:viewRole, viewPositions:viewPositions, figureScale:figureScale, figureStart:figureStart, figureStartXY:figureStartXY,FIG_MIN_SCALE:FIG_MIN_SCALE, FIT_TOLERANCE:FIT_TOLERANCE,
       fitScale:fitScale, minScale:minScale, clampScale:clampScale, wheelZoom:wheelZoom, zoomStep:zoomStep, panBounds:panBounds, clampPan:clampPan, zoomAt:zoomAt,
-      cameraCentre:cameraCentre, cameraFromCentre:cameraFromCentre, revealRect:revealRect, cameraKey:cameraKey, canvasHeight:canvasHeight, scaleButtons:scaleButtons, canvasEdges:canvasEdges, PAN_THRESHOLD:PAN_THRESHOLD,
+      cameraCentre:cameraCentre, cameraFromCentre:cameraFromCentre, revealRect:revealRect, cameraKey:cameraKey, nearestBox:nearestBox, canvasHeight:canvasHeight, scaleButtons:scaleButtons, canvasEdges:canvasEdges, PAN_THRESHOLD:PAN_THRESHOLD,
       ZOOM_MAX:ZOOM_MAX, ZOOM_FLOOR:ZOOM_FLOOR, ZOOM_STOPS:ZOOM_STOPS, MIN_FONT_PX:MIN_FONT_PX, SMALLEST_FIG_FONT:SMALLEST_FIG_FONT, trustBoundaries:trustBoundaries, crossesTrust:crossesTrust,
       flowFrames:flowFrames, flowMarks:flowMarks, flowMove:flowMove, flowKeyAction:flowKeyAction, flowTick:flowTick, flowStepHtml:flowStepHtml, FLOW_TICK_MS:FLOW_TICK_MS,
       REL:REL, relOf:relOf, edgeDash:edgeDash, edgeMarkerId:edgeMarkerId,
@@ -1944,7 +1944,8 @@ function wireCamera(svg){
   if (svg.__camWired || !sc) return;
   svg.__camWired = true;
   if (fig) fig.classList.add("cam");
-  // one labelled tab stop: the canvas, unless the drawing is itself a tab stop (the sequence figure steps its messages with arrows)
+  // a labelled group, and a tab stop itself unless the drawing is one (the sequence figure steps its messages with arrows) or has its
+  // own roving box (a graph figure, roveInit: the canvas is then tabindex -1)
   if (svg.getAttribute("tabindex") === null) sc.setAttribute("tabindex", "0");
   sc.setAttribute("role", "group");
   sc.setAttribute("aria-label", (svg.getAttribute("aria-label") || "Diagram") + ": " + MOD_KEY + " + scroll, or + and −, to zoom; 0 for 100%, 1 to fit; drag or scroll to pan");
@@ -2015,6 +2016,95 @@ function wireCamera(svg){
     ev.preventDefault();
     if (act === "in" || act === "out"){ svg.__scale = "manual"; applyFigureScale(svg, zoomStep(svg.__k || 1, act === "in" ? 1 : -1)); }
     else { svg.__scale = act === "reset" ? "full" : "fit"; applyFigureScale(svg); }
+  });
+}
+
+/* Roving focus between the boxes of a graph figure (BUG-80). The figure is ONE tab stop: exactly one box (a component, a group or a
+   count line) has tabindex 0 and the others -1; the canvas is tabindex -1, so a click or Escape still focuses it for the zoom keys
+   and the native arrow scrolling, but Tab does not stop on it. The arrow keys move focus to the nearest box in that direction (by the
+   centres of the drawn boxes), Home and End to the first and last box, Enter and Space act as on a click (the box's own handler).
+   The zoom keys keep working because they bubble to the canvas. Focus is brought into view by the least scroll (revealEls). Escape
+   leaves a box for the open group's frame it sits in, then for the canvas. */
+const ROVE_ITEMS = ".grp,.node,.edge.agg";
+const ROVE_KEYS = {ArrowLeft:"left", ArrowRight:"right", ArrowUp:"up", ArrowDown:"down"};
+/* The index of the box nearest pts[i] in a direction, or -1: boxes whose centre lies in the 90 degree cone of that direction,
+   the closest centre wins (the cones tile the plane, so every other box is reachable from some arrow). pts are {x, y} centres. */
+function nearestBox(pts, i, dir){
+  let best = -1, bd = Infinity;
+  const a = pts[i];
+  pts.forEach((p, j) => {
+    if (j === i || !a || !p) return;
+    const dx = p.x - a.x, dy = p.y - a.y;
+    const ok = dir === "right" ? dx > 0 && dx >= Math.abs(dy) : dir === "left" ? dx < 0 && -dx >= Math.abs(dy) :
+      dir === "down" ? dy > 0 && dy >= Math.abs(dx) : dir === "up" ? dy < 0 && -dy >= Math.abs(dx) : false;
+    const d = Math.hypot(dx, dy);
+    if (ok && d < bd - 1e-6){ best = j; bd = d; }
+  });
+  return best;
+}
+// the boxes in reading order: components and closed groups as drawn, then an open group's frame, then the count lines
+function roveAll(svg){
+  const rank = el => el.classList.contains("agg") ? 2 : el.classList.contains("grp") && el.classList.contains("open") ? 1 : 0;
+  return Array.prototype.map.call(svg.querySelectorAll(ROVE_ITEMS), (el, i) => ({el:el, i:i, r:rank(el)}))
+    .sort((a, b) => a.r - b.r || a.i - b.i).map(x => x.el);
+}
+// the boxes the keys reach: a count line that is not drawn by default (a hidden relation type, a thinned crowded view's lighter line) is
+// not one - it is shown only while a hover or a focus lights it, and an element that stops being shown loses the focus - unless it is
+// pinned or lit by the flow player
+const roveItems = svg => roveAll(svg).filter(el => !(svg.__hiddenTypes && svg.__hiddenTypes.has(el.dataset.k)) &&
+  !(el.classList.contains("rel-hide") && !el.classList.contains("pin") && !el.classList.contains("flow-hot")));
+const roveBox = el => el.querySelector(".nb,.gb,.agg-b") || el;
+const roveKey = el => el.classList.contains("node") ? "n:" + el.dataset.id : el.classList.contains("grp") ? "g:" + el.getAttribute("data-group") : "a:" + el.dataset.f + ">" + el.dataset.t + ":" + el.dataset.k;
+function roveSet(svg, el){
+  roveAll(svg).forEach(x => x.setAttribute("tabindex", x === el ? "0" : "-1"));
+  svg.__rove = roveKey(el);
+}
+// after a (re)draw or a change of what is shown: the box that had the tab stop keeps it while it is shown, else the selected
+// component, else the first box; the canvas is no stop
+function roveInit(svg){
+  const items = roveItems(svg);
+  if (svg.parentNode) svg.parentNode.setAttribute("tabindex", "-1");
+  if (!items.length) return;
+  const sel = svg.querySelector(".node.sel");
+  roveSet(svg, items.find(x => roveKey(x) === svg.__rove) || (sel && items.indexOf(sel) >= 0 ? sel : items[0]));
+}
+function roveFocus(svg, el){
+  roveSet(svg, el);
+  el.focus({preventScroll:true});
+  revealEls(svg, [roveBox(el)], true);
+}
+function wireRoving(svg, opt){
+  if (svg.__roveWired) return;
+  svg.__roveWired = true;
+  const itemOf = t => { const el = t && t.closest ? t.closest(ROVE_ITEMS) : null; return el && svg.contains(el) ? el : null; };
+  // a click, a Tab or a script that focuses a box moves the tab stop to it. The listener is on the canvas: Chrome makes an svg that has
+  // a focus listener a tab stop of its own
+  (svg.parentNode || svg).addEventListener("focusin", ev => { const el = itemOf(ev.target); if (el && svg.__rove !== roveKey(el)) roveSet(svg, el); });
+  svg.addEventListener("keydown", ev => {
+    if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey) return;
+    const from = itemOf(ev.target);
+    if (!from) return;
+    if (ev.key === "Escape"){
+      if (opt && opt.keepEscape && opt.keepEscape()) return;
+      const frame = svg.querySelector(".grp.open"), f = frame && roveBox(frame).getBoundingClientRect(), r = roveBox(from).getBoundingClientRect();
+      const inside = frame && frame !== from && r.left >= f.left - 0.5 && r.right <= f.right + 0.5 && r.top >= f.top - 0.5 && r.bottom <= f.bottom + 0.5;
+      ev.preventDefault();
+      if (inside) roveFocus(svg, frame); else if (svg.parentNode) svg.parentNode.focus({preventScroll:true});
+      return;
+    }
+    const dir = ROVE_KEYS[ev.key], items = roveItems(svg);
+    let to = null;
+    if (dir){
+      const pts = items.map(el => { const r = roveBox(el).getBoundingClientRect(); return {x:(r.left + r.right) / 2, y:(r.top + r.bottom) / 2}; });
+      const j = nearestBox(pts, items.indexOf(from), dir);
+      to = j >= 0 ? items[j] : from;
+    }
+    else if (ev.key === "Home") to = items[0];
+    else if (ev.key === "End") to = items[items.length - 1];
+    else return;
+    // the arrow keys are ours on a box even at the end of a row: a native scroll would move the page, not the focus
+    ev.preventDefault();
+    if (to) roveFocus(svg, to); // also on the box already focused: it may have been scrolled out of view since
   });
 }
 
@@ -2254,6 +2344,7 @@ function makePane(p, views, opt){
   const relBtn = document.createElement("button");
   relBtn.type = "button"; relBtn.className = "btn allrel"; relBtn.hidden = true; relBtn.setAttribute("aria-pressed", "false");
   relBtn.addEventListener("click", () => { st.allRel[st.view] = !st.allRel[st.view]; draw(); });
+  wireRoving(svg, opt);
   const q = sel => svg.querySelector(sel);
   const nodeEl = id => q('.node[data-id="' + CSS.escape(id) + '"]');
   // a grouped view (BUG-61): the box of a closed group stands in for its nodes - for hover, marks, pins and the flow player
@@ -2272,7 +2363,11 @@ function makePane(p, views, opt){
     // the view keeps its camera; the group, opened (its frame) or closed again (its box), is brought into the canvas (BUG-72)
     const el = grpEl(gid);
     if (el) revealEls(svg, [el.querySelector(".gb") || el]);
-    if (el && el.focus) el.focus({preventScroll:true});
+    // focus follows into an opened group, to its first component (Escape there goes back to the frame, which closes it); a closed
+    // group keeps the focus on its own box
+    const first = openOf() === gid && VW[st.view].grp && VW[st.view].grp[gid] ? VW[st.view].grp[gid].nodes.map(nodeEl).find(Boolean) : null;
+    const to = first || el;
+    if (to && to.focus){ roveSet(svg, to); to.focus({preventScroll:true}); }
   }
   // the drawn boxes that show the given nodes (their own, or their closed group's)
   const shownBoxes = ids => ids.map(id => shownEl(isSection(NODE[id]) && NODE[id].parent ? NODE[id].parent : id)).filter(Boolean).map(el => el.querySelector(".nb,.gb") || el);
@@ -2314,9 +2409,9 @@ function makePane(p, views, opt){
       (dense ? '<li class="agk"><b>n</b><span>Dense view: the relations of one type between two zones are one thicker line with their count; a mixed line (dot-dash) has inferred members. Click it to list and show them.</span></li>' : '') +
       (v.groups ? '<li class="grk"><i></i><span>Grouped view: the components are grouped by ' + (v.groups.rule === "folder" ? "the folder of their paths" : "zone") + '; a box counts its components and a line counts the relations of one type between two groups (dot-dash: some inferred). Click a group or press Enter on it to open it; one group is open at a time.</span></li>' : '') +
       '<li><span>Hover over a component to isolate its connections; click it, or press Enter on it, for its details. The relation chips above the diagram show or hide a kind of relation.</span></li>' +
-      '<li><span>Zoom: ' + MOD_KEY + ' + scroll, or pinch, zooms at the pointer and a drag pans. With the diagram focused, + and − step the zoom, 0 is 100% and 1 fits the whole drawing.</span></li>';
+      '<li><span>Zoom: ' + MOD_KEY + ' + scroll, or pinch, zooms at the pointer and a drag pans. With the diagram focused, + and − step the zoom, 0 is 100% and 1 fits the whole drawing. Tab enters the diagram once: the arrow keys then move between the boxes, Home and End go to the first and last, Enter opens one and Escape steps back out.</span></li>';
   }
-  function applyHidden(){ svg.__hiddenTypes = st.hidden; edgeVisibility(svg); }
+  function applyHidden(){ svg.__hiddenTypes = st.hidden; edgeVisibility(svg); roveInit(svg); }
   // open or fold an aggregate: its member edges are drawn (or hidden again) and the detail panel lists every one of them
   function toggleAgg(g){
     const open = !g.classList.contains("open");
@@ -2447,6 +2542,11 @@ function makePane(p, views, opt){
     svg.querySelectorAll(".edge").forEach(g => {
       g.addEventListener("mouseenter", () => focusEdge(g.dataset.i));
       g.addEventListener("mouseleave", clearFocus);
+      // a count line is a box of the roving focus: the keyboard focus isolates it as the pointer does
+      if (g.classList.contains("agg")){
+        g.addEventListener("focus", () => focusEdge(g.dataset.i));
+        g.addEventListener("blur", clearFocus);
+      }
     });
     // hover isolation on a closed group's box: the box, its lines and what they reach
     svg.querySelectorAll(".grp").forEach(g => {
@@ -2460,6 +2560,7 @@ function makePane(p, views, opt){
     st.flag.forEach(id => { const n = shownEl(id); if (n) n.classList.add("flag"); });
     applyPin();
     select(st.sel[st.view] || (v.nodes[0] && v.nodes[0].id));
+    roveInit(svg);
   }
   function setView(id){
     if (!VW[id]) return;
@@ -2490,7 +2591,7 @@ function makePane(p, views, opt){
 const roleViews = role => ALL_VIEWS.filter(v => v.role === role);
 const graphViews = (() => { const g = roleViews("graph"); return g.length ? g : ALL_VIEWS; })();
 // after a group is opened or closed on the architecture graph, a playing flow puts its marks back (without opening a group itself)
-const PANES = {graph:makePane("arch", graphViews, {tab:"graph", after:() => { if (flow.frames) flowApply(true); }})};
+const PANES = {graph:makePane("arch", graphViews, {tab:"graph", keepEscape:() => !!flow.frames, after:() => { if (flow.frames) flowApply(true); }})};
 if (roleViews("deployment").length) PANES.deployment = makePane("dep", roleViews("deployment"), {tab:"deployment"});
 if (roleViews("trust").length) PANES.trust = makePane("trs", roleViews("trust"), {tab:"trust", trust:true});
 Object.keys(PANES).forEach(k => { DRAW[k] = () => PANES[k].draw(); });
