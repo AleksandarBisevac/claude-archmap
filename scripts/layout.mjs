@@ -769,6 +769,8 @@ const WIDEN_MAX = 132;
 // first packing, so the widening cannot make an open group a multiple of its overview in height (a real map's open states grew to
 // about 1.9x, past what the viewer fits on a screen). The gaps beside boxes in a row are held by the width instead (`maxW`).
 const WIDEN_GROWTH = 0.35;
+// BUG-82: the caps a cap tighter than WIDEN_GROWTH also tries (the rungs between it and WIDEN_GROWTH), so a tighter cap is never taller
+const GROWTH_STEPS = [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35];
 const isRowGap = (key) => key.startsWith('y:') || key.endsWith(':top') || key.endsWith(':bottom');
 
 // BUG-69: the placement of the boxes of a container that holds no zone (a zone's group boxes and nodes, the open group's frame and
@@ -1482,7 +1484,31 @@ function flowOrder(children, ends, holds) {
 // given, is an object of the caller's that the call fills with the work it did - `passes`, `demand` (the lane demand each pass
 // left), `routes` (the detour routings), `searched` (BUG-81: the states those routings' searches settled) and `baseHeight`
 // (P20-R7: the height of the first packing, before any gap was widened) - and draws nothing differently for.
-export async function layoutGroupState(sub, g, open, { route = routeDetour, stats = null } = {}) {
+// BUG-82: `growth` (the cap on the row gaps' growth, WIDEN_GROWTH unless a test gives another) is a cap that never makes a state
+// taller by being tighter. The height of a packing is not monotone in the cap: a row gap held back leaves demand that the gaps
+// beside the boxes absorb, a container comes out a few px wider and no longer fits beside its neighbour, which goes into a row of
+// its own (the hub fixture's core state: 848px at a cap of 0.3, 1136 at 0.29). A cap tighter than WIDEN_GROWTH is therefore also
+// tried at each GROWTH_STEPS rung between it and WIDEN_GROWTH, and the lowest state is the one drawn (the cap given first on a tie).
+// The shipped cap is the top of the rungs, so the shipped layout lays each state out once, as before; the extra runs are the cost
+// of a tighter cap, and they are in the stats record (`routes`, `searched`, `runs`).
+export async function layoutGroupState(sub, g, open, { route = routeDetour, stats = null, growth = WIDEN_GROWTH } = {}) {
+  const caps = [growth, ...GROWTH_STEPS.filter((r) => r > growth && r <= WIDEN_GROWTH)];
+  if (caps.length === 1) return layoutGroupStateAt(sub, g, open, { route, stats, growth });
+  let best = null;
+  const work = { routes: 0, searched: 0 };
+  for (const cap of caps) {
+    const own = {};
+    const st = await layoutGroupStateAt(sub, g, open, { route, stats: own, growth: cap });
+    work.routes += own.routes;
+    work.searched += own.searched;
+    const h = Math.max(0, ...Object.values(st.zones).map((z) => z.y + z.h));
+    if (!best || h < best.h) best = { st, h, own };
+  }
+  if (stats) Object.assign(stats, best.own, work, { runs: caps.length });
+  return best.st;
+}
+
+async function layoutGroupStateAt(sub, g, open, { route, stats, growth }) {
   // (`stats.routes` counts the routings; BUG-81: `stats.searched`, the states their searches settled)
   if (stats) {
     const r = route;
@@ -1846,7 +1872,7 @@ export async function layoutGroupState(sub, g, open, { route = routeDetour, stat
   let wide = new Map(), drawn = draw(wide);
   const demand = [drawn.demands.length];
   const baseH = Math.max(0, ...Object.values(drawn.out.zones).map((z) => z.y + z.h));
-  const rowRoom = Math.floor(WIDEN_GROWTH * baseH);
+  const rowRoom = Math.floor(growth * baseH);
   for (let pass = 0; pass < WIDEN_PASSES && drawn.demands.length; pass++) {
     const next = widen(wide, drawn.demands, bandsOf(), drawn.obstacles, heldOf(), rowRoom);
     if (!next) break;

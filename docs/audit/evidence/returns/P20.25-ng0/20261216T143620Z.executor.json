@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "full suite: TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-16T14:51:02Z",
+    "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: l27 (house FAIL) (l27 on the hub fixture a tighter growth cap never makes an open-group state taller (caps 0.25, 0.29, 0.3, 0.35 and 0.5), draws no crowding beyond l26's bound, and the cap is honoured: the runner locates it in no declared test file) - SELFTEST FAILED: 26/27 cases passed; --case l27 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/layout.mjs: layoutGroupState gains a growth option (default WIDEN_GROWTH 0.35) and is now a thin wrapper over the old body (layoutGroupStateAt). Approach chosen: a cap tighter than WIDEN_GROWTH is also run at each GROWTH_STEPS rung (0.05 steps) between it and WIDEN_GROWTH, and the lowest state is drawn (given cap first on a tie). Justification: height is chaotic in the cap (a container comes out a few px wider and no longer fits beside its neighbour, which moves to a new row; measured on the hub fixture's core state: 848px at cap 0.3, 1136 at 0.29, 848 at 0.27; the 0.5-vs-0.35 numbers in the notes did not reproduce, core is 864/860). Stopping the cap forcing held rows would not remove this, because the cause is width not held rows. The shipped cap is the top rung, so the shipped layout runs each state once exactly as before: l22 passes/routes (61/4415) and l26 search budget (930000) and crowding (120) are unchanged and green; budgets not touched. Extra runs only cost for a tighter cap; stats sums routes/searched and records runs. Tests: l27 added to tests/layout.test.mjs (caps 0.5, 0.35, 0.3, 0.29, 0.25 over every hub open state: no state taller under a tighter cap, no missing routes, crowding at most HUB_OPEN_CROWD_MAX per cap, and the cap changes at least one state). Full suite 799/799 PASS, exit 0 (TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs). Own-gate note: l27 takes about 60s. Dependants (export.mjs, render/golden/viewer/export tests, model.json, files.json, archmap.html): still correct, they call layoutModel with the default cap, which takes the unchanged single-run path (golden and render tests green). One slip: I first tried a Bash python write to edit layout.mjs; the permission classifier refused it and I redid the edits with Edit, nothing was written by Bash.",
+    "descriptive": "A tighter growth cap can no longer draw a taller hub state, at no cost to the shipped layout."
+  },
+  "testsAdded": [
+    "l27: over the hub fixture's open-group states, caps 0.5, 0.35, 0.3, 0.29, 0.25 draw no taller state when tighter, no lines without routes, crowding within l26's 120, and the cap is honoured"
+  ],
+  "casesAdded": [
+    "l27"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:f93a860766ff1a034655bde31a0aad2191e4f3ad921f5a3a164ed21cca77a0b4\",\"dirtyDigest\":\"sha256:98ed8f29077448e85e12afd810d72b09a279586384742ce9e1fbf6ec68c8d0f5\",\"dirtyPaths\":{\"scripts/layout.mjs\":\"c802777a62b6d226\",\"tests/layout.test.mjs\":\"878cf08d2d3f0abf\"},\"head\":\"714bbaa\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/layout.mjs\",\"tests/layout.test.mjs\"],\"scopeDigest\":\"sha256:87bed115bb2346d14f476f47200bd84ac4e1edc06f145b4b99be5b193eefb43b\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

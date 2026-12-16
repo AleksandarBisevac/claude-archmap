@@ -21302,7 +21302,7 @@
         {
           "id": "P20.24-ng0",
           "title": "Fix BUG-81-ng0: grouped layout cost",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "scripts/layout.mjs",
@@ -21326,26 +21326,39 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "714bbaa3ed34",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/layout.mjs: (1) routeDetour is now an A* search: the heap is ordered by cost so far plus the Manhattan distance to the nearest goal stub. That estimate is consistent, because no step costs less than its length, so the route found is still a cheapest one. On the hub fixture it settles 921,920 states where Dijkstra settled 3,887,384 (measured by zeroing the estimate). Every output stayed byte-identical: sha256 of layoutModel on the golden, hub, prefix and singles fixtures, and of every group state on the corridor and spoke fixtures, matched HEAD. (2) The box-derived grid axes are cached per boxes array (WeakMap gridOf) and merged with each call's stub coordinates (withExtra). (3) Blocked grid points are found by bisection instead of a full scan. (4) stepCost, dist and prev use reused typed buffers (searchBuffers), reset for each search. (5) Zone-label steps are tested with segCrosses, so no array is allocated per step. (6) Point-list bounding boxes are cached (boxOfPts) for tracksOf and the avoid lists. (7) runAlong skips a stretch that is clear of b's whole box (exact). (8) placeBadges computes the stretch lengths once per line and counts without building filtered lists. (9) The stats record gains `searched`: the wrapper passes stats as routeDetour's new optional 7th argument, `work`. layoutGroupState doc updated. tests/layout.test.mjs: new l26 on the hub fixture. It asserts routings <= HUB_ROUTE_BUDGET, searched <= HUB_SEARCH_MAX = 930000 (921920 measured), and open-group crowdings <= HUB_OPEN_CROWD_MAX = 120 (measured 120 before and after; 1236 before P20.14). l22 HUB_ROUTE_BUDGET tightened from 4450 to 4415 (measured). Passes are unchanged at 61 over 16 states. Measured CPU with process.cpuUsage, 3 interleaved runs each, medians. Group states of the hub fixture (16 layoutGroupState calls): before P20.14 (658cc86) 1212ms; HEAD 3474ms (2.87x); now 2272ms (1.87x). Wall time: 812ms / 2708ms / 1548ms (1.9x). Full layoutModel on the hub: 1883ms / 4017ms / 3018ms (1.60x). Spoke group states: 630ms to 389ms, with 658 routes and 26 passes in both. Profile before: routeDetour took 66% of layoutGroupState; side-picking routes (4x4 sides) alone were 718ms. Tried and dropped: a turn-aware estimate (fewest bends via a 144-entry table). It settled 601k states but changed tie-breaking, so outputs changed and l20's spoke fixture got 5 crowdings. Gates: full suite `TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs` exit 0, ALL PASS 798/798. Own: tests/layout.test.mjs 26/26 pass, l19-l26 all PASS. Dependants: scripts/export.mjs and tests/{export,golden,issues-overlay,layout,render,viewer}.test.mjs still correct: layout output is byte-identical and the full suite passed. docs/architecture/architecture.model.json only names the path, which is unchanged. docs/architecture/architecture.files.json and archmap.html name tests/layout.test.mjs by basename; the file still exists and the suite (including the file-index tests) is green. A scratch git worktree I used for the pre-P20.14 baseline was removed with `git worktree remove`. FINDING (needs a bug id): the hub fixture's open-group states hold 120 crowdings (shared segments and badges over other lines; 1236 before P20.14). The tests.add clause asked for zero, which this performance task cannot reach without layout changes. l26 ratchets the count at 120 so it cannot get worse; reaching zero needs its own fix task.",
+            "descriptive": "Grouped layout of the hub fixture now costs 1.87x its CPU time before P20.14 (it was 2.87x), with byte-identical output, via an A* detour router and cached geometry."
           },
           "startedAt": "2026-12-16T14:09:38Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T14:36:19Z",
+          "verifiedBy": [
+            "l26: over the hub fixture's overview and 15 open-group states, routings stay within HUB_ROUTE_BUDGET (4415), the states the router's searches settle (stats.searched, the new work counter) stay within 930000, and open-group crowdings stay at or below the 120 measured"
+          ],
           "bugId": "BUG-81-ng0",
           "reviewPerTask": "phase",
           "testEvidence": {
             "runId": "2026-12-16T14:36:17Z.14b25a",
             "status": "passed",
             "at": "2026-12-16T14:36:17Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "714bbaa3ed34",
+            "at": "2026-12-16T14:36:19Z"
+          },
+          "redFirst": {
+            "at": "2026-12-16T14:33:48Z",
+            "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: l26 (house FAIL) (l26 the hub fixture lays out within a budget of routings and of states their searches settle (the work counter), with no more open-group crowding than before: the runner locates it in no declared test file) - SELFTEST FAILED: 25/26 cases passed; --case l26 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "P20.25-ng0",
           "title": "Fix BUG-82-ng0: height monotonic in the growth cap",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "scripts/layout.mjs",
@@ -21367,17 +21380,23 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-16T14:36:20Z",
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-82-ng0"
+          "bugId": "BUG-82-ng0",
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T14:53:47Z.ca97d7",
+            "status": "passed",
+            "at": "2026-12-16T14:53:47Z"
+          }
         },
         {
           "id": "P20.26-ng0",
@@ -21415,6 +21434,48 @@
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-84-ng0"
+        },
+        {
+          "id": "P20.27-ng0",
+          "title": "Fix BUG-86-ng0: fast cap monotonicity test",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "tests/layout.test.mjs"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [
+              "tests/layout.test.mjs: the growth-cap monotonicity check covers the width-driven row break (a tighter cap is never taller) and finishes in under 10s"
+            ],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-86-ng0",
+          "notes": [
+            {
+              "at": "2026-12-16T14:51:40Z",
+              "text": "regression, not tdd: every file BUG-86-ng0 names is a test file (tests/layout.test.mjs), so the defect is in the test itself and a red-first run at HEAD would pass with the fixed test; the gate proves it by the suite running"
+            }
+          ]
         }
       ],
       "area": "viewer",
@@ -21538,7 +21599,8 @@
       "P20.23-ng0",
       "P20.24-ng0",
       "P20.25-ng0",
-      "P20.26-ng0"
+      "P20.26-ng0",
+      "P20.27-ng0"
     ],
     "assets/viewer/template.html": [
       "P2.3",
@@ -24550,7 +24612,7 @@
     {
       "id": "BUG-81-ng0",
       "title": "Grouped layout of a large map is still several times slower than before load-sized channels",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-16T13:14:53Z",
       "reportedBy": null,
@@ -24563,7 +24625,7 @@
         "tests/layout.test.mjs"
       ],
       "taskId": "P20.24-ng0",
-      "fixedIn": null,
+      "fixedIn": "714bbaa3ed34",
       "notes": null
     },
     {
@@ -24620,6 +24682,42 @@
         "tests/layout.test.mjs"
       ],
       "taskId": "P20.26-ng0",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-85-ng0",
+      "title": "Height monotonicity is not guaranteed for growth caps off the GROWTH_STEPS ladder or at cap 0",
+      "status": "not_a_bug",
+      "severity": "low",
+      "reportedAt": "2026-12-16T14:51:37Z",
+      "reportedBy": null,
+      "description": "P20.25 makes a tighter growth cap never taller on the ladder rungs; cap 0 on one hub state gives 848px against 732px at 0.02-0.15, and caps between rungs or above 0.35 are not guaranteed.",
+      "repro": null,
+      "expected": "monotone for any cap",
+      "actual": "monotone on rungs only",
+      "files": [
+        "scripts/layout.mjs"
+      ],
+      "taskId": null,
+      "fixedIn": null,
+      "notes": "Investigated: production layout always uses the fixed WIDEN_GROWTH 0.35 (the top rung, one run per state, output unchanged); the growth option is internal and no caller passes another cap, so no shipped behaviour depends on off-ladder caps or cap 0. The rung guarantee covers every cap the code can be tuned to without editing GROWTH_STEPS, and l27 checks it."
+    },
+    {
+      "id": "BUG-86-ng0",
+      "title": "The growth-cap monotonicity test takes about 60 seconds",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-16T14:51:39Z",
+      "reportedBy": null,
+      "description": "l27 (P20.25) lays out every hub open state at five caps, about 60s, which slows every gate run of the layout suite.",
+      "repro": "Run node --test --test-name-pattern=^l27 tests/layout.test.mjs and time it.",
+      "expected": "the monotonicity check runs in a few seconds, e.g. on the states where the cap binds, or on a smaller fixture that reproduces the width-driven row break",
+      "actual": "about 60s",
+      "files": [
+        "tests/layout.test.mjs"
+      ],
+      "taskId": "P20.27-ng0",
       "fixedIn": null,
       "notes": null
     }

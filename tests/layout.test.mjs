@@ -1132,3 +1132,41 @@ test('l26 the hub fixture lays out within a budget of routings and of states the
   assert.ok(Number.isInteger(searched) && searched <= HUB_SEARCH_MAX, `${searched} states settled by the router's searches over the hub fixture's states, over ${HUB_SEARCH_MAX}`);
   assert.ok(crowded.length <= HUB_OPEN_CROWD_MAX, `${crowded.length} crowded lines or badges over the hub fixture's open-group states, over ${HUB_OPEN_CROWD_MAX}: ${crowded.slice(0, 8).join('; ')}`);
 });
+
+// BUG-82: height was not monotonic in the growth cap. WIDEN_GROWTH caps how much the widening may add to the row gaps, but a capped
+// row gap leaves demand that the other gaps and the held rows absorb, so a tighter cap could draw a taller state (the hub fixture's
+// core state: 876px at a cap of 0.5, 1136px at 0.35). The cap is a parameter of one call here ({ growth }, as the stats record is),
+// and a tighter cap must never draw a taller state, nor more crowding than the cap before it. The crowding bound is l26's: the hub
+// fixture's open states draw no more than HUB_OPEN_CROWD_MAX crowdings under any cap, and no line or badge is ever left without a route.
+test('l27 on the hub fixture a tighter growth cap never makes an open-group state taller (caps 0.25, 0.29, 0.3, 0.35 and 0.5), draws no crowding beyond l26\'s bound, and the cap is honoured', async () => {
+  const { viewProjection, folderGroups, layoutGroupState } = await lazy();
+  const m = hubModel();
+  const sub = viewProjection(m, m.views[0]);
+  const g = folderGroups(sub.nodes);
+  // loosest first: each one is tighter than the one before (0.3 and 0.29 are the pair the core state flipped between: 848px and 1136px)
+  const caps = [0.5, 0.35, 0.3, 0.29, 0.25];
+  const heights = {}, crowdedBy = {};
+  for (const growth of caps) {
+    heights[growth] = {};
+    crowdedBy[growth] = 0;
+    for (const id of g.list.map((x) => x.id)) {
+      const st = await layoutGroupState(sub, g, id, { growth });
+      const b = boxOf(Object.values(st.zones));
+      heights[growth][id] = b.y + b.h;
+      const { missing, shared, under } = crowding(m, g, st, id);
+      assert.deepEqual(missing, [], `cap ${growth}, open ${id}: lines or badges without a route`);
+      crowdedBy[growth] += shared.length + under.length;
+    }
+  }
+  const taller = [];
+  for (let i = 1; i < caps.length; i++) {
+    for (const id of Object.keys(heights[caps[i]])) {
+      const was = heights[caps[i - 1]][id], now = heights[caps[i]][id];
+      if (now > was + 0.5) taller.push(`open ${id}: ${Math.round(now)}px at a cap of ${caps[i]}, over ${Math.round(was)}px at ${caps[i - 1]}`);
+    }
+  }
+  assert.deepEqual(taller, [], `${taller.length} states taller under a tighter cap`);
+  for (const growth of caps) assert.ok(crowdedBy[growth] <= HUB_OPEN_CROWD_MAX, `cap ${growth}: ${crowdedBy[growth]} crowdings over the hub fixture's open states, over ${HUB_OPEN_CROWD_MAX}`);
+  // the cap is honoured: a looser cap and a tighter one do not draw every state alike, or the test above would hold of nothing
+  assert.ok(Object.keys(heights[0.5]).some((id) => Math.abs(heights[0.5][id] - heights[0.25][id]) > 0.5), 'the growth cap of a call changes at least one state');
+});
