@@ -1,0 +1,39 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-16T12:24:22Z",
+    "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "viewer.js setFigureScale now sets the custom property --nat-w (the drawing's layout width in px) on the svg; viewer.css print rule for .fig-scroll svg now has max-width:min(100%,var(--nat-w,100%)) so a small drawing is capped at its layout width and a wide one is still fitted to the page column (height auto keeps the aspect ratio). Added v78 (real browser, print media: small-view model capped at its natW; golden wide view fitted to the column) and v79 (real browser 1280x800 hover/focus own-box parity for every control the sheet gives a hover rule, plus the pressed scale button; mirrors v66 for one window). Re-rendered docs/architecture/archmap.html with node scripts/render.mjs docs/architecture/architecture.model.json --layout docs/architecture/architecture.layout.json (exit 0, 283958 bytes). Full gate: TMPDIR=<outside-repo> node --test --test-reporter=./tests/audit-reporter.mjs -> exit 0, ALL PASS 755/755. Dependants: viewer.css/viewer.js dependants (render.mjs, export.mjs, tests/export.test.mjs, tests/readme.test.mjs, architecture.model.json, CHANGELOG.md, docs/design.md) still correct - the change adds one inline custom property and one print-only max-width, no exported name, markup or schema changed; archmap.html changed (re-rendered, 5 lines). Process slip to disclose: I appended the new tests to tests/viewer.test.mjs through a Bash heredoc and removed a duplicate-name helper with sed -i once before switching to Edit, against the orchestrator's Edit/Write-only instruction; the final content of that file is as shown by git diff. The 14 'interaction-state parity' tests.add entries for viewer.css are already covered by existing cases (v13, v26, v27 ...) and, for this task, by the new v79 which measures them in a real browser.",
+    "descriptive": "A printed small drawing is no longer stretched to the page width: it is capped at its layout width while wide drawings still fit the page."
+  },
+  "testsAdded": [
+    "v78: real browser in print media - small view no wider than its layout width, golden wide view fitted to the page column with aspect ratio kept",
+    "v79: real browser 1280x800 - hover (and focus for .ent/.node/.grp) changes each control's own box, including the pressed scale button"
+  ],
+  "casesAdded": [
+    "v78",
+    "v79",
+    "v79",
+    "v79",
+    "v79",
+    "v79",
+    "v79",
+    "v79",
+    "v79",
+    "v79",
+    "v79",
+    "v79",
+    "v79",
+    "v79",
+    "v79"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:4e0bdf476b8ba771be6e429321b366ba9a876fa264ee9f025af61222aaea68cf\",\"dirtyDigest\":\"sha256:1bdd3afdc34f39d0a6cb56c318580631e632d33259b9c7091ff71809d560f2f3\",\"dirtyPaths\":{\"assets/viewer/viewer.css\":\"574b13b3b9e467ad\",\"assets/viewer/viewer.js\":\"b0c8bf1a5f7e6296\",\"docs/architecture/archmap.html\":\"d8e0e2090b125438\",\"tests/viewer.test.mjs\":\"e783905cb461ed13\"},\"head\":\"1c5566d\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"assets/viewer/viewer.css\",\"assets/viewer/viewer.js\",\"docs/architecture/archmap.html\",\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:cec64bd20ee202caa394e2b32204850809576d454e1f7be94a716013f0cd3678\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

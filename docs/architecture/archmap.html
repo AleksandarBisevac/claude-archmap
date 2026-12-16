@@ -177,7 +177,8 @@ figure.cam.edge-b{--sh-b:inset 0 -14px 12px -12px var(--edge-shade)}
   figure.cam::after,.fig-scale,.pathbar,.keytools{display:none!important}
   figure{break-inside:avoid;page-break-inside:avoid}
   .fig-scroll{display:block;overflow:visible!important;height:auto!important}
-  .fig-scroll svg{width:100%!important;height:auto!important;max-width:100%;max-height:90vh;margin:0}
+  /* fitted to the page, but never drawn wider than its own layout width (--nat-w, set by viewer.js): a small drawing is not stretched (BUG-86) */
+  .fig-scroll svg{width:100%!important;height:auto!important;max-width:min(100%,var(--nat-w,100%));max-height:90vh;margin:0}
 }
 figure{margin:0}
 figcaption{padding:10px 14px 14px;font-size:13px;color:var(--muted);border-top:1px solid var(--line)}
@@ -1732,6 +1733,8 @@ function setFigureScale(svg, naturalW, items, key){
   svg.__key = key === undefined ? "" : String(key);
   svg.__natW = Math.max(1, naturalW);
   svg.__natH = Math.max(1, vb.length === 4 && vb[3] > 0 ? vb[3] : svg.__natW);
+  // the drawing's own layout width, for the print rules: a printed drawing is fitted to the page but never drawn wider than this (BUG-86)
+  svg.style.setProperty("--nat-w", svg.__natW + "px");
   svg.__org = {x:vb.length === 4 && isFinite(vb[0]) ? vb[0] : 0, y:vb.length === 4 && isFinite(vb[1]) ? vb[1] : 0};
   const saved = svg.__cams[svg.__key];
   // a drawing seen before (this view again, the same view redrawn, a group opened in it) comes back with its own scale and centre;

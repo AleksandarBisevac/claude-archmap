@@ -3654,3 +3654,58 @@ test('v76 gesturezoom: a real browser, synthetic Safari gesture events: gesturec
     await page.eval(`__gesture('gestureend', 1.1, ${n.x}, ${n.y})`);
   });
 });
+
+// BF9.16 (BUG-86): the print rules set the drawing to the page width, so a small drawing (3 nodes, a few hundred layout px wide)
+// was blown up to fill the page. A printed drawing is capped at its own layout width (one layout unit is one CSS pixel) and a
+// wider one is still fitted to the page.
+// (smallModel, defined earlier, opens on a view of four components in one zone)
+test('v78 a real browser in print media: a small view is drawn no wider than its layout width (not stretched to the page), and a wide view is still fitted to the page column at its own aspect ratio', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const sm = smallModel();
+  const small = renderHtml({ model: sm, layout: await layoutModel(sm), mode: 'clean' });
+  const probe = `(function(){
+    var svg = document.getElementById('arch'), sc = svg.parentNode, vb = svg.viewBox.baseVal, s = svg.getBoundingClientRect();
+    return { w: s.width, h: s.height, natW: vb.width, natH: vb.height, cw: sc.getBoundingClientRect().width };
+  })()`;
+  const inPrint = async (html) => withTrustedPage(html, chrome, { width: 1280, height: 800 }, async (page) => {
+    await page.send('Emulation.setEmulatedMedia', { media: 'print' });
+    await page.frames(3);
+    return page.eval(probe);
+  });
+  const s = await inPrint(small);
+  assert.ok(s.natW < s.cw - 100, `the small drawing (${s.natW}px) is narrower than the page column (${s.cw}px), so the test can tell stretched from capped`);
+  assert.ok(s.w <= s.natW + 1, `in print the small drawing is ${s.w}px wide, wider than its layout width ${s.natW}px (stretched to the page)`);
+  near(s.w / s.h, s.natW / s.natH, 0.02, 'the capped drawing keeps its aspect ratio');
+  const w = await inPrint(clean);
+  assert.ok(w.natW > w.cw, `the golden view (${w.natW}px) is wider than the page column (${w.cw}px), so it must be fitted`);
+  assert.ok(w.w <= w.cw + 1, `in print the wide drawing (${w.w}px) is wider than the page column (${w.cw}px)`);
+  assert.ok(w.w >= w.cw - 2, `in print the wide drawing (${w.w}px) is not fitted to the page column (${w.cw}px)`);
+  near(w.w / w.h, w.natW / w.natH, 0.02, 'the fitted drawing keeps its aspect ratio');
+});
+
+// BF9.16: the print rule sits in viewer.css next to the control rules; every control the sheet gives a hover rule (and the pressed
+// scale button) still changes its own box in the hover state, .ent, .node and .grp in the focus state too.
+test('v79 a real browser at 1280x800: every control with a hover rule (#qres li, .btn, .ent, .evchip, .fld, .grp, .ilink, .lnk, .node, .opb, .tab, a, nav.sections .navtab) and the pressed zoom-row scale button changes its own box in the hover state; .ent, .node and .grp in the focus state', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const m = spreadModel();
+  const grouped = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  const pressed = '.fig-scale .btn[data-scale][aria-pressed="true"]';
+  const focusOwed = ['.ent:not(.sel)', '.node:not(.sel)', '.grp[aria-expanded="false"]'];
+  const hoverOwed = [...PARITY_CONTROLS.map((c) => c.sel), 'a', '.grp[aria-expanded="false"]', pressed];
+  const probe = (page, controls) => {
+    const p = page.replace('</body>', `<script type="application/json" id="parity-controls">${JSON.stringify(controls)}</script></body>`);
+    const probed = probeInBrowser(p, chrome, `try { (${parityProbe.toString()})(out); } catch (e) { out.probeError = String(e && e.stack); }`, '1280,800');
+    assert.ok(!probed.probeError, `the probe threw: ${probed.probeError}`);
+    return probed.parity;
+  };
+  const res = { ...probe(internal, [...PARITY_CONTROLS, PARITY_ANCHORS, { sel: pressed }]), ...probe(grouped, [{ sel: '.grp[aria-expanded="false"]' }]) };
+  for (const sel of [...hoverOwed, ...focusOwed]) {
+    const r = res[sel];
+    assert.ok(r && r.found, `${sel}: the page has no such control to measure`);
+    assert.ok(r.hover.restored, `${sel}: the probe left the control in a different state than it found it`);
+    if (hoverOwed.includes(sel)) assert.ok(r.hover.n > 0, `${sel} (${r.picked}) shows no change of its own box in the hover state: ${JSON.stringify(r.hover.sample)}`);
+    if (focusOwed.includes(sel)) assert.ok(r.focusable && r.focus.n > 0, `${sel} (${r.picked}) shows no change of its own box in the focus state`);
+  }
+});

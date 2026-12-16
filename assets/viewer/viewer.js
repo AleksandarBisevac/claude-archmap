@@ -1050,6 +1050,8 @@ function setFigureScale(svg, naturalW, items, key){
   svg.__key = key === undefined ? "" : String(key);
   svg.__natW = Math.max(1, naturalW);
   svg.__natH = Math.max(1, vb.length === 4 && vb[3] > 0 ? vb[3] : svg.__natW);
+  // the drawing's own layout width, for the print rules: a printed drawing is fitted to the page but never drawn wider than this (BUG-86)
+  svg.style.setProperty("--nat-w", svg.__natW + "px");
   svg.__org = {x:vb.length === 4 && isFinite(vb[0]) ? vb[0] : 0, y:vb.length === 4 && isFinite(vb[1]) ? vb[1] : 0};
   const saved = svg.__cams[svg.__key];
   // a drawing seen before (this view again, the same view redrawn, a group opened in it) comes back with its own scale and centre;
