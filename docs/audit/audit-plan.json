@@ -19521,7 +19521,7 @@
       "review": {
         "tool": null,
         "model": "sonnet",
-        "status": "pending",
+        "status": "passed",
         "findings": [
           {
             "id": "BF9-R1",
@@ -19564,9 +19564,19 @@
             "status": "fixed"
           }
         ],
-        "outcome": "[findings: 4 - 0 high, 0 med, 4 low; 4 with a recorded fix commit]"
+        "outcome": "phase review filed at head 7477482e55af [findings: 4 - 0 high, 0 med, 4 low; 4 with a recorded fix commit]",
+        "readReturns": [
+          {
+            "return": "returns/BF9/7477482e55afa9bd6046bfb57bd6fec757464ec8.reviewer.json",
+            "sha256": "2ea349a5321a41693d52de17307572c4a35e96bc228e0e5ee5769ac812a44e77"
+          },
+          {
+            "return": "returns/BF9/9d6f746072ec47d2c4803aaa1b0531637af876e6.reviewer.json",
+            "sha256": "e70c4d6edf4246b145ea6ac163b5e98efe77a28142816c2af40c659f6abbdedb"
+          }
+        ]
       },
-      "summary": null,
+      "summary": "BF9 delivers true-size figures with Fit, zoom at the cursor, drag-pan, keys, roving focus, per-view camera, print sizing, toolbar inset and a layout/legibility sweep (BUG-70..81, 84..91, 93..96, 99 -7q7 fixed). Review findings BF9-R1..R4 fixed in BF9.26..29, re-review clean. BUG-82/83-7q7 plugin-side open; BUG-92/97/98-7q7 closed with reasons. Full suite green. Reviewer answers accepted: Orchestrator acceptance under the owner standing instruction to finish BF9 and release 1.3.3 autonomously: each cannot-tell comes only from the empty task description (plugin-side, BUG-79-ng0); the reviewers judged every diff against its bug expected text and found it met, and the full suite is green.",
       "tasks": [
         {
           "id": "BF9.1",
@@ -19642,9 +19652,14 @@
             "at": "2026-12-16T09:53:13Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "342efade8b44",
-            "at": "2026-12-16T09:53:15Z"
+            "at": "2026-12-16T14:50:31Z",
+            "return": "returns/BF9/9d6f746072ec47d2c4803aaa1b0531637af876e6.reviewer.json",
+            "answer": "cannot-tell",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=^v(21|49|50|51|52|53|54|55)  tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.1/20261216T093800Z.executor.json, at 2026-12-16T09:51:05Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "not-asked: tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no file argument and the worktree has no package.json, so it runs every *.test.mjs under tests/ (whole project); the question is bound to a named selection and there is none."
           },
           "redFirst": {
             "at": "2026-12-16T09:51:05Z",
@@ -19723,9 +19738,14 @@
             "at": "2026-12-16T10:10:03Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "12d9fdf8b10c",
-            "at": "2026-12-16T10:10:05Z"
+            "at": "2026-12-16T14:50:31Z",
+            "return": "returns/BF9/9d6f746072ec47d2c4803aaa1b0531637af876e6.reviewer.json",
+            "answer": "cannot-tell",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.2/20261216T095317Z.executor.json, at 2026-12-16T10:08:02Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "not-asked: tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no file argument and the worktree has no package.json, so it runs every *.test.mjs under tests/ (whole project); the question is bound to a named selection and there is none."
           },
           "redFirst": {
             "at": "2026-12-16T10:08:02Z",
@@ -19788,9 +19808,14 @@
             "at": "2026-12-16T10:24:01Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "cc1939193adb",
-            "at": "2026-12-16T10:24:03Z"
+            "at": "2026-12-16T14:50:31Z",
+            "return": "returns/BF9/9d6f746072ec47d2c4803aaa1b0531637af876e6.reviewer.json",
+            "answer": "cannot-tell",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=^v(59|60)  tests/viewer.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: v59 (house FAIL), v60 (house FAIL) (v59 a real browser: after zooming in and scrolling away, a search hit, a path-finder result, an opened group and the current sequence step are brought into the visible canvas, keeping the zoom when they fit: the runner locates it in no declared test file; v60 a real browser: each graph view keeps its own zoom and scroll offset across a top tab switch, a view switch and a window resize; a view never zoomed opens by the opening rule: the runner locates it in no declared test file) - SELFTEST FAILED: 0/2 cases passed; --case v59, v60 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.3/20261216T101006Z.executor.json, at 2026-12-16T10:22:41Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "not-asked: tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no file argument and the worktree has no package.json, so it runs every *.test.mjs under tests/ (whole project); the question is bound to a named selection and there is none."
           },
           "redFirst": {
             "at": "2026-12-16T10:22:41Z",
@@ -19867,9 +19892,14 @@
             "at": "2026-12-16T10:31:04Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "f4157017f835",
-            "at": "2026-12-16T10:31:06Z"
+            "at": "2026-12-16T14:50:31Z",
+            "return": "returns/BF9/9d6f746072ec47d2c4803aaa1b0531637af876e6.reviewer.json",
+            "answer": "cannot-tell",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.4/20261216T102404Z.executor.json, at 2026-12-16T10:29:29Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "not-asked: tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no file argument and the worktree has no package.json, so it runs every *.test.mjs under tests/ (whole project); the question is bound to a named selection and there is none."
           },
           "redFirst": {
             "at": "2026-12-16T10:29:29Z",
@@ -19926,9 +19956,14 @@
             "at": "2026-12-16T10:36:07Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "aa2d68ecfc1e",
-            "at": "2026-12-16T10:36:09Z"
+            "at": "2026-12-16T14:50:31Z",
+            "return": "returns/BF9/9d6f746072ec47d2c4803aaa1b0531637af876e6.reviewer.json",
+            "answer": "cannot-tell",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the ER drawing is 452 x 2752 (aspect 0.16), not near 16:9; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.5/20261216T103108Z.executor.json, at 2026-12-16T10:34:45Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "not-asked: tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no file argument and the worktree has no package.json, so it runs every *.test.mjs under tests/ (whole project); the question is bound to a named selection and there is none."
           },
           "redFirst": {
             "at": "2026-12-16T10:34:45Z",
@@ -20007,9 +20042,14 @@
             "at": "2026-12-16T10:50:07Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "2139db30311c",
-            "at": "2026-12-16T10:50:09Z"
+            "at": "2026-12-16T14:50:31Z",
+            "return": "returns/BF9/9d6f746072ec47d2c4803aaa1b0531637af876e6.reviewer.json",
+            "answer": "cannot-tell",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.6/20261216T103610Z.executor.json, at 2026-12-16T10:48:17Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "not-asked: tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no file argument and the worktree has no package.json, so it runs every *.test.mjs under tests/ (whole project); the question is bound to a named selection and there is none."
           },
           "redFirst": {
             "at": "2026-12-16T10:48:17Z",
@@ -20090,9 +20130,14 @@
             "at": "2026-12-16T11:01:41Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "498463cd315e",
-            "at": "2026-12-16T11:01:43Z"
+            "at": "2026-12-16T14:50:31Z",
+            "return": "returns/BF9/9d6f746072ec47d2c4803aaa1b0531637af876e6.reviewer.json",
+            "answer": "cannot-tell",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`env TMPDIR=/tmp node --test tests/viewer.test.mjs --test-name-pattern=^v6[56] ` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.7/20261216T105010Z.executor.json, at 2026-12-16T11:00:01Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "not-asked: tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no file argument and the worktree has no package.json, so it runs every *.test.mjs under tests/ (whole project); the question is bound to a named selection and there is none."
           },
           "redFirst": {
             "at": "2026-12-16T11:00:01Z",
@@ -20154,9 +20199,14 @@
             "at": "2026-12-16T11:14:09Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "16fd7119e6a2",
-            "at": "2026-12-16T11:14:11Z"
+            "at": "2026-12-16T14:50:31Z",
+            "return": "returns/BF9/9d6f746072ec47d2c4803aaa1b0531637af876e6.reviewer.json",
+            "answer": "cannot-tell",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: v67 (house FAIL) (v67 a participant without a subtitle has its title vertically centred; figureStartXY picks the densest window on both axes; a fit within 0.02 of the floor counts as fitted: the runner locates it in no declared test file) - SELFTEST FAILED: 66/67 cases passed; --case v67 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.8/20261216T110145Z.executor.json, at 2026-12-16T11:12:16Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "not-asked: tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no file argument and the worktree has no package.json, so it runs every *.test.mjs under tests/ (whole project); the question is bound to a named selection and there is none."
           },
           "redFirst": {
             "at": "2026-12-16T11:12:16Z",
@@ -20213,9 +20263,14 @@
             "at": "2026-12-16T11:20:36Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "fbec74b959ef",
-            "at": "2026-12-16T11:20:38Z"
+            "at": "2026-12-16T14:50:31Z",
+            "return": "returns/BF9/9d6f746072ec47d2c4803aaa1b0531637af876e6.reviewer.json",
+            "answer": "cannot-tell",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the zone box stayed 744876 units^2 against 46728 compact; run without CLAUDE_PROJECT_DIR; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.9/20261216T111413Z.executor.json, at 2026-12-16T11:18:50Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate step `test` is `node --test --test-reporter=./tests/audit-reporter.mjs`, no file or name argument: the whole project is selected, so not-asked."
           },
           "redFirst": {
             "at": "2026-12-16T11:18:50Z",
@@ -20296,9 +20351,14 @@
             "at": "2026-12-16T11:39:20Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "096c547040f2",
-            "at": "2026-12-16T11:39:21Z"
+            "at": "2026-12-16T14:50:31Z",
+            "return": "returns/BF9/9d6f746072ec47d2c4803aaa1b0531637af876e6.reviewer.json",
+            "answer": "cannot-tell",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.10/20261216T112039Z.executor.json, at 2026-12-16T11:37:33Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate step `test` is `node --test --test-reporter=./tests/audit-reporter.mjs`, no file argument: whole project, so not-asked."
           },
           "redFirst": {
             "at": "2026-12-16T11:37:33Z",
@@ -20361,9 +20421,14 @@
             "at": "2026-12-16T11:53:16Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "1bc0bcca787c",
-            "at": "2026-12-16T11:53:18Z"
+            "at": "2026-12-16T14:50:31Z",
+            "return": "returns/BF9/9d6f746072ec47d2c4803aaa1b0531637af876e6.reviewer.json",
+            "answer": "cannot-tell",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test --test-name-pattern=^v7[23] tests/viewer.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: one tab stop in a grouped figure: exactly one box has tabindex 0; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.11/20261216T113923Z.executor.json, at 2026-12-16T11:50:47Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate step `test` is `node --test --test-reporter=./tests/audit-reporter.mjs`, no file argument: whole project, so not-asked."
           },
           "redFirst": {
             "at": "2026-12-16T11:50:47Z",
@@ -20434,9 +20499,14 @@
             "at": "2026-12-16T12:02:03Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "41cd1b53c923",
-            "at": "2026-12-16T12:02:04Z"
+            "at": "2026-12-16T14:50:31Z",
+            "return": "returns/BF9/9d6f746072ec47d2c4803aaa1b0531637af876e6.reviewer.json",
+            "answer": "cannot-tell",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=l20 tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: l20 (house FAIL) (l20 in a grouped view with an open group no count badge overlaps a box and no line crosses the open frame's title band: the runner locates it in no declared test file) - SELFTEST FAILED: 0/1 cases passed; --case l20 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.12/20261216T115319Z.executor.json, at 2026-12-16T12:00:06Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate step `test` is `node --test --test-reporter=./tests/audit-reporter.mjs`, no file argument: whole project, so not-asked."
           },
           "redFirst": {
             "at": "2026-12-16T12:00:06Z",
@@ -20527,9 +20597,14 @@
             "at": "2026-12-16T14:07:29Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "9d6f746072ec",
-            "at": "2026-12-16T14:07:31Z"
+            "at": "2026-12-16T14:50:31Z",
+            "return": "returns/BF9/9d6f746072ec47d2c4803aaa1b0531637af876e6.reviewer.json",
+            "answer": "matches",
+            "redFirst": "not-attempted",
+            "redFirstBasis": "tests.mode is regression with expectRedFirst false and tests.add empty: a documentation task that owes no red-first run (one existing readme test was updated to assert the new text).",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate step `test` is `node --test --test-reporter=./tests/audit-reporter.mjs`, no file argument: whole project, so not-asked."
           },
           "redFirst": {
             "status": "not-attempted",
@@ -20605,9 +20680,14 @@
             "at": "2026-12-16T12:07:47Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "aa342c1815e3",
-            "at": "2026-12-16T12:07:48Z"
+            "at": "2026-12-16T14:50:31Z",
+            "return": "returns/BF9/9d6f746072ec47d2c4803aaa1b0531637af876e6.reviewer.json",
+            "answer": "cannot-tell",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.14-7q7/20261216T120205Z.executor.json, at 2026-12-16T12:05:59Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate step `test` is `node --test --test-reporter=./tests/audit-reporter.mjs`, no file argument: whole project, so not-asked."
           },
           "redFirst": {
             "at": "2026-12-16T12:05:59Z",
@@ -20670,9 +20750,14 @@
             "at": "2026-12-16T12:18:11Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "1c5566dc7db9",
-            "at": "2026-12-16T12:18:13Z"
+            "at": "2026-12-16T14:50:31Z",
+            "return": "returns/BF9/9d6f746072ec47d2c4803aaa1b0531637af876e6.reviewer.json",
+            "answer": "cannot-tell",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`env TMPDIR=/tmp node --test --test-name-pattern=^v7[67] tests/viewer.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: gesturestart is default-prevented; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.15-7q7/20261216T120750Z.executor.json, at 2026-12-16T12:14:23Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate step `test` is `node --test --test-reporter=./tests/audit-reporter.mjs`, no file argument: whole project, so not-asked."
           },
           "redFirst": {
             "at": "2026-12-16T12:14:23Z",
@@ -20750,9 +20835,14 @@
             "at": "2026-12-16T12:26:13Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "b4c07a472f5c",
-            "at": "2026-12-16T12:26:15Z"
+            "at": "2026-12-16T14:50:31Z",
+            "return": "returns/BF9/9d6f746072ec47d2c4803aaa1b0531637af876e6.reviewer.json",
+            "answer": "cannot-tell",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.16-7q7/20261216T121815Z.executor.json, at 2026-12-16T12:24:22Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate step `test` is `node --test --test-reporter=./tests/audit-reporter.mjs`, no file argument: whole project, so not-asked."
           },
           "redFirst": {
             "at": "2026-12-16T12:24:22Z",
@@ -20807,9 +20897,14 @@
             "at": "2026-12-16T12:30:40Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "e3d050960f10",
-            "at": "2026-12-16T12:30:41Z"
+            "at": "2026-12-16T14:50:31Z",
+            "return": "returns/BF9/9d6f746072ec47d2c4803aaa1b0531637af876e6.reviewer.json",
+            "answer": "cannot-tell",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test --test-name-pattern=^l21 tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the ER drawing is 1642 x 2378 (aspect 0.69), outside 1.0..2.6; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.17-7q7/20261216T122616Z.executor.json, at 2026-12-16T12:28:55Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate step `test` is `node --test --test-reporter=./tests/audit-reporter.mjs`, no file argument: whole project, so not-asked."
           },
           "redFirst": {
             "at": "2026-12-16T12:28:55Z",
@@ -20888,9 +20983,14 @@
             "at": "2026-12-16T12:47:48Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "9040404955de",
-            "at": "2026-12-16T12:47:50Z"
+            "at": "2026-12-16T14:50:31Z",
+            "return": "returns/BF9/9d6f746072ec47d2c4803aaa1b0531637af876e6.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.18-7q7/20261216T123043Z.executor.json, at 2026-12-16T12:43:57Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no file argument: the whole project suite."
           },
           "redFirst": {
             "at": "2026-12-16T12:43:57Z",
@@ -20969,9 +21069,14 @@
             "at": "2026-12-16T12:56:04Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "777eb05cbd79",
-            "at": "2026-12-16T12:56:06Z"
+            "at": "2026-12-16T14:50:31Z",
+            "return": "returns/BF9/9d6f746072ec47d2c4803aaa1b0531637af876e6.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.19-7q7/20261216T124751Z.executor.json, at 2026-12-16T12:53:58Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no file argument: the whole project suite."
           },
           "redFirst": {
             "at": "2026-12-16T12:53:58Z",
@@ -21027,9 +21132,14 @@
             "at": "2026-12-16T13:05:24Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "900dea7373a0",
-            "at": "2026-12-16T13:05:26Z"
+            "at": "2026-12-16T14:50:31Z",
+            "return": "returns/BF9/9d6f746072ec47d2c4803aaa1b0531637af876e6.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: l22 (house FAIL) (l22 in every view of the golden fixture each zone box is at least its label width at 11px plus padding: the runner locates it in no declared test file) - SELFTEST FAILED: 21/22 cases passed; --case l22 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.20-7q7/20261216T125607Z.executor.json, at 2026-12-16T13:01:04Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no file argument: the whole project suite."
           },
           "redFirst": {
             "at": "2026-12-16T13:01:04Z",
@@ -21091,9 +21201,14 @@
             "at": "2026-12-16T13:13:51Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "dea0089ce602",
-            "at": "2026-12-16T13:13:53Z"
+            "at": "2026-12-16T14:50:31Z",
+            "return": "returns/BF9/9d6f746072ec47d2c4803aaa1b0531637af876e6.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test --test-name-pattern=v84 tests/viewer.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: exactly one element of the ER figure has tabindex 0, not one per entity: [\"customers\",\"warehouses\",\"orders\",\"order_lines\",\"stock_levels\",\"carriers\",\"shipments\",\"parcels\",\"tracking_events\",\"daily_shipment_volume\",\"carrier_on_time_rate\",\"shipping_labels\"]; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.21-7q7/20261216T130527Z.executor.json, at 2026-12-16T13:11:23Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no file argument: the whole project suite."
           },
           "redFirst": {
             "at": "2026-12-16T13:11:23Z",
@@ -21147,9 +21262,14 @@
             "at": "2026-12-16T13:26:03Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "ffeda7ff5430",
-            "at": "2026-12-16T13:26:05Z"
+            "at": "2026-12-16T14:50:31Z",
+            "return": "returns/BF9/9d6f746072ec47d2c4803aaa1b0531637af876e6.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test --test-name-pattern=^l23 tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the ER drawing is 3072 x 1092 (aspect 2.81), outside 1.0..2.6; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.22-7q7/20261216T131354Z.executor.json, at 2026-12-16T13:21:57Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no file argument: the whole project suite."
           },
           "redFirst": {
             "at": "2026-12-16T13:21:57Z",
@@ -21227,9 +21347,14 @@
             "at": "2026-12-16T13:33:07Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "b4327e061d30",
-            "at": "2026-12-16T13:33:09Z"
+            "at": "2026-12-16T14:50:31Z",
+            "return": "returns/BF9/9d6f746072ec47d2c4803aaa1b0531637af876e6.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test --test-name-pattern=v85|v86 tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.23-7q7/20261216T132606Z.executor.json, at 2026-12-16T13:30:15Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no file argument: the whole project suite."
           },
           "redFirst": {
             "at": "2026-12-16T13:30:15Z",
@@ -21284,9 +21409,14 @@
             "at": "2026-12-16T13:46:45Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "0e5520d0a81b",
-            "at": "2026-12-16T13:46:47Z"
+            "at": "2026-12-16T14:50:31Z",
+            "return": "returns/BF9/9d6f746072ec47d2c4803aaa1b0531637af876e6.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=^l2[45]  tests/layout.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases l24 (house FAIL), l25 (house FAIL), but none is the task's own (l24 a seeded layout with a narrow zone of a long label beside another zone re-lays with no zone box overlap and the label fitting: the runner locates it in no declared test file; l25 a narrow long-labelled zone boxed in by a zone on each side re-lays with no zone box overlap, the label fitting and the nodes inside their zones: the runner locates it in no declared test file) - a case is the task's only when the runner locates it in a declared test file (tests/layout.test.mjs) whose named class defines it, with no identical def in HEAD's test files - SELFTEST FAILED: 0/2 cases passed; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.24-7q7/20261216T133310Z.executor.json, at 2026-12-16T13:44:38Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no file argument: the whole project suite."
           },
           "redFirst": {
             "at": "2026-12-16T13:44:38Z",
@@ -21349,9 +21479,14 @@
             "at": "2026-12-16T13:54:44Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "b2ec3542d492",
-            "at": "2026-12-16T13:54:46Z"
+            "at": "2026-12-16T14:50:31Z",
+            "return": "returns/BF9/9d6f746072ec47d2c4803aaa1b0531637af876e6.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=v87 tests/viewer.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: v87 (house FAIL) (v87 the ER panel help text names Tab, the arrow keys, Home/End, Enter and Escape, in the wording of the graph panes help: the runner locates it in no declared test file) - SELFTEST FAILED: 0/1 cases passed; --case v87 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.25-7q7/20261216T134648Z.executor.json, at 2026-12-16T13:52:45Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no file argument: the whole project suite."
           },
           "redFirst": {
             "at": "2026-12-16T13:52:45Z",
@@ -21635,7 +21770,7 @@
         {
           "id": "BF9.30-7q7",
           "title": "Fix BUG-99-7q7: sweep fallback after bisection",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "scripts/layout.mjs",
@@ -21659,25 +21794,48 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "7477482e55af",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/layout.mjs: added exported pure async helper searchErWrap(factors, aspectOf, baseAspect) -> {index, factor, passes} and exported ER_WRAP_FACTORS. It runs the existing bisection (stop near 16:9 within ER_ASPECT, keep nearest to 16:9, strict improvement over the first pass); if the bisection ends with no in-bounds (1.0..2.6) try and no stop, it sweeps the unvisited factors in ascending order with the same rules. elkErLayout's wide branch now calls it, keeping each pass's result in a Map keyed by factor. Monotone behaviour is unchanged (same visit order, same stop rule). tests/layout.test.mjs: added l28 (stubbed monotone sequence: 4 passes, no sweep; non-monotone: skipped in-bounds factor 1 found with order [5,2,0,1]; in-bounds-but-not-near try does not stop the sweep, nearest kept, 10 passes, no factor tried twice; nothing in bounds: 11 passes, nearest kept; nothing beats the first pass: index -1). Verification: node --test --test-name-pattern='^l2[1-8]' tests/layout.test.mjs -> pass 9 fail 0 (l21, l23, l26, l27 green, l27 chain bound of 5 passes holds, fixture output unchanged); full suite TMPDIR=<outside-repo> node --test --test-reporter=./tests/audit-reporter.mjs -> ALL PASS 773/773. Dependants (export.mjs, export/golden/issues-overlay/render/viewer tests, architecture model): still correct, only additive exports and a refactor of the wide branch with identical results for monotone input; golden/render tests green in the full run.",
+            "descriptive": "The wide-ER wrap search no longer misses an in-bounds factor when the aspect is not monotone in the correction factor."
           },
           "startedAt": "2026-12-16T14:39:59Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T14:47:00Z",
+          "verifiedBy": [
+            "l28: pure searchErWrap helper with stubbed aspect sequences - monotone stays at 4 passes, non-monotone finds the skipped in-bounds factor, nearest kept, exhaustive sweep, none-better returns -1"
+          ],
           "bugId": "BUG-99-7q7",
           "reviewPerTask": "phase",
           "testEvidence": {
             "runId": "2026-12-16T14:46:58Z.43aed2",
             "status": "passed",
             "at": "2026-12-16T14:46:58Z"
+          },
+          "intentCheck": {
+            "commit": "7477482e55af",
+            "at": "2026-12-16T14:50:31Z",
+            "return": "returns/BF9/7477482e55afa9bd6046bfb57bd6fec757464ec8.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test --test-name-pattern=^l28 tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: TypeError: Cannot read properties of undefined (reading 'length'); run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.30-7q7/20261216T143959Z.executor.json, at 2026-12-16T14:44:06Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no file or name selection, so it runs the whole project; the question is bounded to tests the gate selects and that is every test, so it is not asked."
+          },
+          "redFirst": {
+            "at": "2026-12-16T14:44:06Z",
+            "basis": "`node --test --test-name-pattern=^l28 tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: TypeError: Cannot read properties of undefined (reading 'length'); run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         }
       ],
       "reviewPerTask": "phase",
-      "startedAt": "2026-12-16T09:38:00Z"
+      "startedAt": "2026-12-16T09:38:00Z",
+      "testEvidence": {
+        "runId": "2026-12-16T14:50:26Z.37a40a",
+        "status": "passed",
+        "at": "2026-12-16T14:50:26Z"
+      }
     }
   ],
   "fileIndex": {
@@ -25112,7 +25270,7 @@
     {
       "id": "BUG-99-7q7",
       "title": "The wide-ER bisection assumes aspect is monotone in the wrap factor",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-16T14:37:42Z",
       "reportedBy": null,
@@ -25125,7 +25283,7 @@
         "tests/layout.test.mjs"
       ],
       "taskId": "BF9.30-7q7",
-      "fixedIn": null,
+      "fixedIn": "7477482e55af",
       "notes": null
     }
   ],
