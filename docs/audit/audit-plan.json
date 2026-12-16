@@ -20367,7 +20367,7 @@
         {
           "id": "P20.12-ng0",
           "title": "Fix BUG-74-ng0",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "scripts/layout.mjs",
@@ -20396,14 +20396,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "b9fda5159c39",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/layout.mjs (group-state routing, BUG-74): (1) runAlong/tracksOf measure two lines on one track (near-parallel within 15 deg, closer than TRACK_GAP 4px for more than TRACK_SHARE 10px); (2) layoutGroupState now routes in two phases - detours first, laned, then the clear direct lines in key order, each bowLine choosing the smallest bow clear of the boxes AND off the tracks of every line decided before it; a direct line no bow keeps off them takes a late detour (routeDetour gains an optional `avoid` list costing DETOUR_TRACK 20 per px run along a direct line), after which all detours are re-laned; (3) sidesOf: two boxes apart on both axes face each other across the wider gap (lines to the zone below leave the bottom side instead of crowding a short left/right side); (4) port spreading: neighbouring ports of the two directions of one pair are set PAIR_GAP 18 / sin(angle) apart as far as the side has room; (5) laneDetours: stretches on channel lines within DETOUR_LANE of each other are clustered (union-find), each stretch takes the first lane free of stretches overlapping it lengthwise (interval colouring), lanes placed as a block within every stretch's own free width (spacing shrinking 1, .75, .5, 1/3, 1/4 before the old shared-width fallback); free width now counts zone labels (a lane on a label used to revert onto the channel line); DETOUR_LANE 6 -> 12; (6) routeDetour adds DETOUR_FULL 150 per detour over the lanes a step's channel holds (laneRoom); (7) placeBadges: BADGE_GAP 2 -> 4 and a pill prefers a point where no other line of the state runs under it. tests/layout.test.mjs: corridor fixture (generic names: tools/orders/catalog/api groups, 4 groups over 3 zones, 8 group-to-group lines of 2+ relations, loose components) and case l19. Commands: TMPDIR=<outside-repo> node --test --test-reporter=./tests/audit-reporter.mjs tests/layout.test.mjs -> exit 0, ALL PASS 19/19; full gate TMPDIR=<outside-repo> node --test --test-reporter=./tests/audit-reporter.mjs -> exit 0, ALL PASS 786/786. Real-map check in the scratchpad (copied model+layout of the private backend map, laid out and rendered with this repo's scripts, screenshot of #trust at 1920x1200 and 1920x2000, looked at): collapsed trust state shared-segment pairs 49 -> 30, badges sitting on another line 1827 -> 711 over all 12 states, badge pairs closer than 4px 44 -> 1, shared pairs over all states 1011 -> 804; no line crosses a box in the collapsed state (0 before, 0 after); layout stays deterministic (two runs byte-identical, cmp) and takes 2.4s vs 1.9s at HEAD. Self-map: node scripts/layout.mjs docs/architecture/architecture.model.json --layout docs/architecture/architecture.layout.json --out <scratch> is byte-identical to the committed layout (cmp: SAME; the self-map has no grouped view), so architecture.layout.json and archmap.html were not re-rendered; viewer.js, viewer.css and tests/viewer.test.mjs needed no change (the viewer draws the layout's routes and badge points as given). Dependants: scripts/export.mjs, tests/export.test.mjs, tests/golden.test.mjs, tests/issues-overlay.test.mjs, tests/render.test.mjs, tests/viewer.test.mjs import layout.mjs - still correct, the exported API is unchanged (layoutGroupState keeps its signature; routeDetour's new 6th parameter is optional and internal) and their suites are green in the full run; docs/architecture/architecture.model.json names layout.mjs by path - unchanged. Unchanged declared files (viewer.js, viewer.css, archmap.html, architecture.layout.json, viewer.test.mjs): their dependants are unaffected. RESIDUAL FINDING for the orchestrator to log (I did not file it): on the real 68-line trust state about 30 line pairs still run closer than 3px for more than 12px, all in channels narrower than their lines need (the 28px channels beside the src/shared hub and between the service rows; laneRoom pushes routes elsewhere but the packing leaves no wider channel) and at the hub's crowded right side; the fix would be packing-level (widen PACK_GAP where a channel's demand exceeds its lanes), outside this task's files. Also noted: when lanes are squeezed to a quarter spacing the badge-off-other-lines preference cannot hold, so 711 badges over all states still sit over another line, mostly in open-group states.",
+            "descriptive": "Aggregated lines in grouped views now get their own tracks (wider lanes, capacity-aware detours, spread ports for two-way pairs, direct lines bowed or detoured off other lines' tracks) and count badges keep a 4px gap and avoid sitting on other lines."
           },
           "startedAt": "2026-12-16T10:34:31Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T10:58:17Z",
+          "verifiedBy": [
+            "l19: corridor fixture with 4 folder groups over 3 zones and 8 group-to-group lines - no two aggregated lines run within 3px of each other near-parallel for more than 12px, no line crosses a box that is not its end, every count badge sits on its own line with no other line under it, and badges keep 4px apart; routing is deterministic"
+          ],
           "bugId": "BUG-74-ng0",
           "notes": [
             {
@@ -20423,12 +20425,23 @@
             "runId": "2026-12-16T10:58:15Z.c30abc",
             "status": "passed",
             "at": "2026-12-16T10:58:15Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "b9fda5159c39",
+            "at": "2026-12-16T10:58:17Z"
+          },
+          "redFirst": {
+            "at": "2026-12-16T10:55:47Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: l19 (house FAIL) (l19 in a grouped view with 4 groups over 3 zones and 8 aggregated relations, no two aggregated lines share a segment, no line crosses a box that is not its end, and count badges keep a minimum gap and sit on their own line: the runner locates it in no declared test file) - SELFTEST FAILED: 18/19 cases passed; --case l19 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "P20.13-ng0",
           "title": "Fix BUG-75-ng0",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "scripts/lib/prescan/fileindex.mjs",
@@ -20453,14 +20466,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-16T10:58:18Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-75-ng0",
@@ -20476,7 +20489,13 @@
               "reads": "scripts/pipeline.mjs",
               "text": "declared to answer a reading: tests/pipeline.test.mjs reads scripts/pipeline.mjs - its own suite"
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T11:03:36Z.5181a2",
+            "status": "passed",
+            "at": "2026-12-16T11:03:36Z"
+          }
         },
         {
           "id": "P20.14-ng0",
@@ -23483,7 +23502,7 @@
     {
       "id": "BUG-74-ng0",
       "title": "Aggregated group lines in a grouped view share one bottom corridor and their count badges overlap",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "med",
       "reportedAt": "2026-12-16T08:11:14Z",
       "reportedBy": null,
@@ -23497,7 +23516,7 @@
         "tests/layout.test.mjs"
       ],
       "taskId": "P20.12-ng0",
-      "fixedIn": null,
+      "fixedIn": "b9fda5159c39",
       "notes": null
     },
     {

@@ -17,8 +17,7 @@
 import { mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FILES_CAP, buildFileIndex, capFileIndex, fileIndexText, normaliseScope } from './lib/prescan/fileindex.mjs';
-import { nodeResolver } from './lib/owner.mjs';
+import { FILES_CAP, buildFileIndex, capFileIndex, fileIndexText, keepForModel, normaliseScope } from './lib/prescan/fileindex.mjs';
 
 const USAGE = 'usage: node scripts/fileindex.mjs <repoDir> --commit <sha> [--scope <path>] [--model <model.json>] [--cap <n>] [--out <file>]';
 
@@ -43,23 +42,7 @@ function parseArgs(argv) {
   return opts;
 }
 
-// Every path an `evidence` array anywhere in the model cites.
-function citedPaths(model) {
-  const out = new Set();
-  const walk = (v) => {
-    if (Array.isArray(v)) v.forEach(walk);
-    else if (v && typeof v === 'object') {
-      for (const [k, x] of Object.entries(v)) {
-        if (k === 'evidence' && Array.isArray(x)) for (const e of x) if (e && typeof e.path === 'string') out.add(e.path);
-        walk(x);
-      }
-    }
-  };
-  walk(model);
-  return out;
-}
-
-// keep(path): the file is mapped by a node of the model or cited by evidence. Without a model nothing is.
+// keep(path): the file is mapped by a node of the model or cited by evidence (keepForModel). Without a model nothing is.
 function keeper(modelPath) {
   if (!modelPath) return () => false;
   let model;
@@ -68,10 +51,7 @@ function keeper(modelPath) {
   } catch (e) {
     throw new Error(`--model ${modelPath} is not readable JSON: ${e.message}`);
   }
-  const nodes = new Map((Array.isArray(model?.nodes) ? model.nodes : []).filter((n) => n && typeof n.id === 'string').map((n) => [n.id, n]));
-  const owner = nodeResolver(nodes);
-  const cited = citedPaths(model);
-  return (path) => cited.has(path) || owner(path) !== null;
+  return keepForModel(model);
 }
 
 function main() {

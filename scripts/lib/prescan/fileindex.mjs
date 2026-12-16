@@ -30,6 +30,7 @@ import {
   testDataReason,
 } from './inventory.mjs';
 import { genericRecipe } from './generic.mjs';
+import { nodeResolver } from '../owner.mjs';
 
 export const SCHEMA_VERSION = 1;
 export const FILES_CAP = 5000;
@@ -248,6 +249,36 @@ export function capFileIndex(index, { cap = FILES_CAP, keep = () => false } = {}
   out.collapsed = [...base, ...added].sort((a, b) => byCodeUnit(a.dir, b.dir));
   out.counts = { ...index.counts, listed, dirs: dirs.length, unlisted: (index.counts?.unlisted ?? 0) - unlistedGone };
   return out;
+}
+
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+// every path an `evidence` array anywhere in the model cites
+function citedPaths(model) {
+  const out = new Set();
+  const walk = (v) => {
+    if (Array.isArray(v)) v.forEach(walk);
+    else if (isObj(v)) {
+      for (const [k, x] of Object.entries(v)) {
+        if (k === 'evidence' && Array.isArray(x)) for (const e of x) if (isObj(e) && typeof e.path === 'string') out.add(e.path);
+        walk(x);
+      }
+    }
+  };
+  walk(model);
+  return out;
+}
+
+/**
+ * The `keep(path)` rule of capFileIndex for one model, the one rule the CLI (scripts/fileindex.mjs --model) and the
+ * pipeline (render's sidecar) share: a file is kept when a node's `paths` map it (the owner rule of lib/owner.mjs) or
+ * any `evidence` array of the model cites it. A model that is not an object, or that maps and cites nothing, keeps nothing.
+ */
+export function keepForModel(model) {
+  const nodes = new Map((isObj(model) && Array.isArray(model.nodes) ? model.nodes : []).filter((n) => isObj(n) && typeof n.id === 'string').map((n) => [n.id, n]));
+  const owner = nodeResolver(nodes);
+  const cited = citedPaths(model);
+  return (path) => cited.has(path) || owner(path) !== null;
 }
 
 /**

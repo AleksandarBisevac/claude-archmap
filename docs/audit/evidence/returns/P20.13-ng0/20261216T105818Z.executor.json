@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "test": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-16T11:01:40Z",
+    "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/fileindex.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: fi7c (house FAIL) (fi7c the CLI and the pipeline cap one model identically through the shared exported keep helper keepForModel: the runner locates it in no declared test file) - SELFTEST FAILED: 12/13 cases passed; --case fi7c names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "Added exported keepForModel(model) (with citedPaths and the nodeResolver import) to scripts/lib/prescan/fileindex.mjs. scripts/fileindex.mjs keeper() now returns keepForModel(model); its citedPaths copy and nodeResolver import are deleted. scripts/pipeline.mjs imports keepForModel, passes it to capFileIndex, and its citedPaths/keeperOf copies and the now-unused nodeResolver import are deleted. The shared rule is the pipeline's stricter isObj form (arrays are not nodes or evidence entries); the CLI copy accepted arrays there, which no valid model has. New test fi7c: helper semantics (mapped, cited, uncited, null/empty model), source check that neither caller defines its own citedPaths/keeperOf and both use keepForModel, and CLI --model --cap 14 stdout byte-equal to capFileIndex with keepForModel (the pipeline path). Full suite: TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs -> ALL PASS 787/787. Dependants: schema/archmap-files.schema.json, scripts/render.mjs, tests/commands.test.mjs, CHANGELOG.md, commands/render.md, docs/roadmap.md, model-schema.md, usage.mjs, evals/merge/readme tests, docs/architecture/*: still correct, output bytes unchanged (full suite green, fi11 and p53 included); no export removed, one added.",
+    "descriptive": "The CLI and the pipeline now cap a model through one shared keepForModel helper instead of two copies of the rule."
+  },
+  "testsAdded": [
+    "fi7c: keepForModel semantics, no duplicate keep rule in the CLI or pipeline, and CLI output byte-equal to the library cap with the shared helper"
+  ],
+  "casesAdded": [
+    "fi7c"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:e2798fa69a4bcfd9c3f1dcd670119d535340568a73fa16715892b61ab7f0f156\",\"dirtyDigest\":\"sha256:247d35b07e8305c1fd5195065fca106e9463ab36572ee2d308271a5b5d516ad2\",\"dirtyPaths\":{\"scripts/fileindex.mjs\":\"8b6ff092d46f37df\",\"scripts/lib/prescan/fileindex.mjs\":\"9497e61c4460e160\",\"scripts/pipeline.mjs\":\"ab43b98be8b973f4\",\"tests/fileindex.test.mjs\":\"b542ccabbae145e9\"},\"head\":\"b9fda51\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/fileindex.mjs\",\"scripts/lib/prescan/fileindex.mjs\",\"scripts/pipeline.mjs\",\"tests/fileindex.test.mjs\",\"tests/pipeline.test.mjs\"],\"scopeDigest\":\"sha256:910475986817092f2aa963c524d928b909d475bcc69b316980ea323cbb752ddb\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

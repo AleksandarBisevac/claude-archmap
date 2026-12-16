@@ -77,8 +77,7 @@ import { tmpdir, userInfo } from 'node:os';
 import { basename, dirname, join, relative, resolve, isAbsolute, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { matchAny } from './lib/glob.mjs';
-import { nodeResolver } from './lib/owner.mjs';
-import { FILES_CAP, buildFileIndex, capFileIndex, fileIndexText } from './lib/prescan/fileindex.mjs';
+import { FILES_CAP, buildFileIndex, capFileIndex, fileIndexText, keepForModel } from './lib/prescan/fileindex.mjs';
 import { CAPS, EXPLORER_MIN_TOOL_CALLS, MONOLITH_LINES } from './merge.mjs';
 import { SKIPPED_CAP } from './prescan.mjs';
 import { makeRow, readLedger, renderTable, summarize } from './usage.mjs';
@@ -766,30 +765,6 @@ function buildWorkIndex(ctx, { repo, work, commit, scope }) {
   }
 }
 
-// every path an `evidence` array anywhere in the model cites
-function citedPaths(model) {
-  const out = new Set();
-  const walk = (v) => {
-    if (Array.isArray(v)) v.forEach(walk);
-    else if (isObj(v)) {
-      for (const [k, x] of Object.entries(v)) {
-        if (k === 'evidence' && Array.isArray(x)) for (const e of x) if (isObj(e) && typeof e.path === 'string') out.add(e.path);
-        walk(x);
-      }
-    }
-  };
-  walk(model);
-  return out;
-}
-
-// keep(path) for capFileIndex, the same rule as scripts/fileindex.mjs --model: a node maps the file or evidence cites it
-function keeperOf(model) {
-  const nodes = new Map(list(model?.nodes).filter((n) => isObj(n) && typeof n.id === 'string').map((n) => [n.id, n]));
-  const owner = nodeResolver(nodes);
-  const cited = citedPaths(model);
-  return (path) => cited.has(path) || owner(path) !== null;
-}
-
 /**
  * Cap <work>/files.json with the final model and write <out>/architecture.files.json. The index must be of the model's
  * meta.commit: a work index of another commit (an update that found nothing affected keeps the old meta.commit) is rebuilt
@@ -820,7 +795,7 @@ function writeSidecar(state, work, model, cap) {
       return none(`no file index at ${commit.slice(0, 12)}: ${e.message}`);
     }
   }
-  const capped = capFileIndex(index, { cap, keep: keeperOf(model) });
+  const capped = capFileIndex(index, { cap, keep: keepForModel(model) });
   mkdirSync(state.out, { recursive: true });
   writeFileSync(path, fileIndexText(capped));
   return {

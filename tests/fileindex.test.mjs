@@ -370,6 +370,43 @@ test('fi7b the CLI applies the cap with the model: mapped files (node paths) and
   for (const bad of ['0', 'x', '-3', '1.5']) assert.equal(run(repo, '--commit', head(repo), '--cap', bad).status, 2, `--cap ${bad}`);
 });
 
+test('fi7c the CLI and the pipeline cap one model identically through the shared exported keep helper keepForModel', async () => {
+  const { keepForModel } = await import(LIB);
+  assert.equal(typeof keepForModel, 'function', 'fileindex.mjs exports keepForModel(model)');
+  // the helper: a node path glob maps a file, any evidence path cites one; no model (or a model of nothing) keeps nothing
+  const model = {
+    nodes: [{ id: 'core', level: 1, paths: ['src/core/**'], evidence: [{ path: 'README.md', lines: '1' }] }],
+    entities: [{ id: 'e', evidence: [{ path: 'lib/f1.js', lines: '1' }] }],
+    edges: [],
+  };
+  const keep = keepForModel(model);
+  assert.equal(typeof keep, 'function');
+  for (const p of ['src/core/f0.js', 'README.md', 'lib/f1.js']) assert.equal(keep(p), true, `${p} is kept`);
+  for (const p of ['big/f0.js', 'lib/f2.js', 'src/other/x.js']) assert.equal(keep(p), false, `${p} is not kept`);
+  assert.equal(keepForModel(null)('README.md'), false);
+  assert.equal(keepForModel({})('README.md'), false);
+  // neither caller keeps its own copy of the rule: both import the one helper
+  for (const f of [FILEINDEX, join(ROOT, 'scripts', 'pipeline.mjs')]) {
+    const src = readFileSync(f, 'utf8');
+    assert.match(src, /\bkeepForModel\b/, `${f} uses keepForModel`);
+    assert.ok(!/function\s+citedPaths\b|function\s+keeperOf\b/.test(src), `${f} still carries its own copy of the keep rule`);
+  }
+  // the CLI (--model --cap) caps one repository exactly as the library does with the shared helper (what pipeline.mjs calls)
+  const files = { 'README.md': 'r\n' };
+  for (const [dir, n] of [['src/core', 6], ['lib', 3], ['big', 10], ['mid', 4], ['small', 4]]) {
+    for (let i = 0; i < n; i++) files[`${dir}/f${i}.js`] = `${dir} ${i}\n`;
+  }
+  const repo = makeRepo(files);
+  const dir = tmp('archmap-fileindex-keep-');
+  writeFileSync(join(dir, 'model.json'), JSON.stringify(model));
+  const { buildFileIndex, capFileIndex, fileIndexText } = await import(LIB);
+  const cli = run(repo, '--commit', head(repo), '--model', join(dir, 'model.json'), '--cap', '14');
+  assert.equal(cli.status, 0, cli.stderr);
+  const lib = fileIndexText(capFileIndex(buildFileIndex(repo, { commit: head(repo) }), { cap: 14, keep }));
+  assert.equal(cli.stdout, lib, 'the CLI and the pipeline path cap one model to the same bytes');
+  assert.deepEqual(JSON.parse(cli.stdout).collapsed.map((c) => c.dir), ['big', 'mid']);
+});
+
 const walk = (v, f) => {
   f(v);
   if (Array.isArray(v)) for (const x of v) walk(x, f);
