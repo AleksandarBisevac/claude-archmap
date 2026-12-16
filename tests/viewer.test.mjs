@@ -4020,6 +4020,30 @@ test('v85 a real browser at 1280x800: following a link to an issue card (opening
   assert.ok(measured >= 1, `the test measured ${measured} card landings`);
 });
 
+// BF9.25 (BUG-96): BF9.21 gave the ER figure roving keys, but only the graph panes said so. The ER panel carries a help line of its own,
+// in the style and wording of the graph panes' "How to read" help, that names Tab, the arrow keys, Home and End, Enter and Escape.
+test('v87 the ER panel help text names Tab, the arrow keys, Home/End, Enter and Escape, in the wording of the graph panes help', () => {
+  const panelOf = (html, id) => { const m = html.match(new RegExp(`<section\\b[^>]*\\bid="${id}"[^>]*>[\\s\\S]*?</section>`)); assert.ok(m, `no panel #${id}`); return m[0]; };
+  const textOf = (s) => s.replace(/<[^>]*>/g, ' ').replace(/&[a-z]+;/g, ' ').replace(/\s+/g, ' ');
+  for (const html of [clean, internal]) {
+    const er = panelOf(html, 'er');
+    const help = [...er.matchAll(/<div\b[^>]*\bclass="fighelp"[^>]*>[\s\S]*?<\/div>/g)].map((m) => ({ tag: m[0], text: textOf(m[0]) }));
+    assert.equal(help.length, 1, 'the ER panel has one "How to read" help region');
+    const line = help[0].text;
+    assert.match(line, /\bTab\b/, 'the help names Tab');
+    assert.match(line, /arrow keys/i, 'the help names the arrow keys');
+    assert.match(line, /Home and End/, 'the help names Home and End'); assert.match(line, /\bEnter\b/, 'the help names Enter'); assert.match(line, /\bEscape\b/, 'the help names Escape');
+    // a toggle button, as the graph panes have: "How to read", aria-expanded, aria-controls naming the folded region
+    const id = help[0].tag.match(/\bid="([^"]+)"/)[1];
+    assert.match(help[0].tag, /\bhidden\b/, 'the help is folded on load');
+    assert.match(er, new RegExp(`<button\\b[^>]*\\bclass="btn tgl"[^>]*\\baria-expanded="false"[^>]*\\baria-controls="${id}"[^>]*>How to read</button>`), 'a "How to read" toggle opens it');
+    // the graph panes say the same keys in the same words
+    const tail = 'the arrow keys then move between the';
+    assert.ok(viewerScriptOf(html).includes('Tab enters the diagram once: ' + tail + ' boxes, Home and End go to the first and last, Enter opens one and Escape steps back out.'), 'the graph panes help carries the key sentence');
+    assert.ok(line.includes('Tab enters the diagram once: ' + tail + ' entities, Home and End go to the first and last, Enter opens one and Escape steps back out.'), 'the ER help has the graph panes key sentence, with entities for boxes');
+  }
+});
+
 // BF9.23 touches viewer.css (the issue card's scroll margin): the state parity of every control the sheet gives a hover rule, measured
 // at the 1536x864 window with the v27 probe (v79 does it at 1280x800, v81 at 1920x1080, v83 at 1366x768); .ent, .node and .grp in the focus state too.
 test('v86 a real browser at 1536x864: every control with a hover rule (#qres li, .btn, .ent, .evchip, .fld, .grp, .ilink, .lnk, .node, .opb, .tab, a, nav.sections .navtab) and the pressed zoom-row scale button changes its own box in the hover state; .ent, .node and .grp in the focus state', async (t) => {

@@ -92,6 +92,14 @@
       </div>
       <div class="panel">
         <div class="panel-bar"><div class="legend erkey" id="er-key"></div></div>
+        <div class="keybar">
+          <div class="keytools">
+            <button type="button" class="btn tgl" id="er-help-btn" aria-expanded="false" aria-controls="er-help">How to read</button>
+          </div>
+        </div>
+        <div class="fighelp" id="er-help" role="note" aria-label="How to read the diagram" hidden>
+          <p>Tab enters the diagram once: the arrow keys then move between the entities, Home and End go to the first and last, Enter opens one and Escape steps back out.</p>
+        </div>
         <figure>
           <div class="fig-scroll"><svg id="ersvg" class="er" role="group" aria-label="Entity relationship diagram"></svg></div>
           <figcaption id="er-cap"></figcaption>
