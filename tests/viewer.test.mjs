@@ -2429,6 +2429,50 @@ test('v53 treeFromIndex compacts single-child folder chains, keeps skipped and c
   assert.deepEqual([empty.type, empty.files, empty.children.length], ['dir', 0, 0]);
 });
 
+test('v53b treeFromIndex with a collapsed a/b and kept sub-directories a/b/c and a/b/e yields one a/b folder holding them and the summary row, every key unique, rollups adding up', () => {
+  const index = {
+    schemaVersion: 1, commit: 'abc1234', scope: '',
+    counts: { files: 8, listed: 5, dirs: 4, bytes: 450, lines: 45, skipped: 0, unlisted: 0 },
+    dirs: [
+      { d: '', f: [['README.md', 10, 1]] },
+      { d: 'a', f: [['top.txt', 20, 2]] },
+      { d: 'a/b/c', f: [['c1.txt', 30, 3]] },
+      { d: 'a/b/e', f: [['e1.txt', 40, 4], ['e2.txt', 50, 5]] },
+    ],
+    skipped: [], collapsed: [{ dir: 'a/b', files: 3, bytes: 300, lines: 30 }], marks: {},
+  };
+  const tree = V.treeFromIndex(index);
+  const keyOf = (n) => n.key ?? n.path;
+  // every key in the tree is unique (Explorer state keys on it)
+  const keys = [];
+  everyNode(tree, (n) => keys.push(keyOf(n)));
+  assert.equal(new Set(keys).size, keys.length, `duplicate keys: ${keys.filter((k, i) => keys.indexOf(k) !== i).join(', ')}`);
+  // one folder a/b, not a folder and a collapsed row side by side
+  const a = nodeAt(tree, 'a');
+  assert.ok(a && a.type === 'dir', 'a is a folder');
+  const bs = a.children.filter((c) => c.name === 'b' || c.path === 'a/b');
+  assert.equal(bs.length, 1, 'exactly one a/b node under a');
+  const b = bs[0];
+  assert.equal(b.type, 'dir', 'a/b is a folder');
+  assert.equal(a.children.filter((c) => c.type === 'collapsed').length, 0, 'no collapsed row beside the folder');
+  // the folder holds the kept sub-directories and the summary row
+  assert.ok(b.children.some((c) => c.path === 'a/b/c'), 'a/b/c is inside a/b');
+  assert.ok(b.children.some((c) => c.path === 'a/b/e'), 'a/b/e is inside a/b');
+  const summary = b.children.filter((c) => c.type === 'collapsed');
+  assert.equal(summary.length, 1, 'the collapsed summary row is inside a/b');
+  assert.deepEqual([summary[0].files, summary[0].bytes, summary[0].lines], [3, 300, 30]);
+  assert.notEqual(keyOf(summary[0]), keyOf(b), 'the summary row key is not the folder key');
+  // rollups: the folder counts its kept files and the summary
+  assert.deepEqual([b.files, b.bytes, b.lines], [6, 30 + 90 + 300, 3 + 9 + 30]);
+  assert.deepEqual([tree.files, tree.bytes, tree.lines], [index.counts.files, index.counts.bytes, index.counts.lines]);
+  everyNode(tree, (n) => {
+    if (n.type !== 'dir') return;
+    assert.equal(n.files, n.children.reduce((s, c) => s + c.files, 0) + (n.unlisted ?? 0), `${n.path || '(root)'}: files = children + unlisted`);
+    assert.equal(n.lines, n.children.reduce((s, c) => s + c.lines, 0), `${n.path || '(root)'}: lines = children`);
+  });
+  assert.equal(leavesOf(tree).length, 5, 'one file row per listed file');
+});
+
 test('v54 the fallback treeFromModel (a map without an index) holds exactly the owned prefixes and the cited paths', () => {
   assert.equal(typeof V.treeFromModel, 'function', 'the viewer exports treeFromModel(model)');
   const tree = V.treeFromModel(model);

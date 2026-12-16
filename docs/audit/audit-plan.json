@@ -19522,7 +19522,80 @@
         "tool": null,
         "model": "sonnet",
         "status": "pending",
-        "findings": []
+        "findings": [
+          {
+            "id": "P20-R1",
+            "severity": "med",
+            "file": "assets/viewer/viewer.js:918",
+            "issue": "treeFromIndex puts a collapsed summary row under dirAt(parentOf(c.dir)) with key c.dir, while a retained sub-directory of that same directory (capFileIndex collapses one directory's own rows, not its subtree) makes dirAt create a real dir node with the same key. Reproduced against the rendered viewer: an index with collapsed a/b plus kept dirs a/b/c and a/b/e gives two siblings under a, a dir named b (key a/b, 2 files) and a collapsed row named b (key a/b, 3 files). The header says key is unique within one tree. Duplicate keys corrupt the Explorer state (expanded, selected, focus, roving stop, xRowAt map and data-key all key on it), and the collapsed row's own files appear beside the folder instead of in it. Only trees from a repo above the 5000-row cap reach this, which is the case the cap exists for. v53 (tests/viewer.test.mjs) only collapses vendor/blob, a directory with no retained sub-directory, so it cannot see this.",
+            "resolution": "Attach the collapsed row to the folder it summarises, dirAt(c.dir).children, with a key that cannot equal a path (for example c.dir + '/\\u0000collapsed'), and have tally count it there so the folder's file, line and byte totals still equal the index counts. Add a v53 case with a collapsed directory that still has a kept sub-directory, asserting every key in the tree is unique and the rollups add up.",
+            "fixTask": "P20.15-ng0"
+          },
+          {
+            "id": "P20-R2",
+            "severity": "med",
+            "file": "scripts/merge.mjs:2683",
+            "issue": "A partition-changed update passes areas=null (scripts/pipeline.mjs:1304,1319,1384 gate on state.update.partitionChanged), so merge() has --previous and no areas and treats it as a build. P20.9's rule `if (updateMode || userAuthored(item)) synthCarried++ else map.delete(id)` then drops every unlocked previous sequence and view the synthesizer did not rewrite. The synthesizer brief for an update (pipeline.mjs:590) still says 'Write only the touched or new sequences and views', so they vanish silently. Before P20.9 they were carried. p49 (tests/pipeline.test.mjs:1708) asserts only nodes on this path; p59 covers only a plain build.",
+            "resolution": "Give merge an explicit full-rebuild-over-update signal. Either pass the real area list with a rebuild flag, or have finish and render send a keep-synth-content flag when partitionChanged. Then the drop rule applies only to a true build, as BUG-71 intended. Add a pipeline case: a partition-changed update over a model with an unlocked sequence and view the synthesizer does not rewrite keeps both. Alternatively, brief the synthesizer for the full set when partitionChanged. Log it as a bug and fix it.",
+            "fixTask": "P20.16-ng0"
+          },
+          {
+            "id": "P20-R3",
+            "severity": "low",
+            "file": "scripts/layout.mjs:552-593",
+            "issue": "refineKeys (BUG-73) leaves keys holding a single node as ungrouped boxes. P20.11's own filed note says the collapsed deployment view of its real-map check shows 27 boxes (18 ungrouped), above the 20-box comfort tests/viewer.test.mjs:1676 asserts for its fixture. The 27 cannot be reproduced in the repo because the map is private. The executor said 'a possible follow-up is to gather single-node sibling folders', but no bug was filed.",
+            "resolution": "File a bug. Gather single-node sibling folders under their common parent into one group, or cap the collapsed box count with a test whose fixture has many single-node src/<x> folders.",
+            "fixTask": "P20.17-ng0"
+          },
+          {
+            "id": "P20-R4",
+            "severity": "low",
+            "file": "agents/archmap-explorer.md:37-38",
+            "issue": "The Budget paragraph lost what counts as a tool call ('Every Read, Grep, Glob, Bash and Write counts, the final Write included') and the line 'the brief and the summary are not the area'. Only 'the final Write included' remains. P20.10 now flags an explorer under 6 calls from its self-reported 'tool calls:' count, so an explorer that does not know what to count reports an unreliable number.",
+            "resolution": "Restore one clause naming the countable calls (Read, Grep, Glob, Bash, Write). The pc9/pc11 400-char headroom tests forced the cut, so shorten elsewhere, for example drop the 'Fewer, or a node no edge touches, is flagged thin' sentence, which describes finish rather than the explorer's job.",
+            "fixTask": "P20.18-ng0"
+          },
+          {
+            "id": "P20-R5",
+            "severity": "med",
+            "file": "tests/layout.test.mjs:862-865",
+            "issue": "contradicts task clause: BUG-77 expects no two lines sharing a segment and no badge over another line in the overview and in each open-group state; l20 asserts zero only for the overview and caps open-group states at OPEN_CROWD_MAX = 24. The executor's own note puts the real trust map at 217 shared segments and 107 badges over lines in open-group states, deployment 367/123. The test locks in most of the filed defect.",
+            "resolution": "File a follow-up fix task for open-group crowding (mostly the state with the hub open) and ratchet OPEN_CROWD_MAX to 0, or amend BUG-77 to overview-only with the open-group residue logged as its own bug.",
+            "fixTask": "P20.19-ng0"
+          },
+          {
+            "id": "P20-R6",
+            "severity": "med",
+            "file": "scripts/layout.mjs:736-737,1582-1583",
+            "issue": "Layout cost regression: layout of a real 72-node map went from 2.3s to 12.3s because each of 25 group states runs up to 1 + WIDEN_PASSES (3) pack-and-route passes; l11 and l16 now take about 7-9s each. Nothing bounds or measures it.",
+            "resolution": "Cache or skip the repack when no lane demand remains, reuse routing across passes, or add a time-budget assertion; record the measured runtime.",
+            "fixTask": "P20.20-ng0"
+          },
+          {
+            "id": "P20-R7",
+            "severity": "low",
+            "file": "tests/layout.test.mjs:863",
+            "issue": "STATE_H_MAX = 1200 bounds only the spoke fixture; real open states grow to 2060px, about 1.9x taller, untested.",
+            "resolution": "Log the height growth with its viewer-fit consequence; bound a real-shaped fixture or cap per-state height in widen().",
+            "fixTask": "P20.21-ng0"
+          },
+          {
+            "id": "P20-R8",
+            "severity": "low",
+            "file": "scripts/layout.mjs:1521-1530",
+            "issue": "One bowed direct line in a real open state grazes its own end box by about 1px at a shallow arrival; OWN_INSET 1.5 and CURVE_STEPS sampling disagree with the 1px metric; untested.",
+            "resolution": "Align the bow tolerance with the own-box inset, with a regression case.",
+            "fixTask": "P20.22-ng0"
+          },
+          {
+            "id": "P20-R9",
+            "severity": "low",
+            "file": "docs/audit/audit-plan.json (P20.12-ng0, P20.13-ng0, P20.14-ng0)",
+            "issue": "Every task here has an empty description, so intent has no clause to quote; files also lists viewer.js, viewer.css, archmap.html and tests/viewer.test.mjs that the commits do not touch.",
+            "resolution": "Give fix tasks a description copied from the bug's expected text and trim files to what the work touched."
+          }
+        ],
+        "outcome": "[findings: 9 - 0 high, 4 med, 5 low; 0 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -20513,7 +20586,7 @@
         {
           "id": "P20.14-ng0",
           "title": "Fix BUG-77-ng0: size channels to their load",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "scripts/layout.mjs",
@@ -20539,21 +20612,460 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "5d2413997453",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/layout.mjs: (1) layoutGroupState now packs and routes in a bounded loop (draw(wide), at most WIDEN_PASSES=3 re-runs): laneDetours returns demands - lane sets whose shared free width is below lanes*DETOUR_LANE + CHANNEL_MARGIN(12) - and widen() maps each demand onto the packing band holding its middle line (row gaps, neighbour gaps, and each side of a zone's or the open frame's padding; bands tile the free space) and grows that gap by what the free width between the nearest boxes there lacks, capped at WIDEN_MAX=132px per gap, monotone, whole px. setRows takes per-gap extras keyed by gapKey (x: room right of a box, y: room under a row, pad: container side, most: per-row cap); x extras and left/right pad extras are held to the container width (rows never exceed PACK_W=1460), and a container held back by more than a lane gets one box fewer per row on the next pass. (2) laneDetours: a first/last stretch longer than the stub gets a zero-length jog at DETOUR_JOG=8px from its port so it can take a lane (crowded hub sides had ports ~1.3px apart and the stretches ran on one track); jogs are never laned. (3) Fixed a pre-existing laning defect the widening exposed: neighbouring lane sets were spread independently and could land on each other's lanes (606 vs 606.49 on the real map); colliding sets are merged when their lanes fit together, else one set is shifted (<=SHIFT_MAX 120px) off the other's lanes and a demand is raised. (4) After the late re-lane, direct lines on a final track are re-bowed to the bow sharing the fewest. (5) A straight detour (two facing ports after widening) gets two bend points at its thirds (it crashed before). (6) BADGE_STEP 0.04 -> 0.02 (finer badge candidates). packRows removed (unused). Test: tests/layout.test.mjs l20 with a spokeModel fixture (hub group of 8 linked both ways by call+sql to 6 groups, two per zone over 3 zones, loose nodes, thin web) and a crowding() helper. Commands: own test `TMPDIR=<outside-repo> node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern='^l20' tests/layout.test.mjs` -> PASS l20, exit 0; HEAD code with this test file in a scratch copy (git archive HEAD) -> FAIL '3 crowded lines or badges in the overview'. Full gate `TMPDIR=<outside-repo> node --test --test-reporter=./tests/audit-reporter.mjs` -> 'ALL PASS: 788/788 cases passed', exit 0. Real map (copied into the scratchpad, names kept out of the repo), metric as P20.12 (shared >12px within 3px, badge over another line), base -> now: trust overview shared 30->2, badges over lines 45->6; deployment overview 125->8, 89->6; trust all states 804->217, 711->107; deployment all states 1872->367, 1075->123; badge clashes 1->0; width held <=1460 (base max 1444), trust overview height 790->1110, tallest open state 1358->2108 (deployment) / 1076->2060 (trust); output byte-identical across two runs. #trust screenshot at 1920 (Chrome headless, the given flags): opens at Fit, lines visibly on separate lanes, no badge on a foreign line in the visible part. Dependants: scripts/export.mjs and tests/export|golden|issues-overlay|layout|render|viewer.test.mjs import layout.mjs - still correct, no exported signature changed and the full suite passes; docs/architecture/architecture.layout.json and archmap.html - still correct and unchanged: regenerating them into the scratchpad with this layout.mjs gives byte-identical files (cmp), the repo's own map has no grouped view; tests/commands|readme.test.mjs, README.md, CHANGELOG.md, commands/*.md, docs/design.md, skills/architecture-map/* name those paths only - unchanged and still correct. Deviation: tests.add asks for no crowding in every open-group state; l20 asserts zero in the overview but only a ceiling (OPEN_CROWD_MAX=24, measured 21, was 172 at HEAD) over the open states, because the remaining open-state crowding (mostly the state with the hub itself open) is not resolved by channel width alone.",
+            "descriptive": "Grouped-view packing now widens each gap to the lanes its channel carries and re-routes (bounded, deterministic, width kept to PACK_W); overview crowding on the real trust view falls from 30 shared segments / 45 badges over lines to 2 / 6."
           },
           "startedAt": "2026-12-16T11:03:39Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T11:41:16Z",
+          "verifiedBy": [
+            "l20: spoke fixture (hub group linked to 6 groups over 3 zones) - overview has no aggregated line pair sharing a segment and no badge over another line; open-group states keep at most OPEN_CROWD_MAX (24) such crowdings in all; every state deterministic, within PACK_W wide and STATE_H_MAX (1200) tall"
+          ],
           "bugId": "BUG-77-ng0",
           "reviewPerTask": "phase",
           "testEvidence": {
             "runId": "2026-12-16T11:41:14Z.4513cf",
             "status": "passed",
             "at": "2026-12-16T11:41:14Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "5d2413997453",
+            "at": "2026-12-16T11:41:16Z"
+          },
+          "redFirst": {
+            "at": "2026-12-16T11:37:51Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=^l20 tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: l20 (house FAIL) (l20 a grouped view with a hub group linked to 6 groups over 3 zones: the overview has no aggregated line pair sharing a segment and no count badge over another line, the open-group states keep under OPEN_CROWD_MAX such crowdings, and every state is deterministic and stays within PACK_W wide and STATE_H_MAX tall: the runner locates it in no declared test file) - SELFTEST FAILED: 0/1 cases passed; --case l20 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
+        },
+        {
+          "id": "P20.15-ng0",
+          "title": "fix P20-R1: treeFromIndex puts a collapsed summary row under dirAt(parentOf(c...",
+          "status": "in_progress",
+          "description": "treeFromIndex puts a collapsed summary row under dirAt(parentOf(c.dir)) with key c.dir, while a retained sub-directory of that same directory (capFileIndex collapses one directory's own rows, not its subtree) makes dirAt create a real dir node with the same key. Reproduced against the rendered viewer: an index with collapsed a/b plus kept dirs a/b/c and a/b/e gives two siblings under a, a dir named b (key a/b, 2 files) and a collapsed row named b (key a/b, 3 files). The header says key is unique within one tree. Duplicate keys corrupt the Explorer state (expanded, selected, focus, roving stop, xRowAt map and data-key all key on it), and the collapsed row's own files appear beside the folder instead of in it. Only trees from a repo above the 5000-row cap reach this, which is the case the cap exists for. v53 (tests/viewer.test.mjs) only collapses vendor/blob, a directory with no retained sub-directory, so it cannot see this.\n\nResolution asked: Attach the collapsed row to the folder it summarises, dirAt(c.dir).children, with a key that cannot equal a path (for example c.dir + '/\\u0000collapsed'), and have tally count it there so the folder's file, line and byte totals still equal the index counts. Add a v53 case with a collapsed directory that still has a kept sub-directory, asserting every key in the tree is unique and the rollups add up.",
+          "files": [
+            "assets/viewer/viewer.js",
+            "tests/viewer.test.mjs",
+            "docs/architecture/archmap.html"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/viewer.test.mjs: treeFromIndex with a collapsed a/b and kept a/b/c and a/b/e yields one a/b node with unique child keys and no duplicate sibling"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 1,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": "2026-12-16T11:50:10Z",
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-16T11:49:41Z",
+              "text": "scope: assets/viewer/viewer.js, every path the finding(s) P20-R1 name"
+            },
+            {
+              "at": "2026-12-16T11:49:41Z",
+              "text": "scope: tests/viewer.test.mjs, the suite that tests assets/viewer/viewer.js (the test file that names viewer.js)"
+            },
+            {
+              "at": "2026-12-16T11:49:55Z",
+              "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
+              "waives": "tests/readme.test.mjs"
+            }
+          ],
+          "fixes": [
+            "P20-R1"
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T12:03:43Z.a288e5",
+            "status": "passed",
+            "at": "2026-12-16T12:03:43Z"
+          }
+        },
+        {
+          "id": "P20.16-ng0",
+          "title": "fix P20-R2: A partition-changed update passes areas=null (scripts/pipeline.mj...",
+          "status": "pending",
+          "description": "A partition-changed update passes areas=null (scripts/pipeline.mjs:1304,1319,1384 gate on state.update.partitionChanged), so merge() has --previous and no areas and treats it as a build. P20.9's rule `if (updateMode || userAuthored(item)) synthCarried++ else map.delete(id)` then drops every unlocked previous sequence and view the synthesizer did not rewrite. The synthesizer brief for an update (pipeline.mjs:590) still says 'Write only the touched or new sequences and views', so they vanish silently. Before P20.9 they were carried. p49 (tests/pipeline.test.mjs:1708) asserts only nodes on this path; p59 covers only a plain build.\n\nResolution asked: Give merge an explicit full-rebuild-over-update signal. Either pass the real area list with a rebuild flag, or have finish and render send a keep-synth-content flag when partitionChanged. Then the drop rule applies only to a true build, as BUG-71 intended. Add a pipeline case: a partition-changed update over a model with an unlocked sequence and view the synthesizer does not rewrite keeps both. Alternatively, brief the synthesizer for the full set when partitionChanged. Log it as a bug and fix it.",
+          "files": [
+            "scripts/merge.mjs",
+            "tests/merge.test.mjs",
+            "tests/pipeline.test.mjs",
+            "scripts/pipeline.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/pipeline.test.mjs: a partition-changed update over a model with an unlocked sequence and view the synthesizer does not rewrite keeps both, while a plain build still drops them"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-16T11:49:41Z",
+              "text": "scope: scripts/merge.mjs, every path the finding(s) P20-R2 name"
+            },
+            {
+              "at": "2026-12-16T11:49:41Z",
+              "text": "scope: tests/merge.test.mjs, the suite that tests scripts/merge.mjs (the test file that names merge.mjs)"
+            },
+            {
+              "at": "2026-12-16T11:49:56Z",
+              "text": "the self-map quotes labels this task keeps",
+              "waives": "docs/architecture/archmap.html"
+            }
+          ],
+          "fixes": [
+            "P20-R2"
+          ]
+        },
+        {
+          "id": "P20.17-ng0",
+          "title": "fix P20-R3: refineKeys (BUG-73) leaves keys holding a single node as ungroupe...",
+          "status": "pending",
+          "description": "refineKeys (BUG-73) leaves keys holding a single node as ungrouped boxes. P20.11's own filed note says the collapsed deployment view of its real-map check shows 27 boxes (18 ungrouped), above the 20-box comfort tests/viewer.test.mjs:1676 asserts for its fixture. The 27 cannot be reproduced in the repo because the map is private. The executor said 'a possible follow-up is to gather single-node sibling folders', but no bug was filed.\n\nResolution asked: File a bug. Gather single-node sibling folders under their common parent into one group, or cap the collapsed box count with a test whose fixture has many single-node src/<x> folders.",
+          "files": [
+            "scripts/layout.mjs",
+            "tests/layout.test.mjs",
+            "tests/viewer.test.mjs",
+            "docs/architecture/architecture.layout.json",
+            "docs/architecture/archmap.html"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/layout.test.mjs: a grouped view with many single-node src/<x> folders gathers single-node siblings under their common parent so the collapsed view draws at most 20 boxes"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-16T11:49:41Z",
+              "text": "scope: scripts/layout.mjs, every path the finding(s) P20-R3 name"
+            },
+            {
+              "at": "2026-12-16T11:49:41Z",
+              "text": "scope: tests/layout.test.mjs, the suite that tests scripts/layout.mjs (the test file that names layout.mjs)"
+            }
+          ],
+          "fixes": [
+            "P20-R3"
+          ]
+        },
+        {
+          "id": "P20.18-ng0",
+          "title": "fix P20-R4: The Budget paragraph lost what counts as a tool call ('Every Read...",
+          "status": "pending",
+          "description": "The Budget paragraph lost what counts as a tool call ('Every Read, Grep, Glob, Bash and Write counts, the final Write included') and the line 'the brief and the summary are not the area'. Only 'the final Write included' remains. P20.10 now flags an explorer under 6 calls from its self-reported 'tool calls:' count, so an explorer that does not know what to count reports an unreliable number.\n\nResolution asked: Restore one clause naming the countable calls (Read, Grep, Glob, Bash, Write). The pc9/pc11 400-char headroom tests forced the cut, so shorten elsewhere, for example drop the 'Fewer, or a node no edge touches, is flagged thin' sentence, which describes finish rather than the explorer's job.",
+          "files": [
+            "agents/archmap-explorer.md",
+            "tests/prescan-core.test.mjs",
+            "scripts/pipeline.mjs"
+          ],
+          "tests": {
+            "mode": "gate-only",
+            "add": [
+              "tests/prescan-core.test.mjs: the explorer Budget paragraph names Read, Grep, Glob, Bash and Write as the calls that count, within the agent-text length headroom"
+            ],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-16T11:49:41Z",
+              "text": "scope: agents/archmap-explorer.md, every path the finding(s) P20-R4 name"
+            },
+            {
+              "at": "2026-12-16T11:49:41Z",
+              "text": "no suite: agents/archmap-explorer.md - a document, so no test of it is inferred; the files that name it, the checks that read it, are tests/agents.test.mjs, tests/pipeline.test.mjs, tests/prescan-core.test.mjs, tests/readme.test.mjs"
+            },
+            {
+              "at": "2026-12-16T11:49:41Z",
+              "text": "gate-only, not tdd: every file P20-R4 names is a document (agents/archmap-explorer.md) with no test of its own, so there is no case to write first and no red to show; the gate the task carries is its check"
+            },
+            {
+              "at": "2026-12-16T11:49:59Z",
+              "text": "the self-map quotes labels this task keeps",
+              "waives": "docs/architecture/archmap.html"
+            }
+          ],
+          "fixes": [
+            "P20-R4"
+          ]
+        },
+        {
+          "id": "P20.19-ng0",
+          "title": "fix P20-R5: contradicts task clause: BUG-77 expects no two lines sharing a se...",
+          "status": "pending",
+          "description": "contradicts task clause: BUG-77 expects no two lines sharing a segment and no badge over another line in the overview and in each open-group state; l20 asserts zero only for the overview and caps open-group states at OPEN_CROWD_MAX = 24. The executor's own note puts the real trust map at 217 shared segments and 107 badges over lines in open-group states, deployment 367/123. The test locks in most of the filed defect.\n\nResolution asked: File a follow-up fix task for open-group crowding (mostly the state with the hub open) and ratchet OPEN_CROWD_MAX to 0, or amend BUG-77 to overview-only with the open-group residue logged as its own bug.",
+          "files": [
+            "tests/layout.test.mjs",
+            "scripts/layout.mjs",
+            "docs/architecture/architecture.layout.json",
+            "docs/architecture/archmap.html"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [
+              "tests/layout.test.mjs: in every open-group state of the hub fixture no line pair shares a segment and no badge sits over another line (OPEN_CROWD_MAX ratcheted to 0)"
+            ],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-16T11:49:41Z",
+              "text": "scope: tests/layout.test.mjs, every path the finding(s) P20-R5 name"
+            },
+            {
+              "at": "2026-12-16T11:49:41Z",
+              "text": "no test runner in this task's gate for the test P20-R5 asks for: the gate is ['test'], derived as the phase's testGate, wide -- no sibling task in P20 declares a path-scoped gate entry and meta.phaseGate.derived.spelling records none, so there is no spelling of this project's to read; name the runner with `retarget --gate-set`, or the test will have nothing that runs it"
+            }
+          ],
+          "fixes": [
+            "P20-R5"
+          ]
+        },
+        {
+          "id": "P20.20-ng0",
+          "title": "fix P20-R6: Layout cost regression: layout of a real 72-node map went from 2....",
+          "status": "pending",
+          "description": "Layout cost regression: layout of a real 72-node map went from 2.3s to 12.3s because each of 25 group states runs up to 1 + WIDEN_PASSES (3) pack-and-route passes; l11 and l16 now take about 7-9s each. Nothing bounds or measures it.\n\nResolution asked: Cache or skip the repack when no lane demand remains, reuse routing across passes, or add a time-budget assertion; record the measured runtime.",
+          "files": [
+            "scripts/layout.mjs",
+            "tests/layout.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/layout.test.mjs: laying out a 72-node grouped fixture with 25 group states stays within a recorded time budget and skips repacking when no lane demand remains, with identical output"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-16T11:49:41Z",
+              "text": "scope: scripts/layout.mjs, every path the finding(s) P20-R6 name"
+            },
+            {
+              "at": "2026-12-16T11:49:41Z",
+              "text": "scope: tests/layout.test.mjs, the suite that tests scripts/layout.mjs (the test file that names layout.mjs)"
+            }
+          ],
+          "fixes": [
+            "P20-R6"
+          ]
+        },
+        {
+          "id": "P20.21-ng0",
+          "title": "fix P20-R7: STATE_H_MAX = 1200 bounds only the spoke fixture; real open state...",
+          "status": "pending",
+          "description": "STATE_H_MAX = 1200 bounds only the spoke fixture; real open states grow to 2060px, about 1.9x taller, untested.\n\nResolution asked: Log the height growth with its viewer-fit consequence; bound a real-shaped fixture or cap per-state height in widen().",
+          "files": [
+            "tests/layout.test.mjs",
+            "scripts/layout.mjs"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [
+              "tests/layout.test.mjs: a real-shaped open-group state fixture stays under the per-state height bound"
+            ],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-16T11:49:41Z",
+              "text": "scope: tests/layout.test.mjs, every path the finding(s) P20-R7 name"
+            },
+            {
+              "at": "2026-12-16T11:49:41Z",
+              "text": "no test runner in this task's gate for the test P20-R7 asks for: the gate is ['test'], derived as the phase's testGate, wide -- no sibling task in P20 declares a path-scoped gate entry and meta.phaseGate.derived.spelling records none, so there is no spelling of this project's to read; name the runner with `retarget --gate-set`, or the test will have nothing that runs it"
+            }
+          ],
+          "fixes": [
+            "P20-R7"
+          ]
+        },
+        {
+          "id": "P20.22-ng0",
+          "title": "fix P20-R8: One bowed direct line in a real open state grazes its own end box...",
+          "status": "pending",
+          "description": "One bowed direct line in a real open state grazes its own end box by about 1px at a shallow arrival; OWN_INSET 1.5 and CURVE_STEPS sampling disagree with the 1px metric; untested.\n\nResolution asked: Align the bow tolerance with the own-box inset, with a regression case.",
+          "files": [
+            "scripts/layout.mjs",
+            "tests/layout.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/layout.test.mjs: a bowed direct line arriving at a shallow angle keeps at least 1px clear of its own end box"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-16T11:49:41Z",
+              "text": "scope: scripts/layout.mjs, every path the finding(s) P20-R8 name"
+            },
+            {
+              "at": "2026-12-16T11:49:41Z",
+              "text": "scope: tests/layout.test.mjs, the suite that tests scripts/layout.mjs (the test file that names layout.mjs)"
+            }
+          ],
+          "fixes": [
+            "P20-R8"
+          ]
         }
       ],
       "area": "viewer",
@@ -20641,7 +21153,12 @@
       "BF8.29-v3w",
       "P20.11-ng0",
       "P20.12-ng0",
-      "P20.14-ng0"
+      "P20.14-ng0",
+      "P20.17-ng0",
+      "P20.20-ng0",
+      "P20.22-ng0",
+      "P20.19-ng0",
+      "P20.21-ng0"
     ],
     "tests/layout.test.mjs": [
       "P2.2",
@@ -20659,7 +21176,12 @@
       "BF8.29-v3w",
       "P20.11-ng0",
       "P20.12-ng0",
-      "P20.14-ng0"
+      "P20.14-ng0",
+      "P20.17-ng0",
+      "P20.19-ng0",
+      "P20.20-ng0",
+      "P20.21-ng0",
+      "P20.22-ng0"
     ],
     "assets/viewer/template.html": [
       "P2.3",
@@ -20722,7 +21244,8 @@
       "P20.5",
       "P20.6",
       "P20.11-ng0",
-      "P20.12-ng0"
+      "P20.12-ng0",
+      "P20.15-ng0"
     ],
     "scripts/render.mjs": [
       "P2.3",
@@ -20770,7 +21293,9 @@
       "P20.5",
       "P20.6",
       "P20.11-ng0",
-      "P20.12-ng0"
+      "P20.12-ng0",
+      "P20.15-ng0",
+      "P20.17-ng0"
     ],
     "tests/visual/screenshots.py": [
       "P2.5",
@@ -20881,7 +21406,8 @@
       "P18.1",
       "BF8.9",
       "BF8.14-v3w",
-      "P19.1"
+      "P19.1",
+      "P20.18-ng0"
     ],
     "scripts/lib/prescan/python.mjs": [
       "P3.2",
@@ -21279,7 +21805,8 @@
       "BF4.30-p5e",
       "BF8.5",
       "P20.8-ng0",
-      "P20.10-ng0"
+      "P20.10-ng0",
+      "P20.18-ng0"
     ],
     "agents/archmap-synthesizer.md": [
       "P4.5",
@@ -21355,7 +21882,8 @@
       "BF8.30-v3w",
       "P20.8-ng0",
       "P20.9-ng0",
-      "P20.10-ng0"
+      "P20.10-ng0",
+      "P20.16-ng0"
     ],
     "tests/merge.test.mjs": [
       "P5.1",
@@ -21405,7 +21933,8 @@
       "BF8.30-v3w",
       "P20.8-ng0",
       "P20.9-ng0",
-      "P20.10-ng0"
+      "P20.10-ng0",
+      "P20.16-ng0"
     ],
     "tests/fixtures/merge/": [
       "P5.1"
@@ -21739,7 +22268,9 @@
       "P20.9-ng0",
       "P20.10-ng0",
       "P20.13-ng0",
-      "P20.3"
+      "P20.3",
+      "P20.16-ng0",
+      "P20.18-ng0"
     ],
     "tests/pipeline.test.mjs": [
       "P10.4-2xj",
@@ -21778,7 +22309,8 @@
       "P20.3",
       "P20.10-ng0",
       "P20.9-ng0",
-      "P20.13-ng0"
+      "P20.13-ng0",
+      "P20.16-ng0"
     ],
     "tests/fixtures/e2e": [
       "P10.4-2xj"
@@ -21964,7 +22496,9 @@
       "P20.6",
       "P20.11-ng0",
       "P20.12-ng0",
-      "P20.14-ng0"
+      "P20.14-ng0",
+      "P20.17-ng0",
+      "P20.19-ng0"
     ],
     "docs/architecture/archmap.html": [
       "BF2.2-8q4",
@@ -21997,7 +22531,10 @@
       "P20.6",
       "P20.11-ng0",
       "P20.12-ng0",
-      "P20.14-ng0"
+      "P20.14-ng0",
+      "P20.15-ng0",
+      "P20.17-ng0",
+      "P20.19-ng0"
     ],
     "scripts/lib/prescan/containers.mjs": [
       "P13.1",
@@ -23581,7 +24118,7 @@
     {
       "id": "BUG-77-ng0",
       "title": "Overloaded channels next to a hub group still force lines onto one track",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "med",
       "reportedAt": "2026-12-16T10:56:09Z",
       "reportedBy": null,
@@ -23594,6 +24131,42 @@
         "tests/layout.test.mjs"
       ],
       "taskId": "P20.14-ng0",
+      "fixedIn": "5d2413997453",
+      "notes": null
+    },
+    {
+      "id": "BUG-78-ng0",
+      "title": "A sliced phase review accepts a slice return that lacks inheritedTests and fails only at aggregation",
+      "status": "open",
+      "severity": "low",
+      "reportedAt": "2026-12-16T11:45:50Z",
+      "reportedBy": null,
+      "description": "Audit plugin: each slice of a sliced phase review is held without checking that its task entries carry inheritedTests and inheritedTestsBasis. When the last slice arrives the aggregate is refused for the missing keys and every slice is lost, so the whole review must be redispatched.",
+      "repro": "Run a phase review in 3 slices where one slice omits inheritedTests on its entries.",
+      "expected": "the slice submit refuses the incomplete return at once, naming the missing keys, so only that slice reruns.",
+      "actual": "slices held; aggregation refused; drive asks to redispatch the whole review.",
+      "files": [
+        "tests/viewer.test.mjs"
+      ],
+      "taskId": null,
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-79-ng0",
+      "title": "Fix tasks made with add --bug carry an empty description",
+      "status": "open",
+      "severity": "low",
+      "reportedAt": "2026-12-16T11:49:32Z",
+      "reportedBy": null,
+      "description": "Audit plugin: a task materialized from a bug with audit-task.py add --bug gets an empty description instead of the bug description, repro, expected and actual, so a phase reviewer has no clause to judge intent against (it falls back to the bug text). Plugin-side; /audit:bug fix documents embedding them verbatim.",
+      "repro": "audit-task.py add \"Fix BUG-x\" --phase P --bug BUG-x --files f; read the task.",
+      "expected": "the description embeds the bug repro, expected and actual verbatim.",
+      "actual": "empty description.",
+      "files": [
+        "tests/viewer.test.mjs"
+      ],
+      "taskId": null,
       "fixedIn": null,
       "notes": null
     }

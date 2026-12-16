@@ -1,0 +1,350 @@
+{
+  "findings": [
+    {
+      "file": "assets/viewer/viewer.js:918",
+      "id": 1,
+      "issue": "treeFromIndex puts a collapsed summary row under dirAt(parentOf(c.dir)) with key c.dir, while a retained sub-directory of that same directory (capFileIndex collapses one directory's own rows, not its subtree) makes dirAt create a real dir node with the same key. Reproduced against the rendered viewer: an index with collapsed a/b plus kept dirs a/b/c and a/b/e gives two siblings under a, a dir named b (key a/b, 2 files) and a collapsed row named b (key a/b, 3 files). The header says key is unique within one tree. Duplicate keys corrupt the Explorer state (expanded, selected, focus, roving stop, xRowAt map and data-key all key on it), and the collapsed row's own files appear beside the folder instead of in it. Only trees from a repo above the 5000-row cap reach this, which is the case the cap exists for. v53 (tests/viewer.test.mjs) only collapses vendor/blob, a directory with no retained sub-directory, so it cannot see this.",
+      "resolution": "Attach the collapsed row to the folder it summarises, dirAt(c.dir).children, with a key that cannot equal a path (for example c.dir + '/\\u0000collapsed'), and have tally count it there so the folder's file, line and byte totals still equal the index counts. Add a v53 case with a collapsed directory that still has a kept sub-directory, asserting every key in the tree is unique and the rollups add up.",
+      "severity": "med"
+    },
+    {
+      "file": "scripts/merge.mjs:2683",
+      "id": 2,
+      "issue": "A partition-changed update passes areas=null (scripts/pipeline.mjs:1304,1319,1384 gate on state.update.partitionChanged), so merge() has --previous and no areas and treats it as a build. P20.9's rule `if (updateMode || userAuthored(item)) synthCarried++ else map.delete(id)` then drops every unlocked previous sequence and view the synthesizer did not rewrite. The synthesizer brief for an update (pipeline.mjs:590) still says 'Write only the touched or new sequences and views', so they vanish silently. Before P20.9 they were carried. p49 (tests/pipeline.test.mjs:1708) asserts only nodes on this path; p59 covers only a plain build.",
+      "resolution": "Give merge an explicit full-rebuild-over-update signal. Either pass the real area list with a rebuild flag, or have finish and render send a keep-synth-content flag when partitionChanged. Then the drop rule applies only to a true build, as BUG-71 intended. Add a pipeline case: a partition-changed update over a model with an unlocked sequence and view the synthesizer does not rewrite keeps both. Alternatively, brief the synthesizer for the full set when partitionChanged. Log it as a bug and fix it.",
+      "severity": "med"
+    },
+    {
+      "file": "scripts/layout.mjs:552-593",
+      "id": 3,
+      "issue": "refineKeys (BUG-73) leaves keys holding a single node as ungrouped boxes. P20.11's own filed note says the collapsed deployment view of its real-map check shows 27 boxes (18 ungrouped), above the 20-box comfort tests/viewer.test.mjs:1676 asserts for its fixture. The 27 cannot be reproduced in the repo because the map is private. The executor said 'a possible follow-up is to gather single-node sibling folders', but no bug was filed.",
+      "resolution": "File a bug. Gather single-node sibling folders under their common parent into one group, or cap the collapsed box count with a test whose fixture has many single-node src/<x> folders.",
+      "severity": "low"
+    },
+    {
+      "file": "agents/archmap-explorer.md:37-38",
+      "id": 4,
+      "issue": "The Budget paragraph lost what counts as a tool call ('Every Read, Grep, Glob, Bash and Write counts, the final Write included') and the line 'the brief and the summary are not the area'. Only 'the final Write included' remains. P20.10 now flags an explorer under 6 calls from its self-reported 'tool calls:' count, so an explorer that does not know what to count reports an unreliable number.",
+      "resolution": "Restore one clause naming the countable calls (Read, Grep, Glob, Bash, Write). The pc9/pc11 400-char headroom tests forced the cut, so shorten elsewhere, for example drop the 'Fewer, or a node no edge touches, is flagged thin' sentence, which describes finish rather than the explorer's job.",
+      "severity": "low"
+    },
+    {
+      "file": "tests/layout.test.mjs:862-865",
+      "id": 5,
+      "issue": "contradicts task clause: BUG-77 expects no two lines sharing a segment and no badge over another line in the overview and in each open-group state; l20 asserts zero only for the overview and caps open-group states at OPEN_CROWD_MAX = 24. The executor's own note puts the real trust map at 217 shared segments and 107 badges over lines in open-group states, deployment 367/123. The test locks in most of the filed defect.",
+      "resolution": "File a follow-up fix task for open-group crowding (mostly the state with the hub open) and ratchet OPEN_CROWD_MAX to 0, or amend BUG-77 to overview-only with the open-group residue logged as its own bug.",
+      "severity": "med"
+    },
+    {
+      "file": "scripts/layout.mjs:736-737,1582-1583",
+      "id": 6,
+      "issue": "Layout cost regression: layout of a real 72-node map went from 2.3s to 12.3s because each of 25 group states runs up to 1 + WIDEN_PASSES (3) pack-and-route passes; l11 and l16 now take about 7-9s each. Nothing bounds or measures it.",
+      "resolution": "Cache or skip the repack when no lane demand remains, reuse routing across passes, or add a time-budget assertion; record the measured runtime.",
+      "severity": "med"
+    },
+    {
+      "file": "tests/layout.test.mjs:863",
+      "id": 7,
+      "issue": "STATE_H_MAX = 1200 bounds only the spoke fixture; real open states grow to 2060px, about 1.9x taller, untested.",
+      "resolution": "Log the height growth with its viewer-fit consequence; bound a real-shaped fixture or cap per-state height in widen().",
+      "severity": "low"
+    },
+    {
+      "file": "scripts/layout.mjs:1521-1530",
+      "id": 8,
+      "issue": "One bowed direct line in a real open state grazes its own end box by about 1px at a shallow arrival; OWN_INSET 1.5 and CURVE_STEPS sampling disagree with the 1px metric; untested.",
+      "resolution": "Align the bow tolerance with the own-box inset, with a regression case.",
+      "severity": "low"
+    },
+    {
+      "file": "docs/audit/audit-plan.json (P20.12-ng0, P20.13-ng0, P20.14-ng0)",
+      "id": 9,
+      "issue": "Every task here has an empty description, so intent has no clause to quote; files also lists viewer.js, viewer.css, archmap.html and tests/viewer.test.mjs that the commits do not touch.",
+      "resolution": "Give fix tasks a description copied from the bug's expected text and trim files to what the work touched.",
+      "severity": "low"
+    }
+  ],
+  "intent": {
+    "answer": "diverges",
+    "inheritedTests": "not-asked",
+    "inheritedTestsBasis": "Every task's tests.gate is the single command `node --test --test-reporter=./tests/audit-reporter.mjs`. It names no test paths, and the repo has no package.json. node discovers and runs every test file in the project, so the gate is a whole-project run and the question does not reach it.",
+    "missing": [
+      "description",
+      "the diffs of the tasks in slices 2 and 3, so the outcome's cross-highlighting, detail, search and deep-link clauses are not judged here"
+    ],
+    "note": "slice 1: Slice 1 of 3 (P20.1-P20.5) does what the desired outcome asks for the parts it holds: a deterministic git-tree-only file index with schema, cap and CLI; pipeline plan/render writing architecture.files.json; render and validate checking it against meta.commit and embedding archmap-files in all three modes; the viewer's pure Explorer functions; the docked ARIA tree. The sidecar needs no model-schema change and no agent change. I judged the slice's own five tasks; the cross-highlighting, file and folder detail, search hits and #file= links named in the outcome belong to later tasks in slices 2 and 3, which I was not handed. The archmap-review scan ran over the whole phase diff (base d1c18e3, head 5d24139): the denylist (14 terms) matched nothing, no external URL, no dependency, and no post-Node-18 API in an added line. All 22 leads were the scan's RegExp-v-flag heuristic matching SVG and HTML string literals in viewer.js, so none is real. No private project name or client material appears in this slice's diff. | slice 2: P20.6 and P20.7 do what the phase asked: a docked, open-by-default Explorer with cross-linking, file and folder detail, search and #file= deep links, a committed deterministic index, and documentation. Old maps still render, and tests/viewer.test.mjs v67-v72 are real-browser tests. Phase clause: 'No model-schema change, no agent change, no new token cost.' The ng0 bug-fix tasks in this slice contradict it. P20.8 and P20.10 edit agents/archmap-explorer.md. P20.10 adds a new meta.sources row type, thin-fragment, to skills/architecture-map/references/model-schema.md, an additive vocabulary entry; its own filed note says the owner may want to confirm it. P20.9 changes merge's carry-over semantics, which the model-schema reference now documents. These were filed as BUG-70 to 73-ng0 and are not part of the Explorer feature itself. Finding 1 is a regression in P20.9's semantics. | slice 3: P20.13 is index-pipeline hygiene consistent with the outcome. P20.12 and P20.14 change group-state routing in scripts/layout.mjs; P20.14's open-group residue (finding 1) contradicts BUG-77's expected text.",
+    "redFirst": "not-attempted",
+    "redFirstBasis": "mode phase: the per-task redFirst words are computed by the filing verb (all six are could-not-prove per the brief), and no phase-level red-first is owed."
+  },
+  "verdict": "findings",
+  "tasks": [
+    {
+      "answer": "matches",
+      "commit": "0e47e95a5519",
+      "id": "P20.1",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no file argument, the whole suite; not narrowed to a set I could read.",
+      "missing": [],
+      "note": "Description: list tracked files with git ls-tree -r -l -z, classify with the inventory rules into skipped rows and per-directory x, [name, bytes, lines] rows via git cat-file --batch in chunks, --scope, marks from genericRecipe, a pure capFileIndex, an exported not-listed predicate, a CLI with exit 2 and nothing written. The diff does each: listTree (ls-tree -r -l -z --full-tree), readBlobs (chunked by ids and bytes), notListedKind exported from inventory.mjs and called by buildInventory, capFileIndex ordered unkept first, largest first, ties by path, fileIndexText with fixed key order and one directory per line, and a CLI with exit 2 on usage, a non-git directory and an unknown commit. Git is called only through execFileSync with an argument array. Claim: the outcome describes the diff, including the counts definitions it records in the schema and header; its 'only Edit/Write' note carries a stray no-op python3 heredoc, a process remark that changes no code.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "Executor filed could-not-prove: the throwaway-tree run of tests/fileindex.test.mjs at HEAD exited 1 with fi1..fi7b failing, but its own words are 'HEAD's own tests on HEAD's code are not green (no tally or error reader matched its output, so no line of it is quoted as decisive)' and 'SELFTEST FAILED: 0/11 cases passed'. No assertion of the task's own was shown failing, so the word is echoed, not upgraded."
+    },
+    {
+      "answer": "diverges",
+      "commit": "8152a2fc0dd0",
+      "id": "P20.2",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no file argument, the whole suite.",
+      "missing": [],
+      "note": "Description: render 'writes <out>/architecture.files.json, then passes it to render.mjs with --files'. At this commit render.mjs had no --files, so the diff passes it only when a render.mjs --help probe (scripts/pipeline.mjs, spawnSync of render.mjs --help) finds the option, and reports embedded=false and 'not embedded in the HTML by this render' otherwise; p58 asserts args.includes('--files') equals the probe result. That narrows the clause at this commit, and the executor's outcome says so. P20.3 removed the probe and passes --files whenever a sidecar was written, so at head the clause holds and no code finding stands. The rest matches: plan builds the uncapped index into <work>/files.json for the commit that becomes meta.commit (the previous meta.commit when an update finds nothing affected), BUILD_FILES gains files.json, a repo without commits builds none and a finding says so, render caps with keepForModel, --files-cap is validated, the report names the file and the collapsed count, and diffmap changes a comment only (the exclusion already existed, so dfx1 is a lock; the executor says so). The outcome's account of the diff is accurate; it also admits a Bash heredoc and one sed -i against the orchestrator note, a process slip.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "Executor filed could-not-prove: the run at HEAD exited 1 but 'no case --case names failed an assertion as the task's own' (the runner located p53-p58 and efx1 in no declared test file); 'SELFTEST FAILED: 77/84 cases passed'. dfx1 passes on HEAD by the executor's own account. Echoed as filed."
+    },
+    {
+      "answer": "matches",
+      "commit": "3f15c7654e1e",
+      "id": "P20.3",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no file argument, the whole suite.",
+      "missing": [],
+      "note": "Description: render.mjs --files, clean mode picks up the sidecar beside the model, checkFiles validates schema, ordering, counts and commit, an invalid index exits 1 with nothing written, archmap-files embedded in all three modes via the shared escape, validate.mjs --files, commands/render.md backfill. The diff does each: checkInputs passes files into validate, the CLI reads --files or the sidecar (clean mode only), jsonBlock('archmap-files', files) is pushed in every mode, checkFiles emits schema, files-shape, files-order, files-count and files-commit findings under /files and skips ordering and counts when the shape fails, and render.md step 3 builds the index with fileindex.mjs --model when missing and renders without one when the commit is not in the clone. Output stays a pure function of its inputs. The README stays unchanged because the command's description and argument-hint did not change, as claimed. The pipeline.mjs probe is removed and --files is always passed. I found no divergence from the claim.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "Executor filed could-not-prove: the run at HEAD exited 1 with r10-r13 and v24-v26 failing 'but none is the task's own' (the runner located them in no declared test file); 'SELFTEST FAILED: 32/39 cases passed'. Echoed as filed."
+    },
+    {
+      "answer": "matches",
+      "commit": "7d480475d249",
+      "id": "P20.4",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no file argument, the whole suite.",
+      "missing": [],
+      "note": "Description: DOM-free, exported pure functions in part 1 of viewer.js (glob port, ownerIndex/ownerOf, claimsByFile, coverageState, treeFromIndex/treeFromModel with compacted chains, rollups, groupTree for three lenses, filterTree, visibleRows, treeKey, folderLinks, searchModel file hits) and a shared glob table read by tests/glob.test.mjs and the viewer test. The diff adds each, with no document or window use in the added code (grep), and 45 shared glob rows. Claim: viewer.js gained only pure functions and exports, and archmap.html was re-rendered to embed them; true. One defect in what the description asked for: treeFromIndex gives a collapsed row and a retained sub-directory of the same directory the same key (finding 1), which v53's fixture does not exercise.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "Executor filed could-not-prove: the run at HEAD exited 1 with v49-v57 and three more failing 'but none is the task's own' (the runner located them in no declared test file); 'SELFTEST FAILED'. Echoed as filed."
+    },
+    {
+      "answer": "matches",
+      "commit": "424cc9544011",
+      "id": "P20.5",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no file argument, the whole suite.",
+      "missing": [],
+      "note": "Description: the Explorer column in the .dock slot, open by default from 900 px with a collapse rail, a toolbar, lazy rows with a show-more row, role=tree with roving tabindex and keys through treeKey, stacked and folded below 900 px, no column when there is neither an index nor a model-derived tree, the markup static in template.html. The diff adds aside#explorer with no model data (r14 holds the shell identical with and without an index), fills it from treeFromIndex(#archmap-files) else treeFromModel(model), returns early with the column hidden when there are no rows, builds rows from visibleRows and sets aria-level, setsize, posinset, aria-expanded, aria-selected and one tabindex 0. Every name and title reaches innerHTML through esc (viewer.js rowHtml); no fetch, no external URL. The viewer reads the index with readJson, so a map without one still renders. Claim matches the diff.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "Executor filed could-not-prove: 'inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions'; the throwaway-tree red run was not read. Echoed as filed."
+    },
+    {
+      "answer": "matches",
+      "commit": "834d740167bb",
+      "id": "P20.6",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "The gate is `node --test --test-reporter=./tests/audit-reporter.mjs`. It has no path arguments and the repo has no package.json, so it runs the whole project and the question does not reach it.",
+      "missing": [],
+      "note": "The diff covers the description clause by clause. Row selection pins the owners and fits the view (figureFocus, fitFigure, pinInGraph with fit). Hover lights owners without selecting. Graph hover and focus mark .xhit rows and .xhas folders without expanding. Show files uses setOwnerFilter and pruneBy. File and folder detail covers owner, coverage, claims with evidence chips, flows, size, and Depends on and Used by from folderLinks. The Flow lens numbers files. Global search opens file hits. #file= selects the row, and an unknown path does nothing and logs nothing. Escape clears. The claim describes the diff. No fetch or external URL appears, and the viewer does not require the index.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=^v(6[7-9]|7[0-2])  tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/P20.6/20261216T091339Z.executor.json, at 2026-12-16T09:34:48Z)"
+    },
+    {
+      "answer": "matches",
+      "commit": "35ba2ac7a3b5",
+      "id": "P20.7",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "The gate is `node --test --test-reporter=./tests/audit-reporter.mjs`. It has no path arguments and the repo has no package.json, so it runs the whole project and the question does not reach it.",
+      "missing": [],
+      "note": "The diff documents the sidecar and the Explorer in README, SKILL.md, model-schema.md, design.md, roadmap.md, CHANGELOG and the archmap-review skill. It commits docs/architecture/architecture.files.json and re-renders archmap.html with the index embedded. fi11 asserts the committed index validates and its commit equals the model's meta.commit. The wording is generic, and no denylist term appears. The tests/readme.test.mjs r12 helper change in the claim is real in the diff and keeps its assertions. The claim describes the diff.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test tests/fileindex.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the self-map index is committed beside the model; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/P20.7/20261216T093638Z.executor.json, at 2026-12-16T09:43:45Z)"
+    },
+    {
+      "answer": "matches",
+      "commit": "193753621263",
+      "id": "P20.8-ng0",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "The gate is `node --test --test-reporter=./tests/audit-reporter.mjs`. It has no path arguments and the repo has no package.json, so it runs the whole project and the question does not reach it.",
+      "missing": [
+        "description (empty in the manifest; judged against BUG-70-ng0 expected)"
+      ],
+      "note": "The task description is empty in the manifest, so I judged against BUG-70-ng0's expected text. merge's fixEvidence now splits '17,81' and '3-5, 9' into separate evidence entries, and drops only an unparseable part with a recorded reason. An element left with no evidence is dropped with a reason. The explorer brief states `lines` as 'N' or 'N-M'. m53, m53b and m53c cover it. The claim's description of the diff holds. The dropped '(e.g. `src/api/**`)' example in the explorer brief is a small edit. Finding 3 concerns P20.10's later Budget edit, not this one.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test tests/merge.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/P20.8-ng0/20261216T094541Z.executor.json, at 2026-12-16T09:58:16Z)"
+    },
+    {
+      "answer": "matches",
+      "commit": "4da1cd37107e",
+      "id": "P20.9-ng0",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "The gate is `node --test --test-reporter=./tests/audit-reporter.mjs`. It has no path arguments and the repo has no package.json, so it runs the whole project and the question does not reach it.",
+      "missing": [
+        "description (empty in the manifest; judged against BUG-71-ng0 expected)"
+      ],
+      "note": "The task description is empty in the manifest, so I judged against BUG-71-ng0's expected text. In a build, previous sequences and views the synthesis did not write are dropped unless locked, pinned or noted. An update keeps untouched ones. Carried and dropped counts are reported through merge, finish, render and the report. m54, m54b, m54c and p59 cover it. The claim describes the diff. A side effect is finding 1: the partition-changed update path reaches the build rule and drops items the synthesizer was told not to rewrite.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/merge.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases m54 (house FAIL), m54b (house FAIL), m54c (house FAIL), but none is the task's own (m54 a build over a previous model keeps only locked and user-authored sequences and views the new synthesis did not write, drops the rest and reports both counts: the runner locates it in no declared test file; m54b a build with no synthesizer object drops the unlocked sequences and views too; an update (--areas) keeps what it did not touch and drops nothing: the runner locates it in no declared test file; m54c a locked sequence or view the synthesizer rewrites keeps its content and yields a conflict: the runner locates it in no declared test file) - a case is the task's only when the runner locates it in a declared test file (tests/merge.test.mjs, tests/pipeline.test.mjs) whose named class defines it, with no identical def in HEAD's test files - SELFTEST FAILED: 117/120 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/P20.9-ng0/20261216T100017Z.executor.json, at 2026-12-16T10:08:41Z)"
+    },
+    {
+      "answer": "matches",
+      "commit": "bb7bd3db53b1",
+      "id": "P20.10-ng0",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "The gate is `node --test --test-reporter=./tests/audit-reporter.mjs`. It has no path arguments and the repo has no package.json, so it runs the whole project and the question does not reach it.",
+      "missing": [
+        "description (empty in the manifest; judged against BUG-72-ng0 expected)"
+      ],
+      "note": "The task description is empty in the manifest, so I judged against BUG-72-ng0's expected text. finish flags an area under 6 tool calls, or with a node no edge touches, in the result, meta.sources (thin-fragment rows), and the 'Thin fragments:' report line. An unknown count flags only isolated nodes. The explorer brief says the minimum is enforced. m55 and p60 cover it. The claim is stale against the diff: it says the gate failed (m36 red) and that the SKILL.md, README and model-schema edits were reverted or still open. The commit contains all three edits (README suffix, SKILL.md section 3, model-schema thin-fragment row), and the recorded gate run passed. The new row type is additive and unversioned, which the executor flagged for the owner. Finding 3 applies to its Budget edit.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=p60 tests/pipeline.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: p60 (house FAIL) (p60 finish flags a fragment below the explorer tool-call minimum or with isolated nodes, in the result, meta.sources and the report; a healthy fragment is not flagged, and an unknown count flags only the isolated nodes: the runner locates it in no declared test file) - SELFTEST FAILED: 0/1 cases passed; --case p60 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/P20.10-ng0/20261216T101145Z.executor.json, at 2026-12-16T10:21:50Z)"
+    },
+    {
+      "answer": "matches",
+      "commit": "0dd12ff611f5",
+      "id": "P20.11-ng0",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "The gate is `node --test --test-reporter=./tests/audit-reporter.mjs`. It has no path arguments and the repo has no package.json, so it runs the whole project and the question does not reach it.",
+      "missing": [
+        "description (empty in the manifest; judged against BUG-73-ng0 expected)"
+      ],
+      "note": "The task description is empty in the manifest, so I judged against BUG-73-ng0's expected text. refineKeys splits each zone's keys at the first level where its members' folders differ and splits a key above GROUP_SIZE_MAX=16. No group is labelled by a shared prefix such as 'src', labels are unique per zone, and the result is deterministic. l18 covers it, and the self-map layout is byte-identical. The claim describes the diff and honestly discloses the 27-box residual, which is finding 2. The bug named viewer.js and tests/viewer.test.mjs as files; neither changed, which the claim states and which is consistent because the viewer prints grp.label as is.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: l18 (house FAIL) (l18 a dense view whose components all sit under src/ groups each zone by the shortest distinguishing prefix: no group is labelled by the shared prefix alone, a too-large folder is split one level deeper, labels are unique within a zone and the grouping is deterministic: the runner locates it in no declared test file) - SELFTEST FAILED: 17/18 cases passed; --case l18 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/P20.11-ng0/20261216T102544Z.executor.json, at 2026-12-16T10:32:31Z)"
+    },
+    {
+      "answer": "cannot-tell",
+      "commit": "b9fda5159c39",
+      "id": "P20.12-ng0",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "tests.gate test runs the whole suite (gateBasis phase-no-spelling).",
+      "missing": [
+        "description"
+      ],
+      "note": "Description empty; against BUG-74's expected text the diff adds own tracks per aggregated line, two-phase routing, port spreading, wider lanes and badge gaps; l19 asserts no run-along above 12px, no box crossings and badge gaps. Nothing contradicts the claim.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: l19 (house FAIL) (l19 in a grouped view with 4 groups over 3 zones and 8 aggregated relations, no two aggregated lines share a segment, no line crosses a box that is not its end, and count badges keep a minimum gap and sit on their own line: the runner locates it in no declared test file) - SELFTEST FAILED: 18/19 cases passed; --case l19 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/P20.12-ng0/20261216T103431Z.executor.json, at 2026-12-16T10:55:47Z)"
+    },
+    {
+      "answer": "cannot-tell",
+      "commit": "658cc865cc1d",
+      "id": "P20.13-ng0",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "tests.gate test runs the whole suite (gateBasis phase-no-spelling).",
+      "missing": [
+        "description"
+      ],
+      "note": "Description empty; against BUG-75's expected text the diff adds exported keepForModel used by the CLI and the pipeline with the copies deleted; fi7c checks semantics, no local copies and byte-equal CLI output.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/fileindex.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: fi7c (house FAIL) (fi7c the CLI and the pipeline cap one model identically through the shared exported keep helper keepForModel: the runner locates it in no declared test file) - SELFTEST FAILED: 12/13 cases passed; --case fi7c names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/P20.13-ng0/20261216T105818Z.executor.json, at 2026-12-16T11:01:40Z)"
+    },
+    {
+      "answer": "cannot-tell",
+      "commit": "5d2413997453",
+      "id": "P20.14-ng0",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "tests.gate test runs the whole suite (gateBasis phase-no-spelling).",
+      "missing": [
+        "description"
+      ],
+      "note": "Description empty; against BUG-77's expected text the diff adds a bounded widen loop and lane-demand-driven gap sizing; it diverges in open-group states (finding 1), which the executor disclosed.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=^l20 tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: l20 (house FAIL) (l20 a grouped view with a hub group linked to 6 groups over 3 zones: the overview has no aggregated line pair sharing a segment and no count badge over another line, the open-group states keep under OPEN_CROWD_MAX such crowdings, and every state is deterministic and stays within PACK_W wide and STATE_H_MAX tall: the runner locates it in no declared test file) - SELFTEST FAILED: 0/1 cases passed; --case l20 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/P20.14-ng0/20261216T110339Z.executor.json, at 2026-12-16T11:37:51Z)"
+    }
+  ],
+  "preExisting": [],
+  "skillsInvoked": [
+    "archmap-review"
+  ],
+  "computedAnswers": {
+    "P20.6": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "P20.7": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "P20.8-ng0": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "P20.9-ng0": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "P20.10-ng0": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "P20.11-ng0": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "P20.12-ng0": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "P20.13-ng0": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "P20.14-ng0": [
+      "redFirst",
+      "redFirstBasis"
+    ]
+  },
+  "shown": [
+    {
+      "id": "P20.1",
+      "commit": "0e47e95a5519"
+    },
+    {
+      "id": "P20.2",
+      "commit": "8152a2fc0dd0"
+    },
+    {
+      "id": "P20.3",
+      "commit": "3f15c7654e1e"
+    },
+    {
+      "id": "P20.4",
+      "commit": "7d480475d249"
+    },
+    {
+      "id": "P20.5",
+      "commit": "424cc9544011"
+    },
+    {
+      "id": "P20.6",
+      "commit": "834d740167bb"
+    },
+    {
+      "id": "P20.7",
+      "commit": "35ba2ac7a3b5"
+    },
+    {
+      "id": "P20.8-ng0",
+      "commit": "193753621263"
+    },
+    {
+      "id": "P20.9-ng0",
+      "commit": "4da1cd37107e"
+    },
+    {
+      "id": "P20.10-ng0",
+      "commit": "bb7bd3db53b1"
+    },
+    {
+      "id": "P20.11-ng0",
+      "commit": "0dd12ff611f5"
+    },
+    {
+      "id": "P20.12-ng0",
+      "commit": "b9fda5159c39"
+    },
+    {
+      "id": "P20.13-ng0",
+      "commit": "658cc865cc1d"
+    },
+    {
+      "id": "P20.14-ng0",
+      "commit": "5d2413997453"
+    }
+  ]
+}

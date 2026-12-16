@@ -907,10 +907,14 @@ function dirMaker(root){
     dirs.set(path, d);
     return d;
   };
+  dirAt.has = path => dirs.has(path);
   return dirAt;
 }
 /* The tree of a file index (schema/archmap-files.schema.json): one file row per listed file, a summary row per skipped and per
-   collapsed directory, the count of unlisted files on their folder. The root's files, lines and bytes are the index counts. */
+   collapsed directory, the count of unlisted files on their folder. The root's files, lines and bytes are the index counts.
+   A summary row of a directory that is also a folder in the tree (the cap collapses one directory's own rows, not its
+   subtree, so kept sub-directories can remain) goes inside that folder, under a key no path can equal; otherwise it would share
+   the folder's key. */
 function treeFromIndex(index){
   const root = newDir("", ""), dirAt = dirMaker(root), ix = index || {};
   (Array.isArray(ix.dirs) ? ix.dirs : []).forEach(e => {
@@ -921,12 +925,15 @@ function treeFromIndex(index){
       d.children.push({type:"file", key:path, name:String(r[0]), path:path, files:1, bytes:r[1] || 0, lines:r[2] === undefined ? null : r[2]});
     });
   });
-  (Array.isArray(ix.skipped) ? ix.skipped : []).forEach(s => {
-    dirAt(parentOf(s.dir)).children.push({type:"skipped", key:s.dir, name:baseOf(s.dir), path:s.dir, files:s.files || 0, lines:0, bytes:0, reason:s.reason});
-  });
-  (Array.isArray(ix.collapsed) ? ix.collapsed : []).forEach(c => {
-    dirAt(parentOf(c.dir)).children.push({type:"collapsed", key:c.dir, name:baseOf(c.dir), path:c.dir, files:c.files || 0, lines:c.lines || 0, bytes:c.bytes || 0});
-  });
+  const skipped = Array.isArray(ix.skipped) ? ix.skipped : [], collapsed = Array.isArray(ix.collapsed) ? ix.collapsed : [];
+  // every folder first, so a summary row can tell whether its own directory is one
+  skipped.concat(collapsed).forEach(s => dirAt(parentOf(s.dir)));
+  const put = (s, row) => {
+    if (dirAt.has(s.dir)) dirAt(s.dir).children.push(Object.assign(row, {key:s.dir + "/\u0000" + row.type}));
+    else dirAt(parentOf(s.dir)).children.push(row);
+  };
+  skipped.forEach(s => put(s, {type:"skipped", key:s.dir, name:baseOf(s.dir), path:s.dir, files:s.files || 0, lines:0, bytes:0, reason:s.reason}));
+  collapsed.forEach(c => put(c, {type:"collapsed", key:c.dir, name:baseOf(c.dir), path:c.dir, files:c.files || 0, lines:c.lines || 0, bytes:c.bytes || 0}));
   return finishTree(root, true);
 }
 /* The fallback tree of a map with no file index: the literal directory prefix of each node glob (a glob with no wildcard is a
