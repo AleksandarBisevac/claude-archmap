@@ -19508,7 +19508,7 @@
     {
       "id": "BF9",
       "title": "Bugfix batch 9: figure scale, zoom and pan",
-      "status": "in_progress",
+      "status": "done",
       "description": "Owner request: standard element sizes, true 100%, Fit, zoom and pan as in industry-standard diagram tools, on its own branch, released right away. Decisions: opening cap is 100% at every width (owner's wording: 100% is the real size); camera is native scroll (zoom = the SVG's pixel size, pan = scroll offsets), plain wheel never intercepted. Design reference: .private/graph-scale-zoom-research.md sections 4-7 (copied there from the research notes); the repo is public, never copy private map names. Viewer constraints: one offline file, vanilla JS, pure functions in part (1) exported for node:test; export.mjs output must not change except where a task says so.",
       "desiredOutcome": "Figures are drawn at a standard real size: one layout unit is one CSS pixel at 100% at every screen width; a figure opens at min(1, fit) with the legibility floor; Fit shows the whole drawing on both axes capped at 100%; canvases have a viewport-relative height; Ctrl/Cmd+wheel and pinch zoom at the cursor, drag pans, + - 0 1 keys and a '- 100% + | Fit' control row work while a plain wheel still scrolls the page; selections are revealed in the canvas; and the related layout, chrome, tab-strip, type, contrast, focus and print problems (BUG-70..BUG-81) are fixed. Shipped as 1.3.3.",
       "testGate": [
@@ -19517,7 +19517,7 @@
       "blockedBy": [],
       "baseRef": "d1c18e326da5f20fc1aa373985d3574ef159c42a",
       "branch": "audit/bf9-bugfix-batch-9-figure-scale-zo",
-      "mergedAt": null,
+      "mergedAt": "2026-12-16T14:50:42Z",
       "review": {
         "tool": null,
         "model": "sonnet",
@@ -21835,7 +21835,8 @@
         "runId": "2026-12-16T14:50:26Z.37a40a",
         "status": "passed",
         "at": "2026-12-16T14:50:26Z"
-      }
+      },
+      "mergedHead": "f05447fa04ee4d4aedf7f5d08dc73b8d35a64d17"
     }
   ],
   "fileIndex": {
