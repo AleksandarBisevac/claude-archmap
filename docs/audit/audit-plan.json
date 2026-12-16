@@ -19548,8 +19548,10 @@
             "severity": "low",
             "file": "scripts/layout.mjs:552-593",
             "issue": "refineKeys (BUG-73) leaves keys holding a single node as ungrouped boxes. P20.11's own filed note says the collapsed deployment view of its real-map check shows 27 boxes (18 ungrouped), above the 20-box comfort tests/viewer.test.mjs:1676 asserts for its fixture. The 27 cannot be reproduced in the repo because the map is private. The executor said 'a possible follow-up is to gather single-node sibling folders', but no bug was filed.",
-            "resolution": "File a bug. Gather single-node sibling folders under their common parent into one group, or cap the collapsed box count with a test whose fixture has many single-node src/<x> folders.",
-            "fixTask": "P20.17-ng0"
+            "resolution": "fixed in P20.17-ng0 (dbd5701e33be): File a bug. Gather single-node sibling folders under their common parent into one group, or cap the collapsed box count with a test whose fixture has many single-node src/<x> folders.",
+            "fixTask": "P20.17-ng0",
+            "commit": "dbd5701e33be",
+            "status": "fixed"
           },
           {
             "id": "P20-R4",
@@ -19599,7 +19601,7 @@
             "resolution": "Give fix tasks a description copied from the bug's expected text and trim files to what the work touched."
           }
         ],
-        "outcome": "[findings: 9 - 0 high, 4 med, 5 low; 2 with a recorded fix commit]"
+        "outcome": "[findings: 9 - 0 high, 4 med, 5 low; 3 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -20800,7 +20802,7 @@
         {
           "id": "P20.17-ng0",
           "title": "fix P20-R3: refineKeys (BUG-73) leaves keys holding a single node as ungroupe...",
-          "status": "in_progress",
+          "status": "done",
           "description": "refineKeys (BUG-73) leaves keys holding a single node as ungrouped boxes. P20.11's own filed note says the collapsed deployment view of its real-map check shows 27 boxes (18 ungrouped), above the 20-box comfort tests/viewer.test.mjs:1676 asserts for its fixture. The 27 cannot be reproduced in the repo because the map is private. The executor said 'a possible follow-up is to gather single-node sibling folders', but no bug was filed.\n\nResolution asked: File a bug. Gather single-node sibling folders under their common parent into one group, or cap the collapsed box count with a test whose fixture has many single-node src/<x> folders.",
           "files": [
             "scripts/layout.mjs",
@@ -20827,14 +20829,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "dbd5701e33be",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/layout.mjs: refineKeys now calls a new gatherSingles(members, out) per zone after the ancestor-nulling step. Single-node keys sharing a parent folder (two or more) are re-keyed to the parent path (the label); a parent with more than GROUP_SIZE_MAX (16) singles is cut into balanced id-ordered chunks labelled '<parent> (i of n)'; top-level single keys (no parent) stay ungrouped. The parent key is always free because an ancestor key's nodes are nulled earlier, so labels stay unique per zone; members are visited in id order so it is deterministic. folderGroups doc comment updated. tests/layout.test.mjs: new fixture singlesModel (32 single-node src/<x> folders + hooks/lib/ui folders of 3 nodes + 3 release workflows, 44 nodes, 135 edges) and case l21 (boxes = groups + ungrouped nodes <= 20, all singles in gathered groups, label src/'src (i of n)', size cap, unique labels per zone, no node in two groups, input-order independence, layoutModel deterministic). Before: 36 boxes; after: passes. l18 and the whole suite (792/792) green. Self-map re-lay with --layout seeded from the committed layout is byte-identical (cmp exit 0; the self-map has no groups), so architecture.layout.json and archmap.html are unchanged. Dependants: tests/viewer.test.mjs, tests/layout.test.mjs, architecture.layout.json, archmap.html still correct (unchanged output, full suite green); layout.mjs importers (export, golden, issues-overlay, render, viewer tests) pass in the full suite. Note: the 27-box real-map case cannot be reproduced (private map); the fixture mimics its shape. Bug filing for P20-R3 was not done by me (task text asks to file it; orchestrator owns the manifest).",
+            "descriptive": "A dense grouped view with many single-node sibling folders now draws gathered groups (e.g. 36 boxes became about 8) instead of a field of ungrouped boxes."
           },
           "startedAt": "2026-12-16T12:09:34Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T12:16:19Z",
+          "verifiedBy": [
+            "l21: grouped view with 32 single-node src/<x> folders draws at most 20 boxes, gathers them under their parent path in chunks of at most GROUP_SIZE_MAX, unique labels per zone, deterministic and input-order independent"
+          ],
           "notes": [
             {
               "at": "2026-12-16T11:49:41Z",
@@ -20853,17 +20857,30 @@
             "runId": "2026-12-16T12:16:17Z.68c2ea",
             "status": "passed",
             "at": "2026-12-16T12:16:17Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "dbd5701e33be",
+            "at": "2026-12-16T12:16:19Z",
+            "basis": "a fix task for P20-R3, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "at": "2026-12-16T12:14:10Z",
+            "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=l21 tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: l21 (house FAIL) (l21 a grouped view with many single-node src/<x> folders gathers the single-node siblings under their common parent, so the collapsed view draws at most 20 boxes, labels are unique per zone and the grouping is deterministic: the runner locates it in no declared test file) - SELFTEST FAILED: 0/1 cases passed; --case l21 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "P20.18-ng0",
           "title": "fix P20-R4: The Budget paragraph lost what counts as a tool call ('Every Read...",
-          "status": "pending",
+          "status": "in_progress",
           "description": "The Budget paragraph lost what counts as a tool call ('Every Read, Grep, Glob, Bash and Write counts, the final Write included') and the line 'the brief and the summary are not the area'. Only 'the final Write included' remains. P20.10 now flags an explorer under 6 calls from its self-reported 'tool calls:' count, so an explorer that does not know what to count reports an unreliable number.\n\nResolution asked: Restore one clause naming the countable calls (Read, Grep, Glob, Bash, Write). The pc9/pc11 400-char headroom tests forced the cut, so shorten elsewhere, for example drop the 'Fewer, or a node no edge touches, is flagged thin' sentence, which describes finish rather than the explorer's job.",
           "files": [
             "agents/archmap-explorer.md",
             "tests/prescan-core.test.mjs",
-            "scripts/pipeline.mjs"
+            "scripts/pipeline.mjs",
+            "tests/pipeline.test.mjs"
           ],
           "tests": {
             "mode": "gate-only",
@@ -20881,14 +20898,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-16T12:16:29Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -20908,11 +20925,23 @@
               "at": "2026-12-16T11:49:59Z",
               "text": "the self-map quotes labels this task keeps",
               "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-16T12:16:27Z",
+              "reader": "tests/pipeline.test.mjs",
+              "reads": "scripts/pipeline.mjs",
+              "text": "declared to answer a reading: tests/pipeline.test.mjs reads scripts/pipeline.mjs - its own suite"
             }
           ],
           "fixes": [
             "P20-R4"
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T12:24:09Z.cc7153",
+            "status": "passed",
+            "at": "2026-12-16T12:24:09Z"
+          }
         },
         {
           "id": "P20.19-ng0",
@@ -22355,7 +22384,8 @@
       "P20.10-ng0",
       "P20.9-ng0",
       "P20.13-ng0",
-      "P20.16-ng0"
+      "P20.16-ng0",
+      "P20.18-ng0"
     ],
     "tests/fixtures/e2e": [
       "P10.4-2xj"

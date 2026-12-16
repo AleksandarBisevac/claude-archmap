@@ -1081,3 +1081,21 @@ test('pc31 skipped reports lockfile, minified and source-map counts with reasons
   assert.ok(!('lockfile' in none.skipped) && !('minified' in none.skipped) && !('sourcemap' in none.skipped), `no keys without such files: ${JSON.stringify(none.skipped)}`);
   assert.deepEqual(none.skipped, { count: 0, files: [], dirs: [] });
 });
+
+// P20.18-ng0 (P20-R4): the Budget paragraph lost the clause naming the calls that count; P20.10 flags an explorer under
+// 6 calls from its self-reported count, so the explorer has to know what to count.
+test('pc32 the explorer Budget paragraph names Read, Grep, Glob, Bash and Write as the calls that count, the final Write included, and the agent file keeps its length headroom', () => {
+  const text = readFileSync(join(ROOT, 'agents', 'archmap-explorer.md'), 'utf8');
+  const m = text.match(/^## Budget\n([\s\S]*?)(?=\n## )/m);
+  assert.ok(m, 'the agent file has a Budget section');
+  const budget = m[1].replace(/\s+/g, ' ');
+  assert.match(budget, /\*\*20 tool calls\*\*/, 'the budget number stays');
+  assert.match(budget, /at least 6/, 'the minimum stays');
+  assert.match(budget, /Every Read, Grep, Glob, Bash and Write counts/, 'the countable calls are named');
+  assert.match(budget, /final Write included/, 'the final Write counts');
+  const { pre, work } = sliceOf(join(ROOT, 'tests', 'fixtures', 'repos', 'node-api'));
+  for (const a of pre.areas) {
+    const size = readFileSync(join(work, 'extracts', `${a.id}.summary.json`), 'utf8').length;
+    assert.ok(12000 - (text.length + size) >= 400, `${a.id}: 400 characters of room under 12000 with the clause in: ${12000 - (text.length + size)}`);
+  }
+});

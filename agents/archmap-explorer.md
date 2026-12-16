@@ -34,8 +34,7 @@ Do add entities for tables, datasets or collections you find that the summary la
 
 ## Budget
 
-Your budget is **20 tool calls** unless the caller states another number, and you spend at least 6 of them, the final Write
-included. Fewer, or a node no edge touches, is flagged thin. When the budget is nearly spent, write the fragment with what you have and count the rest in `skipped`.
+Your budget is **20 tool calls** unless the caller states another number, and you spend at least 6 of them. Every Read, Grep, Glob, Bash and Write counts, the final Write included. When the budget is nearly spent, write the fragment with what you have and count the rest in `skipped`.
 
 ## Coverage floor
 

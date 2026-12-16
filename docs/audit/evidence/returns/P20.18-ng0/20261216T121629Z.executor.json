@@ -1,0 +1,23 @@
+{
+  "gates": {
+    "test": "pass"
+  },
+  "redFirst": {
+    "status": "not-attempted",
+    "basis": "gate-only task with tests.expectRedFirst false; I still watched pc32 fail before the edit (SELFTEST FAILED: 31/32 cases passed, FAIL pc32) under TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/prescan-core.test.mjs",
+    "at": "2026-12-16 before the agents/archmap-explorer.md edit"
+  },
+  "outcome": {
+    "technical": "agents/archmap-explorer.md Budget paragraph: restored 'Every Read, Grep, Glob, Bash and Write counts, the final Write included.' and dropped the sentence 'Fewer, or a node no edge touches, is flagged thin.' to keep the pc9/pc11 400-char headroom. Added pc32 to tests/prescan-core.test.mjs (Budget section names the countable calls, keeps 20 tool calls and at least 6, and the agent file keeps 400 chars of room under 12000 for every node-api area). Gate: TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs -> ALL PASS: 793/793 cases passed. scripts/pipeline.mjs and tests/pipeline.test.mjs were declared but needed no change. Dependants: tests/agents.test.mjs a7 (at least 6 tool calls, 20 tool calls) still matches, suite green; tests/pipeline.test.mjs, README.md, CHANGELOG.md, readme tests, model/html/files.json basenames are unaffected, the change is wording inside one paragraph of the agent text and the suite is green. tests/prescan-core.test.mjs dependants (architecture.files.json, archmap.html basenames) unaffected: only a test case was appended. scripts/pipeline.mjs dependants unchanged: file untouched.",
+    "descriptive": "The explorer again knows which tool calls count toward its 6-call minimum, so the self-reported tool-call count P20.10 checks is reliable."
+  },
+  "testsAdded": [
+    "pc32: the explorer Budget paragraph names Read, Grep, Glob, Bash and Write as the calls that count, the final Write included, and the agent file keeps 400 characters of headroom"
+  ],
+  "casesAdded": [
+    "pc32"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:c4e82cff5e8182c4c00d15d8575cfce8b2fa8255a13b7be88d370d0ed7aa1191\",\"dirtyDigest\":\"sha256:6ffdbde3e57bd0b59125a6f748cefbd286785ae65979ee1d1af02380cf9f3b8d\",\"dirtyPaths\":{\"agents/archmap-explorer.md\":\"2e18908f2cfa0e76\",\"tests/prescan-core.test.mjs\":\"48664e9ad1002a03\"},\"head\":\"dbd5701\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"agents/archmap-explorer.md\",\"scripts/pipeline.mjs\",\"tests/pipeline.test.mjs\",\"tests/prescan-core.test.mjs\"],\"scopeDigest\":\"sha256:69100da60109f802a74db9b1c4747057614db244adce969ebc850560a77aa84c\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}
