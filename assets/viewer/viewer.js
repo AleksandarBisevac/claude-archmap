@@ -144,6 +144,18 @@ function figureStart(items, availW, totalW){
   return best;
 }
 
+/* Figure start on both axes (pure): {x, y}, the scroll offsets a floor-opened figure starts from. A canvas that also overflows
+   vertically can open on an empty band at the top, so the window is chosen on both axes: x as figureStart picks it over every
+   component, then y over the components that sit in that horizontal window (the same rule on the transposed boxes). items are
+   {x, y, w, h} in px from the drawing's top-left; avail and total are {w, h} in px. An axis that does not overflow starts at 0. */
+function figureStartXY(items, avail, total){
+  if (!items || !items.length) return {x:0, y:0};
+  const x = figureStart(items, avail.w, total.w);
+  const inX = items.filter(i => i.x + i.w / 2 >= x && i.x + i.w / 2 <= x + avail.w);
+  const y = figureStart((inX.length ? inX : items).map(i => ({x:i.y, w:i.h})), avail.h, total.h);
+  return {x:x, y:y};
+}
+
 // relation types: colour comes from the CSS (--rel-<type>); dash pattern and width make each type readable without colour.
 const REL = {
   api:     {label:"HTTP API",               dash:null,      w:2},
@@ -808,7 +820,7 @@ if (typeof document === "undefined"){
   if (typeof module !== "undefined" && module && typeof module === "object") {
     module.exports = {nodeNotesHtml:nodeNotesHtml, coverageSourcesHtml:coverageSourcesHtml,monolithRows:monolithRows,monolithNoteHtml:monolithNoteHtml, sectionsOf:sectionsOf, sectionsHtml:sectionsHtml, parentLinkHtml:parentLinkHtml, findPath:findPath, lineageOf:lineageOf, searchModel:searchModel, crudMatrix:crudMatrix, crudHtml:crudHtml,
       erScene:erScene, erMarkup:erMarkup, crowFoot:crowFoot, manyEnds:manyEnds, relationKeys:relationKeys, evidenceUrl:evidenceUrl,
-      evidenceChipHtml:evidenceChipHtml, viewRole:viewRole, viewPositions:viewPositions, figureScale:figureScale, figureStart:figureStart,FIG_MIN_SCALE:FIG_MIN_SCALE, FIT_TOLERANCE:FIT_TOLERANCE,
+      evidenceChipHtml:evidenceChipHtml, viewRole:viewRole, viewPositions:viewPositions, figureScale:figureScale, figureStart:figureStart, figureStartXY:figureStartXY,FIG_MIN_SCALE:FIG_MIN_SCALE, FIT_TOLERANCE:FIT_TOLERANCE,
       fitScale:fitScale, minScale:minScale, clampScale:clampScale, wheelZoom:wheelZoom, zoomStep:zoomStep, panBounds:panBounds, clampPan:clampPan, zoomAt:zoomAt,
       cameraCentre:cameraCentre, cameraFromCentre:cameraFromCentre, revealRect:revealRect, cameraKey:cameraKey, canvasHeight:canvasHeight, scaleButtons:scaleButtons, canvasEdges:canvasEdges, PAN_THRESHOLD:PAN_THRESHOLD,
       ZOOM_MAX:ZOOM_MAX, ZOOM_FLOOR:ZOOM_FLOOR, ZOOM_STOPS:ZOOM_STOPS, MIN_FONT_PX:MIN_FONT_PX, SMALLEST_FIG_FONT:SMALLEST_FIG_FONT, trustBoundaries:trustBoundaries, crossesTrust:crossesTrust,
@@ -1136,13 +1148,15 @@ function revealInFigure(svg, rect){
   canvasState(svg);
   saveCamera(svg);
 }
-/* A figure at the floor scrolls sideways and opens on the densest window of its components (figureStart, at the scale it opened at),
-   not on its left edge, which can be an empty zone corner. Any other fresh drawing opens at its top-left corner. */
+/* A figure at the floor opens on the densest window of its components on both axes (figureStartXY, at the scale it opened at), not
+   on its top-left corner, which can be an empty zone corner. Any other fresh drawing opens at its top-left corner. */
 function placeFigure(svg){
   const sc = svg.parentNode, k = svg.__k;
   svg.__place = false;
-  sc.scrollTop = 0;
-  sc.scrollLeft = svg.dataset.scaleMode !== "floor" ? 0 : figureStart(svg.__items.map(i => ({x:i.x * k, w:i.w * k})), sc.clientWidth, svg.__natW * k);
+  sc.scrollTop = 0; sc.scrollLeft = 0;
+  if (svg.dataset.scaleMode !== "floor") return;
+  const at = figureStartXY(svg.__items.map(i => ({x:i.x * k, y:i.y * k, w:i.w * k, h:i.h * k})), {w:sc.clientWidth, h:sc.clientHeight}, {w:svg.__natW * k, h:svg.__natH * k});
+  sc.scrollLeft = at.x; sc.scrollTop = at.y;
 }
 // draw the svg at scale k: its explicit pixel size (floored to 1/100 px, so a fitted drawing never overflows its canvas by rounding)
 function sizeFigure(svg, k){
@@ -1367,7 +1381,7 @@ function renderGraph(svg, view, opt){
   svg.setAttribute("viewBox", b.x + " " + b.y + " " + b.w + " " + b.h);
   const boxes = sc ? view.groups.list.filter(g => g.id !== sc.open).map(g => NP[g.id]) : [];
   // one camera per view: an opened group, Show all relations or a redraw keep it (the key leaves the open group out)
-  setFigureScale(svg, b.w, nodes.map(n => NP[n.id]).concat(boxes).map(r => ({x:r.x - b.x, w:r.w})), "view:" + view.id);
+  setFigureScale(svg, b.w, nodes.map(n => NP[n.id]).concat(boxes).map(r => ({x:r.x - b.x, y:r.y - b.y, w:r.w, h:r.h})), "view:" + view.id);
   addMarkers(svg);
   const gT = S("g", {class:"g-trust"}, svg), gZ = S("g", {class:"g-zones"}, svg), gG = S("g", {class:"g-groups"}, svg), gE = S("g", {class:"g-edges"}, svg), gN = S("g", {class:"g-nodes"}, svg), gL = S("g", {class:"g-labels"}, svg), gZL = S("g", {class:"g-zlabels"}, svg);
   if (opt.trust){
@@ -1875,7 +1889,7 @@ function entityIssueMap(){
 function drawEr(){
   const mk = erMarkup(MODEL, LAYOUT.er, {issues:entityIssueMap()});
   erSvg.setAttribute("viewBox", mk.viewBox);
-  setFigureScale(erSvg, mk.width, mk.scene.cards.map(c => ({x:c.x - mk.scene.box.x, w:c.w})), "er");
+  setFigureScale(erSvg, mk.width, mk.scene.cards.map(c => ({x:c.x - mk.scene.box.x, y:c.y - mk.scene.box.y, w:c.w, h:c.h})), "er");
   erSvg.innerHTML = mk.inner;
   erFocus(null); // the replaced cards take their hover/focus with them; see draw() in makePane
   ER.scene = mk.scene;
@@ -2091,7 +2105,8 @@ function renderSeq(seq){
   P.forEach(p => {
     const g = S("g", {class:"participant" + (p.zone && ZONE[p.zone] ? " zc-" + zoneKind(p.zone) : "")}, gH);
     S("rect", {x:X[p.id] - 70, y:12, width:140, height:46, rx:7}, g);
-    const t = S("text", {x:X[p.id], y:31, class:"pt", "text-anchor":"middle"}, g); t.textContent = p.label;
+    // a title with no subtitle sits at the vertical middle of its 46px box; with one, the pair is stacked (title 31, subtitle 46)
+    const t = S("text", {x:X[p.id], y:p.sub ? 31 : 39, class:"pt", "text-anchor":"middle"}, g); t.textContent = p.label;
     const s = S("text", {x:X[p.id], y:46, class:"ps", "text-anchor":"middle"}, g); s.textContent = p.sub || "";
   });
   seq._rows = rows.filter(r => r.type === "msg");

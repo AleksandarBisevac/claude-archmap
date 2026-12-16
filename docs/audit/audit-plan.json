@@ -19979,7 +19979,7 @@
         {
           "id": "BF9.7",
           "title": "Fix BUG-76: single-row tab strips with edge fades",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "assets/viewer/viewer.css",
@@ -20018,14 +20018,17 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "498463cd315e",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "assets/viewer/viewer.css: .tabs is one nowrap row (flex:1 1 280px, min-width:0, overflow-x:auto, scrollbar hidden, 3px padding with equal negative margin so the focus ring fits), .tab flex:none; an edge fade via mask-image driven by a data-fade attribute (l, r, lr) on .tabs and nav.sections ul, fade width in --fl/--fr, off in print; nav.sections .navtab focus ring drawn inset. assets/viewer/viewer.js (scope widened by the coordinator): enhanceStrip(el) applied to every .tabs and nav.sections ul sets/clears data-fade from scroll position and overflow (scroll event, ResizeObserver, MutationObserver), scrolls the selected tab into view when aria-selected changes or the strip first gets a width, and brings a focused tab in whole on focusin. Tabs stay buttons so Tab reaches each. tests/viewer.test.mjs: v65 (real browser via trusted CDP page, 9 sequences, widths 400 and 1280: one row, nowrap, overflow-x scroll, computed mask-image differs at start/middle/end, none when the section nav fits at 1280 and set when it overflows at 400, picked last tab in view, Tab walks all nine tabs each in view, last section tab in view at 400) and v66 (parity probe at 1280x800 and 500x900 for every control with a hover rule and the focus state of .ent/.node/.grp). Re-rendered docs/architecture/archmap.html with the committed command. Looked at screenshots of a private many-sequence map (copy in /tmp/bf97, nothing in the repo) at 500 and 1280. Full suite: ALL PASS 740/740. Dependants: export.mjs, render.mjs and other readers of viewer.css/viewer.js still correct (full suite green, no interface changed); CHANGELOG.md and docs/design.md not in this task's files, not edited.",
+            "descriptive": "View tabs and the section nav are each a single scrolling row with edge fades only while they overflow, the active or focused tab kept in view, and every tab still reachable by keyboard."
           },
           "startedAt": "2026-12-16T10:50:10Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T11:01:43Z",
+          "verifiedBy": [
+            "v65: real browser at 400 and 1280, nine sequence tabs in one scrolling row, edge fade follows overflow and scroll position, active and focused tabs in view, section nav likewise",
+            "v66: parity probe at 1280x800 and 500x900 re-measuring hover (and focus for .ent/.node/.grp) of every interactive control after the strip changes"
+          ],
           "bugId": "BUG-76",
           "notes": [
             {
@@ -20043,12 +20046,23 @@
             "runId": "2026-12-16T11:01:41Z.df37d2",
             "status": "passed",
             "at": "2026-12-16T11:01:41Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "498463cd315e",
+            "at": "2026-12-16T11:01:43Z"
+          },
+          "redFirst": {
+            "at": "2026-12-16T11:00:01Z",
+            "basis": "`env TMPDIR=/tmp node --test tests/viewer.test.mjs --test-name-pattern=^v6[56] ` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF9.8",
           "title": "Fix BUG-77: centred participant titles, two-axis opening, fit tolerance",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "assets/viewer/viewer.js",
@@ -20071,14 +20085,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-16T11:01:45Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-77",
@@ -20088,7 +20102,13 @@
               "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
               "waives": "tests/readme.test.mjs"
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T11:14:09Z.8baaaa",
+            "status": "passed",
+            "at": "2026-12-16T11:14:09Z"
+          }
         },
         {
           "id": "BF9.9",
@@ -23644,7 +23664,7 @@
     {
       "id": "BUG-76",
       "title": "View tabs and the section nav wrap or clip on narrow screens",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "med",
       "reportedAt": "2026-12-16T09:34:59Z",
       "reportedBy": null,
@@ -23657,7 +23677,7 @@
         "tests/viewer.test.mjs"
       ],
       "taskId": "BF9.7",
-      "fixedIn": null,
+      "fixedIn": "498463cd315e",
       "notes": null
     },
     {

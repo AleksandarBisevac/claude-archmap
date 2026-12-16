@@ -3161,3 +3161,60 @@ test('v66 a real browser at 1280x800 and 500x900: every control with a hover rul
     }
   }
 });
+
+// BF9.8 (BUG-77): a participant box without a subtitle centres its title vertically; a figure that opens at the floor starts on the
+// densest window of components on both axes (V.figureStartXY), not only along x; a fit within 0.02 of the floor counts as fitted
+test('v67 a participant without a subtitle has its title vertically centred; figureStartXY picks the densest window on both axes; a fit within 0.02 of the floor counts as fitted', async (t) => {
+  // two-axis opening position: items are {x, y, w, h} in px from the drawing's top-left corner
+  assert.equal(typeof V.figureStartXY, 'function', 'the viewer exports figureStartXY');
+  const box = (xs, ys, w = 100, h = 60) => xs.map((x, i) => ({ x, y: ys[i], w, h }));
+  const avail = { w: 900, h: 600 }, total = { w: 3000, h: 3000 };
+  // an empty top band: the components sit well below the first screen, so the opening scrolls down to them
+  const band = V.figureStartXY(box([100, 250, 400, 550], [1500, 1600, 1700, 1800]), avail, total);
+  assert.equal(band.x, 0, 'the components are in the first window along x');
+  assert.ok(band.y > 0 && band.y <= 1500, `scroll top ${band.y} should reach the components at 1500-1860 and not pass them`);
+  assert.equal(box([100, 250, 400, 550], [1500, 1600, 1700, 1800]).filter((i) => i.y + i.h / 2 >= band.y && i.y + i.h / 2 <= band.y + 600).length, 4, 'every component is on the first screen');
+  // both axes at once: a lone box at the origin loses to the cluster far right and far down
+  const both = V.figureStartXY([...box([0], [0]), ...box([2000, 2100, 2200, 2300], [2000, 2100, 2200, 2300])], avail, total);
+  assert.ok(both.x >= 1500 && both.y >= 1500, `the window with four components (${JSON.stringify(both)}) beats the single one at the origin`);
+  // the vertical window is chosen among the components of the chosen horizontal window, not among all of them
+  const columns = V.figureStartXY([...box([0, 150, 300], [2500, 2550, 2600]), ...box([1500, 1650, 1800, 1950], [100, 200, 300, 400])], avail, total);
+  assert.ok(columns.x >= 1000, `x is the dense column (${columns.x})`);
+  assert.ok(columns.y <= 400, `y follows the components of that column at the top (${columns.y}), not the three low ones`);
+  // no cut at the top edge, inside the scroll range, safe on empty input and on a drawing that does not overflow
+  const rows = [...box([0], [1400], 300, 400), ...box([0, 400, 800, 1200], [1700, 1700, 1700, 1700])];
+  const r = V.figureStartXY(rows, avail, total);
+  assert.deepEqual(rows.filter((i) => i.y < r.y - 0.5 && i.y + i.h > r.y + 0.5), [], `scroll top ${r.y} cuts a component`);
+  assert.ok(r.y >= 0 && r.y <= total.h - avail.h);
+  assert.deepEqual(V.figureStartXY([], avail, total), { x: 0, y: 0 });
+  assert.deepEqual(V.figureStartXY(box([500], [500]), { w: 900, h: 600 }, { w: 800, h: 500 }), { x: 0, y: 0 }, 'a drawing smaller than the canvas does not scroll');
+  assert.equal(V.figureStartXY(box([1500, 1600], [100, 150]), avail, total).x, V.figureStart(box([1500, 1600], [100, 150]), 900, 3000), 'the x axis is the one figureStart picks');
+  // N7: a drawing that misses the floor by under 1% (fit 0.888 against 0.895) opens fitted
+  const near = V.figureScale(1000, 888);
+  assert.equal(near.fitted, true, `fit ${near.fit} is within 0.02 of the floor ${V.FIG_MIN_SCALE}`);
+  assert.equal(near.scrolls, false);
+  assert.equal(V.figureScale(1000, 850).fitted, false, 'more than 0.02 below the floor still opens at the floor');
+
+  // N12: in a real browser, a participant with no subtitle has its title centred in the box; one with a subtitle keeps it above
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const m = structuredClone(model);
+  const seq = m.sequences.find((s) => s.id === 'place-order');
+  delete seq.participants[0].sub;
+  const html = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  await withTrustedPage(html, chrome, { width: 1280, height: 800 }, async (page) => {
+    await page.eval(`document.querySelector('#navlist [data-tab="sequences"]').click()`); await page.frames(3);
+    const got = await page.eval(`(function(){
+      var gs = Array.prototype.slice.call(document.querySelectorAll('#seq .participant'));
+      return gs.map(function (g) {
+        var r = g.querySelector('rect'), pt = g.querySelector('.pt'), ps = g.querySelector('.ps'), b = pt.getBBox();
+        var y = Number(r.getAttribute('y')), h = Number(r.getAttribute('height'));
+        return { sub: ps.textContent, dy: (b.y + b.height / 2) - (y + h / 2) };
+      });
+    })()`);
+    assert.ok(got.length >= 2, 'the sequence draws its participants');
+    assert.equal(got[0].sub, '', 'the first participant has no subtitle');
+    assert.ok(Math.abs(got[0].dy) <= 2, `the title is ${got[0].dy}px off the vertical centre of its box`);
+    assert.ok(got.slice(1).every((g) => g.sub && g.dy < -3), `a participant with a subtitle keeps its title above the centre: ${JSON.stringify(got)}`);
+  });
+});
