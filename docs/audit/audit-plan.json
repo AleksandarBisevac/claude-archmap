@@ -20451,7 +20451,8 @@
             "BF9.21-7q7",
             "BF9.22-7q7",
             "BF9.23-7q7",
-            "BF9.24-7q7"
+            "BF9.24-7q7",
+            "BF9.25-7q7"
           ],
           "attempts": 0,
           "maxAttempts": 3,
@@ -20917,7 +20918,7 @@
         {
           "id": "BF9.20-7q7",
           "title": "Fix BUG-90-7q7: zone boxes fit their labels",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "scripts/layout.mjs",
@@ -20943,26 +20944,39 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "900dea7373a0",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/layout.mjs: added module-level labelW/zoneLabelW (up10(len*LABEL_CHAR + pad.left + 24), the grouped layout's own rule, now shared; grouped layout's local labelW removed). Fresh ELK layout: each zone node gets elk.nodeSize.constraints=MINIMUM_SIZE and elk.nodeSize.minimum=(labelW, 0). Seeded layout: Zones.minW per zone; Zones.boxes widens the required box to the label width (a seed box that holds it is still kept); the memberless fallback zone box is max(200, label width). tests/layout.test.mjs: new case l22 checks every zone box in graph and every view is >= len*8.2+24. Full suite: 761/761 pass (TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs). Golden fixtures: no change needed, none moved. Self-map: re-ran layout.mjs --layout (keeps pins) and render.mjs with the committed commands; both exit 0 and architecture.layout.json and archmap.html came out byte-identical (git shows no diff), since no self-map zone was narrower than its label. Dependants: scripts/layout.mjs importers (export, golden, issues-overlay, render, viewer tests) and the layout.json/archmap.html referencing docs still correct: suite green, fixture outputs and docs files unchanged.",
+            "descriptive": "Zone boxes in non-grouped views are at least as wide as their uppercase label plus padding, so labels no longer overflow."
           },
           "startedAt": "2026-12-16T12:56:07Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T13:05:26Z",
+          "verifiedBy": [
+            "l22: in the whole-system graph and every view of the golden fixture each zone box is at least label length * 8.2 + 24 px wide"
+          ],
           "bugId": "BUG-90-7q7",
           "reviewPerTask": "phase",
           "testEvidence": {
             "runId": "2026-12-16T13:05:24Z.9a4293",
             "status": "passed",
             "at": "2026-12-16T13:05:24Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "900dea7373a0",
+            "at": "2026-12-16T13:05:26Z"
+          },
+          "redFirst": {
+            "at": "2026-12-16T13:01:04Z",
+            "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: l22 (house FAIL) (l22 in every view of the golden fixture each zone box is at least its label width at 11px plus padding: the runner locates it in no declared test file) - SELFTEST FAILED: 21/22 cases passed; --case l22 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF9.21-7q7",
           "title": "Fix BUG-91-7q7: roving focus in the ER figure",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "assets/viewer/viewer.js",
@@ -20985,14 +20999,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-16T13:05:27Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-91-7q7",
@@ -21002,7 +21016,13 @@
               "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
               "waives": "tests/readme.test.mjs"
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T13:13:51Z.a365a9",
+            "status": "passed",
+            "at": "2026-12-16T13:13:51Z"
+          }
         },
         {
           "id": "BF9.22-7q7",
@@ -21137,6 +21157,52 @@
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-95-7q7"
+        },
+        {
+          "id": "BF9.25-7q7",
+          "title": "Fix BUG-96-7q7: ER keyboard help",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "assets/viewer/template.html",
+            "assets/viewer/viewer.js",
+            "tests/viewer.test.mjs",
+            "docs/architecture/archmap.html"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/viewer.test.mjs: the ER panel help text names Tab, arrow keys, Home/End, Enter and Escape"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-96-7q7",
+          "notes": [
+            {
+              "at": "2026-12-16T13:11:45Z",
+              "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
+              "waives": "tests/readme.test.mjs"
+            }
+          ]
         }
       ],
       "reviewPerTask": "phase",
@@ -21252,7 +21318,8 @@
     "assets/viewer/template.html": [
       "P2.3",
       "P2.4",
-      "BF9.6"
+      "BF9.6",
+      "BF9.25-7q7"
     ],
     "assets/viewer/viewer.css": [
       "P2.3",
@@ -21325,7 +21392,8 @@
       "BF9.18-7q7",
       "BF9.19-7q7",
       "BF9.7",
-      "BF9.21-7q7"
+      "BF9.21-7q7",
+      "BF9.25-7q7"
     ],
     "scripts/render.mjs": [
       "P2.3",
@@ -21384,7 +21452,8 @@
       "BF9.18-7q7",
       "BF9.19-7q7",
       "BF9.21-7q7",
-      "BF9.23-7q7"
+      "BF9.23-7q7",
+      "BF9.25-7q7"
     ],
     "tests/visual/screenshots.py": [
       "P2.5",
@@ -22584,7 +22653,8 @@
       "BF9.19-7q7",
       "BF9.20-7q7",
       "BF9.21-7q7",
-      "BF9.23-7q7"
+      "BF9.23-7q7",
+      "BF9.25-7q7"
     ],
     "scripts/lib/prescan/containers.mjs": [
       "P13.1",
@@ -24392,7 +24462,7 @@
     {
       "id": "BUG-90-7q7",
       "title": "A zone label can be wider than its zone box in ELK-laid views",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-16T11:37:56Z",
       "reportedBy": null,
@@ -24406,7 +24476,7 @@
         "docs/architecture/architecture.layout.json"
       ],
       "taskId": "BF9.20-7q7",
-      "fixedIn": null,
+      "fixedIn": "900dea7373a0",
       "notes": null
     },
     {
@@ -24500,6 +24570,26 @@
         "tests/layout.test.mjs"
       ],
       "taskId": "BF9.24-7q7",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-96-7q7",
+      "title": "The ER panel does not tell keyboard users about its roving keys",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-16T13:11:42Z",
+      "reportedBy": null,
+      "description": "BF9.21 gave the ER figure arrow, Home/End and Escape keys, but unlike graph panes the ER panel has no help line naming them.",
+      "repro": null,
+      "expected": "the ER panel help names Tab, arrows, Home/End, Enter and Escape as the graph panes do.",
+      "actual": "no ER help text.",
+      "files": [
+        "assets/viewer/template.html",
+        "assets/viewer/viewer.js",
+        "tests/viewer.test.mjs"
+      ],
+      "taskId": "BF9.25-7q7",
       "fixedIn": null,
       "notes": null
     }

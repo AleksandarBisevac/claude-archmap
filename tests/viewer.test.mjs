@@ -3860,6 +3860,94 @@ test('v82 a real browser at 1280x800: opening the map at each tab hash lands the
   assert.ok(seen.length >= 5, `the test measured ${seen.length} tab hashes (${seen.join(', ')})`);
 });
 
+// BF9.21 (BUG-91): the ER figure had every entity at tabindex 0 (20-odd tab stops). It takes the model of the graph figures (v72): one
+// roving entity is the tab stop, the canvas is -1, the arrows move to the nearest entity in that direction, Home and End to the first and
+// last, Enter and Space open the detail, Escape goes to the canvas. The sequence figure is one stop already (its svg, messages at -1, arrows
+// step the messages); deployment and trust are graph panes, so v72 and v73 hold for them.
+test('v84 a real browser, trusted keys: the ER figure is one tab stop (one roving entity); arrows move focus to the nearest entity in that direction, Home and End to the first and last, Enter and Space open the detail, Escape goes to the canvas', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  await withTrustedPage(clean, chrome, { width: 1280, height: 800 }, async (page) => {
+    await page.eval(`document.querySelector('#navlist [data-tab="er"]').click()`); await page.frames(3);
+    assert.equal(await page.eval(`(function(){
+      var svg = document.getElementById('ersvg'), sc = svg.parentNode;
+      function rect(el){ var r = el.getBoundingClientRect(); return { cx: (r.left + r.right) / 2, cy: (r.top + r.bottom) / 2 }; }
+      window.__er = function(){
+        var a = document.activeElement, act = a && a.closest ? a.closest('.ent') : null;
+        return { stops: Array.prototype.map.call(sc.querySelectorAll('[tabindex="0"]'), function(e){ return e.dataset.entity || e.tagName; }),
+          all: svg.querySelectorAll('.ent').length, canvasTabindex: sc.getAttribute('tabindex'), scrollY: window.scrollY,
+          where: a === sc ? 'canvas' : (sc.contains(a) ? 'inside' : 'outside'), activeId: act ? act.dataset.entity : null, onEnt: act === a,
+          nodes: Array.prototype.map.call(svg.querySelectorAll('.ent'), function(e){ var r = rect(e.querySelector('.eb')); return { id: e.dataset.entity, cx: r.cx, cy: r.cy }; }),
+          order: Array.prototype.map.call(svg.querySelectorAll('.ent'), function(e){ return e.dataset.entity; }),
+          selected: Array.prototype.map.call(svg.querySelectorAll('.ent.sel'), function(e){ return e.dataset.entity; }),
+          focusing: svg.classList.contains('focusing'), hl: act ? act.classList.contains('hl') : null };
+      };
+      window.__erTop = function(){ window.scrollTo({ top: window.scrollY + sc.getBoundingClientRect().top - 60, behavior: 'instant' }); return true; };
+      window.__erFocusCanvas = function(){ sc.focus({ preventScroll: true }); return document.activeElement === sc; };
+      window.__erFocus = function(id){ var e = svg.querySelector('.ent[data-entity="' + id + '"]'); e.focus({ preventScroll: true }); return document.activeElement === e; };
+      return true; })()`), true, 'the ER helpers installed');
+    const er = () => page.eval('__er()');
+    await page.eval('__erTop()');
+    const s0 = await er();
+    assert.ok(s0.all >= 5, `the ER draws the golden's entities (${s0.all})`);
+    assert.equal(s0.stops.length, 1, `exactly one element of the ER figure has tabindex 0, not one per entity: ${JSON.stringify(s0.stops)}`);
+    assert.ok(s0.order.includes(s0.stops[0]), 'that element is an entity');
+    assert.equal(s0.canvasTabindex, '-1', 'the ER canvas is no second tab stop');
+    // Tab enters the figure at the roving entity; the next Tab leaves it
+    assert.ok(await page.eval('__erFocusCanvas()'));
+    for (let i = 0; i < 12 && (await er()).where !== 'outside'; i++) await press(page, 'Tab', MOD.shift);
+    assert.equal((await er()).where, 'outside', 'Shift+Tab from the canvas leaves the figure');
+    let entered = null;
+    for (let i = 0; i < 12 && !entered; i++) { await press(page, 'Tab'); const s = await er(); if (s.where !== 'outside') entered = s; }
+    assert.ok(entered, 'Tab reaches the ER figure');
+    assert.equal(entered.where, 'inside', 'Tab enters at an entity, not at the canvas');
+    assert.equal(entered.activeId, s0.stops[0], 'the entity Tab enters at is the roving entity');
+    await press(page, 'Tab');
+    assert.equal((await er()).where, 'outside', 'the next Tab leaves the figure: one tab stop');
+    await page.eval(`__erFocus(${JSON.stringify(s0.stops[0])})`);
+    // arrows: nearest entity in that direction; the roving tabindex follows; the page does not scroll
+    let moved = 0;
+    for (const dir of ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'ArrowUp']) {
+      const before = await er(), from = before.nodes.find((n) => n.id === before.activeId);
+      const want = nearestIn(before.nodes, from, dir);
+      await press(page, dir);
+      const after = await er();
+      assert.equal(after.scrollY, before.scrollY, `${dir}: the page did not scroll`);
+      assert.equal(after.where, 'inside', `${dir}: focus stays in the figure`);
+      assert.deepEqual(after.stops, [after.activeId], `${dir}: the focused entity is the one with tabindex 0`);
+      if (want) { assert.equal(after.activeId, want, `${dir} from ${before.activeId} goes to the nearest entity in that direction`); moved++; }
+      else assert.equal(after.activeId, before.activeId, `${dir} from ${before.activeId}: nothing in that direction, focus stays`);
+    }
+    assert.ok(moved >= 4, `the arrow sequence moved focus ${moved} times`);
+    // a focused entity isolates its relations as a hover does
+    const par = await er();
+    assert.deepEqual([par.focusing, par.hl], [true, true], 'a focused entity is isolated like a hovered one');
+    // Home and End; Enter and Space open the detail of the focused entity
+    await press(page, 'Home');
+    const h = await er();
+    assert.equal(h.activeId, h.order[0], 'Home goes to the first entity');
+    assert.deepEqual(h.stops, [h.order[0]], 'Home moves the roving tabindex');
+    await press(page, 'End');
+    const en = await er();
+    assert.equal(en.activeId, en.order[en.order.length - 1], 'End goes to the last entity');
+    await press(page, 'Enter');
+    const e1 = await er();
+    assert.deepEqual(e1.selected, [en.activeId], 'Enter opens the detail of the focused entity');
+    assert.equal(e1.activeId, en.activeId, 'Enter keeps focus on the entity');
+    await press(page, 'Home'); await press(page, ' ');
+    const sp = await er();
+    assert.deepEqual(sp.selected, [sp.order[0]], 'Space opens the detail of the focused entity');
+    assert.equal(sp.scrollY, e1.scrollY, 'Space does not scroll the page');
+    // Escape: focus to the canvas; Tab from there goes back to the roving entity
+    await press(page, 'Escape');
+    assert.equal((await er()).where, 'canvas', 'Escape moves focus to the canvas');
+    await press(page, 'Tab');
+    const back = await er();
+    assert.equal(back.where, 'inside', 'Tab from the canvas goes to the entities');
+    assert.equal(back.activeId, back.stops[0], 'and lands on the roving entity');
+  });
+});
+
 // BF9.19 touches viewer.css (scroll-padding-top of the page): the state parity of every control the sheet gives a hover rule, measured
 // at the 1366x768 laptop window with the v27 probe (v79 does it at 1280x800, v81 at 1920x1080); .ent, .node and .grp in the focus state too.
 test('v83 a real browser at 1366x768: every control with a hover rule (#qres li, .btn, .ent, .evchip, .fld, .grp, .ilink, .lnk, .node, .opb, .tab, a, nav.sections .navtab) and the pressed zoom-row scale button changes its own box in the hover state; .ent, .node and .grp in the focus state', async (t) => {

@@ -590,7 +590,7 @@ function erMarkup(model, erLayout, opts){
   sc.cards.forEach(c => {
     const hd = "M" + c.x + "," + (c.y + 30) + " V" + (c.y + 7) + " Q" + c.x + "," + c.y + " " + (c.x + 7) + "," + c.y +
       " H" + (c.x + c.w - 7) + " Q" + (c.x + c.w) + "," + c.y + " " + (c.x + c.w) + "," + (c.y + 7) + " V" + (c.y + 30) + " Z";
-    h += '<g class="ent prov-' + c.prov + ' ek-' + esc(c.kind) + '" data-entity="' + esc(c.id) + '" tabindex="0" role="button" aria-label="' + esc(c.name + ", " + c.kind + " in " + c.store + ", " + c.fields.length + " fields") + '">' +
+    h += '<g class="ent prov-' + c.prov + ' ek-' + esc(c.kind) + '" data-entity="' + esc(c.id) + '" tabindex="-1" role="button" aria-label="' + esc(c.name + ", " + c.kind + " in " + c.store + ", " + c.fields.length + " fields") + '">' +
       '<rect class="eb" x="' + c.x + '" y="' + c.y + '" width="' + c.w + '" height="' + c.h + '" rx="7"/>' +
       '<path class="ehd" d="' + hd + '"/>' +
       '<text class="en" x="' + (c.x + 10) + '" y="' + (c.y + 19.5) + '">' + esc(c.name) + '</text>' +
@@ -1384,9 +1384,11 @@ function nearestBox(pts, i, dir){
   return best;
 }
 // the boxes in reading order: components and closed groups as drawn, then an open group's frame, then the count lines
+// (the ER figure sets svg.__roveSel to its entities, ".ent"; every other figure rides the graph's ROVE_ITEMS)
+const roveSel = svg => svg.__roveSel || ROVE_ITEMS;
 function roveAll(svg){
   const rank = el => el.classList.contains("agg") ? 2 : el.classList.contains("grp") && el.classList.contains("open") ? 1 : 0;
-  return Array.prototype.map.call(svg.querySelectorAll(ROVE_ITEMS), (el, i) => ({el:el, i:i, r:rank(el)}))
+  return Array.prototype.map.call(svg.querySelectorAll(roveSel(svg)), (el, i) => ({el:el, i:i, r:rank(el)}))
     .sort((a, b) => a.r - b.r || a.i - b.i).map(x => x.el);
 }
 // the boxes the keys reach: a count line that is not drawn by default (a hidden relation type, a thinned crowded view's lighter line) is
@@ -1394,8 +1396,8 @@ function roveAll(svg){
 // pinned or lit by the flow player
 const roveItems = svg => roveAll(svg).filter(el => !(svg.__hiddenTypes && svg.__hiddenTypes.has(el.dataset.k)) &&
   !(el.classList.contains("rel-hide") && !el.classList.contains("pin") && !el.classList.contains("flow-hot")));
-const roveBox = el => el.querySelector(".nb,.gb,.agg-b") || el;
-const roveKey = el => el.classList.contains("node") ? "n:" + el.dataset.id : el.classList.contains("grp") ? "g:" + el.getAttribute("data-group") : "a:" + el.dataset.f + ">" + el.dataset.t + ":" + el.dataset.k;
+const roveBox = el => el.querySelector(".nb,.gb,.agg-b,.eb") || el;
+const roveKey = el => el.classList.contains("ent") ? "e:" + el.dataset.entity : el.classList.contains("node") ? "n:" + el.dataset.id : el.classList.contains("grp") ? "g:" + el.getAttribute("data-group") : "a:" + el.dataset.f + ">" + el.dataset.t + ":" + el.dataset.k;
 function roveSet(svg, el){
   roveAll(svg).forEach(x => x.setAttribute("tabindex", x === el ? "0" : "-1"));
   svg.__rove = roveKey(el);
@@ -1406,7 +1408,7 @@ function roveInit(svg){
   const items = roveItems(svg);
   if (svg.parentNode) svg.parentNode.setAttribute("tabindex", "-1");
   if (!items.length) return;
-  const sel = svg.querySelector(".node.sel");
+  const sel = svg.querySelector(".node.sel,.ent.sel");
   roveSet(svg, items.find(x => roveKey(x) === svg.__rove) || (sel && items.indexOf(sel) >= 0 ? sel : items[0]));
 }
 function roveFocus(svg, el){
@@ -1417,7 +1419,7 @@ function roveFocus(svg, el){
 function wireRoving(svg, opt){
   if (svg.__roveWired) return;
   svg.__roveWired = true;
-  const itemOf = t => { const el = t && t.closest ? t.closest(ROVE_ITEMS) : null; return el && svg.contains(el) ? el : null; };
+  const itemOf = t => { const el = t && t.closest ? t.closest(roveSel(svg)) : null; return el && svg.contains(el) ? el : null; };
   // a click, a Tab or a script that focuses a box moves the tab stop to it. The listener is on the canvas: Chrome makes an svg that has
   // a focus listener a tab stop of its own
   (svg.parentNode || svg).addEventListener("focusin", ev => { const el = itemOf(ev.target); if (el && svg.__rove !== roveKey(el)) roveSet(svg, el); });
@@ -2028,6 +2030,11 @@ function drawEr(){
     g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); erSelect(id); } });
   });
   erSelect(ER.sel && ENTITY[ER.sel] ? ER.sel : (mk.scene.cards[0] && mk.scene.cards[0].id));
+  // one tab stop, as a graph figure (roveInit: the entity that had it, else the selected one; the canvas is -1); the arrows, Home, End
+  // and Escape are the graph's (wireRoving), Enter and Space are the entity's own handler above
+  erSvg.__roveSel = ".ent";
+  wireRoving(erSvg);
+  roveInit(erSvg);
 }
 function erFocus(id){
   erSvg.classList.toggle("focusing", !!id);
