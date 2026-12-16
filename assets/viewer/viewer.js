@@ -106,6 +106,12 @@ function canvasHeight(natH, kOpen, viewH, viewW){
 }
 // which of Fit and 100% read as pressed: derived from k, not from the button clicked last (a small drawing: both)
 const scaleButtons = (k, fit) => ({fit:Math.abs(k - fit) < ZOOM_EPS, full:Math.abs(k - 1) < ZOOM_EPS});
+// the canvas edges with drawing scrolled out of view behind them ("l", "r", "t", "b", in that order): where the edge shadows go
+function canvasEdges(sl, st, sw, sh, cw, ch){
+  return (sl > 1 ? "l" : "") + (sl < sw - cw - 1 ? "r" : "") + (st > 1 ? "t" : "") + (st < sh - ch - 1 ? "b" : "");
+}
+// the drag distance (px) a press must move before it pans; a shorter press is a click
+const PAN_THRESHOLD = 4;
 
 /* Figure start (pure): the scroll position a figure that opens at the floor starts from. The drawing's left edge can be an empty
    zone corner, so the first screen would show no component: pick the window of availW px (starting just left of a component, within
@@ -804,7 +810,7 @@ if (typeof document === "undefined"){
       erScene:erScene, erMarkup:erMarkup, crowFoot:crowFoot, manyEnds:manyEnds, relationKeys:relationKeys, evidenceUrl:evidenceUrl,
       evidenceChipHtml:evidenceChipHtml, viewRole:viewRole, viewPositions:viewPositions, figureScale:figureScale, figureStart:figureStart,FIG_MIN_SCALE:FIG_MIN_SCALE, FIT_TOLERANCE:FIT_TOLERANCE,
       fitScale:fitScale, minScale:minScale, clampScale:clampScale, wheelZoom:wheelZoom, zoomStep:zoomStep, panBounds:panBounds, clampPan:clampPan, zoomAt:zoomAt,
-      cameraCentre:cameraCentre, cameraFromCentre:cameraFromCentre, revealRect:revealRect, cameraKey:cameraKey, canvasHeight:canvasHeight, scaleButtons:scaleButtons,
+      cameraCentre:cameraCentre, cameraFromCentre:cameraFromCentre, revealRect:revealRect, cameraKey:cameraKey, canvasHeight:canvasHeight, scaleButtons:scaleButtons, canvasEdges:canvasEdges, PAN_THRESHOLD:PAN_THRESHOLD,
       ZOOM_MAX:ZOOM_MAX, ZOOM_FLOOR:ZOOM_FLOOR, ZOOM_STOPS:ZOOM_STOPS, MIN_FONT_PX:MIN_FONT_PX, SMALLEST_FIG_FONT:SMALLEST_FIG_FONT, trustBoundaries:trustBoundaries, crossesTrust:crossesTrust,
       flowFrames:flowFrames, flowMarks:flowMarks, flowMove:flowMove, flowKeyAction:flowKeyAction, flowTick:flowTick, flowStepHtml:flowStepHtml, FLOW_TICK_MS:FLOW_TICK_MS,
       REL:REL, relOf:relOf, edgeDash:edgeDash, edgeMarkerId:edgeMarkerId,
@@ -1041,6 +1047,10 @@ function setFigureScale(svg, naturalW, items){
       return b;
     };
     const step = dir => () => { svg.__scale = "manual"; applyFigureScale(svg, zoomStep(svg.__k || 1, dir)); };
+    // a quiet hint, shown for a moment when a plain wheel over the canvas scrolls instead of zooming (the canvas label says it too)
+    const hint = document.createElement("span");
+    hint.className = "fig-hint"; hint.setAttribute("aria-hidden", "true"); hint.textContent = MOD_KEY + " + scroll to zoom";
+    bar.appendChild(hint);
     button("−", "Zoom out", {zoom:"out"}, step(-1));
     const readout = document.createElement("output");
     readout.className = "zoom"; readout.setAttribute("aria-live", "polite"); readout.setAttribute("aria-label", "Zoom");
@@ -1058,6 +1068,7 @@ function setFigureScale(svg, naturalW, items){
     svg.__ro = new ResizeObserver(() => applyFigureScale(svg));
     svg.__ro.observe(svg.parentNode);
   }
+  wireCamera(svg);
   // A (re)drawn figure opens on its components (placeFigure); a later resize keeps wherever the reader scrolled to.
   // items are the components' {x, w} in the drawing's own units from its left edge, read from the model, not the DOM: a style
   // flush while the new components exist would start a fade transition for a view drawn under a hover focus.
@@ -1080,8 +1091,9 @@ function sizeFigure(svg, k){
   svg.style.height = px(svg.__natH * k);
 }
 /* Apply the figure's scale rule: on a fresh drawing, a resize, a tab shown again, or a button (kTo is a zoom step's target). A panel
-   with no width yet (hidden) is skipped; the ResizeObserver applies it when the panel gets one. */
-function applyFigureScale(svg, kTo){
+   with no width yet (hidden) is skipped; the ResizeObserver applies it when the panel gets one. at is the canvas point {x, y} a new
+   scale zooms about (the cursor of a Ctrl+wheel or a pinch); without it, the canvas centre. */
+function applyFigureScale(svg, kTo, at){
   const sc = svg.parentNode;
   if (!sc || sc.clientWidth <= 0) return;
   const nat = {w:svg.__natW, h:svg.__natH}, from = {k:svg.__k || 1, x:sc.scrollLeft, y:sc.scrollTop};
@@ -1111,11 +1123,13 @@ function applyFigureScale(svg, kTo){
   const avail = {w:sc.clientWidth, h:sc.clientHeight};
   if (svg.__place) placeFigure(svg);
   else {
-    // a new scale zooms about the canvas centre; the same scale (a resize) keeps the offsets, inside the new bounds
-    const cam = Math.abs(k - from.k) > 1e-9 ? zoomAt(from, k, before.w / 2, before.h / 2, nat, before) : clampPan(from, nat, avail);
+    // a new scale zooms about the anchor (the canvas centre by default); the same scale (a resize) keeps the offsets, inside the new bounds
+    const ax = at ? at.x : before.w / 2, ay = at ? at.y : before.h / 2;
+    const cam = Math.abs(k - from.k) > 1e-9 ? zoomAt(from, k, ax, ay, nat, before) : clampPan(from, nat, avail);
     const to = clampPan(cam, nat, avail);
     sc.scrollLeft = to.x; sc.scrollTop = to.y;
   }
+  canvasState(svg);
   const fig = svg.closest("figure"), bar = fig && fig.querySelector(".fig-scale");
   if (!bar) return;
   const on = scaleButtons(k, fit);
@@ -1124,6 +1138,115 @@ function applyFigureScale(svg, kTo){
   bar.querySelectorAll("button[data-zoom]").forEach(b => { b.disabled = b.dataset.zoom === "in" ? k >= ZOOM_MAX - ZOOM_EPS : k <= lo + ZOOM_EPS; });
   const readout = bar.querySelector("output.zoom");
   if (readout) readout.textContent = Math.round(k * 100) + "%";
+}
+
+/* Camera input (BUG-71). Zoom is Ctrl/Cmd+wheel and a trackpad pinch (a wheel with ctrlKey; Safari's gesture events), anchored at the
+   cursor; the + - 0 1 keys on the focused canvas; the - + Fit 100% buttons. Pan is the canvas's own scrolling (a plain wheel, two
+   fingers, the scrollbars, the arrow keys) and a primary-button drag past PAN_THRESHOLD px. A plain wheel is never ours: it scrolls
+   the canvas or the page, and shows the hint. A press that does not move is a click as before; the click that ends a drag is
+   swallowed. Zoom and pan are instant (no animation), so reduced motion is honoured by construction. */
+const MOD_KEY = typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent || "") ? "⌘" : "Ctrl";
+// the canvas's state classes: pannable (the drawing overflows it: grab cursor) and edge-l/r/t/b (drawing hidden behind that edge:
+// its shadow). The figure carries the same edge classes and the canvas box, for the shadow overlay it draws over the canvas.
+function canvasState(svg){
+  const sc = svg.parentNode, fig = svg.closest("figure");
+  if (!sc || sc.clientWidth <= 0) return;
+  const edges = canvasEdges(sc.scrollLeft, sc.scrollTop, sc.scrollWidth, sc.scrollHeight, sc.clientWidth, sc.clientHeight);
+  sc.classList.toggle("pannable", edges !== "" || sc.scrollWidth > sc.clientWidth + 1 || sc.scrollHeight > sc.clientHeight + 1);
+  "lrtb".split("").forEach(e => {
+    const on = edges.indexOf(e) >= 0;
+    sc.classList.toggle("edge-" + e, on);
+    if (fig) fig.classList.toggle("edge-" + e, on);
+  });
+  if (fig){
+    fig.style.setProperty("--cv-t", (sc.offsetTop + sc.clientTop) + "px");
+    fig.style.setProperty("--cv-l", (sc.offsetLeft + sc.clientLeft) + "px");
+    fig.style.setProperty("--cv-w", sc.clientWidth + "px");
+    fig.style.setProperty("--cv-h", sc.clientHeight + "px");
+  }
+}
+// zoom the figure to k about the canvas point (px, py): a free zoom
+function zoomFigureAt(svg, k, px, py){
+  svg.__scale = "manual";
+  applyFigureScale(svg, k, {x:px, y:py});
+}
+function wireCamera(svg){
+  const sc = svg.parentNode, fig = svg.closest("figure");
+  if (svg.__camWired || !sc) return;
+  svg.__camWired = true;
+  if (fig) fig.classList.add("cam");
+  // one labelled tab stop: the canvas, unless the drawing is itself a tab stop (the sequence figure steps its messages with arrows)
+  if (svg.getAttribute("tabindex") === null) sc.setAttribute("tabindex", "0");
+  sc.setAttribute("role", "group");
+  sc.setAttribute("aria-label", (svg.getAttribute("aria-label") || "Diagram") + ": " + MOD_KEY + " + scroll, or + and −, to zoom; 0 for 100%, 1 to fit; drag or scroll to pan");
+  const point = ev => { const r = sc.getBoundingClientRect(); return {x:ev.clientX - r.left - sc.clientLeft, y:ev.clientY - r.top - sc.clientTop}; };
+  const hint = () => fig && fig.querySelector(".fig-scale .fig-hint");
+  let hintTimer = null, gesture = null;
+  sc.addEventListener("wheel", ev => {
+    if (!(ev.ctrlKey || ev.metaKey)){
+      // the plain wheel scrolls the canvas or the page as always; only a reminder that zoom is one key away
+      const h = hint();
+      if (h){ h.classList.add("show"); clearTimeout(hintTimer); hintTimer = setTimeout(() => h.classList.remove("show"), 1600); }
+      return;
+    }
+    ev.preventDefault();
+    if (gesture) return; // Safari: the pinch is the gesture events'
+    const p = point(ev);
+    zoomFigureAt(svg, wheelZoom(svg.__k || 1, ev.deltaY, ev.deltaMode), p.x, p.y);
+  }, {passive:false});
+  if (typeof window.GestureEvent !== "undefined"){
+    sc.addEventListener("gesturestart", ev => { ev.preventDefault(); gesture = {k:svg.__k || 1}; });
+    sc.addEventListener("gesturechange", ev => { ev.preventDefault(); if (!gesture) return; const p = point(ev); zoomFigureAt(svg, gesture.k * ev.scale, p.x, p.y); });
+    sc.addEventListener("gestureend", ev => { ev.preventDefault(); gesture = null; });
+  }
+  sc.addEventListener("scroll", () => canvasState(svg), {passive:true});
+  // the shadow overlay sits where the canvas is: the control row above it can wrap or gain a button without the canvas resizing
+  const bar = fig && fig.querySelector(".fig-scale");
+  if (bar && typeof ResizeObserver !== "undefined") new ResizeObserver(() => canvasState(svg)).observe(bar);
+  // drag to pan; pointer capture starts at the threshold, so a still press reaches the box it was made on
+  let drag = null, swallow = false, swallowTimer = null;
+  sc.addEventListener("pointerdown", ev => {
+    swallow = false;
+    if (ev.pointerType === "touch" || ev.button !== 0 || !sc.classList.contains("pannable")) return;
+    drag = {id:ev.pointerId, x:ev.clientX, y:ev.clientY, sl:sc.scrollLeft, st:sc.scrollTop, on:false};
+  });
+  sc.addEventListener("pointermove", ev => {
+    if (!drag || ev.pointerId !== drag.id) return;
+    const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+    if (!drag.on){
+      if (Math.hypot(dx, dy) < PAN_THRESHOLD) return;
+      drag.on = true;
+      try { sc.setPointerCapture(drag.id); } catch (e) { /* a synthetic pointer has no capture */ }
+      // the drawing stops taking the pointer while it pans: end the hover focus it had, so nothing stays dimmed
+      Array.prototype.forEach.call(svg.querySelectorAll(":hover"), el => el.dispatchEvent(new MouseEvent("mouseleave")));
+      sc.classList.add("panning");
+    }
+    sc.scrollLeft = drag.sl - dx; sc.scrollTop = drag.st - dy;
+  });
+  const end = ev => {
+    if (!drag || ev.pointerId !== drag.id) return;
+    if (drag.on){
+      sc.classList.remove("panning");
+      try { sc.releasePointerCapture(drag.id); } catch (e) { /* not captured */ }
+      // the click this release makes is the drag's, not a selection
+      swallow = ev.type === "pointerup";
+      clearTimeout(swallowTimer); swallowTimer = setTimeout(() => { swallow = false; }, 400);
+    }
+    drag = null;
+  };
+  sc.addEventListener("pointerup", end);
+  sc.addEventListener("pointercancel", end);
+  sc.addEventListener("lostpointercapture", ev => { if (drag && drag.on && ev.pointerId === drag.id){ sc.classList.remove("panning"); drag = null; } });
+  sc.addEventListener("click", ev => { if (swallow){ swallow = false; ev.preventDefault(); ev.stopPropagation(); } }, true);
+  // + - 0 1 on the canvas or anything in it; never with Ctrl, Cmd or Alt, which stay the browser's
+  sc.addEventListener("keydown", ev => {
+    if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const act = cameraKey(ev.key);
+    if (!act) return;
+    ev.preventDefault();
+    if (act === "in" || act === "out"){ svg.__scale = "manual"; applyFigureScale(svg, zoomStep(svg.__k || 1, act === "in" ? 1 : -1)); }
+    else { svg.__scale = act === "reset" ? "full" : "fit"; applyFigureScale(svg); }
+  });
 }
 
 /* The aggregates a view draws (BUG-52): none unless the view is dense (EDGE_DENSE_MIN); then the relations between two different

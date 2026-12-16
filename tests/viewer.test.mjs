@@ -17,6 +17,7 @@ const issues = JSON.parse(readFileSync(join(GOLDEN, 'issues.json'), 'utf8'));
 const { layoutModel } = await import('../scripts/layout.mjs');
 const { renderHtml } = await import('../scripts/render.mjs');
 const { findChromium } = await import('../scripts/export.mjs');
+const { openPage, MOD } = await import('./helpers/cdp.mjs');
 const layout = await layoutModel(model);
 
 const clean = renderHtml({ model, layout, mode: 'clean' });
@@ -2424,6 +2425,247 @@ test('v55 a real browser at 1280x800 and 2560x1440: every control with a hover r
       assert.ok(r.hover.restored, `at ${win}: ${sel}: the probe left the control in a different state than it found it`);
       assert.ok(r.hover.n > 0, `at ${win}: ${sel} (${r.picked}) shows no change of its own box in the hover state: ${JSON.stringify(r.hover.sample)}`);
       if (focusOwed.includes(sel)) assert.ok(r.focusable && r.focus.n > 0, `at ${win}: ${sel} shows no change of its own box in the focus state`);
+    }
+  }
+});
+
+// BF9.2 (BUG-71): zoom and pan input on the canvas, driven with TRUSTED input (tests/helpers/cdp.mjs) so that what the browser
+// does by itself - scroll the page on a plain wheel, zoom the page on Ctrl+wheel, move focus on Tab, click after a drag - is real.
+// The canvas is the scroll container around the drawing (the svg's parent); k is the svg's drawn width over its viewBox width.
+const CAM_HELPERS = `(function(){
+  var svg = document.getElementById('arch'), sc = svg.parentNode, row = document.querySelector('#architecture .fig-scale');
+  function rect(el){ var r = el.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, cx: (r.left + r.right) / 2, cy: (r.top + r.bottom) / 2 }; }
+  // what the canvas and its frame paint at their edges: shadows and gradients of the box and its ::before / ::after
+  function paint(){
+    var res = [];
+    [sc, sc.parentNode].forEach(function(el){ [null, '::before', '::after'].forEach(function(p){
+      var cs = getComputedStyle(el, p);
+      res.push(p && (cs.content === 'none' || cs.display === 'none') ? '-' : [cs.boxShadow, cs.backgroundImage, cs.opacity].join('|'));
+    }); });
+    return res.join(';');
+  }
+  function shown(el){ var cs = getComputedStyle(el); return !el.hidden && cs.display !== 'none' && cs.visibility !== 'hidden' && parseFloat(cs.opacity) > 0.5; }
+  window.__cam = function(){
+    var vb = svg.viewBox.baseVal, s = svg.getBoundingClientRect(), out1 = row.querySelector('output'), hint = row.querySelector('.fig-hint');
+    var a = document.activeElement;
+    return { k: s.width / vb.width, natW: vb.width, natH: vb.height, readout: out1 ? out1.textContent : null,
+      sl: sc.scrollLeft, st: sc.scrollTop, cw: sc.clientWidth, ch: sc.clientHeight, sw: sc.scrollWidth, sh: sc.scrollHeight,
+      cls: sc.getAttribute('class') || '', cursor: getComputedStyle(sc).cursor, scrollBehavior: getComputedStyle(sc).scrollBehavior,
+      edges: ['l', 'r', 't', 'b'].filter(function(e){ return sc.classList.contains('edge-' + e); }).join(''), paint: paint(),
+      scrollY: window.scrollY, vv: window.visualViewport ? visualViewport.scale : 1,
+      selected: Array.prototype.map.call(document.querySelectorAll('#arch .node.sel'), function(x){ return x.dataset.id; }),
+      active: a === sc ? 'canvas' : (sc.contains(a) ? 'inside' : 'outside'),
+      tabindex: sc.getAttribute('tabindex'), role: sc.getAttribute('role'), label: sc.getAttribute('aria-label') || '', svgTabindex: svg.getAttribute('tabindex'),
+      hint: hint ? { text: hint.textContent, shown: shown(hint), transition: getComputedStyle(hint).transitionDuration } : null };
+  };
+  // the node whose box centre is nearest the canvas centre and well inside the visible canvas (another than avoid)
+  window.__node = function(avoid){
+    var c = rect(sc), best = null, mx = c.l + sc.clientLeft + sc.clientWidth / 2, my = c.t + sc.clientTop + sc.clientHeight / 2;
+    Array.prototype.forEach.call(svg.querySelectorAll('.node'), function(n){
+      if (n.dataset.id === avoid) return;
+      var r = rect(n.querySelector('.nb'));
+      if (r.cx < c.l + 30 || r.cx > c.l + sc.clientWidth - 30 || r.cy < c.t + 30 || r.cy > c.t + sc.clientHeight - 30) return;
+      var d = Math.hypot(r.cx - mx, r.cy - my);
+      if (!best || d < best.d) best = { id: n.dataset.id, x: r.cx, y: r.cy, d: d };
+    });
+    return best;
+  };
+  window.__nodeAt = function(id){ var r = rect(svg.querySelector('.node[data-id="' + id + '"] .nb')); return { x: r.cx, y: r.cy }; };
+  window.__canvasCentre = function(){ var c = rect(sc); return { x: c.l + sc.clientWidth / 2, y: c.t + sc.clientHeight / 2 }; };
+  // the canvas near the top of the window, the page left with room to scroll below
+  window.__toCanvas = function(top){ window.scrollTo({ top: window.scrollY + rect(sc).t - top, behavior: 'instant' }); return window.scrollY; };
+  window.__scrollCanvas = function(x, y){ sc.scrollLeft = x; sc.scrollTop = y; sc.dispatchEvent(new Event('scroll')); return [sc.scrollLeft, sc.scrollTop]; };
+  window.__focusCanvas = function(){ sc.focus({ preventScroll: true }); return document.activeElement === sc; };
+  window.__focusFirstInside = function(){ var f = svg.querySelector('[tabindex="0"]'); if (f) f.focus({ preventScroll: true }); return !!f; };
+  // a plain wheel the page can see: is it default-prevented, and does it change k
+  window.__syntheticWheel = function(x, y, ctrl){ return sc.dispatchEvent(new WheelEvent('wheel', { deltaY: 40, clientX: x, clientY: y, ctrlKey: !!ctrl, bubbles: true, cancelable: true })); };
+  window.__syntheticKey = function(key, ctrl){ return sc.dispatchEvent(new KeyboardEvent('keydown', { key: key, ctrlKey: !!ctrl, bubbles: true, cancelable: true })); };
+  return true;
+})()`;
+// the page in a temp file, opened over the DevTools pipe; the browser and the file are removed when done
+async function withTrustedPage(html, chrome, opts, fn) {
+  const dir = mkdtempSync(join(tmpdir(), 'archmap-trusted-'));
+  const file = join(dir, 'page.html');
+  writeFileSync(file, html);
+  const page = await openPage(chrome, pathToFileURL(file).href, opts);
+  try {
+    assert.equal(await page.eval(CAM_HELPERS), true, 'the page helpers installed');
+    return await fn(page);
+  } finally { await page.close(); rmSync(dir, { recursive: true, force: true }); }
+}
+const KEY_CODES = { '+': ['Equal', 187], '-': ['Minus', 189], '0': ['Digit0', 48], '1': ['Digit1', 49], Tab: ['Tab', 9] };
+const press = (page, key, modifiers = 0) => page.key(key, { code: KEY_CODES[key][0], keyCode: KEY_CODES[key][1], modifiers });
+
+test('v56 a real browser, trusted input: the canvas is one labelled tab stop; + - 0 1 zoom with a readout; Ctrl/Cmd+wheel zooms at the cursor and the page does not scroll; a drag pans by the pointer delta, shows grab/grabbing and selects nothing, a still click selects; an overflowing canvas shows edge shadows', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  await withTrustedPage(clean, chrome, { width: 1280, height: 800 }, async (page) => {
+    const cam = () => page.eval('__cam()');
+    const readoutOf = (s) => Math.round(s.k * 100) + '%';
+    await page.eval('__toCanvas(60)');
+    // one labelled tab stop: the canvas is focusable once, labelled, and the boxes inside follow it in the tab order
+    const s0 = await cam();
+    assert.equal(s0.tabindex, '0', 'the canvas is a tab stop (tabindex="0")');
+    assert.equal(s0.role, 'group', 'the canvas is a group');
+    assert.match(s0.label, /zoom/i, `the canvas label names the figure and its zoom keys: "${s0.label}"`);
+    assert.equal(s0.svgTabindex, null, 'the drawing itself is not a second tab stop');
+    assert.equal(s0.scrollBehavior, 'auto', 'the canvas scrolls instantly (no smooth scroll inherited from the page)');
+    assert.ok(await page.eval('__focusFirstInside()'), 'a box inside the drawing is focusable');
+    await press(page, 'Tab', MOD.shift);
+    assert.equal((await cam()).active, 'canvas', 'Shift+Tab from the first box lands on the canvas');
+    await press(page, 'Tab', MOD.shift);
+    assert.equal((await cam()).active, 'outside', 'one more Shift+Tab leaves the figure: the canvas is one stop, not several');
+    await press(page, 'Tab');
+    assert.equal((await cam()).active, 'canvas', 'Tab comes back to the canvas');
+    await press(page, 'Tab');
+    assert.equal((await cam()).active, 'inside', 'and the next Tab goes to the boxes inside it');
+    await page.eval('__toCanvas(60)');
+    // keys on the focused canvas: 0 is 100%, + and - step the ladder, 1 is Fit; the readout follows k
+    assert.ok(await page.eval('__focusCanvas()'));
+    const steps = [['0', 1], ['+', 1.1], ['-', 1], ['-', 0.9]];
+    for (const [key, k] of steps) {
+      await press(page, key);
+      const s = await cam();
+      near(s.k, k, 0.002, `after key ${key}`);
+      assert.equal(s.readout, readoutOf(s), `after key ${key}: the readout shows the zoom`);
+    }
+    await press(page, '1');
+    const fit = await cam();
+    near(fit.k, V.fitScale(fit.natW, fit.natH, fit.cw, fit.ch), 0.005, 'key 1 is Fit');
+    assert.equal(fit.readout, readoutOf(fit));
+    assert.ok(fit.sw <= fit.cw + 1 && fit.sh <= fit.ch + 1, 'after Fit nothing overflows');
+    assert.equal(fit.edges, '', 'a canvas that does not overflow shows no edge shadow');
+    assert.notEqual(fit.cursor, 'grab', 'nothing to pan: no grab cursor');
+    // Ctrl held: the keys are the browser's, not the canvas's
+    assert.equal(await page.eval(`__syntheticKey('0', true)`), true, 'Ctrl+0 is not default-prevented');
+    await press(page, '0', MOD.ctrl);
+    near((await cam()).k, fit.k, 0.001, 'Ctrl+0 leaves the drawing zoom alone');
+    // zoom in until the drawing overflows the canvas on both axes
+    for (const key of ['0', '+', '+', '+']) await press(page, key);
+    const big = await cam();
+    near(big.k, 1.5, 0.002, '0 then + + + is 150%');
+    assert.ok(big.sw > big.cw + 200 && big.sh > big.ch + 200, `at 150% the drawing overflows the canvas on both axes (${big.sw}x${big.sh} in ${big.cw}x${big.ch})`);
+    assert.equal(big.cursor, 'grab', 'an overflowing canvas offers a grab cursor');
+    // edge shadows: at the top-left only the right and bottom edges have more drawing behind them
+    await page.eval('__scrollCanvas(0, 0)'); await page.frames(3);
+    const tl = await cam();
+    assert.equal(tl.edges, 'rb', 'scrolled to the top-left: shadows on the right and bottom edges');
+    assert.notEqual(tl.paint, fit.paint, 'the edge shadow is painted: the canvas or its frame draws something it does not when nothing overflows');
+    // Ctrl+wheel over a node: zooms about the cursor (the node stays under it), the page neither scrolls nor zooms
+    await page.eval('__scrollCanvas((__cam().sw - __cam().cw) / 2, (__cam().sh - __cam().ch) / 2)'); await page.frames(3);
+    for (const [mod, name] of [[MOD.ctrl, 'Ctrl'], [MOD.meta, 'Cmd']]) {
+      const before = await cam(), n = await page.eval('__node()');
+      assert.ok(n, `${name}: a node is in view`);
+      await page.mouse('mouseMoved', n.x, n.y);
+      await page.mouse('mouseWheel', n.x, n.y, { deltaY: -40, modifiers: mod });
+      await page.frames(3);
+      const after = await cam(), at = await page.eval(`__nodeAt(${JSON.stringify(n.id)})`);
+      near(after.k / before.k, 2 ** 0.4, 0.02 * 2 ** 0.4, `${name}+wheel -40 multiplies k by 2^0.4`);
+      assert.ok(Math.hypot(at.x - n.x, at.y - n.y) < 1.5, `${name}+wheel: the node under the cursor moved (${at.x - n.x}, ${at.y - n.y})`);
+      assert.equal(after.scrollY, before.scrollY, `${name}+wheel: the page did not scroll`);
+      assert.equal(after.vv, 1, `${name}+wheel: the page did not zoom`);
+      assert.equal(after.readout, readoutOf(after), `${name}+wheel: the readout shows the zoom`);
+    }
+    // a plain wheel is never ours: not default-prevented, k unchanged
+    const c = await page.eval('__canvasCentre()'), k0 = (await cam()).k;
+    assert.equal(await page.eval(`__syntheticWheel(${c.x}, ${c.y}, false)`), true, 'a plain wheel is not default-prevented');
+    near((await cam()).k, k0, 1e-9, 'a plain wheel does not zoom');
+    // drag to pan: press on a node, move (-60, -30) in six steps, release (from the zoomed middle of the drawing: room on every side)
+    const d0 = await cam(), p = await page.eval('__node()');
+    assert.ok(p, 'a node is in view');
+    assert.ok(d0.sl > 1 && d0.st > 1 && d0.sl + 60 < d0.sw - d0.cw && d0.st + 30 < d0.sh - d0.ch, `the canvas has room to pan from (${d0.sl}, ${d0.st})`);
+    assert.ok(!d0.selected.includes(p.id), 'the node the drag starts on is not selected yet');
+    await page.mouse('mouseMoved', p.x, p.y);
+    await page.mouse('mousePressed', p.x, p.y);
+    let mid;
+    for (let i = 1; i <= 6; i++) {
+      await page.mouse('mouseMoved', p.x - 10 * i, p.y - 5 * i, { buttons: 1 });
+      if (i === 3) mid = await cam();
+    }
+    await page.mouse('mouseReleased', p.x - 60, p.y - 30);
+    await page.frames(3);
+    const d1 = await cam();
+    near(d1.sl - d0.sl, 60, 1, 'the drag panned right by the pointer delta');
+    near(d1.st - d0.st, 30, 1, 'the drag panned down by the pointer delta');
+    assert.match(mid.cls, /\bpanning\b/, 'while dragging the canvas is marked as panning');
+    assert.equal(mid.cursor, 'grabbing', 'while dragging the cursor is grabbing');
+    assert.doesNotMatch(d1.cls, /\bpanning\b/, 'after the drag the panning mark is gone');
+    assert.equal(d1.cursor, 'grab', 'after the drag the cursor is grab again');
+    assert.deepEqual(d1.selected, d0.selected, 'the click that ends a drag selects nothing');
+    assert.equal(d1.edges, 'lrtb', 'scrolled into the middle: shadows on all four edges');
+    near(d1.k, d0.k, 1e-9, 'a drag does not zoom');
+    // a still click on another node selects it
+    const q = await page.eval(`__node(${JSON.stringify(p.id)})`);
+    await page.mouse('mouseMoved', q.x, q.y);
+    await page.mouse('mousePressed', q.x, q.y);
+    await page.mouse('mouseReleased', q.x, q.y);
+    await page.frames(2);
+    assert.deepEqual((await cam()).selected, [q.id], 'a still click selects the node it was made on');
+  });
+});
+
+test('v57 a real browser, trusted input, reduced motion: a plain wheel over a canvas with nothing to scroll scrolls the page and shows the "Ctrl/⌘ + scroll to zoom" hint without animation; four Ctrl+wheel steps zoom the drawing, not the page', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const m = smallModel();
+  const html = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  await withTrustedPage(html, chrome, { width: 1280, height: 800, media: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }, async (page) => {
+    const cam = () => page.eval('__cam()');
+    await page.eval('__toCanvas(100)');
+    const s0 = await cam();
+    assert.ok(s0.sw <= s0.cw + 1 && s0.sh <= s0.ch + 1, 'the small view does not overflow its canvas');
+    assert.equal(s0.edges, '', 'no edge shadow');
+    assert.notEqual(s0.cursor, 'grab', 'no grab cursor with nothing to pan');
+    assert.ok(s0.hint, 'the control row carries the zoom hint (.fig-hint)');
+    assert.match(s0.hint.text, /(Ctrl|⌘) \+ scroll to zoom/, `the hint wording: "${s0.hint.text}"`);
+    assert.equal(s0.hint.shown, false, 'the hint is quiet until a plain wheel over the canvas');
+    const c = await page.eval('__canvasCentre()');
+    await page.mouse('mouseMoved', c.x, c.y);
+    await page.mouse('mouseWheel', c.x, c.y, { deltaY: 120 });
+    await page.frames(4);
+    const s1 = await cam();
+    near(s1.scrollY - s0.scrollY, 120, 2, 'a plain wheel over the canvas scrolls the page');
+    near(s1.k, s0.k, 1e-9, 'a plain wheel does not zoom');
+    assert.equal(s1.hint.shown, true, 'a plain wheel over the canvas shows the hint');
+    assert.equal(s1.hint.transition.split(',').every((d) => parseFloat(d) === 0), true, `with reduced motion the hint does not animate (${s1.hint.transition})`);
+    assert.equal(s1.scrollBehavior, 'auto');
+    // Ctrl+wheel: four steps of -40 are 2^1.6 = 3.03x; the page neither scrolls nor zooms
+    const c2 = await page.eval('__canvasCentre()');
+    await page.mouse('mouseMoved', c2.x, c2.y);
+    for (let i = 0; i < 4; i++) await page.mouse('mouseWheel', c2.x, c2.y, { deltaY: -40, modifiers: MOD.ctrl });
+    await page.frames(3);
+    const s2 = await cam();
+    near(s2.k / s1.k, 2 ** 1.6, 0.03, 'four Ctrl+wheel steps of -40');
+    assert.equal(s2.scrollY, s1.scrollY, 'Ctrl+wheel does not scroll the page');
+    assert.equal(s2.vv, 1, 'Ctrl+wheel does not zoom the page');
+    assert.equal(s2.readout, Math.round(s2.k * 100) + '%');
+  });
+});
+
+// BF9.2 touches viewer.css (the canvas, its focus ring, grab cursors, edge shadows and the hint): the state parity of every control
+// the sheet gives a hover rule is measured again with the v27 probe at the two standard windows; .ent, .node and .grp in the focus
+// state too, and the canvas, now a tab stop, shows a focus state on its own box
+test('v58 a real browser at 1280x800 and 2560x1440: every control with a hover rule changes its own box in the hover state (#qres li, .btn, .ent, .evchip, .fld, .grp, .ilink, .lnk, .node, .opb, .tab, a, nav.sections .navtab); .ent, .node, .grp and the canvas in the focus state', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const m = spreadModel();
+  const grouped = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  const focusOwed = ['.ent:not(.sel)', '.node:not(.sel)', '.grp[aria-expanded="false"]', '.fig-scroll'];
+  const hoverOwed = [...PARITY_CONTROLS.map((c) => c.sel), 'a', '.grp[aria-expanded="false"]'];
+  for (const win of SIZE_WINDOWS) {
+    const probe = (page, controls) => {
+      const p = page.replace('</body>', `<script type="application/json" id="parity-controls">${JSON.stringify(controls)}</script></body>`);
+      const probed = probeInBrowser(p, chrome, `try { (${parityProbe.toString()})(out); } catch (e) { out.probeError = String(e && e.stack); }`, win);
+      assert.ok(!probed.probeError, `the probe threw: ${probed.probeError}`);
+      return probed.parity;
+    };
+    const res = { ...probe(internal, [...PARITY_CONTROLS, PARITY_ANCHORS, { sel: '.fig-scroll' }]), ...probe(grouped, [{ sel: '.grp[aria-expanded="false"]' }]) };
+    for (const sel of [...hoverOwed, ...focusOwed]) {
+      const r = res[sel];
+      assert.ok(r && r.found, `at ${win}: ${sel}: the page has no such control to measure`);
+      assert.ok(r.hover.restored, `at ${win}: ${sel}: the probe left the control in a different state than it found it`);
+      if (hoverOwed.includes(sel)) assert.ok(r.hover.n > 0, `at ${win}: ${sel} (${r.picked}) shows no change of its own box in the hover state: ${JSON.stringify(r.hover.sample)}`);
+      if (focusOwed.includes(sel)) assert.ok(r.focusable && r.focus.n > 0, `at ${win}: ${sel} (${r.picked}) shows no change of its own box in the focus state`);
     }
   }
 });

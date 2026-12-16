@@ -19529,7 +19529,7 @@
         {
           "id": "BF9.1",
           "title": "Fix BUG-70: true 100% and capped Fit (camera pure functions and scale honoured)",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "assets/viewer/viewer.js",
@@ -19568,14 +19568,23 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "342efade8b44",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "assets/viewer/viewer.js part (1): figureScale gets FIT_TOLERANCE 0.02 (N7: a fit within 0.02 of the floor opens fitted); new exported pure camera functions fitScale, minScale, clampScale, wheelZoom, zoomStep (ZOOM_STOPS ladder), panBounds, clampPan, zoomAt, cameraCentre, cameraFromCentre, revealRect, cameraKey, canvasHeight, scaleButtons (+ ZOOM_MAX/ZOOM_FLOOR/ZOOM_STOPS/FIT_TOLERANCE). Part (2): setFigureScale reads natH from the viewBox, resets a 'manual' zoom to 'auto' on a new drawing, and builds the row [- output +] | [Fit] [100%] (data-zoom in/out, output.zoom aria-live, data-scale fit/full kept, svg.dataset.scaleMode keeps fit/floor/full and gains manual). applyFigureScale is rewritten: explicit svg width/height = nat*k (sizeFigure, floored to 1/100px), canvas height = canvasHeight(natH, opening scale, innerHeight, innerWidth) held across zoom (a horizontal scrollbar is added below the drawing area, not taken from it), auto = figureScale opening rule (re-read once if a scrollbar narrowed the canvas), fit = fitScale on both axes capped at 1, full = k 1, manual = clamped zoom step; a scale change zooms about the canvas centre via zoomAt, a resize clamps the offsets; Fit/100% aria-pressed from scaleButtons(k, fit), +/- disabled at the range ends, readout round(k*100)%. placeFigure uses the opened scale for figureStart and resets scrollTop. The pressed-button inline styles moved to CSS. assets/viewer/viewer.css: .fig-scroll is overflow:auto + display:flex, svg flex:none + margin:auto (centres a small drawing without clipping an overflowing one); dead min-width:980px and mobile min-width:760px removed; rules for .fig-scale .btn[data-zoom], .zoom, .sep, and the pressed [data-scale] button with its own hover rule. tests/viewer.test.mjs: v8's source-text assertion on [\"fit\", \"Fit\"] removed (the built DOM is asserted in v53: two [data-scale] and two [data-zoom] buttons); v21 snap records the node's layout width and asserts an upper bound (nbw <= layout width + 0.5) in every state; new v49-v55. docs/architecture/archmap.html re-rendered with the given command. Visual check: self-map rendered to the scratchpad, screenshots at 1280x800 and 2560x1440 show the 4-node Subagent view at 100% with the same box width (~250px for 'archmap-synthesizer agent') at both widths, readout 100%, Fit and 100% both pressed. Gate: `TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs` from the project dir exit 0, 'ALL PASS: 728/728 cases passed'. Dependants: viewer.js -> render.mjs inlines it unchanged (render deterministic, same byte count twice); export.mjs does not load viewer.js and reads only the first :root block of viewer.css, which is untouched (export.test passes); readme.test, export.test, viewer.test pass; architecture.model.json only names the path, still correct; archmap.html regenerated. viewer.css -> CHANGELOG.md/docs/design.md name it by basename and describe no Fit/100%/min-width behaviour that this changes (grep for fit/100%/min-width found only an unrelated CHANGELOG line about BUG-16); archmap.html path dependants (evals.json, README.md, commands/render.md, SKILL.md, evals README, readme.test) are still correct, since the file is at the same path and was regenerated. Not done, outside this task's files: tests/visual/screenshots.py check_figures could gain 'drawn scale <= 1 on open' (research T2 lists it; it is not in BF9.1's files). Docs (design.md section 7, README, CHANGELOG) are T5 per the research. Design note: on platforms with classic scrollbars the canvas box shrinks by a scrollbar's height when Fit removes the horizontal overflow; the drawing area is held.",
+            "descriptive": "Figures now draw one layout unit per CSS px at 100% at every width: a small view is no longer magnified, Fit fits both axes and never enlarges, canvases have a viewport-relative height, and the row reads - 100% + | Fit | 100%."
           },
           "startedAt": "2026-12-16T09:38:00Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T09:53:15Z",
+          "verifiedBy": [
+            "v49 fitScale/minScale/clampScale and the figureScale fit tolerance",
+            "v50 wheelZoom, zoomStep ladder, cameraKey map, scaleButtons from k",
+            "v51 panBounds, clampPan, zoomAt (20 seeded cursor-anchoring cases plus bounds), cameraCentre/cameraFromCentre round trip and resize, revealRect",
+            "v52 canvasHeight hug, caps and phone rule",
+            "v53 real browser at 1280x800 and 2560x1440 on a 4-node view: node box equals its layout width, title 12.5 drawn px, Fit <= 100%, 100% is 100%, + and - step with readout and button state, same box size and canvas height at both widths, the built row has two [data-scale] and two [data-zoom] buttons",
+            "v54 real browser at 1280x800 and 2560x1440 on the 30-node map: opening rule, canvas height viewport-relative and held, Fit shows the whole drawing on both axes capped at 1, 100% true size",
+            "v21 extended: an upper bound on the drawn node width in every state",
+            "v55 real browser parity probe at 1280x800 and 2560x1440: every hover-ruled control incl. the new zoom buttons, .grp and .btn.allrel, focus for .ent/.node/.grp"
+          ],
           "bugId": "BUG-70",
           "notes": [
             {
@@ -19589,18 +19598,30 @@
             "runId": "2026-12-16T09:53:13Z.7ef45c",
             "status": "passed",
             "at": "2026-12-16T09:53:13Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "342efade8b44",
+            "at": "2026-12-16T09:53:15Z"
+          },
+          "redFirst": {
+            "at": "2026-12-16T09:51:05Z",
+            "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=^v(21|49|50|51|52|53|54|55)  tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF9.2",
           "title": "Fix BUG-71: zoom and pan input on the canvas",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "assets/viewer/viewer.js",
             "assets/viewer/viewer.css",
             "tests/viewer.test.mjs",
-            "docs/architecture/archmap.html"
+            "docs/architecture/archmap.html",
+            "tests/helpers/cdp.mjs"
           ],
           "tests": {
             "mode": "tdd",
@@ -19631,14 +19652,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-16T09:53:17Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-71",
@@ -19648,7 +19669,13 @@
               "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
               "waives": "tests/readme.test.mjs"
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T10:10:03Z.244e82",
+            "status": "passed",
+            "at": "2026-12-16T10:10:03Z"
+          }
         },
         {
           "id": "BF9.3",
@@ -20211,6 +20238,110 @@
               "waives": "docs/architecture/archmap.html"
             }
           ]
+        },
+        {
+          "id": "BF9.14-7q7",
+          "title": "Fix BUG-84-7q7: edge shade darkens in both themes",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "assets/viewer/viewer.css",
+            "tests/viewer.test.mjs",
+            "docs/architecture/archmap.html"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/viewer.test.mjs: in the dark theme the overflow edge shade is darker than the canvas surface and in the light theme too",
+              "assets/viewer/viewer.css: #qres li interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .btn interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .ent interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .evchip interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .fig-scale .btn[data-scale][aria-pressed=\"true\"] interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .fld interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .grp interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .ilink interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .lnk interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .node interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .opb interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .tab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: a interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: nav.sections .navtab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-84-7q7",
+          "notes": [
+            {
+              "at": "2026-12-16T10:09:00Z",
+              "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
+              "waives": "tests/readme.test.mjs"
+            }
+          ]
+        },
+        {
+          "id": "BF9.15-7q7",
+          "title": "Fix BUG-85-7q7: test the Safari gesture zoom path",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "assets/viewer/viewer.js",
+            "tests/viewer.test.mjs",
+            "docs/architecture/archmap.html"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/viewer.test.mjs: a pure gesture-scale-to-zoom mapping has node:test cases and a DOM-stub test dispatches gesturestart and gesturechange and sees the zoom change around the gesture point"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-85-7q7",
+          "notes": [
+            {
+              "at": "2026-12-16T10:09:00Z",
+              "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
+              "waives": "tests/readme.test.mjs"
+            }
+          ]
         }
       ],
       "reviewPerTask": "phase",
@@ -20342,7 +20473,8 @@
       "BF9.4",
       "BF9.6",
       "BF9.7",
-      "BF9.10"
+      "BF9.10",
+      "BF9.14-7q7"
     ],
     "assets/viewer/viewer.js": [
       "P2.3",
@@ -20379,7 +20511,8 @@
       "BF9.8",
       "BF9.10",
       "BF9.11",
-      "BF9.12"
+      "BF9.12",
+      "BF9.15-7q7"
     ],
     "scripts/render.mjs": [
       "P2.3",
@@ -20431,7 +20564,9 @@
       "BF9.11",
       "BF9.5",
       "BF9.9",
-      "BF9.12"
+      "BF9.12",
+      "BF9.14-7q7",
+      "BF9.15-7q7"
     ],
     "tests/visual/screenshots.py": [
       "P2.5",
@@ -21620,7 +21755,9 @@
       "BF9.11",
       "BF9.12",
       "BF9.5",
-      "BF9.9"
+      "BF9.9",
+      "BF9.14-7q7",
+      "BF9.15-7q7"
     ],
     "scripts/lib/prescan/containers.mjs": [
       "P13.1",
@@ -21731,6 +21868,9 @@
     ],
     "scripts/lib/owner.mjs": [
       "BF8.1"
+    ],
+    "tests/helpers/cdp.mjs": [
+      "BF9.2"
     ]
   },
   "bugs": [
@@ -23038,7 +23178,7 @@
     {
       "id": "BUG-70",
       "title": "A small figure is drawn magnified: 100% and Fit both stretch the drawing to the panel width",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "high",
       "reportedAt": "2026-12-16T09:34:54Z",
       "reportedBy": null,
@@ -23052,7 +23192,7 @@
         "tests/viewer.test.mjs"
       ],
       "taskId": "BF9.1",
-      "fixedIn": null,
+      "fixedIn": "342efade8b44",
       "notes": null
     },
     {
@@ -23266,6 +23406,80 @@
         "tests/layout.test.mjs"
       ],
       "taskId": "BF9.12",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-82-7q7",
+      "title": "Auto-added CSS interaction-parity tests.add entries name the stylesheet as the test file, so red-first is always could-not-prove",
+      "status": "open",
+      "severity": "low",
+      "reportedAt": "2026-12-16T10:08:47Z",
+      "reportedBy": null,
+      "description": "For a task that declares a stylesheet, the audit plugin appends tests.add entries of the form \"assets/viewer/viewer.css: <selector> interaction-state parity ...\". The red-first helper then reads viewer.css as an inline suite whose test file is its implementation and returns could-not-prove (\"it is not Python\"), even when the real test file went red. Plugin-side (audit 3.9.0 and 4.0.0).",
+      "repro": "Add a task declaring assets/viewer/viewer.css; run it to submit.",
+      "expected": "parity entries name the test file that checks them, or the helper skips them when judging red-first.",
+      "actual": "could-not-prove on every stylesheet task.",
+      "files": [
+        "tests/viewer.test.mjs"
+      ],
+      "taskId": null,
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-83-7q7",
+      "title": "audit-task.py has no executable bit",
+      "status": "open",
+      "severity": "low",
+      "reportedAt": "2026-12-16T10:08:48Z",
+      "reportedBy": null,
+      "description": "Running the audit plugin script directly fails with permission denied (exit 126); it works only through python3. Plugin-side.",
+      "repro": "Run scripts/manifest/audit-task.py directly.",
+      "expected": "executable, or every brief names it through python3.",
+      "actual": "exit 126.",
+      "files": [
+        "tests/viewer.test.mjs"
+      ],
+      "taskId": null,
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-84-7q7",
+      "title": "Canvas edge shadow renders as a light glow in the dark theme",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-16T10:08:49Z",
+      "reportedBy": null,
+      "description": "The overflow edge shade is mixed from the foreground colour, so in the dark theme it shows as a light glow instead of a shadow.",
+      "repro": "Dark theme, overflowing canvas.",
+      "expected": "the edge shade darkens toward the surface in both themes.",
+      "actual": "light glow in dark theme.",
+      "files": [
+        "assets/viewer/viewer.css",
+        "tests/viewer.test.mjs"
+      ],
+      "taskId": "BF9.14-7q7",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-85-7q7",
+      "title": "Safari gesture zoom path has no automated test",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-16T10:08:50Z",
+      "reportedBy": null,
+      "description": "The gesturestart/gesturechange handling that zooms on Safari is untested because headless Chrome has no GestureEvent.",
+      "repro": "Read the test suite: no gesture case.",
+      "expected": "the gesture-scale-to-zoom mapping is a pure function with node:test cases, and a DOM-stub test dispatches synthetic gesture events.",
+      "actual": "no test.",
+      "files": [
+        "assets/viewer/viewer.js",
+        "tests/viewer.test.mjs"
+      ],
+      "taskId": "BF9.15-7q7",
       "fixedIn": null,
       "notes": null
     }

@@ -1,0 +1,42 @@
+{
+  "gates": {
+    "test": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-16T10:08:02Z",
+    "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "assets/viewer/viewer.js: new pure canvasEdges(sl,st,sw,sh,cw,ch) and PAN_THRESHOLD=4 (exported); applyFigureScale(svg,kTo,at) takes an optional canvas anchor for zoomAt (default the centre) and calls canvasState; canvasState toggles .pannable and edge-l/r/t/b on the canvas and the figure and writes the canvas box (--cv-t/l/w/h) on the figure; wireCamera(svg), once per figure from setFigureScale: canvas role=group, an aria-label naming the figure and its keys, tabindex=0 unless the svg is itself a tab stop (the sequence svg keeps its arrow-key stop; camera keys bubble to the canvas); a non-passive wheel listener that zooms only with ctrlKey/metaKey (preventDefault, wheelZoom anchored at the cursor) and otherwise only shows the hint for 1.6s and returns (never preventDefault); Safari gesturestart/gesturechange/gestureend feature-detected (ctrl-wheel ignored during a gesture); drag pan on pointerdown/move/up/cancel with the 4px threshold, setPointerCapture at the threshold (try/catch), hover focus ended by mouseleave on the svg's :hover elements, .panning class, and the click after a pan swallowed in the capture phase; keydown + = - _ 0 1 f via cameraKey, ignored with Ctrl/Cmd/Alt or when already handled; a scroll listener and a ResizeObserver on the control row keep the edge state and overlay box current. The control row gains a .fig-hint span ('\u2318 + scroll to zoom' on Apple platforms, else 'Ctrl + scroll to zoom', aria-hidden). MOD_KEY guards a missing navigator (Node 18 stub). assets/viewer/viewer.css: .fig-scroll scroll-behavior:auto, svg user-select:none, .pannable grab, .panning grabbing and svg pointer-events:none, .fig-scroll:focus-visible inset ring, figure.cam::after overlay with per-edge inset shadows from theme colours (no change to the first :root palette block), the hint (opacity 0, .show 1, fade off under the existing reduced-motion rule, hidden under 640px), print hides the overlay. tests/helpers/cdp.mjs (scope added with audit-task.py scope BF9.2 --files +tests/helpers/cdp.mjs): a zero-dependency CDP client over --remote-debugging-pipe (fd 3/4, NUL-delimited JSON) with openPage(chrome,url,{width,height,media}) giving eval, trusted mouse (incl. mouseWheel with modifiers) and key events, frames(n) and close (waits for exit before removing the profile), retrying only the known macOS display-link launch failure. tests/viewer.test.mjs: v56 (trusted input on the golden map at 1280x800), v57 (trusted input on a small view with prefers-reduced-motion: reduce), v58 (v27 parity probe at 1280x800 and 2560x1440 with the canvas's focus state). docs/architecture/archmap.html re-rendered with `node scripts/render.mjs docs/architecture/architecture.model.json --layout docs/architecture/architecture.layout.json` (exit 0; layout unchanged). Gate: `TMPDIR=<outside-repo> node --test --test-reporter=./tests/audit-reporter.mjs` exit 0, ALL PASS 731/731. An intermediate run had v15/v16 red because the flow-player DOM stub has no hasAttribute; fixed by using getAttribute. Dependants: viewer.js -> architecture.model.json, commands/README/SKILL/evals mention paths only, still correct; archmap.html re-rendered so tests/readme.test.mjs (embedded viewer equals assets) passes; scripts/export.mjs reads only the first :root block of viewer.css, untouched, tests/export.test.mjs passes; scripts/render.mjs inlines both assets unchanged, deterministic; tests/viewer.test.mjs changed (3 cases added). CHANGELOG.md and docs/design.md name viewer.css by basename: not updated here (the 1.3.3 docs belong to a later BF9 task).",
+    "descriptive": "Diagrams now zoom with Ctrl/Cmd+wheel, pinch and + - 0 1 keys at the cursor, pan by dragging, show grab cursors, edge shadows and a scroll-to-zoom hint, while a plain wheel still scrolls the page."
+  },
+  "testsAdded": [
+    "v56: trusted input on the golden map - the canvas is one labelled tab stop (Shift+Tab/Tab), keys 0 + - - 1 give 100/110/100/90%/Fit with the readout, Ctrl+0 is left to the browser, Ctrl+wheel and Cmd+wheel zoom by 2^0.4 with the node under the cursor fixed within 1.5px and the page neither scrolling nor zooming, a synthetic plain wheel is not default-prevented, a 6-step drag of (-60,-30) pans by (60,30) with grabbing then grab and selects nothing, a still click selects, edge shadows rb at top-left and lrtb in the middle and none after Fit",
+    "v57: trusted input with reduced motion on a small view - a plain wheel over the canvas scrolls the page 120px, does not zoom, and shows the 'Ctrl/\u2318 + scroll to zoom' hint with zero transition; four Ctrl+wheel steps give 2^1.6 with the page unmoved and unzoomed",
+    "v58: the v27 class-twin parity probe at 1280x800 and 2560x1440 - every control with a hover rule (#qres li, .btn, .ent, .evchip, .fld, .grp, .ilink, .lnk, .node, .opb, .tab, a, nav.sections .navtab) changes its own box in the hover state; .ent, .node, .grp and the canvas (.fig-scroll) in the focus state"
+  ],
+  "casesAdded": [
+    [
+      "v56",
+      "v57"
+    ],
+    "v58",
+    "v58",
+    "v58",
+    "v58",
+    "v58",
+    "v58",
+    "v58",
+    "v58",
+    "v58",
+    "v58",
+    "v58",
+    "v58",
+    "v58"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:6147d17532a88ebd96c0abf9547fdc91f3da73a10e33821fa930b6fb671535c7\",\"dirtyDigest\":\"sha256:10b1c316487a23f63845f86e7bd3470123b68aa7b1e0ac434273210aff18e5b9\",\"dirtyPaths\":{\"assets/viewer/viewer.css\":\"fd2015935311cdc5\",\"assets/viewer/viewer.js\":\"85a61d950ef3b492\",\"docs/architecture/archmap.html\":\"cbdc39d82c61d5b9\",\"tests/helpers/cdp.mjs\":\"7b07169746e5afa6\",\"tests/viewer.test.mjs\":\"961f00bd52123ed9\"},\"head\":\"342efad\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"assets/viewer/viewer.css\",\"assets/viewer/viewer.js\",\"docs/architecture/archmap.html\",\"tests/helpers/cdp.mjs\",\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:952c77b38ca5006443cd95aaf6b891d38239ace9a60d9d466d9639de3b5b9648\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

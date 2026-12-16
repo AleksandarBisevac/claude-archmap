@@ -113,8 +113,26 @@ section.block > .wrap{display:grid;gap:18px;max-width:max(1280px,80vw)}
 .panel-bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line)}
 /* the canvas: its height and the svg's pixel size are set by the script (one layout unit is one CSS px at 100%); margin:auto centres
    a drawing smaller than the canvas without clipping one that overflows it */
-.fig-scroll{overflow:auto;display:flex;-webkit-overflow-scrolling:touch}
-.fig-scroll svg{display:block;flex:none;margin:auto}
+.fig-scroll{overflow:auto;display:flex;-webkit-overflow-scrolling:touch;scroll-behavior:auto}
+.fig-scroll svg{display:block;flex:none;margin:auto;-webkit-user-select:none;user-select:none}
+/* the camera (BUG-71): a grab cursor when the drawing overflows its canvas, grabbing while a drag pans it (the drawing ignores the
+   pointer meanwhile, so no hover focus flickers); the focus ring inside the canvas, which is a tab stop */
+.fig-scroll.pannable{cursor:grab}
+.fig-scroll.panning{cursor:grabbing}
+.fig-scroll.panning svg{pointer-events:none}
+.fig-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* edge shadows: an overlay over the canvas (its box from the script, --cv-*), shading each edge with drawing scrolled out behind it */
+figure.cam{position:relative;--sh-l:inset 0 0 0 0 transparent;--sh-r:inset 0 0 0 0 transparent;--sh-t:inset 0 0 0 0 transparent;--sh-b:inset 0 0 0 0 transparent;--edge-shade:color-mix(in srgb,var(--fg) 22%,transparent)}
+figure.cam::after{content:"";position:absolute;top:var(--cv-t,0);left:var(--cv-l,0);width:var(--cv-w,0);height:var(--cv-h,0);pointer-events:none;box-shadow:var(--sh-l),var(--sh-r),var(--sh-t),var(--sh-b)}
+figure.cam.edge-l{--sh-l:inset 14px 0 12px -12px var(--edge-shade)}
+figure.cam.edge-r{--sh-r:inset -14px 0 12px -12px var(--edge-shade)}
+figure.cam.edge-t{--sh-t:inset 0 14px 12px -12px var(--edge-shade)}
+figure.cam.edge-b{--sh-b:inset 0 -14px 12px -12px var(--edge-shade)}
+/* the "Ctrl/⌘ + scroll to zoom" hint: quiet until a plain wheel over the canvas; it fades (not with reduced motion) */
+.fig-scale .fig-hint{font-size:12px;color:var(--muted);opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+.fig-scale .fig-hint.show{opacity:1}
+@media (max-width:639px){.fig-scale .fig-hint{display:none}}
+@media print{figure.cam::after{display:none}}
 figure{margin:0}
 figcaption{padding:10px 14px 14px;font-size:13px;color:var(--muted);border-top:1px solid var(--line)}
 figcaption:empty{display:none}
