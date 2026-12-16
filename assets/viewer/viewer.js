@@ -105,10 +105,15 @@ const cameraKey = key => Object.prototype.hasOwnProperty.call(CAMERA_KEYS, key) 
 /* The canvas height, chosen when the drawing changes and held while zooming: the drawing at its opening scale, at least 240px, at most
    the cap - the viewport height less 140px (at least 320px) so the sticky nav, the control row and the canvas fit on one screen, and
    60% of the viewport height on a phone (under 640px wide) so the page above and below stays reachable for scrolling. */
-function canvasHeight(natH, kOpen, viewH, viewW){
+function canvasHeight(natH, kOpen, viewH, viewW, inset){
   const cap = Math.floor((viewW < 640 ? 0.6 * viewH : Math.max(320, viewH - 140)) + 1e-9);
-  return Math.min(cap, Math.max(Math.min(240, cap), Math.ceil(natH * kOpen - 1e-9)));
+  // BUG-88: the band the zoom row floats over (inset px, at the top or the bottom) is part of the canvas, outside the drawing
+  return Math.min(cap, Math.max(Math.min(240, cap), Math.ceil(natH * kOpen + (inset || 0) - 1e-9)));
 }
+// BUG-88: the canvas reserves a band as high as its zoom row (the row's own height and a gap of FIG_BAR_GAP above and below it), so the
+// drawing never starts under the row; the camera works on the rest of the canvas. The band is at the top, in every figure.
+const FIG_BAR_GAP = 8;
+const barInset = barH => barH > 0 ? Math.ceil(barH) + 2 * FIG_BAR_GAP : 0;
 // which of Fit and 100% read as pressed: derived from k, not from the button clicked last (a small drawing: both)
 const scaleButtons = (k, fit) => ({fit:Math.abs(k - fit) < ZOOM_EPS, full:Math.abs(k - 1) < ZOOM_EPS});
 // the canvas edges with drawing scrolled out of view behind them ("l", "r", "t", "b", in that order): where the edge shadows go
@@ -1110,9 +1115,11 @@ function setFigureScale(svg, naturalW, items, key){
    size the camera was applied at (__avail): a scroll the browser makes while a resize or a hidden panel is pending is not the
    reader's. A top tab switch hides the panel; when it is shown again the ResizeObserver re-applies the camera from what is kept
    here, never from the scroll offsets of a display:none box. Not kept across page loads. */
+// the canvas the camera works on: its client box less the band reserved for the zoom row (svg.__inset px)
+function canvasAvail(svg, sc){ return {w:sc.clientWidth, h:Math.max(0, sc.clientHeight - (svg.__inset || 0))}; }
 function saveCamera(svg){
   const sc = svg.parentNode, a = svg.__avail;
-  if (!sc || !a || !svg.__k || !svg.__cams || !svg.__org || sc.clientWidth !== a.w || sc.clientHeight !== a.h) return;
+  if (!sc || !a || !svg.__k || !svg.__cams || !svg.__org || sc.clientWidth !== a.w || canvasAvail(svg, sc).h !== a.h) return;
   const c = cameraCentre({k:svg.__k, x:sc.scrollLeft, y:sc.scrollTop}, {w:svg.__natW, h:svg.__natH}, a);
   svg.__cams[svg.__key] = {mode:svg.__scale, k:svg.__k, cx:c.cx + svg.__org.x, cy:c.cy + svg.__org.y};
 }
@@ -1127,6 +1134,8 @@ function revealEls(svg, els, onlyIfOut){
   const s = svg.getBoundingClientRect(), p = sc.getBoundingClientRect();
   const port = {l:p.left + sc.clientLeft, t:p.top + sc.clientTop};
   port.r = port.l + sc.clientWidth; port.b = port.t + sc.clientHeight;
+  // what is revealed is brought into the canvas outside the band the zoom row floats over
+  port.t += svg.__inset || 0;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, out = false;
   els.forEach(el => {
     const r = el.getBoundingClientRect();
@@ -1142,7 +1151,7 @@ function revealEls(svg, els, onlyIfOut){
 // rect is {x, y, w, h} in layout units from the drawing's top-left corner
 function revealInFigure(svg, rect){
   const sc = svg.parentNode, nat = {w:svg.__natW, h:svg.__natH};
-  const live = () => ({k:svg.__k, x:sc.scrollLeft, y:sc.scrollTop}), avail = () => ({w:sc.clientWidth, h:sc.clientHeight});
+  const live = () => ({k:svg.__k, x:sc.scrollLeft, y:sc.scrollTop}), avail = () => canvasAvail(svg, sc);
   let cam = revealRect(live(), rect, nat, avail());
   if (Math.abs(cam.k - svg.__k) > 1e-9){
     // too big for the canvas at this zoom: a free zoom down to it, then placed again at the scale drawn (a scrollbar may have gone)
@@ -1162,7 +1171,7 @@ function placeFigure(svg){
   svg.__place = false;
   sc.scrollTop = 0; sc.scrollLeft = 0;
   if (svg.dataset.scaleMode !== "floor") return;
-  const at = figureStartXY(svg.__items.map(i => ({x:i.x * k, y:i.y * k, w:i.w * k, h:i.h * k})), {w:sc.clientWidth, h:sc.clientHeight}, {w:svg.__natW * k, h:svg.__natH * k});
+  const at = figureStartXY(svg.__items.map(i => ({x:i.x * k, y:i.y * k, w:i.w * k, h:i.h * k})), canvasAvail(svg, sc), {w:svg.__natW * k, h:svg.__natH * k});
   sc.scrollLeft = at.x; sc.scrollTop = at.y;
 }
 // draw the svg at scale k: its explicit pixel size (floored to 1/100 px, so a fitted drawing never overflows its canvas by rounding)
@@ -1179,22 +1188,28 @@ function applyFigureScale(svg, kTo, at){
   const sc = svg.parentNode;
   // hidden (a top tab switched away): the scroll offsets are no longer the reader's until it is shown and applied again
   if (!sc || sc.clientWidth <= 0){ svg.__avail = null; return; }
+  // BUG-88: the band for the zoom row, measured from the row; the canvas pads itself by it (viewer.css .fig-scroll), the camera works
+  // on what is left (canvasAvail), and Fit and the opening scale fit the drawing into that
+  const figEl = svg.closest("figure"), barEl = figEl && figEl.querySelector(".fig-scale");
+  svg.__inset = barInset(barEl ? barEl.offsetHeight : 0);
+  sc.style.setProperty("--inset-t", svg.__inset + "px");
   const nat = {w:svg.__natW, h:svg.__natH}, from = {k:svg.__k || 1, x:sc.scrollLeft, y:sc.scrollTop};
-  const before = {w:sc.clientWidth, h:sc.clientHeight};
+  const before = canvasAvail(svg, sc);
   // the camera to keep: the live one while the canvas is as it was applied (saveCamera checks), else - a resize, a panel shown
   // again, a drawing seen before - the one kept for this drawing. A zoom step or a wheel (kTo) zooms the live camera instead.
   saveCamera(svg);
   const kept = kTo === undefined && !at && svg.__cams ? svg.__cams[svg.__key] : null;
   // the canvas: as high as the drawing at its opening scale, within the viewport-relative cap; held whatever the zoom
   let open = figureScale(nat.w, before.w);
-  const h = canvasHeight(nat.h, open.scale, window.innerHeight, window.innerWidth);
+  const h = canvasHeight(nat.h, open.scale, window.innerHeight, window.innerWidth, svg.__inset);
   const boxW = sc.offsetWidth - 2 * sc.clientLeft;
-  const fit = fitScale(nat.w, nat.h, boxW, h);
+  const fitH = h - svg.__inset;
+  const fit = fitScale(nat.w, nat.h, boxW, fitH);
   let mode = svg.__scale, k;
   if (mode === "auto"){ mode = open.fitted ? "fit" : "floor"; k = open.scale; }
   else if (mode === "fit") k = fit;
   else if (mode === "full") k = 1;
-  else k = clampScale(kTo === undefined ? (kept ? kept.k : from.k) : kTo, minScale(nat.w, nat.h, boxW, h));
+  else k = clampScale(kTo === undefined ? (kept ? kept.k : from.k) : kTo, minScale(nat.w, nat.h, boxW, fitH));
   sizeFigure(svg, k);
   sc.style.height = h + "px";
   // the opening rule reads the canvas width the drawing leaves: a vertical scrollbar it brought in narrows it (read once more)
@@ -1207,7 +1222,7 @@ function applyFigureScale(svg, kTo, at){
   const gutter = sc.offsetHeight - sc.clientHeight - 2 * sc.clientTop;
   if (gutter > 0) sc.style.height = (h + gutter) + "px";
   svg.dataset.scaleMode = mode;
-  const avail = {w:sc.clientWidth, h:sc.clientHeight};
+  const avail = canvasAvail(svg, sc);
   if (svg.__place) placeFigure(svg);
   else if (kept && svg.__org){
     // the kept centre at the scale drawn now, in the canvas as it is now
@@ -1228,7 +1243,7 @@ function applyFigureScale(svg, kTo, at){
   if (!bar) return;
   const on = scaleButtons(k, fit);
   bar.querySelectorAll("button[data-scale]").forEach(b => b.setAttribute("aria-pressed", on[b.dataset.scale] ? "true" : "false"));
-  const lo = minScale(nat.w, nat.h, boxW, h);
+  const lo = minScale(nat.w, nat.h, boxW, fitH);
   bar.querySelectorAll("button[data-zoom]").forEach(b => { b.disabled = b.dataset.zoom === "in" ? k >= ZOOM_MAX - ZOOM_EPS : k <= lo + ZOOM_EPS; });
   const readout = bar.querySelector("output.zoom");
   if (readout) readout.textContent = Math.round(k * 100) + "%";
@@ -1274,7 +1289,8 @@ function wireCamera(svg){
   if (svg.getAttribute("tabindex") === null) sc.setAttribute("tabindex", "0");
   sc.setAttribute("role", "group");
   sc.setAttribute("aria-label", (svg.getAttribute("aria-label") || "Diagram") + ": " + MOD_KEY + " + scroll, or + and −, to zoom; 0 for 100%, 1 to fit; drag or scroll to pan");
-  const point = ev => { const r = sc.getBoundingClientRect(); return {x:ev.clientX - r.left - sc.clientLeft, y:ev.clientY - r.top - sc.clientTop}; };
+  // a point in the canvas the camera works on: below the band at the top, when there is one
+  const point = ev => { const r = sc.getBoundingClientRect(); return {x:ev.clientX - r.left - sc.clientLeft, y:ev.clientY - r.top - sc.clientTop - (svg.__inset || 0)}; };
   const hint = () => fig && fig.querySelector(".fig-scale .fig-hint");
   let hintTimer = null, gesture = null;
   sc.addEventListener("wheel", ev => {
@@ -1297,7 +1313,7 @@ function wireCamera(svg){
   sc.addEventListener("scroll", () => { canvasState(svg); saveCamera(svg); }, {passive:true});
   // the shadow overlay sits where the canvas is: the control row above it can wrap or gain a button without the canvas resizing
   const bar = fig && fig.querySelector(".fig-scale");
-  if (bar && typeof ResizeObserver !== "undefined") new ResizeObserver(() => canvasState(svg)).observe(bar);
+  if (bar && typeof ResizeObserver !== "undefined") new ResizeObserver(() => { if (barInset(bar.offsetHeight) !== svg.__inset && bar.offsetHeight > 0) applyFigureScale(svg); else canvasState(svg); }).observe(bar);
   // drag to pan; pointer capture starts at the threshold, so a still press reaches the box it was made on
   let drag = null, swallow = false, swallowTimer = null;
   sc.addEventListener("pointerdown", ev => {

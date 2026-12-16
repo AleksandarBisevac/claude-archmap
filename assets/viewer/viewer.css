@@ -136,7 +136,9 @@ section.block > .wrap{display:grid;gap:12px;max-width:max(1280px,80vw)}
 .fighelp i,.fighelp b{flex:none}
 /* the canvas: its height and the svg's pixel size are set by the script (one layout unit is one CSS px at 100%); margin:auto centres
    a drawing smaller than the canvas without clipping one that overflows it */
-.fig-scroll{overflow:auto;display:flex;-webkit-overflow-scrolling:touch;scroll-behavior:auto}
+/* BUG-88: the zoom row floats over the canvas's top-right corner, so the canvas keeps a band as high as the row clear of the drawing
+   (--inset-t, set by the script from the row's height); a reveal by scrollIntoView stays out of it too */
+.fig-scroll{overflow:auto;display:flex;-webkit-overflow-scrolling:touch;scroll-behavior:auto;padding-top:var(--inset-t,0px);scroll-padding-top:var(--inset-t,0px)}
 .fig-scroll svg{display:block;flex:none;margin:auto;-webkit-user-select:none;user-select:none}
 /* the camera (BUG-71): a grab cursor when the drawing overflows its canvas, grabbing while a drag pans it (the drawing ignores the
    pointer meanwhile, so no hover focus flickers); the focus ring inside the canvas, which is a tab stop */
@@ -155,8 +157,8 @@ figure.cam.edge-b{--sh-b:inset 0 -14px 12px -12px var(--edge-shade)}
 /* the zoom row (BUG-75): a small toolbar floating in the canvas's top-right corner (the canvas box from the script, --cv-*; inside any
    scrollbar), so it takes no height above the drawing */
 .fig-scale{position:absolute;z-index:3;top:calc(var(--cv-t,0px) + 8px);right:calc(100% - var(--cv-l,0px) - var(--cv-w,100%) + 8px);display:flex;gap:4px;align-items:center;padding:4px;background:color-mix(in srgb,var(--surface) 90%,transparent);border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 10px color-mix(in srgb,var(--fg) 10%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-/* a sequence's participants head its drawing, so its toolbar sits in the bottom-right corner instead */
-#sequences .fig-scale{top:auto;bottom:calc(100% - var(--cv-t,0px) - var(--cv-h,100%) + 8px)}
+/* every figure, a sequence's too, keeps the row in the top-right corner over a band the canvas reserves (BUG-88), so the participants
+   that head a sequence start below it; a drawing in the bottom corner could not be kept clear of it once it overflows the canvas */
 /* the "Ctrl/⌘ + scroll to zoom" hint: quiet until a plain wheel over the canvas; it fades (not with reduced motion). It hangs to the
    left of the toolbar, so the toolbar is no wider for it */
 .fig-scale .fig-hint{position:absolute;right:calc(100% + 8px);top:50%;transform:translateY(-50%);padding:5px 9px;border:1px solid var(--line);border-radius:7px;background:var(--surface);font-size:12px;color:var(--muted);opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
@@ -168,7 +170,7 @@ figure.cam.edge-b{--sh-b:inset 0 -14px 12px -12px var(--edge-shade)}
 @media print{
   figure.cam::after,.fig-scale,.pathbar,.keytools{display:none!important}
   figure{break-inside:avoid;page-break-inside:avoid}
-  .fig-scroll{display:block;overflow:visible!important;height:auto!important}
+  .fig-scroll{display:block;overflow:visible!important;height:auto!important;padding:0!important}
   /* fitted to the page, but never drawn wider than its own layout width (--nat-w, set by viewer.js): a small drawing is not stretched (BUG-86) */
   .fig-scroll svg{width:100%!important;height:auto!important;max-width:min(100%,var(--nat-w,100%));max-height:90vh;margin:0}
 }

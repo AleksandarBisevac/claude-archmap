@@ -2320,7 +2320,7 @@ const SCENARIO_CAMERA = `
           font: parseFloat(getComputedStyle(nt).fontSize), readout: out1 ? out1.textContent : null,
           fitPressed: fit && fit.getAttribute('aria-pressed'), fullPressed: full && full.getAttribute('aria-pressed'),
           scaleBtns: row.querySelectorAll('[data-scale]').length, zoomBtns: row.querySelectorAll('[data-zoom]').length,
-          cw: sc.clientWidth, ch: sc.clientHeight, sw: sc.scrollWidth, sh: sc.scrollHeight, canvasH: r.height,
+          cw: sc.clientWidth, ch: sc.clientHeight, sw: sc.scrollWidth, sh: sc.scrollHeight, canvasH: r.height, inset: parseFloat(getComputedStyle(sc).paddingTop) || 0,
           box: { l: s.left - r.left, r: s.right - r.left, t: s.top - r.top, b: s.bottom - r.top } };
       }
       function press(sel){ var b = btn(sel); if (b) b.click(); }
@@ -2367,7 +2367,8 @@ test('v53 a real browser at 1280 and 2560: a small view opens at 100% with each 
     near(out.k, 1, 0.001, `${at}: - steps back`);
     assert.equal(out.readout, '100%');
     // the canvas hugs a small drawing: its height is the drawing's, by the canvasHeight rule
-    near(load.canvasH, V.canvasHeight(load.natH, 1, load.vh, load.vw), 2, `${at}: the canvas height`);
+    // (BF9.18: plus the band the zoom row floats over, which is outside the drawing)
+    near(load.canvasH, V.canvasHeight(load.natH, 1, load.vh, load.vw, load.inset), 2, `${at}: the canvas height`);
   }
   const [a, b] = SIZE_WINDOWS.map((w) => byWidth[w].load);
   near(a.nbw, b.nbw, 0.5, 'a node box is the same pixel size at 1280 and at 2560');
@@ -2386,10 +2387,12 @@ test('v54 a real browser at 1280x800 and 2560x1440: the 30-node map opens at min
     // drawing is shown in (clientHeight): a horizontal scrollbar, where the platform draws one, is added below it, not taken from it
     const cap = Math.max(320, load.vh - 140);
     assert.ok(load.ch <= cap + 1, `${at}: the canvas shows the drawing in ${load.ch}px, above the cap ${cap}`);
-    near(load.ch, V.canvasHeight(load.natH, load.k, load.vh, load.vw), 2, `${at}: the canvas height`);
+    // (BF9.18: the canvas holds the band the zoom row floats over, outside the drawing: the drawing area is the rest)
+    near(load.ch, V.canvasHeight(load.natH, load.k, load.vh, load.vw, load.inset), 2, `${at}: the canvas height`);
+    assert.ok(load.inset > 0, `${at}: the canvas reserves a band for the zoom row`);
     assert.ok(load.canvasH <= load.ch + 24, `${at}: the canvas box (${load.canvasH}px) is more than a scrollbar taller than its drawing area (${load.ch}px)`);
     // Fit: the whole drawing inside the canvas on both axes, capped at 1
-    near(fit.k, V.fitScale(fit.natW, fit.natH, fit.cw, fit.ch), 0.005, `${at}: the Fit scale`);
+    near(fit.k, V.fitScale(fit.natW, fit.natH, fit.cw, fit.ch - fit.inset), 0.005, `${at}: the Fit scale`);
     assert.ok(fit.k <= 1.001, `${at}: Fit enlarged the drawing (${fit.k})`);
     assert.ok(fit.sw <= fit.cw + 1 && fit.sh <= fit.ch + 1, `${at}: after Fit the canvas still scrolls (${fit.sw}x${fit.sh} in ${fit.cw}x${fit.ch})`);
     assert.ok(fit.box.l >= -1 && fit.box.t >= -1 && fit.box.r <= fit.cw + 1 && fit.box.b <= fit.ch + 1, `${at}: after Fit the drawing is outside its canvas ${JSON.stringify(fit.box)}`);
@@ -3697,6 +3700,95 @@ test('v79 a real browser at 1280x800: every control with a hover rule (#qres li,
   const probe = (page, controls) => {
     const p = page.replace('</body>', `<script type="application/json" id="parity-controls">${JSON.stringify(controls)}</script></body>`);
     const probed = probeInBrowser(p, chrome, `try { (${parityProbe.toString()})(out); } catch (e) { out.probeError = String(e && e.stack); }`, '1280,800');
+    assert.ok(!probed.probeError, `the probe threw: ${probed.probeError}`);
+    return probed.parity;
+  };
+  const res = { ...probe(internal, [...PARITY_CONTROLS, PARITY_ANCHORS, { sel: pressed }]), ...probe(grouped, [{ sel: '.grp[aria-expanded="false"]' }]) };
+  for (const sel of [...hoverOwed, ...focusOwed]) {
+    const r = res[sel];
+    assert.ok(r && r.found, `${sel}: the page has no such control to measure`);
+    assert.ok(r.hover.restored, `${sel}: the probe left the control in a different state than it found it`);
+    if (hoverOwed.includes(sel)) assert.ok(r.hover.n > 0, `${sel} (${r.picked}) shows no change of its own box in the hover state: ${JSON.stringify(r.hover.sample)}`);
+    if (focusOwed.includes(sel)) assert.ok(r.focusable && r.focus.n > 0, `${sel} (${r.picked}) shows no change of its own box in the focus state`);
+  }
+});
+
+// BF9.18 (BUG-88): the zoom row floats over the canvas corner, so the drawing started under it. The canvas reserves a band as high as
+// the row (measured from the row, at the top of every figure), the drawing sits outside it at the
+// opening position, and Fit shows the whole drawing outside it too. Measured on every figure the page draws, at two window sizes.
+const TOOLBAR_HELPERS = `(function(){
+  function rect(el){ var r = el.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; }
+  function meets(a, b){ return a.l < b.r - 0.5 && a.r > b.l + 0.5 && a.t < b.b - 0.5 && a.b > b.t + 0.5; }
+  function keyOf(s){ return s.id || s.getAttribute('aria-label'); }
+  // the figures the page shows now (a hidden panel has a canvas with no width)
+  window.__tbShown = function(){
+    return Array.prototype.filter.call(document.querySelectorAll('figure.cam .fig-scroll svg'), function(s){ return s.parentNode.clientWidth > 0; }).map(keyOf);
+  };
+  window.__tb = function(key, scale){
+    var svg = Array.prototype.filter.call(document.querySelectorAll('figure.cam .fig-scroll svg'), function(s){ return keyOf(s) === key && s.parentNode.clientWidth > 0; })[0];
+    var sc = svg.parentNode, fig = svg.closest('figure'), bar = fig.querySelector('.fig-scale');
+    if (scale) bar.querySelector('[data-scale="' + scale + '"]').click();
+    sc.scrollTop = 0; sc.scrollLeft = 0; sc.dispatchEvent(new Event('scroll'));
+    var b = rect(bar), c = rect(sc), s = rect(svg), hits = [];
+    var port = { l: c.l + sc.clientLeft, t: c.t + sc.clientTop }; port.r = port.l + sc.clientWidth; port.b = port.t + sc.clientHeight;
+    Array.prototype.forEach.call(svg.querySelectorAll('rect, text, path, circle, ellipse'), function(el){
+      var r = rect(el); if (r.r - r.l < 0.5 && r.b - r.t < 0.5) return;
+      if (meets(r, b)) hits.push((el.tagName + '.' + (el.getAttribute('class') || '') + ' ' + (el.textContent || '').slice(0, 24)).trim());
+    });
+    return { bar: b, port: port, svg: s, hits: hits.slice(0, 6), nHits: hits.length };
+  };
+  return true;
+})()`;
+
+test('v80 a real browser at 1280x800 and 1920x1080: at the opening position and after Fit, no box or label of any figure meets the zoom row; the drawing sits clear of it and Fit shows the whole drawing', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  for (const [width, height] of [[1280, 800], [1920, 1080]]) {
+    await withViewPage(clean, chrome, { width, height }, async (page) => {
+      assert.equal(await page.eval(TOOLBAR_HELPERS), true, 'the toolbar helpers installed');
+      const tabs = await page.eval(`Array.prototype.map.call(document.querySelectorAll('#navlist [data-tab]'), function(b){ return b.dataset.tab; })`);
+      const seen = [];
+      const check = async (where, scale) => {
+        for (const key of await page.eval('__tbShown()')) {
+          const m = await page.eval(`__tb(${JSON.stringify(key)}, ${JSON.stringify(scale)})`);
+          const w = `${width}x${height} ${where} ${key}${scale ? ' after ' + scale : ' at the opening position'}`;
+          seen.push(key);
+          assert.equal(m.nHits, 0, `${w}: ${m.nHits} drawn elements meet the zoom row (${m.hits.join('; ')}); row ${JSON.stringify(m.bar)}, drawing ${JSON.stringify(m.svg)}`);
+          // the band is as high as the row: the drawing starts below it
+          assert.ok(m.svg.t >= m.bar.b - 0.5, `${w}: the drawing starts at ${m.svg.t}, above the row's bottom ${m.bar.b}`);
+          if (scale === 'fit') {
+            assert.ok(m.svg.l >= m.port.l - 1 && m.svg.r <= m.port.r + 1, `${w}: Fit leaves the drawing wider than the canvas (${m.svg.l}..${m.svg.r} in ${m.port.l}..${m.port.r})`);
+            assert.ok(m.svg.t >= m.port.t - 1 && m.svg.b <= m.port.b + 1, `${w}: Fit leaves the drawing taller than the canvas (${m.svg.t}..${m.svg.b} in ${m.port.t}..${m.port.b})`);
+          }
+        }
+      };
+      for (const tab of tabs) {
+        await page.eval(`__nav(${JSON.stringify(tab)})`); await page.frames(3);
+        const views = tab === 'architecture' ? await page.eval('__views()') : [];
+        for (const v of views.length ? views : [null]) {
+          if (v) { await page.eval(`__view(${JSON.stringify(v)})`); await page.frames(3); }
+          await check(`${tab}${v ? '/' + v : ''}`, null);
+          await check(`${tab}${v ? '/' + v : ''}`, 'fit');
+        }
+      }
+      assert.ok(seen.length >= 3, `${width}x${height}: the test measured ${seen.length} figures (${seen.join(', ')})`);
+    });
+  }
+});
+
+// BF9.18 touches viewer.css: the state parity of every control the sheet gives a hover rule, measured at the large window with the
+// v27 probe (v79 does it at 1280x800), the pressed zoom-row scale button included; .ent, .node and .grp in the focus state too.
+test('v81 a real browser at 1920x1080: every control with a hover rule (#qres li, .btn, .ent, .evchip, .fld, .grp, .ilink, .lnk, .node, .opb, .tab, a, nav.sections .navtab) and the pressed zoom-row scale button changes its own box in the hover state; .ent, .node and .grp in the focus state', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const m = spreadModel();
+  const grouped = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  const pressed = '.fig-scale .btn[data-scale][aria-pressed="true"]';
+  const focusOwed = ['.ent:not(.sel)', '.node:not(.sel)', '.grp[aria-expanded="false"]'];
+  const hoverOwed = [...PARITY_CONTROLS.map((c) => c.sel), 'a', '.grp[aria-expanded="false"]', pressed];
+  const probe = (page, controls) => {
+    const p = page.replace('</body>', `<script type="application/json" id="parity-controls">${JSON.stringify(controls)}</script></body>`);
+    const probed = probeInBrowser(p, chrome, `try { (${parityProbe.toString()})(out); } catch (e) { out.probeError = String(e && e.stack); }`, '1920,1080');
     assert.ok(!probed.probeError, `the probe threw: ${probed.probeError}`);
     return probed.parity;
   };

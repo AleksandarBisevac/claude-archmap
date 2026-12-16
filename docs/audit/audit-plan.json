@@ -20696,7 +20696,7 @@
         {
           "id": "BF9.17-7q7",
           "title": "Fix BUG-87-7q7: hub ER components within an aspect bound",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "scripts/layout.mjs",
@@ -20721,26 +20721,39 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "e3d050960f10",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/layout.mjs: elkErLayout now lays out once (elkErOnce, former body); if the drawing's aspect (entities plus route points) is outside ER_ASPECT 1.0..2.6 it retries deterministically - for a tall drawing with Coffman-Graham layering and layerBound 2..6, for a wide one with MULTI_EDGE wrapping - and keeps the layout nearest to 16:9. Layouts already in bounds are untouched (l18 and the golden layout unchanged). tests/layout.test.mjs: added erHub fixture (generic: hub + 13 spokes + 5 singletons) and case l21 (aspect 1.0..2.6, no entity overlap, byte-identical two runs). Full suite with TMPDIR=/tmp: 756/756 pass. docs/architecture re-laid with its seed: er output identical (1 entity), so layout.json and render were not changed. Dependants: scripts/layout.mjs importers and architecture.layout.json users still correct - output only changes for ER drawings outside the aspect bound; the wide-drawing retry path was not exercised by a test (a 12-entity chain was already in bounds at 1.05).",
+            "descriptive": "A hub ER entity with many relations no longer lays out as one very tall column; ER drawings stay within an aspect bound of 1.0 to 2.6."
           },
           "startedAt": "2026-12-16T12:26:16Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T12:30:41Z",
+          "verifiedBy": [
+            "l21: ER with one hub related to 13 entities plus 5 singletons: aspect within 1.0..2.6, no entity overlap, byte-identical on two runs"
+          ],
           "bugId": "BUG-87-7q7",
           "reviewPerTask": "phase",
           "testEvidence": {
             "runId": "2026-12-16T12:30:40Z.b23f9a",
             "status": "passed",
             "at": "2026-12-16T12:30:40Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "e3d050960f10",
+            "at": "2026-12-16T12:30:41Z"
+          },
+          "redFirst": {
+            "at": "2026-12-16T12:28:55Z",
+            "basis": "`node --test --test-name-pattern=^l21 tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the ER drawing is 1642 x 2378 (aspect 0.69), outside 1.0..2.6; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF9.18-7q7",
           "title": "Fix BUG-88-7q7",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "assets/viewer/viewer.js",
@@ -20779,14 +20792,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-16T12:30:43Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-88-7q7",
@@ -20796,7 +20809,13 @@
               "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
               "waives": "tests/readme.test.mjs"
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T12:47:48Z.57cd68",
+            "status": "passed",
+            "at": "2026-12-16T12:47:48Z"
+          }
         },
         {
           "id": "BF9.19-7q7",
@@ -24170,7 +24189,7 @@
     {
       "id": "BUG-87-7q7",
       "title": "A hub ER component still lays out as one tall column",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "med",
       "reportedAt": "2026-12-16T10:35:02Z",
       "reportedBy": null,
@@ -24183,7 +24202,7 @@
         "tests/layout.test.mjs"
       ],
       "taskId": "BF9.17-7q7",
-      "fixedIn": null,
+      "fixedIn": "e3d050960f10",
       "notes": null
     },
     {
