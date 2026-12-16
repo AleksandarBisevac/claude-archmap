@@ -958,7 +958,7 @@ test('l20 a grouped view with a hub group linked to 6 groups over 3 zones: in th
 // of one call and changes nothing in what the call draws.
 const STATE_PASSES_MAX = 4; // 1 + WIDEN_PASSES
 const HUB_PASS_BUDGET = 61;
-const HUB_ROUTE_BUDGET = 4400;
+const HUB_ROUTE_BUDGET = 4450; // P20-R7: 4424 measured with the row-gap cap (4382 before: the passes stay within 61, a capped state routes on)
 
 test('l22 laying out the hub fixture stays within a recorded budget of passes and routings: a group state packs again only while lane demand remains, and the stats record changes nothing in the output', async () => {
   const { viewProjection, folderGroups, layoutGroupState, layoutModel } = await lazy();
@@ -991,4 +991,41 @@ test('l22 laying out the hub fixture stays within a recorded budget of passes an
   assert.deepEqual(bad, [], `${bad.length} passes packed again with nothing to gain`);
   assert.ok(total <= HUB_PASS_BUDGET, `${total} pack-and-route passes over ${ids.length} states, over the budget of ${HUB_PASS_BUDGET}`);
   assert.ok(routes <= HUB_ROUTE_BUDGET, `${routes} routings over ${ids.length} states, over the budget of ${HUB_ROUTE_BUDGET}`);
+});
+
+// P20-R7: STATE_H_MAX bounds only the spoke fixture (at most 1200px). On a real 72-node map the open-group states grew to about 2060px,
+// 1.9x their height before P20.14 widened the row gaps, and the viewer fits a state to the screen, so the whole drawing shrank. The
+// hub fixture is shaped like that map; its tallest open state (shared, eleven members) was 1564px against 848px unwidened and 650px
+// for the overview. widen() now gives the gaps between rows (and the top and bottom padding) at most WIDEN_GROWTH of the first
+// packing's height in all: the tallest hub state is 1240px (1.46x its first packing, 1.9x the overview; the most growth over a first packing is 1.54x), and l19, l20 and l21 keep
+// zero crowding. The bound is on every open state: against its own first packing (the stats record's baseHeight) and in px.
+const HUB_GROWTH_MAX = 1.6; // the widened height over the first packing's (WIDEN_GROWTH 0.35, plus the rows a held-back container adds; the most measured is 1.54, administration)
+const HUB_STATE_H_MAX = 1300; // px: the tallest hub state (1240 after the cap, 1564 before)
+const HUB_OVERVIEW_RATIO_MAX = 2; // an open state over the overview's height (1.9 after the cap, 2.4 before)
+
+test('l23 on a real-shaped fixture (the hub fixture) every open-group state stays under a per-state height bound: within HUB_GROWTH_MAX of its first packing, HUB_STATE_H_MAX tall and HUB_OVERVIEW_RATIO_MAX times the overview', async () => {
+  const { viewProjection, folderGroups, layoutGroupState, PACK_W } = await lazy();
+  const m = hubModel();
+  const sub = viewProjection(m, m.views[0]);
+  const g = folderGroups(sub.nodes);
+  const tall = async (id) => {
+    const stats = {};
+    const st = await layoutGroupState(sub, g, id, { stats });
+    const b = boxOf(Object.values(st.zones));
+    assert.ok(stats.baseHeight > 0, `${id ?? 'overview'}: the stats record carries the first packing's height`);
+    assert.ok(b.x + b.w <= PACK_W + 0.5, `${id ?? 'overview'}: ${Math.round(b.x + b.w)}px wide, over PACK_W ${PACK_W}`);
+    return { h: b.y + b.h, base: stats.baseHeight };
+  };
+  const overview = (await tall(null)).h;
+  assert.ok(g.list.length >= 14, `the hub fixture is a real-sized grouped map (${g.list.length} groups)`);
+  const bad = [];
+  let worst = 0;
+  for (const x of g.list) {
+    const { h, base } = await tall(x.id);
+    worst = Math.max(worst, h);
+    if (h > base * HUB_GROWTH_MAX) bad.push(`${x.id}: ${Math.round(h)}px, ${(h / base).toFixed(2)}x its first packing (${Math.round(base)}px), over ${HUB_GROWTH_MAX}x`);
+    if (h > HUB_STATE_H_MAX) bad.push(`${x.id}: ${Math.round(h)}px tall, over ${HUB_STATE_H_MAX}`);
+    if (h > overview * HUB_OVERVIEW_RATIO_MAX) bad.push(`${x.id}: ${Math.round(h)}px, ${(h / overview).toFixed(2)}x the overview (${Math.round(overview)}px), over ${HUB_OVERVIEW_RATIO_MAX}x`);
+  }
+  assert.deepEqual(bad, [], `${bad.length} open states over the height bound (tallest ${Math.round(worst)}px, overview ${Math.round(overview)}px)`);
 });

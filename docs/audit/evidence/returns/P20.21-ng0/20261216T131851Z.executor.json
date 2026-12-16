@@ -1,0 +1,23 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs (full suite, TMPDIR=/tmp)": "pass"
+  },
+  "redFirst": {
+    "status": "not-attempted",
+    "basis": "regression task with tests.expectRedFirst false: the new case l23 was written after the measurement and locks the corrected behaviour; before the cap the same fixture's tallest open state was 1564px (shared), over l23's HUB_STATE_H_MAX 1300 and HUB_OVERVIEW_RATIO_MAX 2 (2.4x), so it would not pass on the old widen()",
+    "at": "n/a"
+  },
+  "outcome": {
+    "technical": "scripts/layout.mjs: widen() now takes rowRoom and caps the total growth of row gaps (keys y:*, p:*:top, p:*:bottom) at WIDEN_GROWTH=0.35 of the state's first-packing height (baseH, read from the unwidened draw); gaps beside boxes in a row stay governed by maxW/WIDEN_MAX; stats gains baseHeight (observer only, output unchanged). tests/layout.test.mjs: new case l23 on hubModel (the real-shaped fixture of l11/l16/l22): every open-group state is within HUB_GROWTH_MAX=1.6x of its first packing, HUB_STATE_H_MAX=1300px, HUB_OVERVIEW_RATIO_MAX=2x the overview, and within PACK_W; HUB_ROUTE_BUDGET in l22 raised 4400 -> 4450 (4424 measured, passes still within 61). Heights on the hub fixture (px; overview / tallest open): before the fix 650 / 1564 (shared; 2.4x overview, 1.84x its unwidened 848; administration 1054); with widening disabled (WIDEN_PASSES=0, measured temporarily and reverted) 562 / 848; after the cap 650 / 1240 (shared, 1.9x overview; core 1136, administration 947, others unchanged or lower). l19, l20, l21 remain green with zero crowding. Full suite: 795/795 PASS, exit 0. Dependants: scripts/layout.mjs importers (export, golden, issues-overlay, render, viewer tests, architecture.model.json) - the full suite including golden/render/viewer/export passed, so still correct; layout output of golden fixtures unchanged (their tests pass); committed docs/architecture/architecture.model.json and archmap.html were not regenerated here, a rebuild would change heights of open states only on maps that hit the cap. tests/layout.test.mjs dependants architecture.files.json and archmap.html (basename mentions only): unaffected. Side note: the cap makes heights non-monotonic in WIDEN_GROWTH (core 876 at 0.5 -> 1136 at 0.35 because capped rows leave demand that other gaps/held rows absorb), so the bound is on the measured fixture; no finding opened beyond this task.",
+    "descriptive": "Open-group states no longer grow without bound under lane widening: the hub fixture's tallest open state drops from 1564px to 1240px, and a test now bounds real-shaped states per state."
+  },
+  "testsAdded": [
+    "l23: on the hub fixture every open-group state stays within 1.6x of its first packing, 1300px tall and 2x the overview height, and within PACK_W"
+  ],
+  "casesAdded": [
+    "l23"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:3ede509e7bd82705c99d90e4e861cf2d4494311ae3c9daf86e3f79a26bb0a875\",\"dirtyDigest\":\"sha256:98ed8f29077448e85e12afd810d72b09a279586384742ce9e1fbf6ec68c8d0f5\",\"dirtyPaths\":{\"scripts/layout.mjs\":\"003d0d044f55bc2c\",\"tests/layout.test.mjs\":\"8b49c9ef154d2298\"},\"head\":\"bc92541\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/layout.mjs\",\"tests/layout.test.mjs\"],\"scopeDigest\":\"sha256:4c48e0c029ac40ffacdf81a03b7e4de02386b986c893170be592e1c13be4ffce\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

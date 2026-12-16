@@ -19578,8 +19578,10 @@
             "severity": "med",
             "file": "scripts/layout.mjs:736-737,1582-1583",
             "issue": "Layout cost regression: layout of a real 72-node map went from 2.3s to 12.3s because each of 25 group states runs up to 1 + WIDEN_PASSES (3) pack-and-route passes; l11 and l16 now take about 7-9s each. Nothing bounds or measures it.",
-            "resolution": "Cache or skip the repack when no lane demand remains, reuse routing across passes, or add a time-budget assertion; record the measured runtime.",
-            "fixTask": "P20.20-ng0"
+            "resolution": "fixed in P20.20-ng0 (bc92541c0144): Cache or skip the repack when no lane demand remains, reuse routing across passes, or add a time-budget assertion; record the measured runtime.",
+            "fixTask": "P20.20-ng0",
+            "commit": "bc92541c0144",
+            "status": "fixed"
           },
           {
             "id": "P20-R7",
@@ -19605,7 +19607,7 @@
             "resolution": "Give fix tasks a description copied from the bug's expected text and trim files to what the work touched."
           }
         ],
-        "outcome": "[findings: 9 - 0 high, 4 med, 5 low; 5 with a recorded fix commit]"
+        "outcome": "[findings: 9 - 0 high, 4 med, 5 low; 6 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -21034,7 +21036,7 @@
         {
           "id": "P20.20-ng0",
           "title": "fix P20-R6: Layout cost regression: layout of a real 72-node map went from 2....",
-          "status": "in_progress",
+          "status": "done",
           "description": "Layout cost regression: layout of a real 72-node map went from 2.3s to 12.3s because each of 25 group states runs up to 1 + WIDEN_PASSES (3) pack-and-route passes; l11 and l16 now take about 7-9s each. Nothing bounds or measures it.\n\nResolution asked: Cache or skip the repack when no lane demand remains, reuse routing across passes, or add a time-budget assertion; record the measured runtime.",
           "files": [
             "scripts/layout.mjs",
@@ -21058,14 +21060,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "bc92541c0144",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/layout.mjs, all changes keep output byte-identical. (1) layoutGroupState takes an optional `stats` object that the call fills with passes, demand (lane demand left after each pass) and routes (detour routings). It is an observer only. (2) The BUG-77 re-bow of direct lines after the lanes are set again moved from draw() into finish(). It feeds no lane demand, so packings the widening goes on from no longer do it. (3) polyEnters takes an optional bounding box of the polyline and turns away a rectangle the whole polyline lies to one side of. hitsOf and placeBadges' onLines/onMiddles pass it. (4) runAlong takes precomputed bounding boxes. tracksOf computes each box once, not four times per pair, and routeDetour's step passes the box it already has. (5) routeDetour reads the `used` stretches once per call into a typed array indexed by grid step, through a WeakMap cache (usedSegs) that parses each key once, instead of building a segKey string for every step. (6) The Dijkstra heap uses parallel cost/state arrays instead of a pair allocated per push. The pop order is the same because ties are total on (cost, state). (7) joins/weight split the pair keys once (edgeEnds) and cache joins by child object instead of a concatenated id key. Evidence of identical output: sha256 of JSON output, HEAD vs change, equal on golden 7750452d3350f559, hub 5e105b1ec41195f7, prefix 339c239f4b534c2d, singles 935fe783c0bb2ec6, corridor 743148f11f9a2af1, spoke f6ab8b5a25498711. These came from a scratch benchmark running layoutModel, or layoutGroupState over every state, against a copy of HEAD's layout.mjs and against the working file. Measured in-process CPU time (process.cpuUsage) of layoutModel(hubModel()), interleaved 3 runs each on a loaded machine: HEAD 5111/4677/4564 ms, change 3953/3744/3680 ms, about 20% less. The pass count is unchanged: 61 passes and 4382 route calls over the hub fixture's 16 states. What was tried and dropped: (a) stopping once the lane-demand count stopped shrinking, keeping either the last or the least-demand packing. It cut hub passes 61 to 57, prefix 42 to 34 and spoke 26 to 23, but l20 failed with 3 crowdings (keep-last) or 6 (keep-best) in the spoke fixture's open states. (b) Reusing routes across passes: memoizing the side-choice route call on its full input got 0 hits out of 1828 calls on the hub fixture, because every widening moves some box. 'Skip repack when no lane demand remains' was already the loop condition. l22 now locks it. Test l22 (tests/layout.test.mjs) checks the hub fixture over every state. Each state makes at most 4 passes (1 + WIDEN_PASSES). A pass follows only one that left lane demand. The totals stay within HUB_PASS_BUDGET 61 and HUB_ROUTE_BUDGET 4400. Each state is the same with and without stats and equals what layoutModel wrote. The drafted l22 also asserted 'repack only while demand shrinks' and a budget of 40 passes. Those two assertions were removed after (a) proved they break l20. Gates: own `env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/layout.test.mjs` exit 0, ALL PASS 22/22. Full suite `env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs` exit 0, ALL PASS 794/794. Dependants: scripts/export.mjs and tests/export, golden, issues-overlay, render and viewer tests import only layoutModel and folderGroups. Their output is byte-identical (hashes above), so they are still correct. docs/architecture/architecture.model.json, architecture.files.json and archmap.html refer to the files by path or basename only and are unaffected. RESIDUAL FINDING for the orchestrator to file: the layout cost is reduced about 20% but not bounded back to pre-P20.14 levels. The pass count (61 on hub) is unchanged because l20's zero-crowding guarantee depends on every widening pass. A real 72-node map would still take about 9-10s against 2.3s before P20.14. Cutting further needs a cheaper widening, for example widening from demand without a full re-route, or an incremental Dijkstra grid. That changes output and needs l20 re-baselined.",
+            "descriptive": "Group-state layout does about 20% less CPU work with byte-identical output, and a pass and routing budget test now guards the widening loop."
           },
           "startedAt": "2026-12-16T12:53:31Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T13:18:50Z",
+          "verifiedBy": [
+            "l22: the hub fixture's 16 group states stay within 4 passes each and a recorded budget of 61 passes and 4400 routings. A state packs again only after a pass that left lane demand. The stats record changes no output and matches layoutModel."
+          ],
           "notes": [
             {
               "at": "2026-12-16T11:49:41Z",
@@ -21084,12 +21088,24 @@
             "runId": "2026-12-16T13:18:48Z.29437e",
             "status": "passed",
             "at": "2026-12-16T13:18:48Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "bc92541c0144",
+            "at": "2026-12-16T13:18:50Z",
+            "basis": "a fix task for P20-R6: the phase review raised the finding; the fix's own diff is unreviewed unless sign-off re-reviews it"
+          },
+          "redFirst": {
+            "at": "2026-12-16T13:14:36Z",
+            "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: l22 (house FAIL) (l22 laying out the hub fixture stays within a recorded budget of passes and routings: a group state packs again only while lane demand remains, and the stats record changes nothing in the output: the runner locates it in no declared test file) - SELFTEST FAILED: 21/22 cases passed; --case l22 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "P20.21-ng0",
           "title": "fix P20-R7: STATE_H_MAX = 1200 bounds only the spoke fixture; real open state...",
-          "status": "pending",
+          "status": "in_progress",
           "description": "STATE_H_MAX = 1200 bounds only the spoke fixture; real open states grow to 2060px, about 1.9x taller, untested.\n\nResolution asked: Log the height growth with its viewer-fit consequence; bound a real-shaped fixture or cap per-state height in widen().",
           "files": [
             "tests/layout.test.mjs",
@@ -21111,14 +21127,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-16T13:18:51Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -21133,7 +21149,13 @@
           ],
           "fixes": [
             "P20-R7"
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T13:30:59Z.aaa2cc",
+            "status": "passed",
+            "at": "2026-12-16T13:30:59Z"
+          }
         },
         {
           "id": "P20.22-ng0",
@@ -21257,6 +21279,43 @@
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-81-ng0"
+        },
+        {
+          "id": "P20.25-ng0",
+          "title": "Fix BUG-82-ng0: height monotonic in the growth cap",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "scripts/layout.mjs",
+            "tests/layout.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/layout.test.mjs: for growth caps 0.25, 0.35 and 0.5 every hub-fixture open state is no taller under the tighter cap, with zero crowding"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-82-ng0"
         }
       ],
       "area": "viewer",
@@ -21351,7 +21410,8 @@
       "P20.19-ng0",
       "P20.21-ng0",
       "P20.23-ng0",
-      "P20.24-ng0"
+      "P20.24-ng0",
+      "P20.25-ng0"
     ],
     "tests/layout.test.mjs": [
       "P2.2",
@@ -21376,7 +21436,8 @@
       "P20.21-ng0",
       "P20.22-ng0",
       "P20.23-ng0",
-      "P20.24-ng0"
+      "P20.24-ng0",
+      "P20.25-ng0"
     ],
     "assets/viewer/template.html": [
       "P2.3",
@@ -24401,6 +24462,25 @@
         "tests/layout.test.mjs"
       ],
       "taskId": "P20.24-ng0",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-82-ng0",
+      "title": "Open-group state height is not monotonic in the row-gap growth cap",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-16T13:29:22Z",
+      "reportedBy": null,
+      "description": "With WIDEN_GROWTH 0.5 one hub-fixture state is 876px, with 0.35 it is 1136px: capped row gaps leave lane demand that other gaps and held rows absorb. The P20.21 height bound therefore holds on the measured fixture, not in general.",
+      "repro": "Lay out the hub fixture with WIDEN_GROWTH 0.5 and 0.35 and compare the core open state height.",
+      "expected": "a tighter cap never makes a state taller; the bound holds by construction.",
+      "actual": "core grows from 876 to 1136px under the tighter cap.",
+      "files": [
+        "scripts/layout.mjs",
+        "tests/layout.test.mjs"
+      ],
+      "taskId": "P20.25-ng0",
       "fixedIn": null,
       "notes": null
     }

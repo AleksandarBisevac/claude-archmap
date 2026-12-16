@@ -765,6 +765,11 @@ function setRows(rows, gap, centre = false, wide = null, maxW = Infinity) {
 // single gap grows (ten lanes and their margin)
 const WIDEN_PASSES = 3;
 const WIDEN_MAX = 132;
+// P20-R7: the most the gaps between rows (and the top and bottom padding) of a state grow in all, as a share of the height of its
+// first packing, so the widening cannot make an open group a multiple of its overview in height (a real map's open states grew to
+// about 1.9x, past what the viewer fits on a screen). The gaps beside boxes in a row are held by the width instead (`maxW`).
+const WIDEN_GROWTH = 0.35;
+const isRowGap = (key) => key.startsWith('y:') || key.endsWith(':top') || key.endsWith(':bottom');
 
 // BUG-69: the placement of the boxes of a container that holds no zone (a zone's group boxes and nodes, the open group's frame and
 // members). The rows keep the count per row of the balanced packing; which box takes which place is decided by relation weight, so
@@ -1368,7 +1373,8 @@ function flowOrder(children, ends, holds) {
 // Internal: exported for tests only (layoutModel is the public entry). `route` (BF8.29) is the detour router of this one call, the
 // shipped routeDetour unless a test hands in a stand-in that finds no route (a real layout keeps its channels open, so no line is
 // boxed in there); nothing is shared between calls. `stats` (P20-R6), when given, is an object of the caller's that the call fills
-// with the work it did - `passes`, `demand` (the lane demand each pass left) and `routes` (the detour routings) - and draws nothing
+// with the work it did - `passes`, `demand` (the lane demand each pass left), `routes` (the detour routings) and `baseHeight` (P20-R7: the height of the first
+// packing, before any gap was widened) - and draws nothing
 // differently for.
 export async function layoutGroupState(sub, g, open, { route = routeDetour, stats = null } = {}) {
   if (stats) { const r = route; stats.routes = 0; route = (...a) => { stats.routes++; return r(...a); }; }
@@ -1512,9 +1518,12 @@ export async function layoutGroupState(sub, g, open, { route = routeDetour, stat
   // either side of it there lacks; a container whose width held its gaps back holds one box fewer a row. The state is then packed
   // and routed again: at most WIDEN_PASSES times, a gap growing only, never past WIDEN_MAX. Deterministic: the demands come in key
   // order and the widths are whole pixels.
-  const widen = (wide, demands, bands, boxes, held) => {
+  const widen = (wide, demands, bands, boxes, held, rowRoom) => {
     const next = new Map(wide);
     let grew = false;
+    // P20-R7: the row gaps' growth so far, against the room `rowRoom` leaves them
+    let rows = 0;
+    for (const [k, v] of next) if (isRowGap(k)) rows += v;
     for (const c of held) {
       const most = Math.max(...c.rows.map((r) => r.length)) - 1;
       if (most < (next.get(gapKey.most(c)) ?? Infinity)) { next.set(gapKey.most(c), most); grew = true; }
@@ -1531,8 +1540,10 @@ export async function layoutGroupState(sub, g, open, { route = routeDetour, stat
         }
         const short = d.need + 2 * d.m - (above - below);
         if (!(short > 0.5)) continue;
-        const was = next.get(b.key) ?? 0, to = Math.min(WIDEN_MAX, Math.max(was, (wide.get(b.key) ?? 0) + Math.ceil(short)));
-        if (to > was) { next.set(b.key, to); grew = true; }
+        const was = next.get(b.key) ?? 0;
+        let to = Math.min(WIDEN_MAX, Math.max(was, (wide.get(b.key) ?? 0) + Math.ceil(short)));
+        if (isRowGap(b.key)) to = Math.min(to, was + Math.max(0, rowRoom - rows));
+        if (to > was) { next.set(b.key, to); grew = true; if (isRowGap(b.key)) rows += to - was; }
       }
     }
     return grew ? next : null;
@@ -1696,14 +1707,16 @@ export async function layoutGroupState(sub, g, open, { route = routeDetour, stat
   // crowdings back into l20's spoke fixture: a pass whose count of short channels grows still widens the gaps a later one needs
   let wide = new Map(), drawn = draw(wide);
   const demand = [drawn.demands.length];
+  const baseH = Math.max(0, ...Object.values(drawn.out.zones).map((z) => z.y + z.h));
+  const rowRoom = Math.floor(WIDEN_GROWTH * baseH);
   for (let pass = 0; pass < WIDEN_PASSES && drawn.demands.length; pass++) {
-    const next = widen(wide, drawn.demands, bandsOf(), drawn.obstacles, heldOf());
+    const next = widen(wide, drawn.demands, bandsOf(), drawn.obstacles, heldOf(), rowRoom);
     if (!next) break;
     wide = next;
     drawn = draw(wide);
     demand.push(drawn.demands.length);
   }
-  if (stats) Object.assign(stats, { passes: demand.length, demand });
+  if (stats) Object.assign(stats, { passes: demand.length, demand, baseHeight: baseH });
   drawn.finish();
   const { out, unrouted } = drawn;
   return { nodes: sorted(out.nodes), zones: sorted(out.zones), edges: sorted(out.edges), ...(unrouted.length ? { unrouted: unrouted.sort() } : {}) };
