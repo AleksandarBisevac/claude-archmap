@@ -85,8 +85,8 @@ hooks/hooks.json           SessionStart → node "${CLAUDE_PLUGIN_ROOT}/scripts/
 scripts/                   Node ≥ 18, ESM, zero npm deps (only the vendored elkjs)
   pipeline.mjs (the build driver)
   prescan.mjs  validate.mjs  merge.mjs  diffmap.mjs  layout.mjs  render.mjs
-  export.mjs   issues.mjs    staleness.mjs  usage.mjs  cost-profile.mjs
-schema/  archmap-model.schema.json  archmap-issues.schema.json  archmap-theme.schema.json
+  export.mjs   issues.mjs    staleness.mjs  usage.mjs  cost-profile.mjs  fileindex.mjs
+schema/  archmap-model.schema.json  archmap-issues.schema.json  archmap-theme.schema.json  archmap-files.schema.json
 assets/viewer/  template.html  viewer.js  viewer.css  elk.bundled.js (+ EPL-2.0 notice)
 tests/   node:test suites per script + fixtures (incl. the golden model)
 docs/    design.md (this plan, trimmed), roadmap.md
@@ -122,6 +122,12 @@ Conventions borrowed from the audit plugin: commands call scripts as
 - Issues file: `{id, sev, category, title, anchor{node|edge|entity|step}, summary, impact, fix, detail (internal only),
   evidence[], source: archmap|audit, track?}`.
 - Compatibility: readers tolerate unknown keys. Removing or renaming a key needs a major version.
+- Sidecar, not model: `docs/architecture/architecture.files.json` (schema `archmap-files.schema.json`) is the file
+  index, the tracked files of `meta.commit` as `dirs[{d, f[[name, bytes, lines]], x?}]` plus `counts`, `skipped[]`,
+  `collapsed[]` and `marks`. `fileindex.mjs` writes it from git (a pure function of the commit, so deterministic),
+  never an agent; it is committed beside the model, and the model schema is unchanged. Above 5000 listed rows,
+  directories that no node owns and no evidence cites collapse first into `collapsed[]` summary rows with their counts.
+  `validate.mjs --files` and render refuse an index whose commit differs from `meta.commit`.
 
 ## 6. Command flows
 - **build** (the orchestrating session runs three driver steps and two dispatch messages, and reads nothing else):
@@ -166,6 +172,13 @@ New in v1:
 - Deployment and trust views, with trust boundaries drawn as dashed enclosures.
 - Global **Issues** switch: it hides badges, flags, issue rows and step dots. Clean builds physically contain no issues.
 - Evidence chips link to `repoUrl/blob/<commit>/<path>#L…`.
+
+Explorer (file index and folding tree):
+- **Panel.** A docked column left of the wide graph, open by default from 900px up and folded to a rail below, where it stacks above the figure. It reads the embedded file index (`#archmap-files`); a map without one gets a tree derived from the model's globs and evidence (marked as from the model), and a map with neither keeps the column hidden.
+- **Tree.** An ARIA tree (`role="tree"`, roving tab stop, arrow keys), drawn from the rows of open folders only; a folder that is the only child of a folder is merged into one row. Summary rows stand for skipped and collapsed folders.
+- **Lenses.** Folder (the repository tree), Component (zone, node, then the files it owns, plus an Unmapped bucket) and Flow (one group per sequence, with the files its steps cite in order of first citation). Component lists a file once; Flow lists it under every sequence that cites it.
+- **Coverage marks.** Per file and per folder: read by an explorer (inside a `meta.coverage` glob), owned by a node but not read, or not mapped. The owner rule is the one of `scripts/lib/owner.mjs`, ported into the viewer, which imports nothing.
+- **Linked to the graph.** A selected row pins the components owning its files on the graph and shows the file or folder detail below the figure; hovering a row lights its components; a component's detail offers Show files, which filters the tree to the files it owns. Search also finds files, and `#file=<path>` opens a row.
 
 Readable views (bugfix batch 8):
 - **Figure panel.** A figure panel is up to 80vw wide, a CSS-grid panel with a left dock slot, and opens on the densest window of the figure, fitted.

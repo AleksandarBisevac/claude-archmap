@@ -19918,7 +19918,7 @@
         {
           "id": "P20.6",
           "title": "Viewer: tree-graph cross-linking, file and folder detail, search, deep link",
-          "status": "in_progress",
+          "status": "done",
           "description": "Selecting a row pins the owning nodes on the graph and fits the view to them, with pin bar text naming the count; hover highlights without selecting; hovering or focusing a graph node marks its rows and collapsed ancestors; Show files in a node's detail filters and expands the tree; the detail area renders a file (owner, coverage state, claims with evidence chips, flows through it, size) and a folder (rollup, components inside, Depends on and Used by with counts from folderLinks); the Flow lens numbers the files of a sequence; global search opens file hits in the tree; #file=<path> selects a row on load, an unknown path does nothing and logs nothing; Escape clears. Clean builds show no issue text and shared builds no detail, as today.",
           "files": [
             "assets/viewer/viewer.js",
@@ -19962,14 +19962,21 @@
           ],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "834d740167bb",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "assets/viewer/viewer.js: pure figureFocus (scroll that centres a set of components at a scale, or null when they do not fit), setOwnerFilter/pruneBy/filteredState (Show files: only the files a component owns, ancestors opened; setFilter('') restores the earlier expansion), both exported. Page part: fitFigure + svg.__itemOf (the pin of an Explorer selection carries fit:true and is re-fitted after every redraw; there was no fitTo in the viewer, so this is new); makePane gains st.subject (a file/folder detail holds the detail area until a component is picked; pick() clears it, showAnchor clears it), highlight(ids), clearFocus exposed, onFocus hook (graph hover/focus -> Explorer marks), scrollToNodes (vertical page scroll to the pinned components, deferred to the load event and instant on a #file= deep link), Show files button in the graph pane's node detail (only when the node owns listed files). pinInGraph(nodes, edges, label, fit). Explorer: xPick on click/Enter pins the owners (label 'N components under <path>' or '<Owner> owns <path>'), renders the file detail (owner, coverage data-cov, size, flows .fflows, every claim in .fclaims with its evidence chip and a link to the claim's component/relation/entity/step) or folder/group detail (rollup and coverage bar, components inside, Depends on / Used by from folderLinks with data-id/type/count and a count button that pins those relations), summary detail for skipped/collapsed rows; sets #file=<path>. Row hover lights owners (no select, no pin); graph hover/focus marks .xhit file rows and .xhas collapsed folders without expanding; Flow lens numbers a sequence's files (.xnum, in the chevron slot); global search passes the file list and a file hit opens its row (selectPath: back to Folder lens/unfiltered when needed, folders opened, show-more expanded, tree scrolled); #file= on load and on hashchange selects the row, unknown path does nothing and logs nothing; tabFromHash no longer throws on a malformed percent-escape. Global Escape (graph tab, not from inputs, not after the flow player consumed it) clears the pin, hover focus and marks. viewer.css: .xhit/.xhas/.xnum/.xclear (+hover)/.xnote layout, file/folder detail blocks (.xdetail grid, .xdkind, .xdpath, .xdfacts, .fclaims grid, .xdin, .xlc), state rules paint only. template.html: search placeholder/label name files. tests/viewer.test.mjs: v67-v72 (real browser), plus the XLINK probe helpers. docs/architecture/archmap.html re-rendered with the committed command (no --files). Visual check: self-map rendered with an index into the scratchpad (fileindex.mjs --commit 549c3c3..., render.mjs --files), screenshots of a file selection, its detail, a folder detail and a graph-hover mark at 1600px; fixed from them: detail blocks had no vertical gap (.xdetail grid), claim chips were pushed to the far right (grid columns), facts text ran together ('14 lines132 B'), repeated zone chips in the folder's component list (dropped), a pinned component below the fold (scrollToNodes). Gate: TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs -> ALL PASS 774/774 (exit 0); own cases 6/6 pass. Dependants: render.mjs/export.mjs/export.test/readme.test/model.json/CHANGELOG/design.md/README/commands/skills/evals - still correct, no interface they read changed (render inlines the same files; readme r10 now passes against the re-rendered archmap.html); tests/glob.test.mjs - unaffected (reads viewer.test only by name); tests/render.test.mjs - not edited, r2/r4 and r14 still pass (the file detail shows no issue text in any mode; shell change is static); architecture.layout.json - not changed.",
+            "descriptive": "The Explorer and the graph are linked: selecting a row pins and frames its owners, file and folder details, Show files, hover marks, file search and #file= deep links."
           },
           "startedAt": "2026-12-16T09:13:39Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T09:36:29Z",
+          "verifiedBy": [
+            "v67 real browser: folder row pins exactly its owners, pin bar names count and folder, owners inside the visible figure; row hover lights owners without selecting; Escape clears",
+            "v68 real browser: Show files leaves only the node's files and ancestors, opened; Show all files restores the earlier rows",
+            "v69 real browser: file detail (owner, coverage, every claim with its evidence link, flows, size) and folder detail (inside, Depends on, Used by with folderLinks counts)",
+            "v70 real browser: file-name search opens the row, #file= selects on load, unknown #file= does nothing and logs nothing, Flow lens numbers files 1..n",
+            "v71 real browser: graph node hover/focus marks file rows and collapsed folders without expanding; Escape clears",
+            "v72 real browser: hover/focus state parity of #qres li, .btn, .ent, .evchip, .fld, .grp, .ilink, .lnk, .node, .opb, .tab, a, nav tab and the new Show files button"
+          ],
           "notes": [
             {
               "at": "2026-12-16T08:38:32Z",
@@ -19982,12 +19989,23 @@
             "runId": "2026-12-16T09:36:27Z.3b1847",
             "status": "passed",
             "at": "2026-12-16T09:36:27Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "834d740167bb",
+            "at": "2026-12-16T09:36:29Z"
+          },
+          "redFirst": {
+            "at": "2026-12-16T09:34:48Z",
+            "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=^v(6[7-9]|7[0-2])  tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "P20.7",
           "title": "Explorer docs, references and the committed self-map with its index",
-          "status": "pending",
+          "status": "in_progress",
           "description": "Document the sidecar and the panel wherever tests compare text with behaviour: README (what a build delivers: the file index and the Explorer), skills/architecture-map/SKILL.md (output table gains architecture.files.json, committed; driver table), skills/architecture-map/references/model-schema.md (a short File index section: a sidecar, not part of the model; its shape; who writes it), docs/design.md (layout list, sidecar line, Explorer section), docs/roadmap.md, CHANGELOG.md Unreleased Added, .claude/skills/archmap-review/SKILL.md (model-contract and offline items name the sidecar). Generate docs/architecture/architecture.files.json for this repository at the committed model's meta.commit and re-render docs/architecture/archmap.html with it. Generic wording only.",
           "files": [
             "README.md",
@@ -20025,16 +20043,29 @@
             "P20.3",
             "P20.6"
           ],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-16T09:36:38Z",
           "completedAt": null,
-          "verifiedBy": []
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-16T09:36:36Z",
+              "text": "quotes the routing sentence of design.md section 7, which this task keeps; it only adds Explorer text",
+              "waives": "tests/layout.test.mjs"
+            }
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T09:45:36Z.32fc7b",
+            "status": "passed",
+            "at": "2026-12-16T09:45:36Z"
+          }
         },
         {
           "id": "P20.8-ng0",

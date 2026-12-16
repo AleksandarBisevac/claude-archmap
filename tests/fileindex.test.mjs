@@ -459,3 +459,15 @@ test('fi10 git runs through execFileSync with an argument array: no shell, and n
     assert.ok(allowed.has(words[0]), `git ${c} is not a read-only plumbing command`);
   }
 });
+
+test('fi11 the committed docs/architecture/architecture.files.json validates against the schema and its commit equals the committed model meta.commit', () => {
+  const dir = join(ROOT, 'docs', 'architecture');
+  assert.ok(existsSync(join(dir, 'architecture.files.json')), 'the self-map index is committed beside the model');
+  const index = JSON.parse(readFileSync(join(dir, 'architecture.files.json'), 'utf8'));
+  const model = JSON.parse(readFileSync(join(dir, 'architecture.model.json'), 'utf8'));
+  const schema = JSON.parse(readFileSync(SCHEMA_PATH, 'utf8'));
+  assert.deepEqual(validateSchema(schema, index), []);
+  assert.equal(index.commit, model.meta.commit);
+  // the viewer embeds the committed sidecar
+  assert.match(readFileSync(join(dir, 'archmap.html'), 'utf8'), /id="archmap-files"/);
+});

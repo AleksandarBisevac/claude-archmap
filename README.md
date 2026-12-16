@@ -98,10 +98,27 @@ One model, `docs/architecture/architecture.model.json`, checked against `schema/
   components and the relation between them and dim the rest);
 - **views**: the application graph and the deployment and trust-boundary views.
 
+Beside the model, a build writes a file index, `docs/architecture/architecture.files.json`, checked against
+`schema/archmap-files.schema.json`. It is a sidecar, not part of the model: the tracked files of the model's commit
+with their sizes and line counts, written by a script from git and never by an agent, so it adds no tokens and no
+model-schema change. It is deterministic (the same commit gives the same bytes) and committed with the model. Above
+5000 listed rows, folders that no component owns and no evidence cites collapse first, largest first, into summary
+rows that record their file, byte and line counts, so a large repository stays bounded and nothing is dropped silently.
+
 The viewer, `docs/architecture/archmap.html`, is one self-contained file that works offline: the application graph
 with responsibility zones, the ER diagram, the sequence diagrams, the CRUD matrix and lineage, search and a path
 finder, every element linked to its evidence. The layout is computed at build time and stored in
 `docs/architecture/architecture.layout.json`, so nodes keep their place from one build to the next and can be pinned.
+
+The viewer also carries an **Explorer**: a docked panel left of the graph, open by default (folded to a rail on a
+narrow window), with the file index as a folding tree. It has three lenses: Folder (the repository tree), Component
+(zone, then component, then its files) and Flow (one group per sequence, with the files its steps cite). Each file
+and folder carries a coverage mark: read by an explorer, owned by a component but not read, or not mapped. Picking a
+row shows the file or folder in the detail area and highlights the components that own it in the graph; picking a
+component offers Show files, which filters the tree to the files it owns. Search finds files as well as components,
+and `#file=<path>` in the address opens that row. A map without an index still renders: the tree is then derived from
+the model's globs and evidence, and is marked as derived from the model. `/archmap:render` writes the index first for a
+map built before the Explorer existed.
 
 The issues overlay is opt-in (`--issues`, or `/archmap:issues` later): a reviewer agent looks for architecture-level
 issues anchored to nodes, edges, entities or sequence steps. The overlay and the HTML that shows it are written to

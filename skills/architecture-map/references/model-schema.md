@@ -60,6 +60,25 @@ An edge is verified at the caller's use site: the merge downgrades an agent-foun
 belong to the user. Update and merge never overwrite or drop them. A locked node keeps its authored content;
 new evidence may be attached only through a reported conflict, not silently.
 
+## File index
+
+`docs/architecture/architecture.files.json` is a sidecar, not part of the model: the model schema does not change and
+no agent reads or writes it. `scripts/fileindex.mjs` writes it from the git tree of `meta.commit` (paths, sizes, line
+counts), and the driver builds it at the commit that becomes `meta.commit` and writes it in its render step, so it is
+deterministic and committed beside the model. Its schema is
+`schema/archmap-files.schema.json`; readers tolerate unknown keys here too.
+
+- `schemaVersion`, `commit` (equal to the model's `meta.commit`; `validate.mjs --files` and render refuse a mismatch),
+  `scope`, and `counts` (`files`, `listed`, `dirs`, `bytes`, `lines`, `skipped`, `unlisted`).
+- `dirs[]`: `{d, f, x?}`, `d` the repo-relative directory (`""` for the root), `f` rows `[name, bytes, lines]` sorted by
+  name, `x` the number of the directory's files that are not listed (binary, lockfile, minified, source map, over 512 KB,
+  symlink, submodule link).
+- `skipped[]` and `collapsed[]`: summary rows for whole directories of test data, audit records and vendored or
+  generated code, and for the folders collapsed above the 5000-row cap, each with its file, byte and line counts.
+- `marks`: the entry points, manifests, CI files and container files found among the listed files.
+
+The viewer's Explorer reads it; a map without one renders with a tree derived from the model's globs and evidence.
+
 ## Compatibility
 
 Readers tolerate unknown keys. Writers should not rely on that: emit only schema keys. Removing or renaming a key

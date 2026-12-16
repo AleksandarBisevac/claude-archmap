@@ -61,12 +61,18 @@ The HTML is opened from disk and shared; a network fetch leaks the model to a th
   URLs in notices. No external fonts, CDNs, `fetch`, `XMLHttpRequest`, `<link rel=preconnect>`, web workers from URLs.
 - Clean mode physically contains no issue ids, titles or text; shared mode never contains `detail`; the Issues switch
   exists only in internal mode.
+- The file index is embedded as an `archmap-files` JSON block, the same escape as the other blocks; the Explorer reads
+  it with no `fetch`. A diff must not make the viewer require the index: a map without one still renders.
 - Relation, zone and severity colours are fixed and semantic (D10); a theme may change fonts, chrome and accent only.
 
 ### 5. Model contract - med
 Users commit `architecture.model.json`; older readers must keep reading newer files.
 - Schema changes are additive. Removing or renaming a key, or tightening a type, needs a major `schemaVersion` bump.
 - Readers tolerate unknown keys: no `additionalProperties: false`, no strict key whitelists in code.
+- The file index `architecture.files.json` is a sidecar, not part of the model: written only by `fileindex.mjs`, never
+  by an agent, deterministic, committed, with a `commit` equal to the model's `meta.commit`. Its schema
+  (`schema/archmap-files.schema.json`) follows the same additive rule: no `additionalProperties: false`. A diff that
+  puts index data into the model, or has an agent write it, is a finding.
 - User-authored fields (`locked`, `notes`, layout `pinned`) are never overwritten by merge, update or layout.
 - Schema, `validate.mjs` and `docs/design.md` section 5 agree; a field added to one but not the others is a finding.
 

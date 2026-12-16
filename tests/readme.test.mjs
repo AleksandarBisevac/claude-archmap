@@ -598,13 +598,22 @@ const changelogSection = (changelog, from) => {
   const end = rest.indexOf('\n## [', 3);
   return { body: end < 0 ? rest : rest.slice(0, end), next: end < 0 ? -1 : from + 1 + end };
 };
-// The newest entries live under Unreleased until a release moves them under the new version heading; then Unreleased is
-// empty and the first version heading holds them. Check whichever holds list items.
+// The BF8 entries live under Unreleased until a release moves them under the new version heading, and stay under that
+// heading when later entries open Unreleased again. The section that holds them is the first one, in file order from
+// Unreleased on, whose list items name the per-view layouts; where it starts is -1 when none does.
+const bf8At = (changelog) => {
+  for (let at = changelog.indexOf('\n## [Unreleased]'); at >= 0; ) {
+    const { body, next } = changelogSection(changelog, at);
+    if (/^- /m.test(body) && /per-view layouts?/i.test(body)) return at;
+    at = next;
+  }
+  return -1;
+};
 const checkUnreleased = (changelog) => {
   const start = changelog.indexOf('\n## [Unreleased]');
   assert.ok(start >= 0, 'the changelog has an Unreleased section');
-  let { body, next } = changelogSection(changelog, start);
-  if (!/^- /m.test(body) && next >= 0) body = changelogSection(changelog, next).body;
+  const holder = bf8At(changelog);
+  let body = holder < 0 ? '' : changelogSection(changelog, holder).body;
   body = body.replace(/\s+/g, ' ');
   for (const [name, re] of [
     ['per-view layouts', /per-view layouts?/i],
@@ -622,13 +631,10 @@ const checkUnreleased = (changelog) => {
   return body;
 };
 
-// The section that holds the entries (Unreleased, or the first version heading after it when a release moved them): where it
-// starts (its '\n## [' heading) and its body including the heading line.
+// The section that holds the BF8 entries: where it starts (its '\n## [' heading) and its body including the heading line.
 const entriesHolder = (changelog) => {
-  let at = changelog.indexOf('\n## [Unreleased]');
-  let { body, next } = changelogSection(changelog, at);
-  if (!/^- /m.test(body) && next >= 0) ({ body } = changelogSection(changelog, (at = next)));
-  return { at, body };
+  const at = bf8At(changelog);
+  return { at, body: changelogSection(changelog, at).body };
 };
 // The entries under that heading, without the heading line.
 const entriesOf = (changelog) => {

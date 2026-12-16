@@ -74,6 +74,7 @@ file; never paste a brief, an extract, a fragment or the digest into a prompt.
 |---|---|---|
 | `architecture.model.json` | `docs/architecture/` of the analysed project | yes |
 | `architecture.layout.json` | `docs/architecture/` (seeds for the next layout; holds `pinned`) | yes |
+| `architecture.files.json` | `docs/architecture/` (the file index the viewer's Explorer reads; a sidecar written by `fileindex.mjs`, never by an agent) | yes |
 | `archmap.html` (clean) | `docs/architecture/` | yes |
 | `archmap.theme.json` (optional) | `docs/architecture/`; user-authored | yes |
 | `issues.json` | `<home>/.claude/archmap/<repo-slug>/` | no, outside the repo |
@@ -313,9 +314,9 @@ Each step of `pipeline.mjs` wraps the bundled scripts, which stay usable on thei
 | `diffmap.mjs` | Maps the commits since `meta.commit` onto areas, nodes, entities and sequences (update) | 0 ok, 2 usage or unknown base |
 | `fileindex.mjs` | The tracked files of one commit with sizes and line counts; the driver uses its library: plan builds it at the commit that becomes `meta.commit`, render caps it and writes `architecture.files.json` | 0 ok, 2 usage or no such commit |
 | `merge.mjs` | Normalises and truncates the fragments, makes the entities and queue nodes the extracts declare, computes cross-area and queue edges, zones, access rows and relations, writes the digest, merges the synthesizer's object | 0 ok, 1 invalid result, 2 usage |
-| `validate.mjs` | Schema, references and, with `--repo`, every evidence path and line range at `meta.commit` | 0 valid, 1 findings, 2 usage |
+| `validate.mjs` | Schema, references and, with `--repo`, every evidence path and line range at `meta.commit`; with `--files`, the file index (schema, ordering, counts and a commit equal to `meta.commit`) | 0 valid, 1 findings, 2 usage |
 | `layout.mjs` | Build-time ELK layout, seeded from the previous layout file | 0 ok, 1 invalid model, 2 usage |
-| `render.mjs` | The self-contained offline HTML viewer | 0 ok, 1 invalid input, 2 usage |
+| `render.mjs` | The self-contained offline HTML viewer; it embeds the file index (`--files`, or `architecture.files.json` beside the model in clean mode) and refuses an index that fails the check above | 0 ok, 1 invalid input, 2 usage |
 | `usage.mjs` | The per-phase token ledger the driver writes to `<work>/usage.jsonl` | 0 ok, 2 usage |
 
 A run without `--repo` does not check evidence; the driver always passes it.
