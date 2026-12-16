@@ -19829,7 +19829,7 @@
         {
           "id": "P20.5",
           "title": "Viewer: the docked Explorer panel and the tree",
-          "status": "in_progress",
+          "status": "done",
           "description": "The Explorer column in the existing .dock slot of the Architecture panel, left of the wide graph, open by default from 900 px up, with a collapse rail; a toolbar (filter, lens, show toggles, collapse levels); rows drawn lazily on expand with a show-more row past the per-folder cap; folder and file rows with coverage and owner marks; a role=tree with roving tabindex and keyboard handling through treeKey; stacked above the figure and collapsed below 900 px; no column at all when the map has neither an index nor a model-derived tree, so the figure takes the panel. The markup is static in assets/viewer/template.html so the shell is the same for every model. Light and dark themes, hover/focus/selected states.",
           "files": [
             "assets/viewer/template.html",
@@ -19874,14 +19874,22 @@
           ],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "424cc9544011",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "assets/viewer/template.html: static Explorer shell as the first child of the Architecture .panel: aside#explorer.dock.explorer (hidden) > .xin > .xhead (button#xrail aria-controls=xbody aria-expanded, h3 Explorer, #xmeta) + div#xbody (toolbar role=toolbar: input#xfilter, #xlens .xbtn[data-lens] folder/component/flow aria-pressed, #xshow .xbtn[data-show] cov/own, #xlevels .xbtn[data-level] 1-3; ul#xtree role=tree, empty; p#xnote role=status). No model data in the shell, so it is identical with and without an index (r14). assets/viewer/viewer.js part (2), new section 'Explorer' before header/boot so the column is in place before the graph is first drawn and fitted: tree = treeFromIndex(#archmap-files) else treeFromModel(model); no rows -> return, column stays hidden, panel gets no class (figure takes the panel). rollups with ownerIndex(NODES, META.coverage); state explorerState(view,{open:[],owners}) so only the top level is drawn; rows rebuilt from visibleRows (lazy: open folders only) as li.xrow[role=treeitem][data-key] with aria-level/setsize/posinset, aria-expanded on folders/groups, aria-selected, roving tabindex (one 0); inline SVG glyphs (chevron, folder/open folder, file, skipped, collapsed, zone, component, sequence, more), indent guides, name, owner (gives way first), counts, coverage dot per file (read/mapped/unmapped) and a two-tone bar per folder (read green, owned-only accent). Click toggles a folder and focuses/selects; show-more row reveals the rest via treeKey Enter; keydown goes through treeKey (Arrow keys, Home, End, Enter, *, type-ahead), handled keys preventDefault+stopPropagation, others left alone; focusin syncs the focus key. Toolbar: filter (setFilter, Escape clears, ArrowDown enters the tree), lens (groupTree, zones opened for Component/Flow), show toggles (.no-cov/.no-own on the tree), open-to-level (xOpenTo). Rail: xSetOpen toggles xbody.hidden, aria-expanded, label and panel.dock-collapsed; opens per matchMedia('(min-width: 900px)') and follows its change. Reuses all P20.4 pure functions; none re-implemented. assets/viewer/viewer.css: --xw 280px; section wrap grows by --xw while the panel has the dock (via :has), so the figure keeps its width where the window allows (2000px: figure 1566px as before; 1440px: 1126px, 78% of the viewport) and folding re-centres nothing; .panel.has-dock --dock-w 280px, folded 40px (vertical title); dock contain:size + sticky inner column capped at the viewport height; 24px rows, hover/focus-visible/selected states (visual only, no geometry), theme variables only; below 900px one column, dock stacked above the figure as a 40px bar, tree max 55vh. tests/viewer.test.mjs: flowRig takes stub-window extras (matchMedia); probeInBrowser takes an optional frameWidth that runs the page in an iframe that wide (headless Chrome floors windows at 500px on this host, both --headless and --headless=new measured innerWidth 500 at --window-size=400) and copies the result out in the outer load event with --allow-file-access-from-files; new v61-v66. tests/render.test.mjs: r14. docs/architecture/archmap.html re-rendered with the committed command (node scripts/render.mjs docs/architecture/architecture.model.json --layout docs/architecture/architecture.layout.json --out docs/architecture/archmap.html, exit 0, 287554 bytes, no archmap-files block, no sidecar in docs/architecture). docs/architecture/architecture.layout.json not changed. Visual check: self-map rendered with an index built at the model's meta.commit (fileindex at HEAD is refused by render: commit mismatch), screenshots at 1440 light/dark (top level, expanded scripts/lib with a selected file, Component lens, folded rail) and a 400px iframe (folded bar above the figure); fixes made from them: owner text no longer truncates folder names, folder bar uses the dot colours, header meta shortened ('45 files · model'), wrap keeps its width when folded. Gate: TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs -> exit 0, ALL PASS 768/768 (incl. v21, v27, v32, v33, v44, v45, readme r10). Dependants: template.html -> scripts/render.mjs still inlines it unchanged (r1-r14 green); architecture.model.json unchanged; archmap.html re-rendered; docs/design.md does not yet describe the Explorer (not in this task's files). viewer.css/viewer.js -> scripts/export.mjs and tests/export.test.mjs inline them, green in the full run; tests/readme.test.mjs r10 green after the re-render; CHANGELOG.md has no Explorer line yet (not in files). tests/viewer.test.mjs -> tests/glob.test.mjs names it by basename only, unaffected. tests/render.test.mjs -> no dependants. archmap.html dependants (README, CHANGELOG, commands/render.md, SKILL.md, evals) link it by path, still correct. architecture.layout.json untouched, its dependants unaffected.",
+            "descriptive": "The Architecture panel now has a docked, IDE-style Explorer file tree left of the wide graph: open from 900px, foldable to a rail, stacked and folded below 900px, keyboard-complete ARIA tree, light and dark."
           },
           "startedAt": "2026-12-16T08:55:18Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T09:13:38Z",
+          "verifiedBy": [
+            "v61 DOM stub: top level only on open, expand draws children with aria-level/setsize/posinset, keys move the roving stop, rail hides the tree; narrow opens folded; fallback tree without an index; no column with neither",
+            "v62 twin: six mutations of the Explorer glue (open everything, no setsize, key ignored, stop not moved, rail leaves tree shown, column shown with neither) are each caught by v61's driver",
+            "v63 real browser 1440: open on load, left of a figure >= 75% of the viewport, 20-28px rows, no console error; click and keyboard expand/collapse, * opens siblings, type-ahead",
+            "v64 real browser 400px viewport (iframe): stacked above the figure, folded to a <=60px bar, no sideways overflow, rail opens it",
+            "v65 real browser: fallback tree without an index; no column and full-width figure with neither",
+            "v66 real browser parity with the Explorer open: every hover control (#qres li, .btn, .ent, .evchip, .fld, .grp, .ilink, .lnk, .node, .opb, .tab, a, nav tab) plus .xrow, .xrail, .xbtn change their own box on hover, focus for .ent/.node/.grp/.xrow; Explorer hover rules change no geometry",
+            "r14 static shell identical with and without an index in all three modes, with the hidden Explorer column, rail, filter, lens and an empty role=tree before the figure, and no file name"
+          ],
           "notes": [
             {
               "at": "2026-12-16T08:38:31Z",
@@ -19894,12 +19902,23 @@
             "runId": "2026-12-16T09:13:36Z.519ed4",
             "status": "passed",
             "at": "2026-12-16T09:13:36Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "424cc9544011",
+            "at": "2026-12-16T09:13:38Z"
+          },
+          "redFirst": {
+            "at": "2026-12-16T09:11:46Z",
+            "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs tests/render.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "P20.6",
           "title": "Viewer: tree-graph cross-linking, file and folder detail, search, deep link",
-          "status": "pending",
+          "status": "in_progress",
           "description": "Selecting a row pins the owning nodes on the graph and fits the view to them, with pin bar text naming the count; hover highlights without selecting; hovering or focusing a graph node marks its rows and collapsed ancestors; Show files in a node's detail filters and expands the tree; the detail area renders a file (owner, coverage state, claims with evidence chips, flows through it, size) and a folder (rollup, components inside, Depends on and Used by with counts from folderLinks); the Flow lens numbers the files of a sequence; global search opens file hits in the tree; #file=<path> selects a row on load, an unknown path does nothing and logs nothing; Escape clears. Clean builds show no issue text and shared builds no detail, as today.",
           "files": [
             "assets/viewer/viewer.js",
@@ -19941,14 +19960,14 @@
           "dependsOn": [
             "P20.5"
           ],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-16T09:13:39Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -19957,7 +19976,13 @@
               "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
               "waives": "tests/readme.test.mjs"
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T09:36:27Z.3b1847",
+            "status": "passed",
+            "at": "2026-12-16T09:36:27Z"
+          }
         },
         {
           "id": "P20.7",

@@ -60,6 +60,16 @@ function figureStart(items, availW, totalW){
   }
   return best;
 }
+/* Figure focus (pure, P20.6): the scroll that brings a set of components into a figure drawn at `scale` - their span (with a 16px
+   margin) centred in the panel and kept inside the scrollable range - or null when the span is wider than the panel at that
+   scale (the caller then fits the whole drawing). items are {x, w} in the drawing's own units from its left edge. */
+function figureFocus(items, availW, totalW, scale){
+  if (!items || !items.length || !(availW > 0)) return 0;
+  const x0 = Math.min.apply(null, items.map(i => i.x)) * scale - 16, x1 = Math.max.apply(null, items.map(i => i.x + i.w)) * scale + 16;
+  if (x1 - x0 > availW) return null;
+  const max = Math.max(0, Math.round(totalW * scale - availW));
+  return Math.min(max, Math.max(0, Math.round((x0 + x1) / 2 - availW / 2)));
+}
 
 // relation types: colour comes from the CSS (--rel-<type>); dash pattern and width make each type readable without colour.
 const REL = {
@@ -1126,13 +1136,32 @@ function showAll(state, key){
 function setFilter(state, query){
   const q = String(query || "").trim();
   if (!q){
-    return Object.assign({}, state, {view:state.tree, query:"", expanded:state.saved ? state.saved : state.expanded, saved:null});
+    return Object.assign({}, state, {view:state.tree, query:"", only:null, expanded:state.saved ? state.saved : state.expanded, saved:null});
   }
-  const view = filterTree(state.tree, q);
+  return filteredState(state, filterTree(state.tree, q), q, null);
+}
+// the state showing `view` (a filtered copy of the tree) with every folder in it open, remembering the expansion from before
+function filteredState(state, view, query, only){
   if (state.owners && view !== state.tree) rollups(view, state.owners);
   const open = new Set();
   everyNodeOf(view, n => { if (canOpen(n) && n.key !== "" && n.children.length) open.add(n.key); });
-  return Object.assign({}, state, {view:view, query:q, expanded:open, saved:state.saved || new Set(state.expanded)});
+  return Object.assign({}, state, {view:view, query:query, only:only, expanded:open, saved:state.saved || new Set(state.expanded)});
+}
+/* Show only the files a component owns (P20.6, "Show files" in a node's detail): the tree keeps the file rows whose owner is `id`
+   and their ancestors, every folder on the way opened; setFilter(state, "") restores the tree and the expansion from before. */
+function pruneBy(n, keep){
+  if (n.type !== "dir" && n.type !== "group") return n.type === "file" && keep(n) ? n : null;
+  const kids = (n.children || []).map(c => pruneBy(c, keep)).filter(Boolean);
+  if (!kids.length) return null;
+  const c = Object.assign({}, n, {children:kids, unlisted:0});
+  delete c.listed; delete c.mapped; delete c.read; delete c.topOwners; delete c.zones;
+  tally(c);
+  return c;
+}
+function setOwnerFilter(state, index, id){
+  const keep = f => ownerOf(index, f.path) === id;
+  const view = pruneBy(state.tree, keep) || Object.assign({}, state.tree, {children:[], files:0, lines:0, bytes:0, unlisted:0});
+  return filteredState(state, view, "", id);
 }
 /* The key handling of the WAI-ARIA tree pattern as a pure reducer (state, KeyboardEvent.key) -> state, like flowKeyAction:
    Down/Up move (and stop at the ends), Right opens a closed folder or moves to the first child of an open one, Left closes an
@@ -1211,7 +1240,7 @@ if (typeof document === "undefined"){
   if (typeof module !== "undefined" && module && typeof module === "object") {
     module.exports = {nodeNotesHtml:nodeNotesHtml, coverageSourcesHtml:coverageSourcesHtml,monolithRows:monolithRows,monolithNoteHtml:monolithNoteHtml, sectionsOf:sectionsOf, sectionsHtml:sectionsHtml, parentLinkHtml:parentLinkHtml, findPath:findPath, lineageOf:lineageOf, searchModel:searchModel, crudMatrix:crudMatrix, crudHtml:crudHtml,
       erScene:erScene, erMarkup:erMarkup, crowFoot:crowFoot, manyEnds:manyEnds, relationKeys:relationKeys, evidenceUrl:evidenceUrl,
-      evidenceChipHtml:evidenceChipHtml, viewRole:viewRole, viewPositions:viewPositions, figureScale:figureScale, figureStart:figureStart,FIG_MIN_SCALE:FIG_MIN_SCALE, MIN_FONT_PX:MIN_FONT_PX, SMALLEST_FIG_FONT:SMALLEST_FIG_FONT, trustBoundaries:trustBoundaries, crossesTrust:crossesTrust,
+      evidenceChipHtml:evidenceChipHtml, viewRole:viewRole, viewPositions:viewPositions, figureScale:figureScale, figureStart:figureStart, figureFocus:figureFocus, setOwnerFilter:setOwnerFilter, FIG_MIN_SCALE:FIG_MIN_SCALE, MIN_FONT_PX:MIN_FONT_PX, SMALLEST_FIG_FONT:SMALLEST_FIG_FONT, trustBoundaries:trustBoundaries, crossesTrust:crossesTrust,
       flowFrames:flowFrames, flowMarks:flowMarks, flowMove:flowMove, flowKeyAction:flowKeyAction, flowTick:flowTick, flowStepHtml:flowStepHtml, FLOW_TICK_MS:FLOW_TICK_MS,
       REL:REL, relOf:relOf, edgeDash:edgeDash, edgeMarkerId:edgeMarkerId,
       aggregateEdges:aggregateEdges, aggregateDetailHtml:aggregateDetailHtml, aggDash:aggDash, aggWidth:aggWidth, EDGE_DENSE_MIN:EDGE_DENSE_MIN, MIXED_DASH:MIXED_DASH,
@@ -1479,6 +1508,18 @@ function applyFigureScale(svg){
     b.style.fontWeight = on ? "700" : "";
   });
 }
+/* Bring a set of drawn components into the figure (P20.6, a selected Explorer row): scrolled to them at the current scale when
+   their span fits the panel, else the whole drawing fitted. */
+function fitFigure(svg, items){
+  const sc = svg.parentNode, avail = sc ? sc.clientWidth : 0;
+  if (avail <= 0 || !items.length) return;
+  const mode = svg.dataset.scaleMode;
+  if (mode === "fit"){ sc.scrollLeft = 0; return; }
+  const left = figureFocus(items, avail, svg.__natW, mode === "full" ? 1 : FIG_MIN_SCALE);
+  svg.__place = false;
+  if (left === null){ svg.__scale = "fit"; sc.scrollLeft = 0; applyFigureScale(svg); }
+  else sc.scrollLeft = left;
+}
 
 /* The aggregates a view draws (BUG-52): none unless the view is dense (EDGE_DENSE_MIN); then the relations between two different
    groups - a node's own zone when the view draws that zone, else the node itself - that are two or more of one type. */
@@ -1525,6 +1566,8 @@ function renderGraph(svg, view, opt){
   svg.setAttribute("viewBox", b.x + " " + b.y + " " + b.w + " " + b.h);
   const boxes = sc ? view.groups.list.filter(g => g.id !== sc.open).map(g => NP[g.id]) : [];
   setFigureScale(svg, b.w, nodes.map(n => NP[n.id]).concat(boxes).map(r => ({x:r.x - b.x, w:r.w})));
+  // where a component is drawn, in the same units, for fitFigure (P20.6): its own box, else the closed group box holding it
+  svg.__itemOf = id => { const r = NP[id] || (view.groups && view.groups.of ? NP[view.groups.of[id]] : null); return r ? {x:r.x - b.x, w:r.w} : null; };
   addMarkers(svg);
   const gT = S("g", {class:"g-trust"}, svg), gZ = S("g", {class:"g-zones"}, svg), gG = S("g", {class:"g-groups"}, svg), gE = S("g", {class:"g-edges"}, svg), gN = S("g", {class:"g-nodes"}, svg), gL = S("g", {class:"g-labels"}, svg), gZL = S("g", {class:"g-zlabels"}, svg);
   if (opt.trust){
@@ -1709,7 +1752,8 @@ const PIN = {on:null};
 function makePane(p, views, opt){
   const svg = $(p), tabsEl = $(p + "-tabs"), legendEl = $(p + "-legend"), keyEl = $(p + "-zonekey"), capEl = $(p + "-cap"), detailEl = $(p + "-detail");
   const VW = {}; views.forEach(v => { VW[v.id] = v; });
-  const st = {view:views[0].id, sel:{}, hidden:new Set(), flag:[], pin:null, open:{}, allRel:{}};
+  // subject (P20.6): a renderer that holds the detail area for a file or folder the Explorer selected, until a component is picked
+  const st = {view:views[0].id, sel:{}, hidden:new Set(), flag:[], pin:null, open:{}, allRel:{}, subject:null};
   // "Show all N relations" (BUG-66): a crowded grouped view draws its heaviest lines; this button, in the figure's scale bar, draws
   // every one of them (per view) and says how many it hides. A native button, so Tab reaches it and Enter or Space presses it.
   const relBtn = document.createElement("button");
@@ -1780,7 +1824,17 @@ function makePane(p, views, opt){
       const m = q('.edge[data-id="' + CSS.escape(b.dataset.edge) + '"]'); if (m) focusEdge(m.dataset.i); else goEdge(b.dataset.edge);
     }));
   }
-  function clearFocus(){ svg.classList.remove("focusing"); svg.querySelectorAll(".hl").forEach(x => x.classList.remove("hl")); edgeVisibility(svg); }
+  function clearFocus(){ svg.classList.remove("focusing"); svg.querySelectorAll(".hl").forEach(x => x.classList.remove("hl")); edgeVisibility(svg); if (opt.onFocus) opt.onFocus([]); }
+  // the components a focused box stands for: a node itself, a closed group's members
+  const membersOf = id => (NODE[id] ? [id] : ((VW[st.view].grp || {})[id] || {}).nodes || []);
+  // light some components without selecting or pinning anything (an Explorer row under the pointer); none clears
+  function highlight(ids){
+    clearFocus();
+    if (!ids.length) return;
+    svg.classList.add("focusing");
+    ids.forEach(id => { const n = shownEl(id); if (n) n.classList.add("hl"); });
+    edgeVisibility(svg);
+  }
   function focusNode(id){
     clearFocus(); svg.classList.add("focusing");
     const node = shownEl(id); if (node) node.classList.add("hl");
@@ -1794,6 +1848,7 @@ function makePane(p, views, opt){
       }
     });
     edgeVisibility(svg);
+    if (opt.onFocus) opt.onFocus(membersOf(id));
   }
   function focusEdge(i){
     clearFocus(); svg.classList.add("focusing");
@@ -1810,6 +1865,8 @@ function makePane(p, views, opt){
     svg.querySelectorAll(".pin").forEach(x => x.classList.remove("pin"));
     applyPinMarks();
     applyHidden(); // a pinned member of a folded aggregate is drawn while it is pinned
+    // a pin from the Explorer brings its components into the figure, again after every redraw (a view switch, the font reflow)
+    if (st.pin && st.pin.fit) fitFigure(svg, st.pin.nodes.map(id => svg.__itemOf ? svg.__itemOf(id) : null).filter(Boolean));
   }
   function applyPinMarks(){
     if (!st.pin) return;
@@ -1823,6 +1880,7 @@ function makePane(p, views, opt){
     });
   }
   function renderDetail(id){
+    if (st.subject){ st.subject(detailEl); return; }
     // a section is drawn in no view: its detail is shown from the model
     const v = VW[st.view], n = v.nodes.find(x => x.id === id) || (isSection(NODE[id]) ? NODE[id] : null);
     if (!n){ detailEl.innerHTML = ""; return; }
@@ -1837,8 +1895,11 @@ function makePane(p, views, opt){
     }).join("");
     const ev = (n.evidence || []).map(x => evidenceChip(x.path, x.lines)).join("");
     const data = ACCESS.filter(a => a.node === id);
+    // Show files (P20.6): the Explorer filtered to the files this component owns
+    const owned = opt.files && XP ? XP.count(id) : 0;
     detailEl.innerHTML =
-      '<div class="d-head"><span class="zchip zc-' + zoneKind(n.zone) + '">' + esc((ZONE[n.zone] && ZONE[n.zone].label) || n.zone) + '</span><h3>' + esc(n.title) + '</h3></div>' +
+      '<div class="d-head"><span class="zchip zc-' + zoneKind(n.zone) + '">' + esc((ZONE[n.zone] && ZONE[n.zone].label) || n.zone) + '</span><h3>' + esc(n.title) + '</h3>' +
+        (owned ? '<button type="button" class="btn showfiles" data-files="' + esc(id) + '" title="Show the files this component owns in the Explorer">Show files <span class="muted">' + esc(owned) + '</span></button>' : '') + '</div>' +
       (n.role ? '<p class="d-role">' + codeify(n.role) + '</p>' : '') +
       (MONO[id] ? (SECTIONS[id] ? monolithNoteHtml(MONO[id], SECTIONS[id].length) : monolithNoteHtml(MONO[id])) : '') +
       (isSection(n) ? parentLinkHtml(NODE[n.parent], n) : '') +
@@ -1854,7 +1915,10 @@ function makePane(p, views, opt){
     wireIssueLinks(detailEl);
     detailEl.querySelectorAll("button[data-entity]").forEach(b => b.addEventListener("click", () => goEntity(b.dataset.entity)));
     detailEl.querySelectorAll("button[data-node]").forEach(b => b.addEventListener("click", () => goNode(b.dataset.node)));
+    detailEl.querySelectorAll("button.showfiles").forEach(b => b.addEventListener("click", () => { if (XP) XP.showFiles(b.dataset.files); }));
   }
+  // a component picked on the graph (or brought from a link) takes the detail area back from an Explorer subject
+  function pick(id, show){ st.subject = null; select(id, show); }
   function select(id, show){
     // brought here from elsewhere (search, a link, an issue): a node inside a closed group opens its group first
     if (show && id) reveal([isSection(NODE[id]) ? NODE[id].parent : id]);
@@ -1889,8 +1953,8 @@ function makePane(p, views, opt){
       g.addEventListener("mouseleave", clearFocus);
       g.addEventListener("focus", () => focusNode(id));
       g.addEventListener("blur", clearFocus);
-      g.addEventListener("click", () => select(id));
-      g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); select(id); } if (ev.key === "Escape") clearFocus(); });
+      g.addEventListener("click", () => pick(id));
+      g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); pick(id); } if (ev.key === "Escape") clearFocus(); });
     });
     svg.querySelectorAll(".edge").forEach(g => {
       g.addEventListener("mouseenter", () => focusEdge(g.dataset.i));
@@ -1918,7 +1982,9 @@ function makePane(p, views, opt){
   tabsEl.innerHTML = views.length > 1 ? views.map(v => '<button class="tab" role="tab" data-view="' + esc(v.id) + '" aria-selected="' + (v.id === st.view ? "true" : "false") + '">' + esc(v.title) + '</button>').join("") : "";
   tabsEl.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
   return {
-    views:views, st:st, draw:draw, setView:setView, select:select,
+    views:views, st:st, draw:draw, setView:setView, select:pick, highlight:highlight, clearFocus:clearFocus,
+    // the detail area shows `fn`'s rendering (an Explorer file or folder) until a component is picked; null gives it back
+    setSubject(fn){ st.subject = fn || null; renderDetail(st.sel[st.view] || null); },
     // The view that shows most of the given nodes: the current one when it shows all of them.
     bestView(ids){
       const count = v => ids.filter(id => v.nodes.some(n => n.id === id)).length;
@@ -1928,6 +1994,22 @@ function makePane(p, views, opt){
     // a pinned path or relation opens the group that holds it (BUG-61) before it is marked
     pin(set){ st.pin = set; if (set) reveal(set.nodes); applyPin(); },
     reveal:reveal, shownEl:shownEl,
+    // scroll the page (vertically only) so the given components are on screen: centred when they fit, else from their top
+    scrollToNodes(ids, jump){
+      // on a page still loading (#file= on load) the browser would undo the scroll: it waits for the load event and then jumps
+      // (no smooth scroll on arrival)
+      if (document.readyState && document.readyState !== "complete" && window.addEventListener){
+        window.addEventListener("load", () => this.scrollToNodes(ids, true), {once:true});
+        return;
+      }
+      if (typeof window.scrollBy !== "function" || !(window.innerHeight > 0)) return;
+      const rs = ids.map(shownEl).filter(e => e && e.getBoundingClientRect).map(e => e.getBoundingClientRect()).filter(r => r && r.width > 0);
+      if (!rs.length) return;
+      const top = Math.min.apply(null, rs.map(r => r.top)), bottom = Math.max.apply(null, rs.map(r => r.bottom));
+      const head = 64, room = window.innerHeight - head - 16;
+      if (top >= head && bottom <= window.innerHeight - 16) return;
+      window.scrollBy({top:bottom - top <= room ? top - head - (room - (bottom - top)) / 2 : top - head, behavior:jump ? "instant" : "smooth"});
+    },
     redrawIfShown(){ if (drawn[opt.tab]) draw(); }
   };
 }
@@ -1935,7 +2017,10 @@ function makePane(p, views, opt){
 const roleViews = role => ALL_VIEWS.filter(v => v.role === role);
 const graphViews = (() => { const g = roleViews("graph"); return g.length ? g : ALL_VIEWS; })();
 // after a group is opened or closed on the architecture graph, a playing flow puts its marks back (without opening a group itself)
-const PANES = {graph:makePane("arch", graphViews, {tab:"graph", after:() => { if (flow.frames) flowApply(true); }})};
+// XP: the Explorer's hooks (P20.6), set once the column is filled; null on a map with no tree. The graph pane offers Show files
+// in a component's detail and tells the Explorer which components a hover or keyboard focus lights.
+let XP = null;
+const PANES = {graph:makePane("arch", graphViews, {tab:"graph", files:true, after:() => { if (flow.frames) flowApply(true); }, onFocus:ids => { if (XP) XP.markOwners(ids); }})};
 if (roleViews("deployment").length) PANES.deployment = makePane("dep", roleViews("deployment"), {tab:"deployment"});
 if (roleViews("trust").length) PANES.trust = makePane("trs", roleViews("trust"), {tab:"trust", trust:true});
 Object.keys(PANES).forEach(k => { DRAW[k] = () => PANES[k].draw(); });
@@ -1958,11 +2043,13 @@ function setPin(pin, label){
   $("pintext").textContent = pin ? label : "";
 }
 $("pinclear").addEventListener("click", () => { $("pf-out").textContent = ""; setPin(null); });
-function pinInGraph(nodes, edges, label){
+// fit: bring the pinned components into the figure (an Explorer selection); the path finder and lineage keep the reader's scroll
+function pinInGraph(nodes, edges, label, fit){
   const view = GP.bestView(nodes);
   showTab("graph");
   GP.setView(view.id);
-  setPin({nodes:nodes, edges:edges}, label);
+  if (fit) $("pf-out").textContent = "";
+  setPin({nodes:nodes, edges:edges, fit:!!fit}, label);
   const shown = nodes.filter(id => view.nodes.some(n => n.id === id)).length;
   if (shown < nodes.length) $("pf-out").textContent = (nodes.length - shown) + " of " + nodes.length + " components are not part of the view '" + view.title + "'.";
 }
@@ -2441,7 +2528,7 @@ function showAnchor(x){
   const v = GP.bestView(ids);
   showTab("graph");
   GP.setView(v.id);
-  GP.st.flag = ids.slice(); GP.st.sel[v.id] = ids[0];
+  GP.st.flag = ids.slice(); GP.st.sel[v.id] = ids[0]; GP.st.subject = null;
   if (!GP.reveal(ids)) GP.draw();
   $("architecture").scrollIntoView();
 }
@@ -2465,7 +2552,7 @@ if (issueSwitch) issueSwitch.addEventListener("change", () => {
 (function(){
   const input = $("q"), box = $("qres");
   let hits = [], cur = -1;
-  const KIND = {node:"Component", edge:"Relation", entity:"Entity", sequence:"Sequence"};
+  const KIND = {node:"Component", edge:"Relation", entity:"Entity", sequence:"Sequence", file:"File"};
   function close(){ box.hidden = true; cur = -1; input.setAttribute("aria-expanded", "false"); }
   function mark(){ box.querySelectorAll("li").forEach((li, i) => li.classList.toggle("cur", i === cur)); }
   function open(h){
@@ -2474,9 +2561,11 @@ if (issueSwitch) issueSwitch.addEventListener("change", () => {
     else if (h.kind === "edge") goEdge(h.id);
     else if (h.kind === "entity") goEntity(h.id);
     else if (h.kind === "sequence"){ showTab("sequences"); setSeq(h.id); $("sequences").scrollIntoView(); }
+    // a file hit opens its row in the Explorer (selected, its folders opened) and the graph beside it
+    else if (h.kind === "file" && XP){ XP.selectPath(h.id); $("architecture").scrollIntoView(); }
   }
   function run(){
-    hits = searchModel(MODEL, input.value, 12); cur = hits.length ? 0 : -1;
+    hits = searchModel(MODEL, input.value, 12, XP ? XP.files() : undefined); cur = hits.length ? 0 : -1;
     if (!input.value.trim()){ close(); return; }
     box.innerHTML = hits.length ? hits.map((h, i) => '<li role="option" data-i="' + i + '"><span class="rk">' + esc(KIND[h.kind]) + '</span><span class="rt">' + esc(h.title) + '</span>' + (h.detail ? '<span class="rd">' + esc(h.detail) + '</span>' : '') + '</li>').join("") : '<li class="none">Nothing matches.</li>';
     box.hidden = false; input.setAttribute("aria-expanded", "true"); mark();
@@ -2537,6 +2626,152 @@ const XCOV = {read:"Read by an explorer", mapped:"Owned by a component, not read
     xmeta.setAttribute("title", derived ? "No file index: the files and folders the model names" : xroot.files + " files in the index at commit " + String(XFILES.commit || ""));
   }
   const ownerTitle = id => (id && NODE[id] ? NODE[id].title || id : id || "");
+
+  /* ── P20.6: the Explorer linked to the graph ── */
+  const xLeaves = [];
+  everyNodeOf(xroot, n => { if (n.type === "file") xLeaves.push(n); });
+  const xPaths = xLeaves.map(n => n.path);
+  const xOwned = new Map();
+  xLeaves.forEach(n => { const o = XIDX.ownerOf(n.path); if (o !== null) xOwned.set(o, (xOwned.get(o) || 0) + 1); });
+  let xClaims = null;
+  const claimsOf = path => { if (!xClaims) xClaims = claimsByFile(MODEL); return xClaims.get(path) || []; };
+  // the components owning the files under a row (the row itself for a file), sorted; memoised per tree node
+  const xOwnersMemo = new WeakMap();
+  function ownersUnder(n){
+    if (!n || typeof n !== "object") return [];
+    let s = xOwnersMemo.get(n);
+    if (!s){
+      const set = new Set();
+      everyNodeOf(n, c => { if (c.type === "file"){ const o = XIDX.ownerOf(c.path); if (o !== null) set.add(String(o)); } });
+      s = Array.from(set).sort(cmpU);
+      xOwnersMemo.set(n, s);
+    }
+    return s;
+  }
+  const plural = (k, one, many) => k + " " + (k === 1 ? one : (many || one + "s"));
+  const xBytes = b => (b < 1024 ? b + " B" : b < 1048576 ? (Math.round(b / 102.4) / 10) + " KB" : (Math.round(b / 104857.6) / 10) + " MB");
+  // a path as a heading: the folders muted, the last segment strong
+  const pathHtml = p => { const i = String(p).lastIndexOf("/"); return (i >= 0 ? '<span class="xdir">' + esc(p.slice(0, i + 1)) + '</span>' : '') + '<span class="xbase">' + esc(p.slice(i + 1)) + '</span>'; };
+  const covHtml = st => '<span class="xdcov" data-cov="' + esc(st) + '"><i class="xcov cov-' + esc(st) + '"></i>' + esc(XCOV[st] || st) + '</span>';
+  const nodeLink = id => (NODE[id] ? '<button type="button" class="lnk" data-node="' + esc(id) + '">' + esc(ownerTitle(id)) + '</button>' : '<code>' + esc(id) + '</code>');
+  const zoneChip = id => (NODE[id] ? '<span class="zchip zc-' + zoneKind(NODE[id].zone) + '">' + esc((ZONE[NODE[id].zone] && ZONE[NODE[id].zone].label) || NODE[id].zone || "") + '</span>' : '');
+  const CLAIM_KIND = {node:"Component", edge:"Relation", entity:"Entity", field:"Field", access:"Data access", step:"Flow step"};
+  function claimTarget(c){
+    const id = c.id;
+    if (c.kind === "node") return nodeLink(id);
+    if (c.kind === "edge"){ const e = EDGES.find(x => x.id === id); return e ? '<button type="button" class="lnk" data-edge="' + esc(id) + '">' + esc(ownerTitle(e.from) + " → " + ownerTitle(e.to)) + '</button>' : '<code>' + esc(id) + '</code>'; }
+    if (c.kind === "entity" || c.kind === "field"){
+      const ent = c.kind === "entity" ? id : id.slice(0, id.lastIndexOf(".")), name = (ENTITY[ent] && ENTITY[ent].name) || ent;
+      const label = c.kind === "field" ? name + "." + id.slice(id.lastIndexOf(".") + 1) : name;
+      return ENTITY[ent] && tabAvailable("er") ? '<button type="button" class="lnk" data-entity="' + esc(ent) + '">' + esc(label) + '</button>' : '<code>' + esc(label) + '</code>';
+    }
+    if (c.kind === "access"){ const k = id.indexOf(">"), node = id.slice(0, k), ent = id.slice(k + 1); return nodeLink(node) + ' <span class="muted">on ' + esc((ENTITY[ent] && ENTITY[ent].name) || ent) + '</span>'; }
+    const k = id.lastIndexOf("#"), seq = SEQ[id.slice(0, k)];
+    return seq ? '<button type="button" class="lnk" data-step="' + esc(id) + '">' + esc((seq.title || seq.id) + ", step " + id.slice(k + 1)) + '</button>' : '<code>' + esc(id) + '</code>';
+  }
+  // the links of a detail: a component, a relation, an entity, a flow step or a sequence; a relation count pins its relations
+  function wireDetail(el, n){
+    el.querySelectorAll("button[data-node]").forEach(b => b.addEventListener("click", () => goNode(b.dataset.node)));
+    el.querySelectorAll("button[data-edge]").forEach(b => b.addEventListener("click", () => goEdge(b.dataset.edge)));
+    el.querySelectorAll("button[data-entity]").forEach(b => b.addEventListener("click", () => goEntity(b.dataset.entity)));
+    el.querySelectorAll("button[data-step]").forEach(b => b.addEventListener("click", () => {
+      const id = b.dataset.step, k = id.lastIndexOf("#"), seq = SEQ[id.slice(0, k)]; if (!seq) return;
+      showTab("sequences"); setSeq(seq.id); setStep(stepNo(seq, Number(id.slice(k + 1)) - 1)); $("sequences").scrollIntoView();
+    }));
+    el.querySelectorAll("button[data-edges]").forEach(b => b.addEventListener("click", () => {
+      const ids = b.dataset.edges.split(" "), nodes = new Set();
+      EDGES.forEach(e => { if (ids.indexOf(e.id) >= 0){ nodes.add(e.from); nodes.add(e.to); } });
+      pinInGraph(Array.from(nodes), ids, b.getAttribute("data-label") || "", true);
+    }));
+  }
+  function fileDetail(el, n){
+    const path = n.path, o = XIDX.ownerOf(path), cov = XIDX.coverageState(path), claims = claimsOf(path);
+    const flows = [], steps = {};
+    claims.forEach(c => { if (c.kind !== "step") return; const k = c.id.lastIndexOf("#"), sid = c.id.slice(0, k); if (!steps[sid]){ steps[sid] = []; flows.push(sid); } if (steps[sid].indexOf(c.id.slice(k + 1)) < 0) steps[sid].push(c.id.slice(k + 1)); });
+    const size = [];
+    if (typeof n.lines === "number") size.push(plural(n.lines, "line"));
+    if (n.bytes) size.push(xBytes(n.bytes));
+    el.innerHTML = '<div class="xdetail" data-kind="file" data-path="' + esc(path) + '">' +
+      '<div class="d-head"><span class="xdkind">File</span><h3 class="xdpath">' + pathHtml(path) + '</h3></div>' +
+      '<p class="xdfacts">' + [covHtml(cov)].concat(size.map(s => '<span>' + esc(s) + '</span>')).join(" ") + '</p>' +
+      '<div class="d-cols">' +
+        '<div><h4>Owner</h4>' + (o !== null ? '<p class="xdown">' + zoneChip(o) + nodeLink(o) + '</p>' : '<p class="muted">No component owns this file.</p>') + '</div>' +
+        '<div><h4>Flows through it</h4>' + (flows.length ? '<ul class="fflows">' + flows.map(sid => '<li><button type="button" class="lnk" data-step="' + esc(sid + "#" + steps[sid][0]) + '">' + esc((SEQ[sid] && SEQ[sid].title) || sid) + '</button> <span class="muted">' + plural(steps[sid].length, "step") + ' ' + esc(steps[sid].join(", ")) + '</span></li>').join("") + '</ul>' : '<p class="muted">No flow cites this file.</p>') + '</div>' +
+      '</div>' +
+      '<div class="xdclaims"><h4>Claims citing it <span class="muted">' + claims.length + '</span></h4>' + (claims.length ? '<ul class="fclaims">' + claims.map(c =>
+        '<li><span class="xck">' + esc(CLAIM_KIND[c.kind] || c.kind) + '</span><span class="xct">' + claimTarget(c) + '</span><span class="refs">' + evidenceChip(path, c.lines) + '</span></li>').join("") + '</ul>' : '<p class="muted">No claim of the map cites this file.</p>') + '</div>' +
+    '</div>';
+    wireDetail(el, n);
+  }
+  const GROUP_KIND = {zone:"Zone", component:"Component", sequence:"Flow", unmapped:"Unmapped files", noflow:"Files in no flow"};
+  function folderDetail(el, n){
+    const isDir = n.type === "dir", where = isDir ? n.path : n.name;
+    const links = folderLinks(MODEL, XIDX, n);
+    const per = new Map();
+    everyNodeOf(n, c => { if (c.type === "file"){ const o = XIDX.ownerOf(c.path); if (o !== null) per.set(String(o), (per.get(String(o)) || 0) + 1); } });
+    const listed = n.listed !== undefined ? n.listed : per.size, read = n.read || 0, owned = Math.max(0, (n.mapped || 0) - read), none = Math.max(0, listed - read - owned);
+    const facts = [plural(n.files || 0, "file")];
+    if (n.lines) facts.push(plural(n.lines, "line"));
+    if (n.unlisted) facts.push(n.unlisted + " not listed");
+    const relRows = (list, dir) => list.map(r => {
+      const k = relOf(r.type), label = plural(r.count, REL[k].label.toLowerCase() + " relation") + (dir === "out" ? " from " + where + " to " : " to " + where + " from ") + ownerTitle(r.id);
+      return '<li class="t-' + k + '" data-id="' + esc(r.id) + '" data-type="' + esc(r.type) + '" data-count="' + r.count + '"><i></i><span>' + nodeLink(r.id) +
+        ' <span class="muted">· ' + esc(REL[k].label) + (r.confidence !== "verified" ? ', ' + esc(r.confidence) : '') + '</span> ' +
+        '<button type="button" class="lnk xlc" data-edges="' + esc(r.ids.join(" ")) + '" data-label="' + esc(label) + '" title="Show ' + esc(label) + ' on the graph">' + plural(r.count, "relation") + '</button></span></li>';
+    }).join("");
+    el.innerHTML = '<div class="xdetail" data-kind="' + (isDir ? "folder" : "group") + '" data-path="' + esc(isDir ? n.path : n.key) + '">' +
+      '<div class="d-head"><span class="xdkind">' + esc(isDir ? "Folder" : GROUP_KIND[n.kind] || "Group") + '</span><h3 class="xdpath">' + (isDir ? pathHtml(n.path) : '<span class="xbase">' + esc(n.name) + '</span>') + '</h3></div>' +
+      '<p class="xdfacts">' + facts.map(s => '<span>' + esc(s) + '</span>').join(" ") +
+        (listed ? ' <span class="xdbar" title="' + read + ' read, ' + owned + ' owned only, ' + none + ' not mapped"><span class="xbar"><b class="cov-read" style="width:' + Math.round(100 * read / listed) + '%"></b><b class="cov-mapped" style="width:' + Math.round(100 * owned / listed) + '%"></b></span>' +
+          esc(read + " read · " + owned + " owned only · " + none + " not mapped") + '</span>' : '') + '</p>' +
+      '<div class="d-cols">' +
+        '<div><h4>Components inside <span class="muted">' + links.inside.length + '</span></h4>' + (links.inside.length ? '<ul class="xdin" data-links="inside">' + links.inside.map(id =>
+          '<li data-id="' + esc(id) + '" data-count="' + (per.get(id) || 0) + '">' + nodeLink(id) + ' <span class="muted">' + plural(per.get(id) || 0, "file") + '</span></li>').join("") + '</ul>' : '<p class="muted">No component owns a file here.</p>') +
+          (links.internal ? '<p class="muted">' + plural(links.internal, "relation") + ' between them.</p>' : '') + '</div>' +
+        '<div><h4>Depends on <span class="muted">' + links.dependsOn.length + '</span></h4>' + (links.dependsOn.length ? '<ul class="conn" data-links="dependsOn">' + relRows(links.dependsOn, "out") + '</ul>' : '<p class="muted">Nothing outside it.</p>') + '</div>' +
+        '<div><h4>Used by <span class="muted">' + links.usedBy.length + '</span></h4>' + (links.usedBy.length ? '<ul class="conn" data-links="usedBy">' + relRows(links.usedBy, "in") + '</ul>' : '<p class="muted">Nothing outside it.</p>') + '</div>' +
+      '</div></div>';
+    wireDetail(el, n);
+  }
+  function summaryDetail(el, n){
+    el.innerHTML = '<div class="xdetail" data-kind="summary" data-path="' + esc(n.path) + '">' +
+      '<div class="d-head"><span class="xdkind">' + (n.type === "skipped" ? "Skipped folder" : "Collapsed folder") + '</span><h3 class="xdpath">' + pathHtml(n.path) + '</h3></div>' +
+      '<p class="xdfacts"><span>' + esc(plural(n.files || 0, "file")) + '</span>' + (n.lines ? ' <span>' + esc(plural(n.lines, "line")) + '</span>' : '') + '</p>' +
+      '<p class="muted">' + esc(n.type === "skipped" ? "Not listed in the file index: " + (n.reason || "skipped") + "." : "Too many files to list one by one; the index keeps their totals.") + '</p></div>';
+  }
+  // a row selected (click, Enter, a search hit, #file=): its detail below the figure, the components owning its files pinned on the
+  // graph and brought into view, the address bar naming it
+  function xPick(row){
+    if (!row || row.type === "more") return;
+    const n = row.node, owners = ownersUnder(n);
+    const render = n.type === "file" ? el => fileDetail(el, n) : n.type === "dir" || n.type === "group" ? el => folderDetail(el, n) : el => summaryDetail(el, n);
+    const where = n.type === "group" ? n.name : n.path;
+    GP.st.subject = render;
+    if (owners.length){
+      const set = new Set(owners);
+      const edges = EDGES.filter(e => set.has(e.from) && set.has(e.to)).map(e => e.id);
+      const label = n.type === "file" ? ownerTitle(owners[0]) + " owns " + where : plural(owners.length, "component") + (n.type === "group" ? " in " : " under ") + where;
+      pinInGraph(owners, edges, label, true);
+    } else { showTab("graph"); setPin(null); }
+    GP.setSubject(render);
+    if (owners.length) GP.scrollToNodes(owners);
+    if (n.type !== "group" && typeof n.path === "string" && n.path){
+      try { history.replaceState(null, "", "#file=" + n.path.split("/").map(encodeURIComponent).join("/")); } catch (err) { /* a sandboxed frame may refuse */ }
+    }
+  }
+  // the components a graph hover or focus lights: their file rows get .xhit, the closed folders holding one .xhas; nothing opens
+  let xMarked = [];
+  function applyMarks(){
+    const set = new Set(xMarked);
+    xtreeEl.querySelectorAll('[role="treeitem"]').forEach(li => {
+      const row = xRowAt.get(li.getAttribute("data-key")), n = row && row.node;
+      const hit = !!(set.size && n && n.type === "file" && set.has(String(XIDX.ownerOf(n.path))));
+      const has = !!(set.size && row && row.expanded === false && ownersUnder(n).some(id => set.has(id)));
+      li.classList.toggle("xhit", hit);
+      li.classList.toggle("xhas", has);
+    });
+  }
+  let xRowAt = new Map();
   function rowHtml(r){
     const n = r.node, type = r.type;
     let ind = "";
@@ -2565,7 +2800,10 @@ const XCOV = {read:"Read by an explorer", mapped:"Owned by a component, not read
     } else if (type === "collapsed"){
       meta += '<span class="xtag" title="Too many files to list">collapsed</span><span class="xcnt">' + esc(xCount(n.files)) + '</span>';
     }
-    return '<span class="xind" aria-hidden="true">' + ind + '</span><span class="xchev" aria-hidden="true">' + (r.expanded !== undefined ? XICON.chev : "") + '</span>' +
+    // the Flow lens numbers a sequence's files in the order its steps first cite them
+    // (in the chevron's place, which a file leaves empty)
+    const num = type === "file" && n.steps && n.steps.length ? '<span class="xnum" title="File ' + r.posinset + ' of the flow, in step order">' + r.posinset + '</span>' : "";
+    return '<span class="xind" aria-hidden="true">' + ind + '</span>' + (num || '<span class="xchev" aria-hidden="true">' + (r.expanded !== undefined ? XICON.chev : "") + '</span>') +
       '<span class="xico' + zc + '">' + icon + '</span><span class="xname">' + esc(r.name) + '</span>' + (own || '<span class="xgap"></span>') + (meta ? '<span class="xmeta-r">' + meta + '</span>' : "");
   }
   function xRender(moveFocus){
@@ -2573,6 +2811,7 @@ const XCOV = {read:"Read by an explorer", mapped:"Owned by a component, not read
     while (xtreeEl.firstChild) xtreeEl.removeChild(xtreeEl.firstChild);
     const stop = rows.some(r => r.key === xs.focus) ? xs.focus : (rows[0] ? rows[0].key : null);
     let focusEl = null;
+    xRowAt = new Map(rows.map(r => [r.key, r]));
     rows.forEach(r => {
       const li = document.createElement("li");
       li.className = "xrow x-" + (r.type === "group" ? "group x-" + r.node.kind : r.type);
@@ -2589,9 +2828,18 @@ const XCOV = {read:"Read by an explorer", mapped:"Owned by a component, not read
       xtreeEl.appendChild(li);
       if (r.key === stop) focusEl = li;
     });
-    if (xnote) xnote.textContent = !rows.length ? "No file matches “" + xs.query + "”." : derived && !xs.query ? "No file index: these are the files and folders the model names." : "";
+    if (xnote){
+      // Show files: the note names the component and offers the way back to the whole tree
+      if (xs.only) xnote.innerHTML = '<span>' + esc(plural(xs.view.files || 0, "file")) + ' of <b>' + esc(ownerTitle(xs.only)) + '</b></span><button type="button" class="xclear">Show all files</button>';
+      else xnote.textContent = !rows.length ? "No file matches “" + xs.query + "”." : derived && !xs.query ? "No file index: these are the files and folders the model names." : "";
+    }
+    applyMarks();
     if (moveFocus && focusEl) focusEl.focus();
   }
+  if (xnote) xnote.addEventListener("click", ev => {
+    if (!(ev.target && ev.target.closest && ev.target.closest(".xclear"))) return;
+    xs = setFilter(xs, ""); xRender(false);
+  });
   // the column shows, unfolded from 900px up and folded to its rail below
   ex.hidden = false;
   panel.classList.add("has-dock");
@@ -2622,6 +2870,22 @@ const XCOV = {read:"Read by an explorer", mapped:"Owned by a component, not read
     if (row.expanded === true) open.delete(key); else if (row.expanded === false) open.add(key);
     xs = Object.assign({}, xs, {expanded:open, focus:key, selected:key});
     xRender(true);
+    xPick(row);
+  });
+  // a row under the pointer lights the components owning its files on the graph; nothing is selected or pinned
+  let xHover = null;
+  xtreeEl.addEventListener("mouseover", ev => {
+    const li = ev.target && ev.target.closest ? ev.target.closest('[role="treeitem"]') : null;
+    if (!li || li === xHover) return;
+    xHover = li;
+    const row = xRowAt.get(li.getAttribute("data-key"));
+    if (row && curTab === "graph") GP.highlight(ownersUnder(row.node));
+  });
+  xtreeEl.addEventListener("mouseout", ev => {
+    const to = ev.relatedTarget && ev.relatedTarget.closest ? ev.relatedTarget.closest('[role="treeitem"]') : null;
+    if (!xHover || to === xHover) return;
+    xHover = null;
+    if (!to) GP.highlight([]);
   });
   // the keys of the tree pattern, through treeKey; a key it handles is not left to the page (scrolling, the flow player)
   const XKEYS = /^(ArrowDown|ArrowUp|ArrowLeft|ArrowRight|Home|End|Enter|\*)$/;
@@ -2636,6 +2900,9 @@ const XCOV = {read:"Read by an explorer", mapped:"Owned by a component, not read
     ev.preventDefault();
     if (ev.stopPropagation) ev.stopPropagation();
     xRender(true);
+    // Enter selects: the same as a click
+    const at = xRowAt.get(xs.focus);
+    if (k === "Enter" && at && at.type !== "more" && xs.selected === at.key) xPick(at);
   });
   function rowsHave(key){ return key !== null && visibleRows(xs).some(r => r.key === key); }
   // Tab into the tree lands on the row holding the stop: it becomes the focus treeKey moves from
@@ -2679,7 +2946,66 @@ const XCOV = {read:"Read by an explorer", mapped:"Owned by a component, not read
     xs = Object.assign({}, xs, {expanded:new Set(xOpenTo(xs.view, Number(b.getAttribute("data-level")) - 1))});
     xRender(false);
   });
+
+  // the folder or file at `path` in a tree, with the rows above it: [top, ..., it], or null
+  function chainTo(tree, path){
+    const out = [];
+    (function walk(n){
+      for (const c of n.children || []){
+        if (c.path === path && (c.type === "file" || c.type === "dir")){ out.push(c); return true; }
+        if (canOpen(c) && typeof c.path === "string" && path.indexOf(c.path + "/") === 0){ out.push(c); if (walk(c)) return true; out.pop(); }
+      }
+      return false;
+    })(tree);
+    return out.length && out[out.length - 1].path === path ? out : null;
+  }
+  // open the row of a file or folder path (a search hit, #file=): back to the Folder lens and the whole tree when the row is not
+  // in the current one, its folders opened, the row shown, focused and selected. An unknown path changes nothing; returns false.
+  function selectPath(path){
+    path = String(path || "");
+    if (!path || !chainTo(xroot, path)) return false;
+    if (xlens !== "folder" || xs.query || xs.only){
+      if (xlens !== "folder"){ xlens = "folder"; pressed(lensBox, "data-lens", xlens); xview = xroot; xs = explorerState(xview, {open:[], owners:XIDX}); }
+      if (xs.query || xs.only){ if (xfilter) xfilter.value = ""; xs = setFilter(xs, ""); }
+    }
+    const chain = chainTo(xs.view, path), it = chain[chain.length - 1];
+    const open = new Set(xs.expanded);
+    chain.slice(0, -1).forEach(c => open.add(c.key));
+    xs = Object.assign({}, xs, {expanded:open, focus:it.key, selected:it.key});
+    chain.slice(0, -1).forEach(c => { if (!visibleRows(xs).some(r => r.key === it.key)) xs = showAll(xs, c.key); });
+    if (xbody.hidden) xSetOpen(true);
+    xRender(false);
+    const li = Array.prototype.find.call(xtreeEl.querySelectorAll('[role="treeitem"]'), x => x.getAttribute("data-key") === it.key);
+    if (li){
+      const lr = li.getBoundingClientRect(), tr = xtreeEl.getBoundingClientRect();
+      if (lr.top < tr.top || lr.bottom > tr.bottom) xtreeEl.scrollTop += lr.top - tr.top - tr.height / 2;
+    }
+    xPick(xRowAt.get(it.key));
+    return true;
+  }
+  XP = {
+    files:() => xPaths,
+    count:id => xOwned.get(id) || 0,
+    selectPath:selectPath,
+    showFiles(id){
+      if (!xOwned.get(id)) return;
+      if (xfilter) xfilter.value = "";
+      xs = setOwnerFilter(xs.query || xs.only ? setFilter(xs, "") : xs, XIDX, id);
+      if (xbody.hidden) xSetOpen(true);
+      xRender(false);
+    },
+    markOwners(ids){ xMarked = ids.slice(); applyMarks(); },
+  };
 })();
+// Escape on the graph tab clears the highlight: a pin (an Explorer selection, a path, a relation), the hover focus and the tree's
+// marks. A key a control used first (the flow player, the search box, the tree filter) is left to it.
+document.addEventListener("keydown", ev => {
+  if (ev.key !== "Escape" || ev.defaultPrevented || curTab !== "graph") return;
+  const tag = ev.target && ev.target.tagName;
+  if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+  if (!$("pinbar").hidden){ $("pf-out").textContent = ""; setPin(null); }
+  GP.clearFocus();
+});
 
 /* ───────── header, footer, tabs ───────── */
 $("title").textContent = META.project || "Architecture";
@@ -2700,12 +3026,16 @@ if (!PANES.trust) hideTab("trust");
 document.querySelectorAll("#navlist [data-tab]").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
 
 /* ───────── boot ───────── */
+function hashText(){ try { return decodeURIComponent((location.hash || "").slice(1)); } catch (err) { return ""; } }
 function tabFromHash(){
-  const h = decodeURIComponent((location.hash || "").slice(1));
+  const h = hashText();
   if (/^issue-/.test(h)) return "issues";
   return Object.keys(PANEL).find(k => PANEL[k] === h) || "graph";
 }
+// #file=<path> (P20.6): the Explorer row of that file or folder, selected; an unknown path does nothing
+const fileFromHash = () => { const m = /^file=(.+)$/.exec(hashText()); return m ? m[1] : null; };
 showTab(tabFromHash(), true);
+if (XP && fileFromHash() !== null) XP.selectPath(fileFromHash());
 // Text widths are measured on the drawn page: once the fonts are in, redraw what is on screen.
 if (document.fonts && document.fonts.ready){
   document.fonts.ready.then(() => {
@@ -2714,5 +3044,9 @@ if (document.fonts && document.fonts.ready){
     if (curTab !== "issues" && curTab !== "crud" && DRAW[curTab]) DRAW[curTab]();
   });
 }
-window.addEventListener("hashchange", () => { const t = tabFromHash(); if (t !== curTab) showTab(t, true); });
+window.addEventListener("hashchange", () => {
+  const f = fileFromHash();
+  if (f !== null){ if (XP) XP.selectPath(f); return; }
+  const t = tabFromHash(); if (t !== curTab) showTab(t, true);
+});
 })();

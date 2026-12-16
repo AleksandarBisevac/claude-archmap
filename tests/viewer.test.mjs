@@ -3026,3 +3026,272 @@ test('v66 a real browser with the Explorer open: every control with a hover rule
     if (focusOwed.includes(sel)) assert.ok(r.focusable && r.focus.n > 0, `${sel} shows no change of its own box in the focus state`);
   }
 });
+
+// ---------------------------------------------------------------------------------------------------------------------
+// P20.6: the Explorer and the graph linked. The DOM contract these cases hold the viewer to (on top of P20.5's):
+//   selecting a row (click, Enter)   pins the nodes owning files under it (#pinbar shown, #pintext names the count and the
+//                                    path) and fits the view to them; #arch-detail shows the file or the folder
+//   hovering a row                   lights its owners on the graph; no selection, no pin
+//   hovering or focusing a graph node  its visible file rows get .xhit, the collapsed folders holding one get .xhas
+//   Escape                           clears the pin and the marks
+//   the node detail                  carries button.showfiles; it filters the tree to the files that node owns, opened to
+//                                    them, with a button.xclear in #xnote that restores the tree
+//   the file detail (.xdetail[data-kind=file][data-path])  the owner by title, [data-cov] the coverage state, one
+//                                    li per claim in .fclaims with its a.evchip, .fflows li per sequence through it, the size
+//   the folder detail (.xdetail[data-kind=folder])  [data-links=inside|dependsOn|usedBy] li[data-id][data-type][data-count]
+//   the Flow lens                    a sequence's file rows carry .xnum 1..n in step order
+//   global search                    a file hit opens the row; #file=<path> on load selects it
+const XLINK_HEAD = '<script>window.__logs=[];["log","warn","info","debug"].forEach(function(k){var c=console[k];console[k]=function(){__logs.push(k+": "+Array.prototype.map.call(arguments,String).join(" "));return c.apply(console,arguments);};});</script>';
+const XLINK_PROBE = `
+      var nt = document.createElement('style'); nt.textContent = '*{transition:none!important;animation:none!important}'; document.head.appendChild(nt);
+      function rowEl(k){ return Array.prototype.find.call(xtree.querySelectorAll('[role="treeitem"]'), function (li) { return li.getAttribute('data-key') === k; }) || null; }
+      function reveal(keys){ keys.forEach(function (k) { var r = rowEl(k); if (r && r.getAttribute('aria-expanded') === 'false') r.click(); }); }
+      function ids(list){ return Array.prototype.map.call(list, function (n) { return n.getAttribute('data-id'); }); }
+      function graph(){ var s = document.getElementById('arch'), all = s.querySelectorAll('.node');
+        return { cls: s.getAttribute('class') || '', drawn: ids(all), full: ids(Array.prototype.filter.call(all, function (n) { return getComputedStyle(n).opacity === '1'; })),
+          bar: !document.getElementById('pinbar').hidden, text: document.getElementById('pintext').textContent }; }
+      function inFig(list){ var sc = document.querySelector('#architecture .fig-scroll').getBoundingClientRect();
+        return list.map(function (id) { var n = document.querySelector('#arch .node[data-id="' + id + '"]'); if (!n) return { id: id, drawn: false };
+          var b = n.getBoundingClientRect(); return { id: id, drawn: true, inside: b.left >= sc.left - 1 && b.right <= sc.right + 1 && b.top >= sc.top - 1 && b.bottom <= sc.bottom + 1 }; }); }
+      function marks(){ return Array.prototype.map.call(xtree.querySelectorAll('[role="treeitem"]'), function (li) {
+        return { key: li.getAttribute('data-key'), file: li.getAttribute('aria-expanded') === null, hit: li.classList.contains('xhit'), has: li.classList.contains('xhas'), sel: li.getAttribute('aria-selected') }; }); }
+      function esc(){ document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); }
+      function nodeShown(id){ var tabs = document.querySelectorAll('#arch-tabs .tab');
+        for (var i = 0; i < tabs.length && !document.querySelector('#arch .node[data-id="' + id + '"]'); i++) tabs[i].click();
+        return document.querySelector('#arch .node[data-id="' + id + '"]'); }
+      function detail(){ var d = document.getElementById('arch-detail'), x = d.querySelector('.xdetail');
+        function links(k){ return Array.prototype.map.call(d.querySelectorAll('[data-links="' + k + '"] li[data-id]'), function (li) {
+          return { id: li.getAttribute('data-id'), type: li.getAttribute('data-type'), count: li.getAttribute('data-count'), text: li.textContent }; }); }
+        var cv = d.querySelector('[data-cov]');
+        return { text: d.textContent, kind: x && x.getAttribute('data-kind'), path: x && x.getAttribute('data-path'), cov: cv ? cv.getAttribute('data-cov') : null,
+          claims: Array.prototype.map.call(d.querySelectorAll('.fclaims > li'), function (li) { var a = li.querySelector('a.evchip'); return a ? a.getAttribute('href') : null; }),
+          flows: d.querySelectorAll('.fflows li').length, inside: links('inside'), dependsOn: links('dependsOn'), usedBy: links('usedBy') }; }`;
+function xlinkInBrowser(html, chrome, scenario, { hash = '', windowSize = '1440,1000' } = {}) {
+  const head = XLINK_HEAD + (hash ? `<script>history.replaceState(null, '', ${JSON.stringify(hash)});</script>` : '');
+  return explorerInBrowser(html.replace(/<head>/, '<head>' + head), chrome, windowSize, `${XLINK_PROBE} ${scenario} out.logs = window.__logs.slice();`);
+}
+// the folder rows to click, top down, to bring a path into view in the Folder lens (each a compacted folder row holding it)
+function revealKeys(tree, path) {
+  const open = [];
+  for (;;) {
+    const row = V.visibleRows(V.explorerState(tree, { open })).find((r) => r.node.type === 'dir' && !open.includes(r.key) && path.startsWith(r.key + '/'));
+    if (!row) return open;
+    open.push(row.key);
+  }
+}
+const XL_INDEX = explIndex();
+const XL_TREE = V.treeFromIndex(XL_INDEX);
+const ownedBy = (id) => EXPL_FILES.filter((p) => refOwner(p) === id);
+const selectedKeys = `marks().filter(function (m) { return m.sel === 'true'; }).map(function (m) { return m.key; })`;
+
+test('v67 a real browser: selecting a folder row pins exactly the nodes owning files under it, the pin bar names the count and the folder, they sit inside the visible figure; hovering a row lights its owners without selecting; Escape clears', (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const folder = 'frontend/src/screens';
+  const owners = [...new Set(EXPL_FILES.filter((p) => p.startsWith(folder + '/')).map(refOwner).filter(Boolean))].sort(cmpStr);
+  assert.ok(owners.length >= 2, `the folder has several owners (${owners})`);
+  const frontOwners = new Set(EXPL_FILES.filter((x) => x.startsWith('frontend/')).map(refOwner).filter(Boolean));
+  const res = xlinkInBrowser(idxHtml(XL_INDEX), chrome, `
+      out.before = graph();
+      reveal(${JSON.stringify(revealKeys(XL_TREE, folder + '/x'))});
+      esc();
+      var row = rowEl(${JSON.stringify(folder)}); out.found = !!row;
+      if (row) { row.click(); out.pinned = graph(); out.inFig = inFig(${JSON.stringify(owners)}); out.sel = ${selectedKeys}; }
+      esc(); out.cleared = graph(); out.clearedSel = ${selectedKeys};
+      // hover a row: its owners light up, nothing is selected or pinned
+      var top = rowEl('frontend');
+      top.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); top.dispatchEvent(new MouseEvent('mouseenter'));
+      out.hover = graph(); out.hoverSel = ${selectedKeys};
+      top.dispatchEvent(new MouseEvent('mouseout', { bubbles: true })); top.dispatchEvent(new MouseEvent('mouseleave'));
+      out.left = graph();`);
+  assert.deepEqual(res.errs, [], 'no console error or exception');
+  assert.deepEqual(res.logs, [], 'nothing logged');
+  assert.equal(res.before.bar, false, 'no pin on load');
+  assert.ok(res.found, `the folder row ${folder} is in the tree after opening its ancestors`);
+  const p = res.pinned;
+  assert.equal(p.bar, true, 'selecting the folder shows the pin bar');
+  assert.ok(new RegExp(`\\b${owners.length} components?\\b`).test(p.text), `the pin bar names the count ${owners.length}: "${p.text}"`);
+  assert.ok(p.text.includes(folder), `the pin bar names the folder: "${p.text}"`);
+  assert.match(p.cls, /\bpinning\b/, 'the graph is in its pinned state');
+  for (const id of owners) assert.ok(p.drawn.includes(id), `${id} owns a file under ${folder} and is drawn in the view the pin opened`);
+  assert.deepEqual([...p.full].sort(cmpStr), owners, 'exactly the owners are at full strength, every other node is faded');
+  for (const f of res.inFig) assert.ok(f.drawn && f.inside, `${f.id} is inside the visible figure after the fit`);
+  assert.deepEqual(res.sel, [folder], 'the folder row is the selected row');
+  assert.equal(res.cleared.bar, false, 'Escape hides the pin bar');
+  assert.doesNotMatch(res.cleared.cls, /\bpinning\b/, 'Escape clears the pin');
+  assert.equal(res.hover.bar, false, 'a hover pins nothing');
+  assert.ok(res.hover.full.length > 0 && res.hover.full.length < res.hover.drawn.length, `a hover fades the nodes that own nothing under the row (${res.hover.full.length} of ${res.hover.drawn.length} at full strength)`);
+  for (const id of res.hover.full) assert.ok(frontOwners.has(id), `${id} is lit by a hover on frontend but owns nothing under it`);
+  assert.deepEqual(res.hoverSel, res.clearedSel, 'a hover changes no selection');
+  assert.equal(res.left.full.length, res.left.drawn.length, 'leaving the row restores full contrast');
+});
+
+test('v68 a real browser: Show files in a node\'s detail leaves only the files that node owns, opened to them, with their ancestors; clearing restores the tree as it was', (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const id = 'token-guard';
+  const files = ownedBy(id);
+  assert.ok(files.length >= 2, `${id} owns several listed files`);
+  const res = xlinkInBrowser(idxHtml(XL_INDEX), chrome, `
+      reveal(['backend']); out.before = marks().map(function (m) { return m.key; });
+      var n = nodeShown(${JSON.stringify(id)}); out.node = !!n;
+      if (n) n.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      var b = document.querySelector('#arch-detail button.showfiles'); out.btn = !!b;
+      if (b) { b.click(); out.shown = marks(); out.note = document.getElementById('xnote').textContent;
+        var c = document.querySelector('#xnote button.xclear'); out.clear = !!c; if (c) { c.click(); out.after = marks().map(function (m) { return m.key; }); } }`);
+  assert.deepEqual(res.errs, [], 'no console error or exception');
+  assert.ok(res.node, `${id} is drawn in some view`);
+  assert.ok(res.btn, 'the node detail has a Show files button');
+  const shown = res.shown;
+  assert.deepEqual(shown.filter((r) => r.file).map((r) => r.key).sort(cmpStr), [...files].sort(cmpStr), 'exactly the files the node owns show, every one of them without opening anything by hand');
+  for (const r of shown.filter((x) => !x.file)) assert.ok(files.some((f) => f.startsWith(r.key + '/')), `${r.key} is shown but holds none of the node's files`);
+  assert.ok(res.clear, 'the note offers a way back to the whole tree');
+  assert.deepEqual(res.after, res.before, 'clearing restores the rows and the expansion from before');
+});
+
+test('v69 a real browser: a file\'s detail names its owner and coverage, lists every claim citing it with a working evidence link, the flows through it and its size; a folder\'s detail lists the components inside and Depends on and Used by with the folderLinks counts', (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const claims = V.claimsByFile(model);
+  const idx = V.ownerIndex(model.nodes, model.meta.coverage);
+  const file = [...claims.keys()].filter((p) => EXPL_FILES.includes(p) && refOwner(p)).sort((a, b) => claims.get(b).length - claims.get(a).length || cmpStr(a, b))[0];
+  const owner = nodesById.get(refOwner(file));
+  const want = claims.get(file).map((c) => V.evidenceUrl(model.meta, file, c.lines));
+  const flows = model.sequences.filter((s) => s.steps.some((st) => (st.r ?? []).some((r) => r.slice(0, r.lastIndexOf(':')) === file))).length;
+  const dirOf = file.slice(0, file.lastIndexOf('/'));
+  const lines = XL_INDEX.dirs.find((d) => d.d === dirOf).f.find((f) => f[0] === file.slice(file.lastIndexOf('/') + 1))[2];
+  const folder = 'frontend';
+  const links = V.folderLinks(model, idx, nodeAt(XL_TREE, folder));
+  const res = xlinkInBrowser(idxHtml(XL_INDEX), chrome, `
+      reveal(${JSON.stringify(revealKeys(XL_TREE, file))});
+      var f = rowEl(${JSON.stringify(file)}); out.fileFound = !!f; if (f) { f.click(); out.file = detail(); }
+      var d = rowEl(${JSON.stringify(folder)}); out.dirFound = !!d; if (d) { d.click(); out.dir = detail(); }`);
+  assert.deepEqual(res.errs, [], 'no console error or exception');
+  assert.ok(res.fileFound, `${file} is a row once its folders are open`);
+  const f = res.file;
+  assert.equal(f.kind, 'file');
+  assert.equal(f.path, file);
+  assert.ok(f.text.includes(owner.title), `the file detail names its owner "${owner.title}"`);
+  assert.equal(f.cov, V.coverageState(idx, file), 'and its coverage state');
+  assert.ok(want.length >= 2 && want.every((u) => typeof u === 'string' && u.startsWith(`${model.meta.repoUrl}/blob/${model.meta.commit}/`)), 'the links are code-host links at the commit');
+  assert.deepEqual(f.claims, want, `one claim per citation (${want.length}), each with its evidence link`);
+  assert.equal(f.flows, flows, `the flows through it (${flows})`);
+  assert.match(f.text, new RegExp(`\\b${lines} lines\\b`), `the size: ${lines} lines`);
+  assert.ok(res.dirFound, `the ${folder} row`);
+  const d = res.dir;
+  assert.equal(d.kind, 'folder');
+  assert.equal(d.path, folder);
+  assert.deepEqual(d.inside.map((r) => r.id).sort(cmpStr), links.inside, 'the components inside');
+  const asRows = (list) => list.map((r) => `${r.id}|${r.type}|${r.count}`).sort(cmpStr);
+  assert.ok(links.dependsOn.length > 0, 'the folder depends on something outside it');
+  assert.deepEqual(asRows(d.dependsOn), asRows(links.dependsOn), 'Depends on: one row per component and relation type with the folderLinks count');
+  assert.deepEqual(asRows(d.usedBy), asRows(links.usedBy), 'Used by: the same');
+  for (const r of [...d.dependsOn, ...d.usedBy]) assert.ok(r.text.includes(r.count), `${r.id}: the count shows in the row text`);
+});
+
+test('v70 a real browser: a file-name search opens the row, #file=<path> on load selects it, an unknown #file= does nothing and logs nothing, and the Flow lens numbers a sequence\'s files in step order', (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const target = 'backend/app/routers/extra.py';
+  const html = idxHtml(XL_INDEX);
+  const sel = `out.sel = ${selectedKeys}; out.det = detail(); out.graphTab = document.querySelector('#navlist [data-tab="graph"]').getAttribute('aria-selected'); out.bar = !document.getElementById('pinbar').hidden;`;
+  const search = xlinkInBrowser(html, chrome, `
+      document.querySelector('#navlist [data-tab="er"]').click();
+      var q = document.getElementById('q'); q.value = 'extra.py'; q.dispatchEvent(new Event('input'));
+      var hit = Array.prototype.find.call(document.querySelectorAll('#qres li'), function (li) { return li.textContent.indexOf('extra.py') >= 0; });
+      // a pointer press opens a hit (the list keeps the input's focus by acting on mousedown)
+      out.hit = !!hit; if (hit) { hit.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true })); hit.click(); }
+      ${sel}`);
+  assert.deepEqual(search.errs, []);
+  assert.ok(search.hit, 'the search lists the file');
+  assert.equal(search.graphTab, 'true', 'opening the hit shows the graph tab');
+  assert.deepEqual(search.sel, [target], 'the file row is open and selected');
+  assert.equal(search.det.path, target, 'and its detail shows');
+  const deep = xlinkInBrowser(html, chrome, sel, { hash: `#file=${target}` });
+  assert.deepEqual(deep.errs, []);
+  assert.deepEqual(deep.logs, []);
+  assert.deepEqual(deep.sel, [target], '#file= selects the row on load');
+  assert.equal(deep.det.path, target);
+  const none = xlinkInBrowser(html, chrome, sel, { hash: '#file=no/such/file.txt' });
+  assert.deepEqual(none.errs, [], 'an unknown path raises nothing');
+  assert.deepEqual(none.logs, [], 'and logs nothing');
+  assert.deepEqual(none.sel, [], 'selects nothing');
+  assert.equal(none.bar, false, 'and pins nothing');
+  assert.equal(none.graphTab, 'true');
+  // the Flow lens: the first sequence's file rows carry their order
+  const idx = V.ownerIndex(model.nodes, model.meta.coverage);
+  const flow = V.groupTree(V.rollups(V.treeFromIndex(XL_INDEX), idx, model), 'flow', model, idx);
+  const first = flow.children.find((g) => g.kind === 'sequence');
+  const order = first.children.filter((c) => c.type === 'file').map((c) => c.path.slice(c.path.lastIndexOf('/') + 1));
+  assert.ok(order.length >= 2, 'the first sequence cites several files');
+  const lens = xlinkInBrowser(html, chrome, `
+      document.querySelector('#xlens [data-lens="flow"]').click();
+      var g = rowEl(${JSON.stringify(first.key)}); out.group = !!g;
+      if (g && g.getAttribute('aria-expanded') === 'false') g.click();
+      out.nums = Array.prototype.filter.call(xtree.querySelectorAll('[role="treeitem"]'), function (li) { return li.getAttribute('data-key').indexOf(${JSON.stringify(first.key + '>')}) === 0; })
+        .map(function (li) { var s = li.querySelector('.xnum'); return { n: s ? s.textContent.trim() : null, text: li.textContent }; });`);
+  assert.ok(lens.group, `the Flow lens has the row ${first.key}`);
+  assert.deepEqual(lens.errs, []);
+  assert.deepEqual(lens.nums.map((x) => x.n), order.map((_, i) => String(i + 1)), 'the files of the open sequence are numbered 1..n');
+  lens.nums.forEach((x, i) => assert.ok(x.text.includes(order[i]), `step ${i + 1} is ${order[i]}`));
+});
+
+test('v71 a real browser: hovering or focusing a graph node marks its file rows and the collapsed folders holding them without expanding anything; Escape clears', (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const id = 'token-guard';
+  const files = ownedBy(id);
+  const top = V.visibleRows(V.explorerState(XL_TREE, { open: [] })).filter((r) => r.node.type === 'dir').map((r) => r.key);
+  const wantHas = top.filter((k) => files.some((f) => f.startsWith(k + '/'))).sort(cmpStr);
+  assert.ok(wantHas.length >= 1);
+  const res = xlinkInBrowser(idxHtml(XL_INDEX), chrome, `
+      var n = nodeShown(${JSON.stringify(id)}); out.node = !!n;
+      if (n) {
+        out.rest = marks();
+        n.dispatchEvent(new MouseEvent('mouseenter')); out.hovered = marks();
+        n.dispatchEvent(new MouseEvent('mouseleave')); out.left = marks();
+        reveal(${JSON.stringify(revealKeys(XL_TREE, files[0]))}); esc();
+        n.dispatchEvent(new MouseEvent('mouseenter')); out.openHover = marks();
+        n.dispatchEvent(new MouseEvent('mouseleave'));
+        n.focus(); n.dispatchEvent(new FocusEvent('focus')); out.focused = marks();
+        esc(); out.esc = marks(); out.bar = !document.getElementById('pinbar').hidden;
+      }`);
+  assert.deepEqual(res.errs, []);
+  assert.ok(res.node, `${id} is drawn in some view`);
+  const keys = (m) => m.map((r) => r.key);
+  assert.deepEqual(keys(res.hovered), keys(res.rest), 'a hover expands nothing');
+  assert.deepEqual(res.hovered.filter((r) => r.has).map((r) => r.key).sort(cmpStr), wantHas, 'the collapsed folders holding its files carry a marker');
+  assert.deepEqual(res.hovered.filter((r) => r.hit), [], 'no file row is visible yet to mark');
+  assert.ok(res.left.every((r) => !r.has && !r.hit), 'leaving the node clears the markers');
+  const wantHit = res.openHover.filter((r) => r.file && files.includes(r.key)).map((r) => r.key);
+  assert.ok(wantHit.length >= 1, 'opened, some of its files are rows');
+  assert.deepEqual(res.openHover.filter((r) => r.hit).map((r) => r.key), wantHit, 'its visible file rows are marked, and no other row');
+  assert.deepEqual(res.focused.filter((r) => r.hit).map((r) => r.key), wantHit, 'focusing the node marks them too');
+  assert.ok(res.esc.every((r) => !r.has && !r.hit), 'Escape clears every marker');
+  assert.equal(res.bar, false, 'and leaves nothing pinned');
+});
+
+// P20.6 touches viewer.css: the state parity of every control the sheet gives a hover rule is measured again on a page with
+// an index, in internal mode, with the node detail's new Show files button among the controls.
+test('v72 a real browser with the Explorer linked to the graph: #qres li, .btn, .ent, .evchip, .fld, .grp, .ilink, .lnk, .node, .opb, .tab, a, the section nav tab and the node detail\'s Show files button each change their own box in the hover state; .ent, .node and .grp in the focus state too', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const page = renderHtml({ model, layout, issues, mode: 'internal', files: XL_INDEX })
+    .replace('</body>', `<script type="application/json" id="parity-controls">${JSON.stringify([...PARITY_CONTROLS, PARITY_ANCHORS, { sel: '#arch-detail .showfiles' }])}</script></body>`);
+  const probed = probeInBrowser(page, chrome, `try { (${parityProbe.toString()})(out); } catch (e) { out.probeError = String(e && e.stack); }`, WIDE_WINDOW);
+  assert.ok(!probed.probeError, `the probe threw: ${probed.probeError}`);
+  // the group box lives in a dense grouped view: the spread map, here with an index of its own beside it
+  const m = spreadModel();
+  const spreadFiles = explIndex([...new Set(m.nodes.flatMap((n) => (n.paths ?? []).map((g) => g.replace(/\/?\*\*.*$/, '/index.js'))))].filter((p) => !p.includes('*')).sort(cmpStr), { skipped: [], collapsed: [], unlisted: {} });
+  const grouped = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean', files: spreadFiles })
+    .replace('</body>', `<script type="application/json" id="parity-controls">${JSON.stringify([{ sel: '.grp[aria-expanded="false"]' }])}</script></body>`);
+  const g = probeInBrowser(grouped, chrome, `try { (${parityProbe.toString()})(out); } catch (e) { out.probeError = String(e && e.stack); }`, WIDE_WINDOW);
+  assert.ok(!g.probeError, `the probe threw: ${g.probeError}`);
+  const focusOwed = ['.ent:not(.sel)', '.node:not(.sel)', '.grp[aria-expanded="false"]'];
+  for (const [sel, r] of Object.entries({ ...probed.parity, ...g.parity })) {
+    assert.ok(r.found, `${sel}: the page has no such control to measure`);
+    assert.ok(r.hover.restored, `${sel}: the probe left the control in a different state than it found it`);
+    assert.ok(r.hover.n > 0, `${sel} (${r.picked}) shows no change of its own box in the hover state: ${JSON.stringify(r.hover.sample)}`);
+    if (focusOwed.includes(sel)) assert.ok(r.focusable && r.focus.n > 0, `${sel} shows no change of its own box in the focus state`);
+  }
+});
