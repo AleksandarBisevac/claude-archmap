@@ -2898,6 +2898,9 @@ test('v62 a real browser in print media, a figure zoomed to 300% and scrolled: t
         row: disp(document.querySelector('#architecture .fig-scale')), hint: document.querySelector('#architecture .fig-hint').getClientRects().length ? 'rendered' : 'none',
         after: disp(fig, '::after'), pathbar: disp(document.getElementById('pathbar')), breakInside: getComputedStyle(fig).breakInside };
     })()`;
+    // BF9.6 (BUG-75): the path finder is folded behind its button on load; it is opened, so print has something to hide
+    await page.eval(`document.getElementById('pf-toggle').click()`);
+    await page.frames(2);
     const screen = await page.eval(probe);
     assert.ok(screen.sw > screen.cw + 1 || screen.sh > screen.ch + 1, 'the 300% drawing overflows its canvas on screen');
     assert.notEqual(screen.row, 'none', 'the zoom row is shown on screen');
@@ -2914,4 +2917,120 @@ test('v62 a real browser in print media, a figure zoomed to 300% and scrolled: t
     for (const k of ['row', 'hint', 'after', 'pathbar']) assert.equal(p[k], 'none', `in print ${k} is rendered`);
     assert.equal(p.breakInside, 'avoid', 'a figure may break across pages');
   });
+});
+
+// BF9.6 (BUG-75): on a 1280x800 window the graph started about 570px down the page - the header, the section heading, the
+// path finder bar, the zone key prose and the scale row stood above it. The figure is brought above the fold: the path finder
+// opens from a button, the grouped-view and dense-view explanations sit behind a help toggle, the scale row is in the canvas
+// corner. Both toggles are buttons (Space/Enter) with aria-expanded and aria-controls naming the region they open.
+const FOLD_HELPERS = `(function(){
+  function shown(el){ return !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden'; }
+  // a text the page renders: some text node holding the needle has a rendered parent
+  window.__rendered = function(root, needle){
+    var w = document.createTreeWalker(document.querySelector(root), NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())) if (n.nodeValue.indexOf(needle) >= 0 && shown(n.parentElement)) return true;
+    return false;
+  };
+  // the buttons of the Graph section that open a region (aria-controls), with what the region holds
+  window.__toggles = function(){
+    return Array.prototype.map.call(document.querySelectorAll('#architecture button[aria-controls]'), function(b){
+      var r = document.getElementById(b.getAttribute('aria-controls'));
+      return { id: b.id, controls: b.getAttribute('aria-controls'), expanded: b.getAttribute('aria-expanded'), shown: shown(b),
+        label: (b.getAttribute('aria-label') || b.textContent).trim(), regionShown: shown(r),
+        holdsPath: !!(r && r.querySelector('#pf-from')), text: r ? r.textContent : '' };
+    });
+  };
+  window.__fold = function(){
+    var svg = document.getElementById('arch'), sc = svg.parentNode, fig = svg.closest('figure'), row = fig.querySelector('.fig-scale');
+    return { scrollY: window.scrollY, vh: innerHeight, vw: innerWidth, figTop: fig.getBoundingClientRect().top, canvasTop: sc.getBoundingClientRect().top,
+      row: row ? { shown: shown(row), top: row.getBoundingClientRect().top, bottom: row.getBoundingClientRect().bottom } : null,
+      pfFrom: shown(document.getElementById('pf-from')) };
+  };
+  window.__focusOn = function(id){ var b = document.getElementById(id); b.focus(); return document.activeElement === b; };
+  window.__activeId = function(){ return document.activeElement ? document.activeElement.id : null; };
+  return true;
+})()`;
+const FOLD_TOP_MAX = 360;
+const SPACE = ['Space', 32];
+const pressSpace = (page) => page.key(' ', { code: SPACE[0], keyCode: SPACE[1] });
+
+test('v63 a real browser at 1280x800: the Graph figure starts within 360px of the viewport top; the path finder opens from a button and the grouped-view help from a toggle, both from the keyboard, with aria-expanded following', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const m = spreadModel();
+  const grouped = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  for (const [name, html] of [['clean', clean], ['issues build', internal], ['grouped', grouped]]) {
+    await withTrustedPage(html, chrome, { width: 1280, height: 800 }, async (page) => {
+      assert.equal(await page.eval(FOLD_HELPERS), true, 'the fold helpers installed');
+      const f = await page.eval('__fold()');
+      assert.equal(f.scrollY, 0, `${name}: the page opens at its top`);
+      assert.ok(f.figTop <= FOLD_TOP_MAX, `${name}: the figure starts ${Math.round(f.figTop)}px down the 800px window (want at most ${FOLD_TOP_MAX})`);
+      assert.ok(f.canvasTop <= FOLD_TOP_MAX, `${name}: the canvas starts ${Math.round(f.canvasTop)}px down the 800px window (want at most ${FOLD_TOP_MAX})`);
+      assert.ok(f.row && f.row.shown && f.row.bottom <= f.vh, `${name}: the zoom controls are shown above the fold: ${JSON.stringify(f.row)}`);
+      // the path finder: folded on load, opened and closed by a button from the keyboard
+      assert.equal(f.pfFrom, false, `${name}: the path finder's fields are not shown on load`);
+      const pathBtn = (await page.eval('__toggles()')).find((b) => b.holdsPath);
+      assert.ok(pathBtn, `${name}: a button with aria-controls opens the region that holds the path finder`);
+      assert.ok(pathBtn.id, `${name}: the path finder button has an id`);
+      assert.ok(pathBtn.shown, `${name}: the path finder button is shown`);
+      assert.match(pathBtn.label, /path/i, `${name}: the button names the path finder: "${pathBtn.label}"`);
+      assert.equal(pathBtn.expanded, 'false', `${name}: the path finder button reads collapsed on load`);
+      assert.equal(pathBtn.regionShown, false, `${name}: the path finder region is folded on load`);
+      assert.ok(await page.eval(`__focusOn(${JSON.stringify(pathBtn.id)})`), `${name}: the path finder button takes focus`);
+      await pressSpace(page); await page.frames(2);
+      const open = (await page.eval('__toggles()')).find((b) => b.id === pathBtn.id);
+      assert.equal(open.expanded, 'true', `${name}: Space on the button opens the path finder (aria-expanded)`);
+      assert.ok(open.regionShown && (await page.eval('__fold()')).pfFrom, `${name}: the path finder's fields are shown once opened`);
+      assert.equal(await page.eval('__activeId()'), pathBtn.id, `${name}: focus stays on the button`);
+      await pressSpace(page); await page.frames(2);
+      const shut = (await page.eval('__toggles()')).find((b) => b.id === pathBtn.id);
+      assert.equal(shut.expanded, 'false', `${name}: a second Space folds it again`);
+      assert.equal(shut.regionShown, false, `${name}: the path finder region is folded again`);
+      if (name !== 'grouped') return;
+      // the grouped-view explanation: behind a help toggle, not on the page until asked for
+      const NEEDLE = 'Grouped view:';
+      assert.equal(await page.eval(`__rendered('#architecture', ${JSON.stringify(NEEDLE)})`), false, 'the grouped-view explanation is not shown on load');
+      const help = (await page.eval('__toggles()')).find((b) => b.text.includes(NEEDLE));
+      assert.ok(help, 'a button with aria-controls opens the region that holds the grouped-view explanation');
+      assert.ok(help.id && help.shown, 'the help toggle has an id and is shown');
+      assert.match(help.label, /help|about|explain|how to read/i, `the toggle reads as help: "${help.label}"`);
+      assert.equal(help.expanded, 'false');
+      assert.ok(await page.eval(`__focusOn(${JSON.stringify(help.id)})`), 'the help toggle takes focus');
+      await pressSpace(page); await page.frames(2);
+      assert.equal((await page.eval('__toggles()')).find((b) => b.id === help.id).expanded, 'true', 'Space opens the help (aria-expanded)');
+      assert.equal(await page.eval(`__rendered('#architecture', ${JSON.stringify(NEEDLE)})`), true, 'the grouped-view explanation is shown once the help is open');
+      await pressSpace(page); await page.frames(2);
+      assert.equal((await page.eval('__toggles()')).find((b) => b.id === help.id).expanded, 'false', 'a second Space folds the help');
+      assert.equal(await page.eval(`__rendered('#architecture', ${JSON.stringify(NEEDLE)})`), false, 'the grouped-view explanation is folded again');
+    });
+  }
+});
+
+// BF9.6 touches viewer.css (the header, the section heading, the scale row in the canvas corner, the two new toggles): the state
+// parity of every control the sheet gives a hover rule is measured again with the v27 probe at 1280x800 and 1920x1080, the path
+// finder button and the help toggle included; .ent, .node, .grp, the canvas and both toggles in the focus state too
+test('v64 a real browser at 1280x800 and 1920x1080: every control with a hover rule changes its own box in the hover state (#qres li, .btn, .ent, .evchip, .fld, .grp, .ilink, .lnk, .node, .opb, .tab, a, nav.sections .navtab, the path finder and help toggles); .ent, .node, .grp, the canvas and both toggles in the focus state', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const m = spreadModel();
+  const grouped = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  const toggles = ['#architecture button[aria-controls="pathbar"]', '#architecture button[aria-controls="arch-help"]'];
+  const focusOwed = ['.ent:not(.sel)', '.node:not(.sel)', '.grp[aria-expanded="false"]', '.fig-scroll', ...toggles];
+  const hoverOwed = [...PARITY_CONTROLS.map((c) => c.sel), 'a', '.grp[aria-expanded="false"]', ...toggles];
+  for (const win of ['1280,800', '1920,1080']) {
+    const probe = (page, controls) => {
+      const p = page.replace('</body>', `<script type="application/json" id="parity-controls">${JSON.stringify(controls)}</script></body>`);
+      const probed = probeInBrowser(p, chrome, `try { (${parityProbe.toString()})(out); } catch (e) { out.probeError = String(e && e.stack); }`, win);
+      assert.ok(!probed.probeError, `the probe threw: ${probed.probeError}`);
+      return probed.parity;
+    };
+    const res = { ...probe(internal, [...PARITY_CONTROLS, PARITY_ANCHORS, { sel: '.fig-scroll' }]), ...probe(grouped, [{ sel: '.grp[aria-expanded="false"]' }, ...toggles.map((sel) => ({ sel }))]) };
+    for (const sel of [...hoverOwed, ...focusOwed]) {
+      const r = res[sel];
+      assert.ok(r && r.found, `at ${win}: ${sel}: the page has no such control to measure`);
+      assert.ok(r.hover.restored, `at ${win}: ${sel}: the probe left the control in a different state than it found it`);
+      if (hoverOwed.includes(sel)) assert.ok(r.hover.n > 0, `at ${win}: ${sel} (${r.picked}) shows no change of its own box in the hover state: ${JSON.stringify(r.hover.sample)}`);
+      if (focusOwed.includes(sel)) assert.ok(r.focusable && r.focus.n > 0, `at ${win}: ${sel} (${r.picked}) shows no change of its own box in the focus state`);
+    }
+  }
 });

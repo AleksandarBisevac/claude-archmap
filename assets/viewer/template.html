@@ -48,24 +48,33 @@
     <div class="wrap">
       <div class="shead">
         <h2>Architecture</h2>
-        <p>Arrows point from caller to callee; their colour and dash show the kind of relation. Box colour shows the zone. Hover over a component to isolate its connections, click it for details.</p>
       </div>
       <div class="panel">
         <div class="panel-bar">
           <div class="tabs" role="tablist" aria-label="Diagram view" id="arch-tabs"></div>
           <div class="legend" id="arch-legend" aria-label="Relation types: click to show or hide"></div>
         </div>
-        <div class="pathbar" id="pathbar" role="group" aria-label="Path finder">
+        <div class="keybar">
+          <div class="zonekey" id="arch-zonekey"></div>
+          <div class="keytools">
+            <button type="button" class="btn tgl" id="pf-toggle" aria-expanded="false" aria-controls="pathbar">Find a path</button>
+            <button type="button" class="btn tgl" id="arch-help-btn" aria-expanded="false" aria-controls="arch-help">How to read</button>
+          </div>
+        </div>
+        <div class="pathbar" id="pathbar" role="group" aria-label="Path finder" hidden>
           <label>From <select id="pf-from"></select></label>
           <label>To <select id="pf-to"></select></label>
           <button class="btn" id="pf-go">Find shortest path</button>
           <span class="muted" id="pf-out" role="status"></span>
         </div>
+        <div class="fighelp" id="arch-help" role="note" aria-label="How to read the diagram" hidden>
+          <p>Arrows point from caller to callee; their colour and dash show the kind of relation. Box colour shows the zone.</p>
+          <ul id="arch-helplist"></ul>
+        </div>
         <div class="pinbar" id="pinbar" hidden>
           <span id="pintext" role="status"></span>
           <button class="btn" id="pinclear">Clear highlight</button>
         </div>
-        <div class="zonekey" id="arch-zonekey"></div>
         <figure>
           <div class="fig-scroll"><svg id="arch" role="group" aria-label="Architecture diagram"></svg></div>
           <figcaption id="arch-cap"></figcaption>
@@ -133,14 +142,22 @@
     <div class="wrap">
       <div class="shead">
         <h2>Deployment</h2>
-        <p>How the system is built, shipped and hosted: the delivery pipeline, the runtime hosts and the services running on them.</p>
       </div>
       <div class="panel">
         <div class="panel-bar">
           <div class="tabs" role="tablist" aria-label="Deployment view" id="dep-tabs"></div>
           <div class="legend" id="dep-legend" aria-label="Relation types: click to show or hide"></div>
         </div>
-        <div class="zonekey" id="dep-zonekey"></div>
+        <div class="keybar">
+          <div class="zonekey" id="dep-zonekey"></div>
+          <div class="keytools">
+            <button type="button" class="btn tgl" id="dep-help-btn" aria-expanded="false" aria-controls="dep-help">How to read</button>
+          </div>
+        </div>
+        <div class="fighelp" id="dep-help" role="note" aria-label="How to read the diagram" hidden>
+          <p>How the system is built, shipped and hosted: the delivery pipeline, the runtime hosts and the services running on them.</p>
+          <ul id="dep-helplist"></ul>
+        </div>
         <figure>
           <div class="fig-scroll"><svg id="dep" role="group" aria-label="Deployment diagram"></svg></div>
           <figcaption id="dep-cap"></figcaption>
@@ -154,14 +171,22 @@
     <div class="wrap">
       <div class="shead">
         <h2>Trust boundaries</h2>
-        <p>Dashed enclosures mark the trust boundaries. A relation with an amber halo crosses one: that is where input must be authenticated and validated.</p>
       </div>
       <div class="panel">
         <div class="panel-bar">
           <div class="tabs" role="tablist" aria-label="Trust view" id="trs-tabs"></div>
           <div class="legend" id="trs-legend" aria-label="Relation types: click to show or hide"></div>
         </div>
-        <div class="zonekey" id="trs-zonekey"></div>
+        <div class="keybar">
+          <div class="zonekey" id="trs-zonekey"></div>
+          <div class="keytools">
+            <button type="button" class="btn tgl" id="trs-help-btn" aria-expanded="false" aria-controls="trs-help">How to read</button>
+          </div>
+        </div>
+        <div class="fighelp" id="trs-help" role="note" aria-label="How to read the diagram" hidden>
+          <p>Dashed enclosures mark the trust boundaries. A relation with an amber halo crosses one: that is where input must be authenticated and validated.</p>
+          <ul id="trs-helplist"></ul>
+        </div>
         <figure>
           <div class="fig-scroll"><svg id="trs" role="group" aria-label="Trust boundary diagram"></svg></div>
           <figcaption id="trs-cap"></figcaption>

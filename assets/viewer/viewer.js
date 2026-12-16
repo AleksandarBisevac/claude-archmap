@@ -1045,7 +1045,7 @@ function setFigureScale(svg, naturalW, items, key){
     bar.className = "fig-scale";
     bar.setAttribute("role", "group");
     bar.setAttribute("aria-label", "Diagram scale");
-    bar.style.cssText = "display:flex;gap:6px;align-items:center;justify-content:flex-end;padding:8px 14px 0";
+    // the row floats in the canvas's top-right corner (viewer.css .fig-scale, BUG-75): it takes no height above the drawing
     const button = (text, label, set, act) => {
       const b = document.createElement("button");
       b.type = "button"; b.className = "btn"; b.textContent = text;
@@ -1550,7 +1550,7 @@ function showTab(name, noHash){
 /* ───────── graph panes: architecture, deployment and trust each show their own views ───────── */
 const PIN = {on:null};
 function makePane(p, views, opt){
-  const svg = $(p), tabsEl = $(p + "-tabs"), legendEl = $(p + "-legend"), keyEl = $(p + "-zonekey"), capEl = $(p + "-cap"), detailEl = $(p + "-detail");
+  const svg = $(p), tabsEl = $(p + "-tabs"), legendEl = $(p + "-legend"), keyEl = $(p + "-zonekey"), capEl = $(p + "-cap"), detailEl = $(p + "-detail"), helpEl = $(p + "-helplist");
   const VW = {}; views.forEach(v => { VW[v.id] = v; });
   const st = {view:views[0].id, sel:{}, hidden:new Set(), flag:[], pin:null, open:{}, allRel:{}};
   // "Show all N relations" (BUG-66): a crowded grouped view draws its heaviest lines; this button, in the figure's scale bar, draws
@@ -1606,11 +1606,19 @@ function makePane(p, views, opt){
       applyHidden();
     }));
     const kinds = new Set(); v.zones.forEach(z => kinds.add(zoneKind(z.id))); v.nodes.forEach(n => kinds.add(zoneKind(n.zone)));
+    // the key is one short line of swatches; the explanations of a dense or grouped view and of the zoom input are in the figure's
+    // help, behind its "How to read" toggle (BUG-75), so they take no height above the drawing until asked for
+    const dense = viewAggregates(v).length > 0;
     keyEl.innerHTML = '<span class="zk">Zones</span>' + Object.keys(ZK).filter(k => kinds.has(k)).map(k => '<span class="zc-' + k + '"><i></i>' + esc(ZK[k]) + '</span>').join("") +
       (v.edges.some(e => e.confidence === "inferred") ? '<span class="iek"><i></i>Inferred edge (fainter, dashed, open arrowhead)</span>' : '') +
-      (viewAggregates(v).length ? '<span class="agk"><b style="border:1.4px solid currentColor;border-radius:8px;padding:0 5px;font-size:10.5px">n</b> Dense view: the relations of one type between two zones are one thicker line with their count; a mixed line (dot-dash) has inferred members. Click it to list and show them</span>' : '') +
-      (v.groups ? '<span class="grk"><i></i>Grouped view: the components are grouped by ' + (v.groups.rule === "folder" ? "the folder of their paths" : "zone") + '; a box counts its components and a line counts the relations of one type between two groups (dot-dash: some inferred). Click a group or press Enter on it to open it; one group is open at a time</span>' : '') +
+      (dense ? '<span class="agk"><b>n</b>Combined relations</span>' : '') +
+      (v.groups ? '<span class="grk"><i></i>Group of components</span>' : '') +
       (opt.trust ?'<span class="tbk"><i></i>Trust boundary (dashed); a haloed relation crosses it</span>' : '');
+    if (helpEl) helpEl.innerHTML =
+      (dense ? '<li class="agk"><b>n</b><span>Dense view: the relations of one type between two zones are one thicker line with their count; a mixed line (dot-dash) has inferred members. Click it to list and show them.</span></li>' : '') +
+      (v.groups ? '<li class="grk"><i></i><span>Grouped view: the components are grouped by ' + (v.groups.rule === "folder" ? "the folder of their paths" : "zone") + '; a box counts its components and a line counts the relations of one type between two groups (dot-dash: some inferred). Click a group or press Enter on it to open it; one group is open at a time.</span></li>' : '') +
+      '<li><span>Hover over a component to isolate its connections; click it, or press Enter on it, for its details. The relation chips above the diagram show or hide a kind of relation.</span></li>' +
+      '<li><span>Zoom: ' + MOD_KEY + ' + scroll, or pinch, zooms at the pointer and a drag pans. With the diagram focused, + and − step the zoom, 0 is 100% and 1 fits the whole drawing.</span></li>';
   }
   function applyHidden(){ svg.__hiddenTypes = st.hidden; edgeVisibility(svg); }
   // open or fold an aggregate: its member edges are drawn (or hidden again) and the detail panel lists every one of them
@@ -1816,8 +1824,22 @@ function pinInGraph(nodes, edges, label){
   GP.setView(view.id);
   setPin({nodes:nodes, edges:edges}, label);
   const shown = nodes.filter(id => view.nodes.some(n => n.id === id)).length;
-  if (shown < nodes.length) $("pf-out").textContent = (nodes.length - shown) + " of " + nodes.length + " components are not part of the view '" + view.title + "'.";
+  if (shown >= nodes.length) return;
+  const note = (nodes.length - shown) + " of " + nodes.length + " components are not part of the view '" + view.title + "'.";
+  $("pf-out").textContent = note;
+  // the path finder may be folded (BUG-75): the note then goes with the highlight, which is always shown
+  if ($("pathbar").hidden) $("pintext").textContent = label + " " + note;
 }
+/* ───────── disclosure toggles (BUG-75): the path finder and each figure's help open from a button above the figure ───────── */
+document.querySelectorAll("button.tgl[aria-controls]").forEach(b => {
+  const region = $(b.getAttribute("aria-controls"));
+  if (!region) return;
+  b.addEventListener("click", () => {
+    const open = b.getAttribute("aria-expanded") !== "true";
+    b.setAttribute("aria-expanded", open ? "true" : "false");
+    region.hidden = !open;
+  });
+});
 function goEdge(id){
   const e = EDGES.find(x => x.id === id); if (!e) return;
   pinInGraph([e.from, e.to], [e.id], "Relation: " + NODE[e.from].title + " → " + NODE[e.to].title);

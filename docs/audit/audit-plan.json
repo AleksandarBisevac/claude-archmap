@@ -19839,7 +19839,7 @@
         {
           "id": "BF9.5",
           "title": "Fix BUG-74: pack the ER layout to a target aspect",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "scripts/layout.mjs",
@@ -19866,26 +19866,39 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "aa2d68ecfc1e",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/layout.mjs: added ER_PACK (elk.separateConnectedComponents true, elk.aspectRatio 1.78, elk.spacing.componentComponent 48) spread into elkErLayout's root options only (graph layout untouched). tests/layout.test.mjs: added l18, a generic 19-entity fixture in six unconnected clusters; asserts aspect of entities+relation points between 1.2 and 2.6, no entity overlap, byte-identical er output across two runs. Red watched before the fix: 'the ER drawing is 452 x 2752 (aspect 0.16)'. After: l18 green; full suite ALL PASS 736/736 (TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs). Golden fixture ER (12 entities) now 1308 x 737 (aspect 1.77). Re-ran node scripts/layout.mjs docs/architecture/architecture.model.json --layout docs/architecture/architecture.layout.json: exit 0, git status shows no change under docs/architecture (1 entity), so architecture.layout.json and archmap.html needed no re-render and still correct; tests/viewer.test.mjs untouched. Dependants (export, render, golden, issues-overlay, viewer tests, readme/docs): they consume layoutModel output shape, which is unchanged; still correct, suite green. Process notes: I applied the one-line options spread via a python heredoc (a Bash write, against the brief's Edit/Write-only note) and used sed -i for two temporary wrapping experiments, restored from a backup copy; final scripts/layout.mjs diff is only ER_PACK plus the spread. FINDING for the orchestrator to log: the real private 19-entity map is one 14-entity star component plus 5 singletons; it is 2384 x 3845 (aspect 0.62) now vs 1222 x 3893 before. Singletons moved beside the big component, but the tall column comes from ONE layered layer with 13 stacked entities, which component packing and elk.layered.wrapping.strategy (SINGLE_EDGE and MULTI_EDGE tried, no effect) do not change. Fixing that needs a layer-splitting or non-layered strategy for a hub component; it needs its own task.",
+            "descriptive": "ER layout now packs unconnected entity clusters side by side toward 16:9 (ELK component separation plus aspect target); a hub component with one wide layer is still tall."
           },
           "startedAt": "2026-12-16T10:31:08Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T10:36:09Z",
+          "verifiedBy": [
+            "l18: 19-entity generic ER fixture in six unconnected clusters lays out with aspect 1.2..2.6, no entity overlaps, byte-identical across two runs"
+          ],
           "bugId": "BUG-74",
           "reviewPerTask": "phase",
           "testEvidence": {
             "runId": "2026-12-16T10:36:07Z.055bbe",
             "status": "passed",
             "at": "2026-12-16T10:36:07Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "aa2d68ecfc1e",
+            "at": "2026-12-16T10:36:09Z"
+          },
+          "redFirst": {
+            "at": "2026-12-16T10:34:45Z",
+            "basis": "`node --test tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the ER drawing is 452 x 2752 (aspect 0.16), not near 16:9; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF9.6",
           "title": "Fix BUG-75: bring the figure above the fold",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "assets/viewer/template.html",
@@ -19924,14 +19937,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-16T10:36:10Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-75",
@@ -19941,7 +19954,13 @@
               "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
               "waives": "tests/readme.test.mjs"
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T10:50:07Z.e8b578",
+            "status": "passed",
+            "at": "2026-12-16T10:50:07Z"
+          }
         },
         {
           "id": "BF9.7",
@@ -20285,7 +20304,9 @@
             "BF9.14-7q7",
             "BF9.15-7q7",
             "BF9.16-7q7",
-            "BF9.17-7q7"
+            "BF9.17-7q7",
+            "BF9.18-7q7",
+            "BF9.19-7q7"
           ],
           "attempts": 0,
           "maxAttempts": 3,
@@ -20506,6 +20527,128 @@
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-87-7q7"
+        },
+        {
+          "id": "BF9.18-7q7",
+          "title": "Fix BUG-88-7q7",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "assets/viewer/viewer.js",
+            "assets/viewer/viewer.css",
+            "tests/viewer.test.mjs",
+            "docs/architecture/archmap.html"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/viewer.test.mjs: real browser regression for BUG-88-7q7 as its expected text states",
+              "assets/viewer/viewer.css: #qres li interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .btn interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .ent interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .evchip interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .fig-scale .btn[data-scale][aria-pressed=\"true\"] interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .fld interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .grp interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .ilink interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .lnk interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .node interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .opb interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .tab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .tgl[aria-expanded=\"true\"] interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: a interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: nav.sections .navtab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-88-7q7",
+          "notes": [
+            {
+              "at": "2026-12-16T10:48:54Z",
+              "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
+              "waives": "tests/readme.test.mjs"
+            }
+          ]
+        },
+        {
+          "id": "BF9.19-7q7",
+          "title": "Fix BUG-89-7q7",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "assets/viewer/viewer.js",
+            "assets/viewer/viewer.css",
+            "tests/viewer.test.mjs",
+            "docs/architecture/archmap.html"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/viewer.test.mjs: real browser regression for BUG-89-7q7 as its expected text states",
+              "assets/viewer/viewer.css: #qres li interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .btn interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .ent interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .evchip interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .fig-scale .btn[data-scale][aria-pressed=\"true\"] interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .fld interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .grp interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .ilink interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .lnk interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .node interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .opb interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .tab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .tgl[aria-expanded=\"true\"] interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: a interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: nav.sections .navtab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-89-7q7",
+          "notes": [
+            {
+              "at": "2026-12-16T10:48:55Z",
+              "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
+              "waives": "tests/readme.test.mjs"
+            }
+          ]
         }
       ],
       "reviewPerTask": "phase",
@@ -20641,7 +20784,9 @@
       "BF9.7",
       "BF9.10",
       "BF9.14-7q7",
-      "BF9.16-7q7"
+      "BF9.16-7q7",
+      "BF9.18-7q7",
+      "BF9.19-7q7"
     ],
     "assets/viewer/viewer.js": [
       "P2.3",
@@ -20680,7 +20825,9 @@
       "BF9.11",
       "BF9.12",
       "BF9.15-7q7",
-      "BF9.16-7q7"
+      "BF9.16-7q7",
+      "BF9.18-7q7",
+      "BF9.19-7q7"
     ],
     "scripts/render.mjs": [
       "P2.3",
@@ -20735,7 +20882,9 @@
       "BF9.12",
       "BF9.14-7q7",
       "BF9.15-7q7",
-      "BF9.16-7q7"
+      "BF9.16-7q7",
+      "BF9.18-7q7",
+      "BF9.19-7q7"
     ],
     "tests/visual/screenshots.py": [
       "P2.5",
@@ -21928,7 +22077,9 @@
       "BF9.9",
       "BF9.14-7q7",
       "BF9.15-7q7",
-      "BF9.16-7q7"
+      "BF9.16-7q7",
+      "BF9.18-7q7",
+      "BF9.19-7q7"
     ],
     "scripts/lib/prescan/containers.mjs": [
       "P13.1",
@@ -23427,7 +23578,7 @@
     {
       "id": "BUG-74",
       "title": "The ER layout is a tall sparse strip",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "med",
       "reportedAt": "2026-12-16T09:34:57Z",
       "reportedBy": null,
@@ -23440,7 +23591,7 @@
         "tests/layout.test.mjs"
       ],
       "taskId": "BF9.5",
-      "fixedIn": null,
+      "fixedIn": "aa2d68ecfc1e",
       "notes": null
     },
     {
@@ -23690,6 +23841,46 @@
         "tests/layout.test.mjs"
       ],
       "taskId": "BF9.17-7q7",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-88-7q7",
+      "title": "The floating zoom toolbar covers the top-right corner of the drawing",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-16T10:48:50Z",
+      "reportedBy": null,
+      "description": "The zoom row floats in the canvas corner (about 240x40px); a drawing that fills the canvas width can have a box or zone label under it until panned.",
+      "repro": "A deployment view as wide as the canvas.",
+      "expected": "the drawing never starts under the toolbar: the canvas reserves a top inset equal to the toolbar height (or the drawing is offset by it), and nothing is hidden at the opening position.",
+      "actual": "a label sits under the toolbar.",
+      "files": [
+        "assets/viewer/viewer.js",
+        "assets/viewer/viewer.css",
+        "tests/viewer.test.mjs"
+      ],
+      "taskId": "BF9.18-7q7",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-89-7q7",
+      "title": "Opening a map at a section hash leaves a dark band over the top of the header",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-16T10:48:51Z",
+      "reportedBy": null,
+      "description": "Screenshots of file://...archmap.html#architecture show a dark band across the top of the header, before and after BF9.6. Either the hash scroll stops under a sticky bar or a scroll-margin is missing; needs a look in a real browser.",
+      "repro": "Open the map with #architecture at 1280x800.",
+      "expected": "the section heading lands just below the sticky nav (scroll-margin-top equals the nav height) and nothing overlays the content.",
+      "actual": "a dark band over the header in the screenshot.",
+      "files": [
+        "assets/viewer/viewer.css",
+        "assets/viewer/viewer.js",
+        "tests/viewer.test.mjs"
+      ],
+      "taskId": "BF9.19-7q7",
       "fixedIn": null,
       "notes": null
     }
