@@ -1,0 +1,25 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs (full suite, TMPDIR=/tmp)": "pass",
+    "node --test --test-name-pattern='^l23' tests/layout.test.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-16T13:21:57Z",
+    "basis": "`node --test --test-name-pattern=^l23 tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the ER drawing is 3072 x 1092 (aspect 2.81), outside 1.0..2.6; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "Added l23 (tests/layout.test.mjs): a 12-entity chain ER whose first pass is wider than 2.6 must lay out within 1.0..2.6, no overlap, finite route points, byte-identical across two runs. It failed at 2.81 on the old code: the wide retry (a single MULTI_EDGE wrapping try) did not wrap at all for chains (SINGLE_EDGE and aspectRatio variants gave identical output; only wrapping.correctionFactor changes it, and the right value depends on chain length). Fix in scripts/layout.mjs: new ER_WRAP_FACTORS = [null,1.5,2,3,4,6,8,12,16,24,32]; the wide branch of elkErLayout now tries MULTI_EDGE with each correctionFactor and keeps the nearest to 16:9 (existing selection). Probe results after the fix: chains of 8/12/20/40/60/100 entities land at aspect 1.33/1.37/1.42/1.45/1.46/1.47 (were 2.74/2.81/2.88/2.93/-/-). Full suite: ALL PASS 763/763 (TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs). Dependants of layout.mjs (export, golden, issues-overlay, render, viewer tests, architecture model): still correct, the change only touches the retry list used when an ER drawing is wider than 2.6; golden/render suites stayed green. Cost: l23 takes about 2.8s (up to 11 extra ELK passes only for a wide ER first pass).",
+    "descriptive": "A wide ER drawing (long relation chain) is now actually wrapped into 1.0..2.6 aspect, and a test locks it."
+  },
+  "testsAdded": [
+    "l23: a 12-entity chain ER, wider than aspect 2.6 on the first pass, is laid out within aspect 1.0..2.6, with no overlapping entities, finite route points and byte-identical runs"
+  ],
+  "casesAdded": [
+    "l23"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:3a0c6aa2dd1cc282ea9e4fc2d31b57f29cc48a7c2234057f892f0ce15df162e1\",\"dirtyDigest\":\"sha256:98ed8f29077448e85e12afd810d72b09a279586384742ce9e1fbf6ec68c8d0f5\",\"dirtyPaths\":{\"scripts/layout.mjs\":\"f26aceda25f0a865\",\"tests/layout.test.mjs\":\"96ea9358b33253d3\"},\"head\":\"dea0089\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/layout.mjs\",\"tests/layout.test.mjs\"],\"scopeDigest\":\"sha256:aa02205a6763d733a1026d21fb04f86d6ac9f9180d7890d82927be424dcec43c\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

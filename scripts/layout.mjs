@@ -243,6 +243,9 @@ const ER_PACK = { 'elk.separateConnectedComponents': 'true', 'elk.aspectRatio': 
 // column (BUG-87). The drawing must stay within ER_ASPECT; when the first layout is outside it, the layout is retried with a
 // bound on the nodes per layer (a tall one) or with the layers wrapped (a wide one), and the nearest to 16:9 is kept.
 const ER_ASPECT = { min: 1.0, max: 2.6, target: 1.78 };
+// ELK's MULTI_EDGE wrapping with its default correction factor leaves a long chain in one row (3072 x 1092 for 12 entities);
+// how early it wraps depends on the chain length, so a spread of factors is tried and the nearest to 16:9 is kept (BUG-93).
+const ER_WRAP_FACTORS = [null, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32];
 
 function erExtent(abs, routes, ids) {
   const xs = [], ys = [];
@@ -259,7 +262,7 @@ async function elkErLayout(model, sizes, sides) {
   if (aspect >= ER_ASPECT.min && aspect <= ER_ASPECT.max) return first;
   const tries = aspect < ER_ASPECT.min
     ? [2, 3, 4, 5, 6].map((b) => ({ 'elk.layered.layering.strategy': 'COFFMAN_GRAHAM', 'elk.layered.layering.coffmanGraham.layerBound': String(b) }))
-    : [{ 'elk.layered.wrapping.strategy': 'MULTI_EDGE' }];
+    : ER_WRAP_FACTORS.map((c) => ({ 'elk.layered.wrapping.strategy': 'MULTI_EDGE', ...(c === null ? {} : { 'elk.layered.wrapping.correctionFactor': String(c) }) }));
   let best = first;
   let bestDist = Math.abs(Math.log(aspect / ER_ASPECT.target));
   for (const extra of tries) {

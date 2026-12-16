@@ -663,6 +663,43 @@ test('l21 an ER with one hub related to 13 entities plus 5 singletons lays out w
   for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) assert.ok(!overlap(rs[i], rs[j]), `entities ${i} and ${j} overlap`);
 });
 
+// BUG-93: the ER retry for a drawing outside ER_ASPECT had a tall branch (Coffman-Graham) but no fixture reached the wide one.
+// A generic ER: one long chain of 12 related entities, each with a few fields, is one connected component laid out as one wide row.
+const erChain = (n = 12) => {
+  const entities = [];
+  const relations = [];
+  for (let i = 0; i < n; i++) {
+    const fields = [{ name: 'id', type: 'INTEGER', pk: true, provenance: 'declared' }];
+    for (let f = 0; f < 3; f++) fields.push({ name: `col_${f}`, type: 'TEXT', provenance: 'declared' });
+    if (i > 0) fields.push({ name: 'prev_id', type: 'INTEGER', provenance: 'declared' });
+    entities.push({ id: `link_${i}`, store: 'main-db', name: `link_${i}`, kind: 'table', fields, indexes: [], evidence: [{ path: 'db/schema.sql', lines: '1-2' }] });
+    if (i > 0) relations.push({ from: { entity: `link_${i}`, field: 'prev_id' }, to: { entity: `link_${i - 1}`, field: 'id' }, cardinality: 'n-1', kind: 'fk', provenance: 'declared' });
+  }
+  const m = clone(model);
+  m.entities = entities;
+  m.relations = relations;
+  return m;
+};
+
+test('l23 an ER whose first pass is wider than aspect 2.6 is laid out within 1.0..2.6, no overlap, and byte-identical runs', async () => {
+  const { layoutModel } = await lazy();
+  const m = erChain(12);
+  const a = await layoutModel(m);
+  const b = await layoutModel(clone(m));
+  assert.equal(JSON.stringify(a.er), JSON.stringify(b.er), 'two runs differ');
+  const rs = Object.values(a.er.entities);
+  assert.equal(rs.length, 12);
+  const pts = Object.values(a.er.relations).flatMap((r) => r.sections.flatMap((s) => [s.startPoint, ...(s.bendPoints ?? []), s.endPoint]));
+  const xs = [...rs.flatMap((r) => [r.x, r.x + r.w]), ...pts.map((p) => p.x)];
+  const ys = [...rs.flatMap((r) => [r.y, r.y + r.h]), ...pts.map((p) => p.y)];
+  const w = Math.max(...xs) - Math.min(...xs);
+  const h = Math.max(...ys) - Math.min(...ys);
+  const aspect = w / h;
+  assert.ok(aspect >= 1.0 && aspect <= 2.6, `the ER drawing is ${Math.round(w)} x ${Math.round(h)} (aspect ${aspect.toFixed(2)}), outside 1.0..2.6`);
+  for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) assert.ok(!overlap(rs[i], rs[j]), `entities ${i} and ${j} overlap`);
+  for (const r of Object.values(a.er.relations)) for (const s of r.sections) for (const p of [s.startPoint, s.endPoint]) assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y));
+});
+
 // BUG-78: a seed box that still holds its nodes is kept, so a view seeded from a large previous layout stayed as sparse as it was
 // (two unconnected nodes 250 units apart in a zone of 436 x 491). A view whose zone box is mostly empty is laid out compactly again;
 // a pinned node keeps its place, and the output stays deterministic.
