@@ -879,9 +879,12 @@ function curvePoints(p, q, m) {
   return pts;
 }
 // How many of the boxes a line's points must keep off it enters: every other box and zone label (grown by LINE_CLEAR), and its own
-// two boxes (shrunk by OWN_INSET: it leaves and enters them on a side, never runs through them).
+// two boxes (shrunk by OWN_INSET: it leaves and enters them on a side, never runs through them). P20-R8: OWN_INSET is 0.5, not 1.5:
+// a line that arrives at a shallow angle cut 0.7px into the corner of its own box under the old inset, more than the 1px clearance
+// the checks hold lines to leaves room for. The CURVE_STEPS chords lie at most 0.08px off the drawn curve (bow 120 at most), and the
+// drawn points are rounded to 0.01, so the exact curve goes no deeper than OWN_INSET + 0.1 into either box.
 const LINE_CLEAR = 3;
-const OWN_INSET = 1.5;
+const OWN_INSET = 0.5;
 // keep.grow is LINE_CLEAR, plus room for the viewer to set the lines of a pair's several relation types PEER_GAP apart
 const PEER_GAP = 9; // the viewer's PEER_GAP
 const hitsOf = (pts, keep) => {

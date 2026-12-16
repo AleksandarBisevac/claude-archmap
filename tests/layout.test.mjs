@@ -1029,3 +1029,42 @@ test('l23 on a real-shaped fixture (the hub fixture) every open-group state stay
   }
   assert.deepEqual(bad, [], `${bad.length} open states over the height bound (tallest ${Math.round(worst)}px, overview ${Math.round(overview)}px)`);
 });
+
+// P20-R8: in a real open state one bowed direct line, arriving at its end box at a shallow angle, cut a corner of that box by 0.7px
+// (the hub fixture's open API state, api-orders into the stores group): the router let a line into its own boxes shrunk by
+// OWN_INSET = 1.5, a tolerance wider than the 1px the checks hold a line to, and measured it on 40 chords of the curve. The own-box
+// tolerance is now 0.5px, which the 40 chords (at most 0.08px off the curve) and the 2-decimal rounding of the drawn points leave
+// within OWN_DEPTH_MAX of the exact quadratic. This check samples the exact curve densely and holds it to that depth.
+const OWN_DEPTH_MAX = 0.6; // px: the deepest a bowed line goes into either of its own end boxes
+const OWN_CLEAR = OWN_DEPTH_MAX; // segInside shrinks the box by 1, so the box is grown back by 1 - OWN_DEPTH_MAX
+const exactCurve = (route, n = 800) => route.sections.flatMap((s) => {
+  const b = s.bendPoints ?? [], p = s.startPoint, q = s.endPoint;
+  if (b.length !== 1) return [p, ...b, q];
+  const c = { x: 2 * b[0].x - (p.x + q.x) / 2, y: 2 * b[0].y - (p.y + q.y) / 2 };
+  return Array.from({ length: n + 1 }, (_, i) => { const t = i / n, u = 1 - t; return { x: u * u * p.x + 2 * u * t * c.x + t * t * q.x, y: u * u * p.y + 2 * u * t * c.y + t * t * q.y }; });
+});
+
+test('l24 a bowed direct line arriving at a shallow angle keeps clear of its own end box: in every state of the hub fixture, the exact curve of every bowed line goes no deeper than OWN_DEPTH_MAX into either of its end boxes', async () => {
+  const { viewProjection, folderGroups, layoutGroupState } = await lazy();
+  const m = hubModel();
+  const sub = viewProjection(m, m.views[0]);
+  const g = folderGroups(sub.nodes);
+  const bad = [];
+  let bowed = 0;
+  for (const id of [null, ...g.list.map((x) => x.id)]) {
+    const name = id ? `open ${id}` : 'overview';
+    const st = await layoutGroupState(sub, g, id);
+    for (const [k, route] of Object.entries(st.edges)) {
+      if (!route.sections.some((s) => (s.bendPoints ?? []).length === 1)) continue;
+      bowed++;
+      const pts = exactCurve(route);
+      for (const end of k.split('>')) {
+        const r = st.nodes[end];
+        if (!r) continue;
+        if (pts.slice(1).some((q, i) => segInside(pts[i], q, { x: r.x + OWN_CLEAR - 1, y: r.y + OWN_CLEAR - 1, w: r.w - 2 * (OWN_CLEAR - 1), h: r.h - 2 * (OWN_CLEAR - 1) }))) bad.push(`${name}: ${k} enters its own box ${end}`);
+      }
+    }
+  }
+  assert.ok(bowed > 20, `the hub fixture has bowed direct lines (${bowed})`);
+  assert.deepEqual(bad, [], `${bad.length} bowed lines graze their own end box`);
+});

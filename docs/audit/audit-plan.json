@@ -19588,8 +19588,10 @@
             "severity": "low",
             "file": "tests/layout.test.mjs:863",
             "issue": "STATE_H_MAX = 1200 bounds only the spoke fixture; real open states grow to 2060px, about 1.9x taller, untested.",
-            "resolution": "Log the height growth with its viewer-fit consequence; bound a real-shaped fixture or cap per-state height in widen().",
-            "fixTask": "P20.21-ng0"
+            "resolution": "fixed in P20.21-ng0 (37b0b7090113): Log the height growth with its viewer-fit consequence; bound a real-shaped fixture or cap per-state height in widen().",
+            "fixTask": "P20.21-ng0",
+            "commit": "37b0b7090113",
+            "status": "fixed"
           },
           {
             "id": "P20-R8",
@@ -19607,7 +19609,7 @@
             "resolution": "Give fix tasks a description copied from the bug's expected text and trim files to what the work touched."
           }
         ],
-        "outcome": "[findings: 9 - 0 high, 4 med, 5 low; 6 with a recorded fix commit]"
+        "outcome": "[findings: 9 - 0 high, 4 med, 5 low; 7 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -21105,7 +21107,7 @@
         {
           "id": "P20.21-ng0",
           "title": "fix P20-R7: STATE_H_MAX = 1200 bounds only the spoke fixture; real open state...",
-          "status": "in_progress",
+          "status": "done",
           "description": "STATE_H_MAX = 1200 bounds only the spoke fixture; real open states grow to 2060px, about 1.9x taller, untested.\n\nResolution asked: Log the height growth with its viewer-fit consequence; bound a real-shaped fixture or cap per-state height in widen().",
           "files": [
             "tests/layout.test.mjs",
@@ -21129,14 +21131,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "37b0b7090113",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/layout.mjs: widen() now takes rowRoom and caps the total growth of row gaps (keys y:*, p:*:top, p:*:bottom) at WIDEN_GROWTH=0.35 of the state's first-packing height (baseH, read from the unwidened draw); gaps beside boxes in a row stay governed by maxW/WIDEN_MAX; stats gains baseHeight (observer only, output unchanged). tests/layout.test.mjs: new case l23 on hubModel (the real-shaped fixture of l11/l16/l22): every open-group state is within HUB_GROWTH_MAX=1.6x of its first packing, HUB_STATE_H_MAX=1300px, HUB_OVERVIEW_RATIO_MAX=2x the overview, and within PACK_W; HUB_ROUTE_BUDGET in l22 raised 4400 -> 4450 (4424 measured, passes still within 61). Heights on the hub fixture (px; overview / tallest open): before the fix 650 / 1564 (shared; 2.4x overview, 1.84x its unwidened 848; administration 1054); with widening disabled (WIDEN_PASSES=0, measured temporarily and reverted) 562 / 848; after the cap 650 / 1240 (shared, 1.9x overview; core 1136, administration 947, others unchanged or lower). l19, l20, l21 remain green with zero crowding. Full suite: 795/795 PASS, exit 0. Dependants: scripts/layout.mjs importers (export, golden, issues-overlay, render, viewer tests, architecture.model.json) - the full suite including golden/render/viewer/export passed, so still correct; layout output of golden fixtures unchanged (their tests pass); committed docs/architecture/architecture.model.json and archmap.html were not regenerated here, a rebuild would change heights of open states only on maps that hit the cap. tests/layout.test.mjs dependants architecture.files.json and archmap.html (basename mentions only): unaffected. Side note: the cap makes heights non-monotonic in WIDEN_GROWTH (core 876 at 0.5 -> 1136 at 0.35 because capped rows leave demand that other gaps/held rows absorb), so the bound is on the measured fixture; no finding opened beyond this task.",
+            "descriptive": "Open-group states no longer grow without bound under lane widening: the hub fixture's tallest open state drops from 1564px to 1240px, and a test now bounds real-shaped states per state."
           },
           "startedAt": "2026-12-16T13:18:51Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T13:31:01Z",
+          "verifiedBy": [
+            "l23: on the hub fixture every open-group state stays within 1.6x of its first packing, 1300px tall and 2x the overview height, and within PACK_W"
+          ],
           "notes": [
             {
               "at": "2026-12-16T11:49:41Z",
@@ -21155,12 +21159,23 @@
             "runId": "2026-12-16T13:30:59Z.aaa2cc",
             "status": "passed",
             "at": "2026-12-16T13:30:59Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "37b0b7090113",
+            "at": "2026-12-16T13:31:01Z",
+            "basis": "a fix task for P20-R7, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "status": "not-attempted",
+            "basis": "regression task with tests.expectRedFirst false: the new case l23 was written after the measurement and locks the corrected behaviour; before the cap the same fixture's tallest open state was 1564px (shared), over l23's HUB_STATE_H_MAX 1300 and HUB_OVERVIEW_RATIO_MAX 2 (2.4x), so it would not pass on the old widen()",
+            "at": "n/a"
           }
         },
         {
           "id": "P20.22-ng0",
           "title": "fix P20-R8: One bowed direct line in a real open state grazes its own end box...",
-          "status": "pending",
+          "status": "in_progress",
           "description": "One bowed direct line in a real open state grazes its own end box by about 1px at a shallow arrival; OWN_INSET 1.5 and CURVE_STEPS sampling disagree with the 1px metric; untested.\n\nResolution asked: Align the bow tolerance with the own-box inset, with a regression case.",
           "files": [
             "scripts/layout.mjs",
@@ -21182,14 +21197,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-16T13:31:02Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -21204,7 +21219,13 @@
           ],
           "fixes": [
             "P20-R8"
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T13:42:07Z.76a79b",
+            "status": "passed",
+            "at": "2026-12-16T13:42:07Z"
+          }
         },
         {
           "id": "P20.23-ng0",

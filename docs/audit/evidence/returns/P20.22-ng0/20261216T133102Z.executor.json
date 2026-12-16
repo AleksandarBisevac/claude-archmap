@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs (full suite, TMPDIR=/tmp)": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-16T13:39:53Z",
+    "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: l24 (house FAIL) (l24 a bowed direct line arriving at a shallow angle keeps clear of its own end box: in every state of the hub fixture, the exact curve of every bowed line goes no deeper than OWN_DEPTH_MAX into either of its end boxes: the runner locates it in no declared test file) - SELFTEST FAILED: 23/24 cases passed; --case l24 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "Reproduced on the hub fixture (open API state): bowed line api-orders>db/stores, start (334,678) end (91,876) on the bottom side of a box x18..178 y820..876, bend (263.03,839.02): the exact quadratic cuts the box's bottom-right corner about 0.7px deep. The router accepted it because own boxes were tested shrunk by OWN_INSET = 1.5, wider than the 1px clearance. The CURVE_STEPS=40 chords are at most ~0.075px off the curve (bow 120), so sampling was not the cause; the tolerance was. Fix in scripts/layout.mjs: OWN_INSET 1.5 -> 0.5 (comment records the bound: exact curve goes no deeper than OWN_INSET + 0.1). CURVE_STEPS and HUB_ROUTE_BUDGET untouched. Added l24 to tests/layout.test.mjs: for every state of the hub fixture, every bowed (one bend point) route is sampled at 800 exact points and must not go deeper than OWN_DEPTH_MAX 0.6 into either end box; also asserts >20 bowed lines were checked. Full suite: 796/796 pass (l19-l23 green, l22 budgets intact). Dependants: export, golden, issues-overlay, render, viewer tests all pass in the full run, and git status shows no committed architecture.* file changed, so docs/architecture/architecture.model.json, architecture.files.json and archmap.html are still correct. Note: I first mistakenly ran a sed -i/mv Bash command to probe; the classifier refused it and nothing ran; I used Edit instead.",
+    "descriptive": "A bowed direct line no longer cuts its own end box's corner by 0.7px; the own-box tolerance is 0.5px and a regression case locks it."
+  },
+  "testsAdded": [
+    "l24: every bowed line of every hub-fixture state, sampled on the exact curve, stays within 0.6px depth of both its own end boxes"
+  ],
+  "casesAdded": [
+    "l24"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:ff6224b5a938f5192bab2980af4c24dfbc5c32853bf687d893e93e33d8490a4c\",\"dirtyDigest\":\"sha256:98ed8f29077448e85e12afd810d72b09a279586384742ce9e1fbf6ec68c8d0f5\",\"dirtyPaths\":{\"scripts/layout.mjs\":\"9696093d266956cf\",\"tests/layout.test.mjs\":\"89914174dd4d6e84\"},\"head\":\"37b0b70\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/layout.mjs\",\"tests/layout.test.mjs\"],\"scopeDigest\":\"sha256:0f0cbae4de93e48f6fdf4d9deef7451a2f4c62e8c5abb0f9f6c178ae3e7a2e12\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}
