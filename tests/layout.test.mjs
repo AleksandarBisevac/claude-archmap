@@ -958,7 +958,7 @@ test('l20 a grouped view with a hub group linked to 6 groups over 3 zones: in th
 // of one call and changes nothing in what the call draws.
 const STATE_PASSES_MAX = 4; // 1 + WIDEN_PASSES
 const HUB_PASS_BUDGET = 61;
-const HUB_ROUTE_BUDGET = 4450; // P20-R7: 4424 measured with the row-gap cap (4382 before: the passes stay within 61, a capped state routes on); BUG-80: 4415
+const HUB_ROUTE_BUDGET = 4415; // P20-R7: 4424 measured with the row-gap cap (4382 before: the passes stay within 61, a capped state routes on); BUG-80: 4415; BUG-81: 4415, the budget set to it
 
 test('l22 laying out the hub fixture stays within a recorded budget of passes and routings: a group state packs again only while lane demand remains, and the stats record changes nothing in the output', async () => {
   const { viewProjection, folderGroups, layoutGroupState, layoutModel } = await lazy();
@@ -1097,4 +1097,38 @@ test('l25 on the spoke fixture the lanes keep aggregated lines apart before the 
     assert.equal(JSON.stringify(st), JSON.stringify(await layoutGroupState(sub, folderGroups(sub.nodes), id)), `${name}: the stats record changes the output`);
   }
   assert.ok(total <= SPOKE_REPAIRS_MAX, `${total} lines re-routed by the track repair, over ${SPOKE_REPAIRS_MAX}: ${repaired.join('; ')}`);
+});
+
+// BUG-81: the group states of the hub fixture cost about 3x their CPU time before P20.14 (3.4s against 1.2s, process.cpuUsage, runs
+// interleaved), and most of it was the detour router: a Dijkstra search for each of the 4415 routings, which settled every state
+// cheaper than the route it found. The router is now an A* search (the Manhattan distance to the nearest goal as the least cost
+// left), which settles a quarter of the states for the same routes, and the grid, the bounding boxes and the badge counts are
+// worked out once instead of once a test; the hub states cost about 1.9x their time before P20.14 (2.2s), with the same drawing.
+// The cost is held in work, not seconds, as in l22: the routings (as many as before: the widening passes route every line again,
+// and a memo of routes never hit, a widening moving the boxes) and the states their searches settle stay within a budget. And the
+// work bought nothing back in crowding: the hub fixture's open-group states draw no more crowdings (shared segments, badges over
+// another line) than the 120 they drew before (1236 before P20.14). Zero, which l20 holds the spoke fixture to, is not reached here.
+const HUB_SEARCH_MAX = 930000; // states settled over the 16 states (921920 measured; 3887384 with the Dijkstra search)
+const HUB_OPEN_CROWD_MAX = 120; // crowdings over the hub fixture's open-group states (120 measured, before and after BUG-81)
+test('l26 the hub fixture lays out within a budget of routings and of states their searches settle (the work counter), with no more open-group crowding than before', async () => {
+  const { viewProjection, folderGroups, layoutGroupState } = await lazy();
+  const m = hubModel();
+  const sub = viewProjection(m, m.views[0]);
+  const g = folderGroups(sub.nodes);
+  let routes = 0, searched = 0;
+  const crowded = [];
+  for (const id of [null, ...g.list.map((x) => x.id)]) {
+    const name = id ? `open ${id}` : 'overview';
+    const stats = {};
+    const st = await layoutGroupState(sub, g, id, { stats });
+    assert.ok(Number.isInteger(stats.routes) && stats.routes > 0, `${name}: the stats record counts the routings (${JSON.stringify(stats)})`);
+    routes += stats.routes;
+    searched += stats.searched;
+    const { missing, shared, under } = crowding(m, g, st, id);
+    assert.deepEqual(missing, [], `${name}: lines or badges without a route`);
+    if (id) crowded.push(...shared.map((s) => `${name}: shared ${s}`), ...under.map((u) => `${name}: badge ${u}`));
+  }
+  assert.ok(routes <= HUB_ROUTE_BUDGET, `${routes} routings over the hub fixture's states, over ${HUB_ROUTE_BUDGET}`);
+  assert.ok(Number.isInteger(searched) && searched <= HUB_SEARCH_MAX, `${searched} states settled by the router's searches over the hub fixture's states, over ${HUB_SEARCH_MAX}`);
+  assert.ok(crowded.length <= HUB_OPEN_CROWD_MAX, `${crowded.length} crowded lines or badges over the hub fixture's open-group states, over ${HUB_OPEN_CROWD_MAX}: ${crowded.slice(0, 8).join('; ')}`);
 });

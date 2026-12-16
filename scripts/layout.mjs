@@ -865,6 +865,9 @@ function polyEnters(pts, r, g, bb = null) {
   }
   return false;
 }
+// polyEnters([p, q], r, 0) without the list (BUG-81: routeDetour asks it of every step against every zone label)
+const segCrosses = (p, q, r) => !((p.x <= r.x && q.x <= r.x) || (p.x >= r.x + r.w && q.x >= r.x + r.w) || (p.y <= r.y && q.y <= r.y) ||
+  (p.y >= r.y + r.h && q.y >= r.y + r.h)) && segEnters(p, q, r, 0);
 // the drawn points of a direct line from p to q: straight, or the quadratic whose midpoint is m (the viewer's curveGeom), in
 // CURVE_STEPS chords - close enough to the curve that a margin of LINE_CLEAR keeps the curve itself off a box
 const CURVE_STEPS = 40;
@@ -926,6 +929,8 @@ function runAlong(a, b, ba = bboxOf(a), bb = bboxOf(b)) {
     if (L < 1e-9) continue;
     const ux = dx / L, uy = dy / L;
     const sx0 = Math.min(p.x, q.x) - TRACK_GAP, sx1 = Math.max(p.x, q.x) + TRACK_GAP, sy0 = Math.min(p.y, q.y) - TRACK_GAP, sy1 = Math.max(p.y, q.y) + TRACK_GAP;
+    // (BUG-81: a stretch of a clear of the whole of b's box is clear of each of its stretches, as the test below would find one by one)
+    if (bb.x1 < sx0 || bb.x0 > sx1 || bb.y1 < sy0 || bb.y0 > sy1) continue;
     let best = 0;
     for (let j = 1; j < b.length; j++) {
       const r = b[j - 1], s = b[j];
@@ -952,9 +957,25 @@ function runAlong(a, b, ba = bboxOf(a), bb = bboxOf(b)) {
 // how many of the lines `along` (point lists) polyline pts shares a track with
 const tracksOf = (pts, along) => {
   if (!along) return 0;
-  const bp = bboxOf(pts);
-  return along.filter((o) => { const bo = bboxOf(o); return runAlong(pts, o, bp, bo) > TRACK_SHARE || runAlong(o, pts, bo, bp) > TRACK_SHARE; }).length;
+  const bp = boxOfPts(pts);
+  let n = 0;
+  for (const o of along) {
+    const bo = boxOfPts(o);
+    if (bboxNear(bp, bo, TRACK_GAP) && (runAlong(pts, o, bp, bo) > TRACK_SHARE || runAlong(o, pts, bo, bp) > TRACK_SHARE)) n++;
+  }
+  return n;
 };
+// BUG-81: the bounding box of a drawn line's points, kept with the line: tracksOf and routeDetour's `avoid` test every line against
+// every other, so a line's box was worked out again for each line it was set against. (A list of points is never changed once a
+// line is drawn with it; the box is worked out again should its length differ)
+const ptsBox = new WeakMap();
+function boxOfPts(pts) {
+  const known = ptsBox.get(pts);
+  if (known && known.n === pts.length) return known.bb;
+  const bb = bboxOf(pts);
+  ptsBox.set(pts, { n: pts.length, bb });
+  return bb;
+}
 // the bow of a line from p to q: to the left of its direction, or (up = -1 / down = 1) away from the top or bottom sides it joins;
 // the smallest of BOWS that keeps the drawn curve clear of the boxes and off the track of every line in `along` (BUG-74), else
 // the smallest clear of the boxes, else the one entering the fewest boxes. `hits` counts boxes only.
@@ -995,18 +1016,46 @@ const stubOf = (p, side) => ({ x: p.x + OUT[side].x * DETOUR_STUB, y: p.y + OUT[
 // starts: [{p, side}] on box a; goals: [{p, side}] on box b; boxes: every box (the two ends' own included); labels: zone labels;
 // used: Map of channel stretches already taken; avoid (BUG-74, optional): the drawn points of lines a step costs DETOUR_TRACK a px
 // more to run along (runAlong: a shared stretch costs as much as a path twenty times its length), so a late detour keeps off the
-// tracks of the direct lines wherever another channel exists. Returns {start, goal, pts} (pts from the
-// start point to the goal point), or null.
+// tracks of the direct lines wherever another channel exists; work (BUG-81, optional): an object whose `searched` the states the
+// search settled are added to. Returns {start, goal, pts} (pts from the start point to the goal point), or null.
 const DETOUR_TRACK = 20;
-function routeDetour(starts, goals, boxes, labels, used, avoid = null) {
-  const axis = (pick, extra) => {
-    const edges = [...new Set(boxes.flatMap(pick))].sort((u, v) => u - v);
-    const vals = [edges[0] - DETOUR_CLEAR * 3, edges[edges.length - 1] + DETOUR_CLEAR * 3, ...extra];
+// BUG-81: the grid lines the boxes give (the midlines between neighbouring box edges, and a line DETOUR_CLEAR * 3 past the outermost
+// edges), worked out once for a list of boxes rather than once a routing: every line of a packing is routed among the same boxes.
+// A routing adds the lines through its own stub ends (`withExtra`). Sorted, each value rounded to 0.01 and held once
+const gridKept = new WeakMap();
+function gridOf(boxes) {
+  const known = gridKept.get(boxes);
+  if (known && known.n === boxes.length) return known;
+  const axis = (lo, hi) => {
+    const edges = [...new Set(boxes.flatMap((r) => [lo(r), hi(r)]))].sort((u, v) => u - v);
+    const vals = [edges[0] - DETOUR_CLEAR * 3, edges[edges.length - 1] + DETOUR_CLEAR * 3];
     for (let i = 1; i < edges.length; i++) vals.push((edges[i - 1] + edges[i]) / 2);
     return [...new Set(vals.map(r2))].sort((u, v) => u - v);
   };
+  const grid = { n: boxes.length, xs: axis((r) => r.x, (r) => r.x + r.w), ys: axis((r) => r.y, (r) => r.y + r.h) };
+  gridKept.set(boxes, grid);
+  return grid;
+}
+// a search's step costs (-1: not worked out yet), costs so far (Infinity) and the states they came from (-1), for N states: one
+// set of lists kept and reset for each search rather than three allocated a routing (routeDetour runs to its end before the next)
+const kept = { n: 0, stepCost: null, dist: null, prev: null };
+function searchBuffers(N) {
+  if (kept.n < N) Object.assign(kept, { n: N, stepCost: new Float64Array(N), dist: new Float64Array(N), prev: new Int32Array(N) });
+  kept.stepCost.fill(-1, 0, N); kept.dist.fill(Infinity, 0, N); kept.prev.fill(-1, 0, N);
+  return kept;
+}
+// the index of the first value of the sorted list `a` above v (firstAbove) or at least v (firstAtLeast); a.length when none is
+const firstAbove = (a, v) => { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] > v) hi = m; else lo = m + 1; } return lo; };
+const firstAtLeast = (a, v) => { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] >= v) hi = m; else lo = m + 1; } return lo; };
+// the sorted list `base` with the values of `extra` it does not hold yet (the list itself when it holds them all)
+function withExtra(base, extra) {
+  const add = [...new Set(extra)].filter((v) => { const i = firstAtLeast(base, v); return i === base.length || base[i] !== v; });
+  return add.length ? [...base, ...add].sort((u, v) => u - v) : base;
+}
+function routeDetour(starts, goals, boxes, labels, used, avoid = null, work = null) {
   const ends = [...starts, ...goals].map((e) => ({ ...e, s: stubOf(e.p, e.side) }));
-  const xs = axis((r) => [r.x, r.x + r.w], ends.map((e) => r2(e.s.x))), ys = axis((r) => [r.y, r.y + r.h], ends.map((e) => r2(e.s.y)));
+  const grid0 = gridOf(boxes);
+  const xs = withExtra(grid0.xs, ends.map((e) => r2(e.s.x))), ys = withExtra(grid0.ys, ends.map((e) => r2(e.s.y)));
   const nx = xs.length, ny = ys.length, at = (i, j) => ({ x: xs[i], y: ys[j] });
   const node = (pt) => xs.indexOf(r2(pt.x)) * ny + ys.indexOf(r2(pt.y));
   const startNodes = new Map(), goalNodes = new Map();
@@ -1016,17 +1065,17 @@ function routeDetour(starts, goals, boxes, labels, used, avoid = null) {
   // nearer another box than that)
   const clear = new Uint8Array(nx * ny).fill(1), free = new Uint8Array(nx * ny);
   for (const r of boxes) {
-    for (let i = 0; i < nx; i++) {
-      if (xs[i] <= r.x - DETOUR_CLEAR || xs[i] >= r.x + r.w + DETOUR_CLEAR) continue;
-      for (let j = 0; j < ny; j++) if (ys[j] > r.y - DETOUR_CLEAR && ys[j] < r.y + r.h + DETOUR_CLEAR) clear[i * ny + j] = 0;
-    }
+    // (BUG-81: the grid lines within DETOUR_CLEAR of the box found by bisection, not by a walk of every line)
+    const i0 = firstAbove(xs, r.x - DETOUR_CLEAR), i1 = firstAtLeast(xs, r.x + r.w + DETOUR_CLEAR);
+    const j0 = firstAbove(ys, r.y - DETOUR_CLEAR), j1 = firstAtLeast(ys, r.y + r.h + DETOUR_CLEAR);
+    for (let i = i0; i < i1; i++) clear.fill(0, i * ny + j0, i * ny + Math.max(j0, j1));
   }
   for (let k = 0; k < nx * ny; k++) free[k] = clear[k] || startNodes.has(k) || goalNodes.has(k) ? 1 : 0;
   // a step between neighbouring grid points, by direction d: its cost, or Infinity when it enters a box. Every box holds a grid
   // coordinate inside it on each axis (the midline of two of its edges) and blocks the grid points within DETOUR_CLEAR of it, so
   // a step between two clear grid points never enters a box; only a step from or to a stub end is tested
-  const stepCost = new Float64Array(nx * ny * 4).fill(-1);
-  const avoidBox = avoid ? avoid.map(bboxOf) : null;
+  const N = nx * ny * 4, { stepCost, dist, prev } = searchBuffers(N);
+  const avoidBox = avoid ? avoid.map(boxOfPts) : null;
   // (P20-R6: the channel stretches earlier detours took, read once into the steps of this grid they are - a stretch between two
   // neighbouring grid points, either way - instead of a key built for every step)
   const usedAt = used.size ? new Float64Array(nx * ny * 4) : null;
@@ -1056,7 +1105,7 @@ function routeDetour(starts, goals, boxes, labels, used, avoid = null) {
           const cap = laneRoom(p, q);
           if (n >= cap) c += DETOUR_FULL * (n - cap + 1);
         }
-        if (labels.some((r) => polyEnters([p, q], r, 0))) c += DETOUR_LABEL;
+        if (labels.some((r) => segCrosses(p, q, r))) c += DETOUR_LABEL;
         if (avoid) {
           // (runAlong's own first test, on the bounding boxes, made once per line instead of once per step and line)
           const sb = { x0: Math.min(p.x, q.x), y0: Math.min(p.y, q.y), x1: Math.max(p.x, q.x), y1: Math.max(p.y, q.y) };
@@ -1080,8 +1129,12 @@ function routeDetour(starts, goals, boxes, labels, used, avoid = null) {
     if (!Number.isFinite(below) || !Number.isFinite(above)) return Infinity;
     return Math.max(1, Math.floor((above - below - 2 * (LINE_CLEAR + 1)) / DETOUR_LANE) + 1);
   };
-  // Dijkstra over (grid point, direction of travel) on a binary heap ordered by cost, then state index
-  const N = nx * ny * 4, dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1);
+  // A* over (grid point, direction of travel) on a binary heap ordered by cost so far plus the least cost left, then state index.
+  // BUG-81: the search was Dijkstra's, which settles every state cheaper than the route found: a detour round a row of boxes, its
+  // bends at DETOUR_BEND each, settled most of the grid. The least cost left is the Manhattan distance to the nearest goal: no
+  // step costs less than its length, so the estimate never exceeds the cost left and never falls by more than a step costs, and the
+  // route found is a cheapest one, as before. (On the hub fixture it settles a quarter of the states Dijkstra's did, and every
+  // route of the layout tests and fixtures came out the same)
   // (P20-R6: the heap's costs and states in two arrays side by side, not a pair allocated for every push)
   const hc = [], hs = [];
   const less = (i, j) => hc[i] < hc[j] || (hc[i] === hc[j] && hs[i] < hs[j]);
@@ -1108,17 +1161,27 @@ function routeDetour(starts, goals, boxes, labels, used, avoid = null) {
       }
     }
   };
+  const gxy = [...goalNodes.keys()].map((k) => [xs[Math.floor(k / ny)], ys[k % ny]]);
+  const hAt = new Float64Array(nx * ny).fill(-1);
+  const h = (k) => {
+    if (hAt[k] >= 0) return hAt[k];
+    const x = xs[Math.floor(k / ny)], y = ys[k % ny];
+    let m = Infinity;
+    for (const [gx, gy] of gxy) m = Math.min(m, Math.abs(x - gx) + Math.abs(y - gy));
+    return (hAt[k] = m);
+  };
   for (const [k, e] of [...startNodes.entries()].sort((u, v) => u[0] - v[0])) {
     const s = k * 4 + dirIndex(OUT[e.side]);
-    if (dist[s] > 0) { dist[s] = 0; push(0, s); }
+    if (dist[s] > 0) { dist[s] = 0; push(h(k), s); }
   }
-  let best = null;
+  let best = null, searched = 0;
   while (hc.length) {
     pop();
-    const c = topC, s = topS;
-    if (c > dist[s]) continue;
-    if (best && c >= best.cost) break;
-    const k = s >> 2, d = s & 3;
+    const f = topC, s = topS;
+    const k = s >> 2, d = s & 3, c = dist[s];
+    if (f > c + h(k)) continue; // (a state pushed again since at a lower cost)
+    if (best && f >= best.cost) break;
+    searched++;
     const g = goalNodes.get(k);
     if (g) {
       const inward = dirIndex({ x: -OUT[g.side].x, y: -OUT[g.side].y });
@@ -1130,9 +1193,10 @@ function routeDetour(starts, goals, boxes, labels, used, avoid = null) {
       const sc = step(k, d2);
       if (sc === Infinity) continue;
       const k2 = k + DIRS[d2].x * ny + DIRS[d2].y, s2 = k2 * 4 + d2, c2 = c + sc + (d2 === d ? 0 : DETOUR_BEND);
-      if (c2 < dist[s2]) { dist[s2] = c2; prev[s2] = s; push(c2, s2); }
+      if (c2 < dist[s2]) { dist[s2] = c2; prev[s2] = s; push(c2 + h(k2), s2); }
     }
   }
+  if (work) work.searched = (work.searched ?? 0) + searched;
   if (!best) return null;
   const grid = [];
   for (let s = best.s; s >= 0; s = prev[s]) { const k = s >> 2; grid.push(at(Math.floor(k / ny), k % ny)); }
@@ -1413,12 +1477,18 @@ function flowOrder(children, ends, holds) {
 // members, packed in balanced rows per container; one direct line per ordered pair of drawn ends.
 // Internal: exported for tests only (layoutModel is the public entry). `route` (BF8.29) is the detour router of this one call, the
 // shipped routeDetour unless a test hands in a stand-in that finds no route (a real layout keeps its channels open, so no line is
-// boxed in there); nothing is shared between calls. `stats` (P20-R6), when given, is an object of the caller's that the call fills
-// with the work it did - `passes`, `demand` (the lane demand each pass left), `routes` (the detour routings) and `baseHeight` (P20-R7: the height of the first
-// packing, before any gap was widened) - and draws nothing
-// differently for.
+// boxed in there); nothing is shared between calls (BUG-81: the router's working lists are kept from one search to the next and
+// reset for each, and the grid a list of boxes gives is kept with that list, which a call makes for itself). `stats` (P20-R6), when
+// given, is an object of the caller's that the call fills with the work it did - `passes`, `demand` (the lane demand each pass
+// left), `routes` (the detour routings), `searched` (BUG-81: the states those routings' searches settled) and `baseHeight`
+// (P20-R7: the height of the first packing, before any gap was widened) - and draws nothing differently for.
 export async function layoutGroupState(sub, g, open, { route = routeDetour, stats = null } = {}) {
-  if (stats) { const r = route; stats.routes = 0; route = (...a) => { stats.routes++; return r(...a); }; }
+  // (`stats.routes` counts the routings; BUG-81: `stats.searched`, the states their searches settled)
+  if (stats) {
+    const r = route;
+    Object.assign(stats, { routes: 0, searched: 0 });
+    route = (starts, goals, boxes, labels, used, avoid = null) => { stats.routes++; return r(starts, goals, boxes, labels, used, avoid, stats); };
+  }
   const of = g.of;
   const shownAs = (id) => (of[id] && of[id] !== open ? of[id] : id);
   const members = new Set(open ? g.list.find((x) => x.id === open).nodes : []);
@@ -1811,8 +1881,9 @@ function routeDrawn(route) {
   return b.length === 1 ? curvePoints(s.startPoint, s.endPoint, b[0]) : [s.startPoint, ...b, s.endPoint];
 }
 // the point at share f of the length of polyline pts, and the left normal of its stretch there
-function alongPoly(pts, f) {
-  const lens = pts.slice(1).map((q, i) => Math.hypot(q.x - pts[i].x, q.y - pts[i].y));
+// (BUG-81: `lens`, the lengths of its stretches, when the caller asks for many points along one line)
+const stretchLens = (pts) => pts.slice(1).map((q, i) => Math.hypot(q.x - pts[i].x, q.y - pts[i].y));
+function alongPoly(pts, f, lens = stretchLens(pts)) {
   let left = lens.reduce((s, l) => s + l, 0) * f;
   for (let i = 0; i < lens.length; i++) {
     if (left <= lens[i] || i === lens.length - 1) {
@@ -1844,8 +1915,14 @@ function placeBadges(edges, typeN, groupIds, obstacles) {
   const drawn = Object.keys(edges).sort().map((key) => { const pts = routeDrawn(edges[key]); return { key, pts, bb: bboxOf(pts), spread: (PEER_GAP * (typeN.get(key).size - 1)) / 2 }; });
   // how many other lines a pill sits on, counted with their spread, and how many of their middle lines run inside it (a pill on
   // no line's spread is on no middle line)
-  const onLines = (r, key) => drawn.filter((d) => d.key !== key && polyEnters(d.pts, r, d.spread, d.bb)).length;
-  const onMiddles = (r, key) => drawn.filter((d) => d.key !== key && polyEnters(d.pts, r, -1, d.bb)).length;
+  // (BUG-81: counted in a loop, not a filtered list, for each of the points along each line)
+  const count = (r, key, g) => {
+    let n = 0;
+    for (const d of drawn) if (d.key !== key && polyEnters(d.pts, r, g(d), d.bb)) n++;
+    return n;
+  };
+  const onLines = (r, key) => count(r, key, (d) => d.spread);
+  const onMiddles = (r, key) => count(r, key, () => -1);
   // the best of the points that pass `ok`, in the order above (the points come from the middle out), or null
   const best = (cands, ok) => {
     let b = null;
@@ -1853,9 +1930,9 @@ function placeBadges(edges, typeN, groupIds, obstacles) {
     return b;
   };
   for (const w of want) {
-    const pts = routeDrawn(edges[w.key]), bw = badgeWidth(w.count);
+    const pts = routeDrawn(edges[w.key]), bw = badgeWidth(w.count), lens = stretchLens(pts);
     w.cands = shares.map((f) => {
-      const p = alongPoly(pts, f), x = p.x + p.nx * w.off, y = p.y + p.ny * w.off;
+      const p = alongPoly(pts, f, lens), x = p.x + p.nx * w.off, y = p.y + p.ny * w.off;
       const r = { x: x - bw / 2, y: y - BADGE_H / 2, w: bw, h: BADGE_H };
       const lines = onLines(r, w.key);
       return { x, y, r, boxes: onBox(r) ? 1 : 0, lines, middles: lines ? onMiddles(r, w.key) : 0 };
