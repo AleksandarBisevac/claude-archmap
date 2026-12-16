@@ -93,7 +93,11 @@
 // a carried store keep its id, the extracts merge nothing into a carried entity, and a store made for the area is the
 // carried one of that id, never a -2 sibling. The derivation row counts what was carried (`derived.carried`). Access
 // rows and relations carry no id and are recomputed as before. Without --changed update mode is as described above.
-// --previous without --areas treats every area as affected (full rebuild that still carries user fields).
+// --previous without --areas treats every area as affected (full rebuild that still carries user fields). Such a build
+// keeps a previous sequence or view the synthesizer did not write only when it is the user's (`locked`, `pinned` or
+// non-empty `notes`) and drops the rest: an update keeps what it did not touch, a build never carries synthesizer content
+// it did not produce. The result (and --json) reports `carried` and `dropped` as {sequences, views} counts; a locked
+// sequence or view the synthesizer rewrites keeps its authored content and is named in one conflict.
 // --areas and the fragment directory must name the same areas: an --areas entry with no fragment, and a fragment
 // whose area is not in --areas, are each reported as a conflict (exit 1 under --strict). An area whose fragment file
 // is unreadable keeps its previous elements (a conflict, and its explorer row marked skipped), and `area:<id>` of an
@@ -1924,6 +1928,12 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
   const relations = new Map(list(prev?.relations).map((r) => [relKey(r), clone(r)]));
   const sequences = new Map(list(prev?.sequences).map((s) => [s.id, clone(s)]));
   const views = new Map(list(prev?.views).map((v) => [v.id, clone(v)]));
+  const prevSeqIds = new Set(sequences.keys());
+  const prevViewIds = new Set(views.keys());
+  // what the user wrote on a sequence or view: a lock, notes or a pin; a build keeps it, never the synthesizer's own
+  const writtenSeqIds = new Set(); // ids this run's synthesizer object actually set
+  const writtenViewIds = new Set();
+  const userAuthored = (x) => x.locked === true || x.pinned === true || (typeof x.notes === 'string' && x.notes.trim() !== '');
 
   const uniqueId = (pool, id, area) => {
     let cand = `${id}-${area}`;
@@ -2603,14 +2613,44 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
     for (let i = sources.length - 1; i >= 0; i--) {
       if (isObj(sources[i]) && (sources[i].type === 'dropped-step' || (sources[i].type === 'normalisation' && sources[i].area === 'synthesizer')) && staleIds.has(sources[i].sequence)) sources.splice(i, 1);
     }
+    // a locked sequence or view of --previous is the user's: the synthesizer's rewrite of it is refused and said so
+    const lockedPrev = (map, prevIds, id) => prevIds.has(id) && map.get(id)?.locked === true;
+    const refusedLocked = [];
     for (const s of synthSeqs) {
+      if (lockedPrev(sequences, prevSeqIds, s.id)) { refusedLocked.push(`sequence ${s.id}`); continue; }
       const placed = placeSteps(clone(s));
       sources.push(...placed.rows);
-      if (placed.seq !== null) sequences.set(s.id, placed.seq);
+      if (placed.seq !== null) { sequences.set(s.id, placed.seq); writtenSeqIds.add(s.id); }
     }
-    for (const v of list(synth.views)) if (isObj(v) && typeof v.id === 'string') views.set(v.id, clone(v));
+    for (const v of list(synth.views)) {
+      if (!isObj(v) || typeof v.id !== 'string') continue;
+      if (lockedPrev(views, prevViewIds, v.id)) { refusedLocked.push(`view ${v.id}`); continue; }
+      views.set(v.id, clone(v));
+      writtenViewIds.add(v.id);
+    }
+    if (refusedLocked.length) {
+      conflicts.push({
+        ids: refusedLocked.map((x) => x.split(' ')[1]).sort(cmp),
+        reason: `locked ${refusedLocked.length === 1 ? 'element' : 'elements'} kept as authored; the synthesizer's rewrite of ${refusedLocked.join(', ')} was ignored`,
+      });
+    }
     for (const n of list(synth.notes)) if (typeof n === 'string') notes.push(n);
     for (const c of list(synth.conflicts)) if (isObj(c)) conflicts.push(clone(c));
+  }
+
+  // --- what --previous brought in that this run's synthesis did not write. An update keeps every sequence and view it
+  // did not touch. A build (--previous without --areas) is a full rebuild: it keeps only what is the user's (locked,
+  // notes, pinned) and drops the rest, so the model never carries synthesizer content this build did not produce.
+  const synthCarried = { sequences: 0, views: 0 };
+  const synthDropped = { sequences: 0, views: 0 };
+  const droppedIds = { sequences: [], views: [] }; // which ones, so a later step can tell a drop the synthesizer then rewrote
+  for (const [kind, map, prevIds, written] of [['sequences', sequences, prevSeqIds, writtenSeqIds], ['views', views, prevViewIds, writtenViewIds]]) {
+    for (const id of [...prevIds]) {
+      const item = map.get(id);
+      if (item === undefined || written.has(id)) continue; // the synthesis wrote it
+      if (updateMode || userAuthored(item)) synthCarried[kind]++;
+      else { map.delete(id); synthDropped[kind]++; droppedIds[kind].push(id); }
+    }
   }
 
   // --- views and sequences carried from --previous name nodes by id; the node set is final here, so a node this run
@@ -2739,7 +2779,7 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
   const sortRenames = renames.sort((a, b) => cmp(a.kind, b.kind) || cmp(a.from, b.from) || cmp(a.area, b.area));
   const drafts = draftSequences({ flows: derived.flows, model: ordered });
   const digest = buildDigest(ordered, { drafts });
-  return { model: ordered, digest, conflicts, renames: sortRenames, notes, zonesCreated, evidenceChecked: reader !== null };
+  return { model: ordered, digest, conflicts, renames: sortRenames, notes, zonesCreated, evidenceChecked: reader !== null, carried: synthCarried, dropped: synthDropped, droppedIds };
 }
 
 // ---------------------------------------------------------------------------
@@ -2891,7 +2931,7 @@ function main(argv) {
   else if (o.strict && conflicts.length) code = 1;
 
   if (o.json) {
-    console.log(JSON.stringify({ ok: code === 0, written: code === 0, conflicts, renames, notes, findings: verdict.findings }, null, 2));
+    console.log(JSON.stringify({ ok: code === 0, written: code === 0, conflicts, renames, notes, carried: result.carried, dropped: result.dropped, droppedIds: result.droppedIds, findings: verdict.findings }, null, 2));
   }
   for (const c of conflicts) console.error(`conflict: ${list(c.ids).join(', ')}: ${c.reason}`);
   if (!verdict.ok) {
@@ -2913,7 +2953,8 @@ function main(argv) {
     console.log(
       `merged ${model.nodes.length} nodes, ${model.edges.length} edges, ${list(model.entities).length} entities, ` +
         `${list(model.access).length} access rows into ${o.out} (${renames.length} renamed, ${conflicts.length} conflict(s))` +
-        (o.digest !== undefined ? `; digest with ${result.digest.drafts.length} drafted sequence(s) in ${o.digest}` : ''),
+        (o.digest !== undefined ? `; digest with ${result.digest.drafts.length} drafted sequence(s) in ${o.digest}` : '') +
+        (result.dropped.sequences + result.dropped.views ? `; dropped ${result.dropped.sequences} sequence(s) and ${result.dropped.views} view(s) of the previous model the build did not rewrite` : ''),
     );
   }
   return 0;

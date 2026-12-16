@@ -1241,10 +1241,20 @@ function mergeArgs(state, { out, previous, synth, digest, areas }) {
 function mergeReport(stdout) {
   try {
     const j = JSON.parse(stdout);
-    return { conflicts: list(j.conflicts), renames: list(j.renames).length, findings: list(j.findings).slice(0, MAX_MESSAGES) };
+    return {
+      conflicts: list(j.conflicts), renames: list(j.renames).length, findings: list(j.findings).slice(0, MAX_MESSAGES),
+      carried: seqViewCounts(j.carried), dropped: seqViewCounts(j.dropped),
+      droppedIds: { sequences: list(j.droppedIds?.sequences), views: list(j.droppedIds?.views) },
+    };
   } catch {
-    return { conflicts: [], renames: 0, findings: [] };
+    return { conflicts: [], renames: 0, findings: [], carried: seqViewCounts(), dropped: seqViewCounts(), droppedIds: { sequences: [], views: [] } };
   }
+}
+
+// the {sequences, views} counts merge.mjs reports of what a previous model brought in that this run did not write
+function seqViewCounts(c) {
+  const n = (v) => (Number.isInteger(v) && v >= 0 ? v : 0);
+  return { sequences: n(c?.sequences), views: n(c?.views) };
 }
 
 function validateRun(ctx, state, model) {
@@ -1304,7 +1314,7 @@ function finish(o, ctx) {
     out: model, digest, previous: state.previous, areas: state.mode === 'update' && !state.update?.partitionChanged ? mergedAreas : null,
   }), { quietStdout: true });
   const report = mergeReport(m.stdout);
-  const done = { areas: mergedAreas, notMapped: missing, introspection, conflicts: report.conflicts };
+  const done = { areas: mergedAreas, notMapped: missing, introspection, conflicts: report.conflicts, carried: report.carried, dropped: report.dropped };
   const ledger = () => writeLedger(work, 'finish', [
     ...state.areas.map((a) => agentRow('explorer', a, 'archmap-explorer', PROFILE_MODELS[state.profile].explorer, usage)),
     ...matched.extras.map((x) => agentRow('explorer', x.label, 'archmap-explorer', PROFILE_MODELS[state.profile].explorer, new Map([[x.label, x]]))),
@@ -1335,7 +1345,7 @@ function finish(o, ctx) {
     return { exitCode: v.exit === 1 ? 1 : 2, counts, ...done, validate: { command: v.command, exit: v.exit, evidenceChecked: v.evidence === 'checked' }, findings: v.findings, agents: [], next: `validate found the merged model invalid: report the findings, recorded in ${recorded}; do not patch the model by hand` };
   }
   // finish.json is what lets render run: only a model validate accepted gets one, as a merge refusal leaves none
-  writeJson(join(work, 'finish.json'), done);
+  writeJson(join(work, 'finish.json'), { ...done, droppedIds: report.droppedIds });
   const synthPath = join(work, 'synth.json');
   const brief = join(work, 'briefs', 'synthesizer.md');
   writeBrief(brief, synthBrief({ digest, synth: synthPath, profile: state.profile, touched: state.update?.touched ?? null }));
@@ -1368,6 +1378,8 @@ function render(o, ctx) {
   const nothing = state.update?.nothing === true;
   let done = { areas: [], notMapped: [], introspection: [], conflicts: [] };
   let conflicts = [];
+  let carried = seqViewCounts();
+  let dropped = seqViewCounts();
   const rows = [];
   if (!nothing) {
     const synth = join(work, 'synth.json');
@@ -1383,6 +1395,13 @@ function render(o, ctx) {
     }), { quietStdout: true });
     const report = mergeReport(m.stdout);
     conflicts = report.conflicts;
+    // finish already dropped what the build did not keep (render's --previous is finish's model): its drops count,
+    // less the ones the synthesizer has just written again
+    carried = report.carried;
+    const synthObj = readJson(synth, 'synth file');
+    const rewrote = (kind) => new Set(list(synthObj?.[kind]).map((x) => x?.id));
+    const stillGone = (kind) => list(done.droppedIds?.[kind]).filter((id) => !rewrote(kind).has(id)).length;
+    dropped = { sequences: stillGone('sequences') + report.dropped.sequences, views: stillGone('views') + report.dropped.views };
     if (m.exit !== 0) {
       writeLedger(work, 'render', [...rows, ...ctx.ledger]);
       return { exitCode: m.exit === 1 ? 1 : 2, conflicts, findings: report.findings.map((f) => `${f.code} ${f.pointer || '/'} ${f.message}`), agents: [], ledger: { total: ledgerSummary(work).total }, next: 'merge refused the synthesizer object: report its findings' };
@@ -1437,13 +1456,15 @@ function render(o, ctx) {
     fileIndex,
     validate: { command: v.command, exit: v.exit, evidenceChecked: v.evidence === 'checked' },
     counts,
+    carried,
+    dropped,
     conflicts,
     notMapped: done.notMapped,
     skipped,
     profile: state.profile,
     findings: v.findings,
     ledger: { total: ledger.total },
-    report: reportSkeleton({ state, files, fileIndex, v, counts, conflicts, notMapped: done.notMapped, skipped, ledger }),
+    report: reportSkeleton({ state, files, fileIndex, v, counts, carried, dropped, conflicts, notMapped: done.notMapped, skipped, ledger }),
     agents,
     next: exitCode !== 0
       ? 'a step found the model invalid and nothing was rendered: report the findings'
@@ -1460,12 +1481,13 @@ function fileIndexLine(fi) {
   return `File index: ${fi.path} (${fi.listed} files listed${cut}${fi.embedded ? '' : '; not embedded in the HTML by this render'})`;
 }
 
-function reportSkeleton({ state, files, fileIndex, v, counts, conflicts, notMapped, skipped, ledger }) {
+function reportSkeleton({ state, files, fileIndex, v, counts, carried, dropped, conflicts, notMapped, skipped, ledger }) {
   return [
     `Files written: ${files.model}, ${files.layout}, ${files.html}`,
     fileIndexLine(fileIndex),
     `Validate: ${v.command} -> exit ${v.exit} (evidence ${v.evidence === 'checked' ? 'checked at meta.commit' : v.evidence})`,
     `Elements: ${counts.nodes} nodes, ${counts.edges} edges, ${counts.entities} entities, ${counts.sequences} sequences, ${counts.views} views`,
+    `Previous sequences and views: ${carried.sequences} sequences and ${carried.views} views kept from the previous model; ${dropped.sequences} sequences and ${dropped.views} views dropped (a build keeps only locked, noted or pinned ones the synthesis did not write)`,
     `Not mapped: ${notMapped.length ? notMapped.join(', ') : 'none'}`,
     `Skipped or not checked: ${skipped.length ? skipped.join('; ') : 'none recorded'}`,
     `Conflicts: ${conflicts.length ? conflicts.map((c) => `${list(c.ids).join(', ')}: ${c.reason}`).join('; ') : 'none'}`,

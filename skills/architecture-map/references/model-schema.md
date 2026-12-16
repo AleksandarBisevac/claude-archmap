@@ -177,6 +177,13 @@ when its evidence changed; edges and entities are carried on evidence only. Enti
 the `derivation` row counts the carried elements (`derived.carried`). Without `--changed` an affected area is
 replaced by its fragment wholesale.
 
+Sequences and views of the previous model follow the same split. An update keeps those it did not touch. A full build
+(a previous model and no `--areas`) keeps a previous sequence or view the new synthesis did not write only when it is the
+user's (`locked: true`, `pinned: true` or non-empty `notes`) and drops the rest, so a build never carries synthesizer
+content it did not produce; a locked one the synthesizer rewrites keeps its authored content and is named in a conflict.
+`merge.mjs --json` and the render step report the `carried` and `dropped` counts as `{sequences, views}`, and the final
+report has a line for them.
+
 What it cannot cite (a file no node owns, a table no entity models, an import line it cannot find) is counted in the
 `derivation` row of `meta.sources`. It also writes `<work>/digest.json`, under 30 K characters: node ids with kind,
 zone, level, title and role; the edge list; entity names and stores; access rows; the model's sequence ids; and

@@ -1993,3 +1993,31 @@ test('p58 render hands the sidecar to render.mjs with --files, and the HTML embe
   assert.ok(html.includes('id="archmap-files"'), 'the HTML embeds the index');
   assert.equal(c.render.json.fileIndex.embedded, true);
 });
+
+test('p59 a full build over an earlier model drops the sequences and views the new synthesis did not write, keeps locked ones, and finish, render and the report say how many of each', () => {
+  const r = fixtureRepo('node-api-keep');
+  const first = chain(r, 'keep');
+  const modelPath = join(first.o, 'architecture.model.json');
+  const model = readJson(modelPath);
+  const base = model.sequences[0];
+  model.sequences.push({ ...structuredClone(base), id: 'stale-flow', title: 'Stale' }, { ...structuredClone(base), id: 'locked-flow', title: 'Locked', locked: true });
+  model.views = [...(model.views ?? []), { id: 'stale-view', title: 'Stale', nodes: [model.nodes[0].id] }];
+  writeFileSync(modelPath, JSON.stringify(model, null, 2) + '\n');
+  const w = join(tmp, 'work-keep2');
+  assert.equal(step(['plan', r, '--work', w, '--out', first.o, '--project', 'node-api', '--generated-at', GENERATED_AT]).status, 0);
+  cannedInto(w);
+  const finish = step(['finish', '--work', w]);
+  assert.equal(finish.status, 0, finish.stdout);
+  // before the synthesizer has run, the earlier build's own sequences and views are not yet rewritten, so they count too
+  assert.deepEqual(finish.json.dropped, { sequences: 2, views: model.views.length }, 'finish reports what the build dropped');
+  assert.deepEqual(finish.json.carried, { sequences: 1, views: 0 }, 'and what it kept of the user\'s');
+  cpSync(SYNTH, join(w, 'synth.json'));
+  const render = step(['render', '--work', w]);
+  assert.equal(render.status, 0, render.stdout);
+  const out = readJson(modelPath);
+  assert.deepEqual(out.sequences.map((s) => s.id).sort(), ['list-books', 'locked-flow']);
+  assert.ok(!(out.views ?? []).some((v) => v.id === 'stale-view'), 'the stale view is gone');
+  assert.deepEqual(render.json.carried, { sequences: 1, views: 0 });
+  assert.deepEqual(render.json.dropped, { sequences: 1, views: 1 }, 'render reports the build\'s drops, finish\'s included');
+  assert.match(render.json.report, /1 sequences and 0 views kept from the previous model; 1 sequences and 1 views dropped/);
+});

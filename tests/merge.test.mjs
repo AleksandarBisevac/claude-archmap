@@ -3215,3 +3215,53 @@ test('m53c an edge whose only evidence is unparseable is dropped with a reason, 
   assert.ok(row.skipped.reasons.some((r) => /edge e1/.test(r)), JSON.stringify(row.skipped));
   assert.equal(validate(model).ok, true, JSON.stringify(validate(model).findings));
 });
+
+// A build over a previous model must not silently carry synthesizer content it did not produce (BUG-71).
+const withUserSequences = () => {
+  const prev = clone(built().model);
+  const seq = (id, extra = {}) => ({
+    id, title: id, participants: [{ id: 'ui', label: 'UI', node: 'ui' }, { id: 'svc', label: 'Service', node: 'svc' }],
+    steps: [{ m: ['ui', 'svc'], k: 'api', t: 'POST /x', d: 'Creates it', r: ['web/app.js:3'] }], ...extra,
+  });
+  prev.sequences.push(seq('stale-flow'), seq('locked-flow', { locked: true }), seq('noted-flow', { notes: 'Walked through with the team.' }));
+  prev.views.push(
+    { id: 'stale-view', title: 'Stale', nodes: ['ui'] },
+    { id: 'locked-view', title: 'Locked', nodes: ['ui', 'svc'], locked: true },
+    { id: 'pinned-view', title: 'Pinned', nodes: ['svc'], pinned: true },
+  );
+  return prev;
+};
+
+test('m54 a build over a previous model keeps only locked and user-authored sequences and views the new synthesis did not write, drops the rest and reports both counts', () => {
+  const prev = withUserSequences();
+  const r = merge({ fragments: buildFrags(), previous: prev, synth: readJson(join(FIX, 'synth.json')), meta: META });
+  assert.deepEqual(ids(r.model.sequences), ['locked-flow', 'noted-flow', 'place-order']);
+  assert.deepEqual(ids(r.model.views), ['locked-view', 'pinned-view', 'system']);
+  assert.equal(r.model.sequences.find((s) => s.id === 'noted-flow').notes, 'Walked through with the team.');
+  assert.equal(r.model.views.find((v) => v.id === 'pinned-view').pinned, true);
+  assert.deepEqual(r.carried, { sequences: 2, views: 2 });
+  assert.deepEqual(r.dropped, { sequences: 1, views: 1 });
+  assert.equal(validate(r.model).ok, true, JSON.stringify(validate(r.model).findings));
+});
+
+test('m54b a build with no synthesizer object drops the unlocked sequences and views too; an update (--areas) keeps what it did not touch and drops nothing', () => {
+  const prev = withUserSequences();
+  const build = merge({ fragments: buildFrags(), previous: prev, meta: META });
+  assert.deepEqual(ids(build.model.sequences), ['locked-flow', 'noted-flow']);
+  assert.deepEqual(ids(build.model.views), ['locked-view', 'pinned-view']);
+  assert.deepEqual(build.dropped, { sequences: 2, views: 2 });
+  const upd = merge({ fragments: loadDir(join(FIX, 'update', 'frags')), previous: prev, areas: ['api', 'web'], meta: {} });
+  assert.ok(ids(upd.model.sequences).includes('stale-flow'), 'an update keeps the sequences it did not touch');
+  assert.ok(ids(upd.model.views).includes('stale-view'));
+  assert.deepEqual(upd.dropped, { sequences: 0, views: 0 });
+});
+
+test('m54c a locked sequence or view the synthesizer rewrites keeps its content and yields a conflict', () => {
+  const prev = withUserSequences();
+  const synth = { sequences: [{ id: 'locked-flow', title: 'Rewritten', participants: [], steps: [] }], views: [{ id: 'locked-view', title: 'Rewritten', nodes: ['ui'] }] };
+  const r = merge({ fragments: buildFrags(), previous: prev, synth, meta: META });
+  assert.equal(r.model.sequences.find((s) => s.id === 'locked-flow').title, 'locked-flow');
+  assert.equal(r.model.views.find((v) => v.id === 'locked-view').title, 'Locked');
+  const c = r.conflicts.find((x) => x.ids.includes('locked-flow') && x.ids.includes('locked-view'));
+  assert.ok(c && /locked/i.test(c.reason), JSON.stringify(r.conflicts));
+});
