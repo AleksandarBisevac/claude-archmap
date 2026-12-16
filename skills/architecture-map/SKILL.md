@@ -203,8 +203,9 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/pipeline.mjs" render --work <work> --usage s
 
 Only the orchestrator writes `architecture.model.json`, through this step.
 In it the orchestrator's driver merges the synthesizer's object into the model and validates it with `--repo`, lays it
-out (seeded from the previous layout, so only new nodes move) and renders the clean `archmap.html`. Exit 1: a step found
-the model invalid and nothing was rendered; report `findings`.
+out (seeded from the previous layout, so only new nodes move), writes `architecture.files.json` (the tracked files at
+`meta.commit`, capped at 5000 rows) beside the model and renders the clean `archmap.html`. Exit 1: a step found the
+model invalid and nothing was rendered; report `findings`.
 
 ### 6. Report
 
@@ -310,6 +311,7 @@ Each step of `pipeline.mjs` wraps the bundled scripts, which stay usable on thei
 |---|---|---|
 | `prescan.mjs` | Inventory, stacks, the area partition, one full extract and one explorer summary per area; files under a fixtures, __fixtures__ or testdata directory, or an examples or samples directory below a tests, test, __tests__ or fixtures one, are test data, in no stack or area, and listed under `skipped` (the count, the first 50 files with their reason, a row per directory); plan returns them as `testData` and the final report names them under "Skipped or not checked" | 0 ok, 2 usage or unreadable repo |
 | `diffmap.mjs` | Maps the commits since `meta.commit` onto areas, nodes, entities and sequences (update) | 0 ok, 2 usage or unknown base |
+| `fileindex.mjs` | The tracked files of one commit with sizes and line counts; the driver uses its library: plan builds it at the commit that becomes `meta.commit`, render caps it and writes `architecture.files.json` | 0 ok, 2 usage or no such commit |
 | `merge.mjs` | Normalises and truncates the fragments, makes the entities and queue nodes the extracts declare, computes cross-area and queue edges, zones, access rows and relations, writes the digest, merges the synthesizer's object | 0 ok, 1 invalid result, 2 usage |
 | `validate.mjs` | Schema, references and, with `--repo`, every evidence path and line range at `meta.commit` | 0 valid, 1 findings, 2 usage |
 | `layout.mjs` | Build-time ELK layout, seeded from the previous layout file | 0 ok, 1 invalid model, 2 usage |

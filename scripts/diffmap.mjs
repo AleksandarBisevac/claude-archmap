@@ -11,7 +11,8 @@
 // affected node. `uncovered` lists new files that no area owns.
 // The directory holding <model.json> (the --out directory of the build, docs/architecture by default) is the map's
 // own output: a file under it is never a changed file, so committing the map's artifacts affects no area. A model
-// outside the repository, or at its root, excludes nothing.
+// outside the repository, or at its root, excludes nothing. That includes architecture.files.json, the file index
+// the build writes beside the model: a commit that changes only it affects no area and no node.
 // docs/audit/** is skipped the same way: the audit plugin's records (the plan, the journal, the evidence returns) are
 // not architecture, so a commit that touches only them affects no node and does not make the map stale. Every other
 // path stays mapped. A commit that touches only docs/audit is not counted as a commit behind either.

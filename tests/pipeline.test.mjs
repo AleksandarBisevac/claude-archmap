@@ -1855,3 +1855,138 @@ test('p52 with more skipped directories than SKIPPED_CAP and the docs/audit rows
   assert.equal(Number(data[1]), base.count + extra, 'test data excludes the audit records');
   assert.equal(Number(audit[1]) + Number(data[1]), td.count, 'the two counts add up to the skipped total');
 });
+
+// ---- the file index (P20.2): plan builds <work>/files.json, render caps it into <out>/architecture.files.json ----
+const FILEINDEX = join(ROOT, 'scripts/fileindex.mjs');
+const RENDER = join(ROOT, 'scripts/render.mjs');
+
+/** A full plan, finish and render over `r`, with the canned fragments and synthesizer object; returns the three steps. */
+function chain(r, name, { renderArgs = [], planExtra = [] } = {}) {
+  const w = join(tmp, `work-${name}`);
+  const o = join(tmp, `out-${name}`);
+  const plan = step(['plan', r, '--work', w, '--out', o, '--project', 'node-api', '--generated-at', GENERATED_AT, ...planExtra]);
+  assert.equal(plan.status, 0, plan.stdout);
+  cannedInto(w);
+  const finish = step(['finish', '--work', w]);
+  assert.equal(finish.status, 0, finish.stdout);
+  cpSync(SYNTH, join(w, 'synth.json'));
+  const render = step(['render', '--work', w, ...renderArgs]);
+  assert.equal(render.status, 0, render.stdout);
+  return { w, o, plan, finish, render, sidecar: join(o, 'architecture.files.json') };
+}
+
+test('p53 plan writes the uncapped index to <work>/files.json and render writes <out>/architecture.files.json whose commit is meta.commit, equal to what fileindex.mjs prints for that commit; the report names the file', () => {
+  const r = fixtureRepo('node-api-fi');
+  const c = chain(r, 'fi');
+  const head = git(r, 'rev-parse', 'HEAD');
+  const workIndex = readJson(join(c.w, 'files.json'));
+  assert.equal(workIndex.commit, head, 'the work index is of the commit that becomes meta.commit');
+  assert.deepEqual(workIndex.collapsed, [], 'the work index is uncapped');
+  assert.ok(existsSync(c.sidecar), 'architecture.files.json written beside the model');
+  const sidecar = readJson(c.sidecar);
+  assert.equal(sidecar.commit, readJson(join(c.o, 'architecture.model.json')).meta.commit);
+  assert.equal(sidecar.commit, head);
+  assert.ok(sidecar.counts.listed > 0 && sidecar.dirs.some((d) => d.f.some((f) => f[0] === 'books.controller.ts')), 'the tracked files are listed');
+  const cli = execFileSync(process.execPath, [FILEINDEX, r, '--commit', head], { encoding: 'utf8' });
+  assert.equal(readFileSync(c.sidecar, 'utf8'), cli, 'under the cap the sidecar is the fileindex.mjs output for the commit');
+  assert.equal(c.render.json.fileIndex.path, c.sidecar);
+  assert.equal(c.render.json.fileIndex.commit, head);
+  assert.equal(c.render.json.fileIndex.collapsed, 0);
+  assert.ok(c.render.json.report.includes(c.sidecar), 'the final report names the file');
+  assert.doesNotMatch(c.render.json.report, /collapsed/, 'nothing was cut, so no collapsed count');
+  assert.ok(c.render.json.runs.every((x) => x.exit === 0));
+});
+
+test('p54 update: plan --update and render rewrite the index for the new commit; an update with nothing affected regenerates it for the unchanged meta.commit', () => {
+  const r = fixtureRepo('node-api-fiu');
+  const c = chain(r, 'fiu');
+  writeFileSync(join(r, 'src/books/reviews.controller.ts'), "import { Controller, Get } from '@nestjs/common';\n\n@Controller('reviews')\nexport class ReviewsController {\n  @Get()\n  list() {\n    return [];\n  }\n}\n");
+  git(r, 'add', '-A');
+  git(r, 'commit', '-q', '-m', 'reviews');
+  const head2 = git(r, 'rev-parse', 'HEAD');
+  const w = join(tmp, 'work-fiu-update');
+  const plan = step(['plan', r, '--work', w, '--out', c.o, '--update', '--generated-at', GENERATED_AT]);
+  assert.equal(plan.status, 0, plan.stdout);
+  assert.equal(readJson(join(w, 'files.json')).commit, head2, 'update plan builds the index for the new commit');
+  cpSync(join(CANNED, 'src.json'), join(w, 'fragments', 'src.json'));
+  assert.equal(step(['finish', '--work', w, '--usage', 'src=9k']).status, 0);
+  cpSync(SYNTH, join(w, 'synth.json'));
+  assert.equal(step(['render', '--work', w]).status, 0);
+  const sidecar = readJson(c.sidecar);
+  assert.equal(sidecar.commit, head2);
+  assert.equal(sidecar.commit, readJson(join(c.o, 'architecture.model.json')).meta.commit);
+  assert.ok(sidecar.dirs.some((d) => d.f.some((f) => f[0] === 'reviews.controller.ts')), 'the new file is in the index');
+  // nothing changed since: the sidecar is regenerated for the unchanged meta.commit
+  rmSync(c.sidecar);
+  const w2 = join(tmp, 'work-fiu-noop');
+  const noop = step(['plan', r, '--work', w2, '--out', c.o, '--update', '--generated-at', GENERATED_AT]);
+  assert.equal(noop.status, 0, noop.stdout);
+  assert.deepEqual(noop.json.agents, []);
+  const re = step(['render', '--work', w2]);
+  assert.equal(re.status, 0, re.stdout);
+  assert.ok(existsSync(c.sidecar), 'a no-op update leaves a sidecar');
+  const again = readJson(c.sidecar);
+  assert.equal(again.commit, readJson(join(c.o, 'architecture.model.json')).meta.commit);
+  assert.equal(again.commit, head2);
+  assert.deepEqual(again, sidecar);
+});
+
+test('p55 a fresh plan removes the old <work>/files.json; a repository without commits builds with no index and says so', () => {
+  const r = fixtureRepo('node-api-fiw');
+  const w = join(tmp, 'work-fiw');
+  const args = ['plan', r, '--work', w, '--out', join(tmp, 'out-fiw'), '--project', 'node-api', '--generated-at', GENERATED_AT];
+  assert.equal(step(args).status, 0);
+  writeFileSync(join(w, 'files.json'), 'STALE\n');
+  assert.equal(step(args).status, 0);
+  assert.equal(readJson(join(w, 'files.json')).commit, git(r, 'rev-parse', 'HEAD'), 'the stale work file is replaced by a fresh index');
+  // a repository with files and no commit
+  const bare = join(tmp, 'node-api-nocommit');
+  cpSync(REPO_SRC, bare, { recursive: true });
+  git(bare, 'init', '-q');
+  const w2 = join(tmp, 'work-fiw-nocommit');
+  const plan = step(['plan', bare, '--work', w2, '--out', join(tmp, 'out-fiw-nocommit'), '--project', 'node-api', '--generated-at', GENERATED_AT]);
+  assert.equal(plan.status, 0, plan.stdout);
+  assert.ok(!existsSync(join(w2, 'files.json')), 'no index without a commit');
+  assert.ok(plan.json.findings.some((f) => /file index/i.test(f) && /commit/i.test(f)), `a finding says so: ${JSON.stringify(plan.json.findings)}`);
+});
+
+test('p56 with --files-cap 3 the sidecar holds at most 3 rows and the report names how many directories collapsed', () => {
+  const r = fixtureRepo('node-api-ficap');
+  const c = chain(r, 'ficap', { renderArgs: ['--files-cap', '3'] });
+  const sidecar = readJson(c.sidecar);
+  assert.ok(sidecar.counts.listed <= 3, `${sidecar.counts.listed} rows listed`);
+  assert.ok(sidecar.collapsed.length > 0, 'the cap cut');
+  assert.equal(sidecar.counts.files, readJson(join(c.w, 'files.json')).counts.files, 'every file is still counted');
+  assert.equal(c.render.json.fileIndex.collapsed, sidecar.collapsed.length);
+  const line = c.render.json.report.split('\n').find((l) => l.startsWith('File index: '));
+  assert.ok(line, 'the report has a File index line');
+  assert.ok(line.includes(c.sidecar), line);
+  assert.ok(line.includes(`${sidecar.collapsed.length} director`), `the line names the collapsed count: ${line}`);
+  const bad = step(['render', '--work', c.w, '--files-cap', 'x']);
+  assert.equal(bad.status, 2, '--files-cap takes a positive integer');
+});
+
+test('p57 two runs with a fixed --generated-at give a byte-identical sidecar and HTML', () => {
+  const r = fixtureRepo('node-api-fidet');
+  const c = chain(r, 'fidet');
+  const first = { side: readFileSync(c.sidecar), html: readFileSync(join(c.o, 'archmap.html')) };
+  rmSync(c.o, { recursive: true, force: true });
+  const plan = step(['plan', r, '--work', c.w, '--out', c.o, '--project', 'node-api', '--generated-at', GENERATED_AT]);
+  assert.equal(plan.status, 0, plan.stdout);
+  cannedInto(c.w);
+  assert.equal(step(['finish', '--work', c.w]).status, 0);
+  cpSync(SYNTH, join(c.w, 'synth.json'));
+  assert.equal(step(['render', '--work', c.w]).status, 0);
+  assert.ok(first.side.equals(readFileSync(c.sidecar)), 'the sidecar is byte-identical');
+  assert.ok(first.html.equals(readFileSync(join(c.o, 'archmap.html'))), 'the HTML is byte-identical');
+});
+
+test('p58 render hands the sidecar to render.mjs with --files exactly when render.mjs takes that option', () => {
+  const takes = /--files\b/.test(spawnSync(process.execPath, [RENDER, '--help'], { encoding: 'utf8' }).stdout);
+  const r = fixtureRepo('node-api-fihand');
+  const c = chain(r, 'fihand');
+  const run = c.render.json.runs.find((x) => x.script === 'render.mjs');
+  assert.equal(run.args.includes('--files'), takes, `render.mjs ${takes ? 'takes' : 'does not take'} --files: ${run.args.join(' ')}`);
+  if (takes) assert.ok(readFileSync(join(c.o, 'archmap.html'), 'utf8').includes('id="archmap-files"'), 'the HTML embeds the index');
+  assert.equal(c.render.json.fileIndex.embedded, takes);
+});

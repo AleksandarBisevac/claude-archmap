@@ -5,7 +5,7 @@
 //   node scripts/pipeline.mjs plan <repo> [--work <dir>] [--out <dir>] [--scope <path>] [--profile max|balanced|economy]
 //        [--issues] [--update [--since <sha>]] [--project <name>] [--generated-at <iso>]
 //   node scripts/pipeline.mjs finish --work <dir> [--usage <area>=<tokens>[@<duration>] ...] [--allow-missing]
-//   node scripts/pipeline.mjs render --work <dir> [--usage <label>=<tokens>[@<duration>] ...]
+//   node scripts/pipeline.mjs render --work <dir> [--usage <label>=<tokens>[@<duration>] ...] [--files-cap <n>]
 //   node scripts/pipeline.mjs issues --work <dir> [--usage <label>=<tokens>[@<duration>]] [--anchors a,b]
 //   node scripts/pipeline.mjs ledger --work <dir> [--usage reviewer=<tokens>[@<duration>]]
 //
@@ -22,7 +22,9 @@
 //         --out and briefs only the affected areas (and the areas of new files no area owns), naming the previous
 //         model so ids stay stable; when nothing is affected it lists no call and the next step is render. The
 //         diffmap report is kept as <work>/diffmap.json; files under --out (the map's own output, committed or
-//         not) are never changed files, so they make no area affected.
+//         not) are never changed files, so they make no area affected. It also builds the uncapped file index of the
+//         commit that becomes meta.commit (the previous meta.commit when an update finds nothing affected) into
+//         <work>/files.json; a repository without commits gets none and a finding says so.
 // finish  checks that every planned fragment is in <work>/fragments/ (a missing one exits 2 and names the file;
 //         --allow-missing merges without it and names the area as not mapped), introspects each database file
 //         prescan listed when its CLI (sqlite3, duckdb) is on PATH, read-only and schema only, else records the
@@ -34,7 +36,10 @@
 // render  merges <work>/synth.json into the model (merge.mjs --synth --previous <work>/model.json), writes it to
 //         --out, validates it with --repo, lays it out (seeded from the layout file in --out) and renders the clean
 //         HTML (with archmap.theme.json when --out holds one). It prints the files, the counts, the ledger and a
-//         final report skeleton; with --issues it also prints the reviewer Agent call.
+//         final report skeleton; with --issues it also prints the reviewer Agent call. Before the HTML it caps
+//         <work>/files.json (capFileIndex, --files-cap n, default 5000 rows; a file a node maps or evidence cites
+//         is collapsed last) into <out>/architecture.files.json and hands it to render.mjs with --files once
+//         render.mjs takes that option; the report's File index line names the file and the collapsed count.
 // ledger  records the reviewer's row after an --issues review and prints the ledger.
 // issues  (after a plan with --issues and a render) reads the reviewer's object from <work>/reviewer.json, merges it
 //         into the overlay <home>/.claude/archmap/<repo-slug>/issues.json (issues.mjs merge, validated against the
@@ -68,6 +73,8 @@ import { tmpdir, userInfo } from 'node:os';
 import { basename, dirname, join, relative, resolve, isAbsolute, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { matchAny } from './lib/glob.mjs';
+import { nodeResolver } from './lib/owner.mjs';
+import { FILES_CAP, buildFileIndex, capFileIndex, fileIndexText } from './lib/prescan/fileindex.mjs';
 import { CAPS, MONOLITH_LINES } from './merge.mjs';
 import { SKIPPED_CAP } from './prescan.mjs';
 import { makeRow, readLedger, renderTable, summarize } from './usage.mjs';
@@ -117,7 +124,7 @@ const LEDGER_PARTS = ['plan', 'finish', 'render', 'ledger'];
 // what plan removes from <work> before a fresh build: only these names, never the directory itself
 const BUILD_FILES = [
   'pipeline.json', 'prescan.json', 'extracts', 'briefs', 'fragments', 'synth.json', 'model.json', 'premerge.json',
-  'digest.json', 'finish.json', 'finish-error.json', 'reviewer.json', 'ledger', 'usage.jsonl', 'diffmap.json',
+  'digest.json', 'finish.json', 'finish-error.json', 'reviewer.json', 'ledger', 'usage.jsonl', 'diffmap.json', 'files.json',
 ];
 
 const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
@@ -138,7 +145,7 @@ class StepError extends Error {
 const FLAGS = {
   plan: { value: ['--work', '--out', '--scope', '--profile', '--since', '--project', '--generated-at'], bool: ['--issues', '--update'], positional: 1 },
   finish: { value: ['--work'], multi: ['--usage'], bool: ['--allow-missing'], positional: 0 },
-  render: { value: ['--work'], multi: ['--usage'], bool: [], positional: 0 },
+  render: { value: ['--work', '--files-cap'], multi: ['--usage'], bool: [], positional: 0 },
   issues: { value: ['--work', '--anchors'], multi: ['--usage'], bool: [], positional: 0 },
   ledger: { value: ['--work'], multi: ['--usage'], bool: [], positional: 0 },
 };
@@ -159,6 +166,10 @@ function parseArgs(step, argv) {
     else o.positional.push(a);
   }
   if (o.positional.length > spec.positional) throw new StepError(`unexpected argument ${o.positional[spec.positional]}`);
+  if (o.filesCap !== undefined) {
+    if (!/^[1-9][0-9]*$/.test(o.filesCap)) throw new StepError(`--files-cap must be a positive integer: ${o.filesCap}`);
+    o.filesCap = Number(o.filesCap);
+  }
   if (o.work === undefined && step !== 'plan') throw new StepError('missing --work <dir>');
   return o;
 }
@@ -726,6 +737,98 @@ const overrideFor = (profile, role) => (profile === 'balanced' ? undefined : PRO
 // ---------------------------------------------------------------------------
 // plan
 
+// ---------------------------------------------------------------------------
+// the file index (docs/design.md, the Explorer panel): plan builds the uncapped index of the tree of the commit that
+// becomes meta.commit into <work>/files.json; render caps it with the final model and writes <out>/architecture.files.json
+
+const FILES_JSON = 'files.json';
+const SIDECAR = 'architecture.files.json';
+
+/** Build the uncapped index of `commit` into <work>/files.json. Returns {commit, listed} or null with a finding. */
+function buildWorkIndex(ctx, { repo, work, commit, scope }) {
+  if (!commit) {
+    ctx.findings.push('the repo has no commit: no file index is built (it lists the tracked files at meta.commit)');
+    return null;
+  }
+  try {
+    const index = buildFileIndex(repo, { commit, scope: scope ?? '' });
+    writeFileSync(join(work, FILES_JSON), fileIndexText(index));
+    return { commit: index.commit, listed: index.counts.listed };
+  } catch (e) {
+    ctx.findings.push(`no file index: ${e.message}`);
+    return null;
+  }
+}
+
+// every path an `evidence` array anywhere in the model cites
+function citedPaths(model) {
+  const out = new Set();
+  const walk = (v) => {
+    if (Array.isArray(v)) v.forEach(walk);
+    else if (isObj(v)) {
+      for (const [k, x] of Object.entries(v)) {
+        if (k === 'evidence' && Array.isArray(x)) for (const e of x) if (isObj(e) && typeof e.path === 'string') out.add(e.path);
+        walk(x);
+      }
+    }
+  };
+  walk(model);
+  return out;
+}
+
+// keep(path) for capFileIndex, the same rule as scripts/fileindex.mjs --model: a node maps the file or evidence cites it
+function keeperOf(model) {
+  const nodes = new Map(list(model?.nodes).filter((n) => isObj(n) && typeof n.id === 'string').map((n) => [n.id, n]));
+  const owner = nodeResolver(nodes);
+  const cited = citedPaths(model);
+  return (path) => cited.has(path) || owner(path) !== null;
+}
+
+// Does render.mjs take --files? Until it does (P20.3) the driver still writes the sidecar and says it was not embedded.
+function renderTakesFiles() {
+  const r = spawnSync(process.execPath, [join(SCRIPTS, 'render.mjs'), '--help'], { encoding: 'utf8' });
+  return /--files\b/.test(r.stdout ?? '');
+}
+
+/**
+ * Cap <work>/files.json with the final model and write <out>/architecture.files.json. The index must be of the model's
+ * meta.commit: a work index of another commit (an update that found nothing affected keeps the old meta.commit) is rebuilt
+ * from the repository. With no index to write, a sidecar left by an earlier build is removed, since its commit would no
+ * longer be the model's. Returns {path, commit, listed, collapsed, collapsedFiles, cap, note?} (path null when none).
+ */
+function writeSidecar(state, work, model, cap) {
+  const path = join(state.out, SIDECAR);
+  const commit = model?.meta?.commit;
+  const none = (note) => {
+    rmSync(path, { force: true });
+    return { path: null, commit: null, listed: 0, collapsed: 0, collapsedFiles: 0, cap, note };
+  };
+  if (typeof commit !== 'string' || !/^[0-9a-f]{40,64}$/.test(commit)) return none(`the model's meta.commit is not a commit of the repository`);
+  let index = null;
+  const workPath = join(work, FILES_JSON);
+  if (existsSync(workPath)) {
+    try {
+      index = JSON.parse(readFileSync(workPath, 'utf8'));
+    } catch {
+      index = null;
+    }
+  }
+  if (index?.commit !== commit) {
+    try {
+      index = buildFileIndex(state.repo, { commit, scope: state.scope ?? '' });
+    } catch (e) {
+      return none(`no file index at ${commit.slice(0, 12)}: ${e.message}`);
+    }
+  }
+  const capped = capFileIndex(index, { cap, keep: keeperOf(model) });
+  mkdirSync(state.out, { recursive: true });
+  writeFileSync(path, fileIndexText(capped));
+  return {
+    path, commit: capped.commit, listed: capped.counts.listed, collapsed: capped.collapsed.length,
+    collapsedFiles: capped.collapsed.reduce((n, c) => n + c.files, 0), cap,
+  };
+}
+
 function plan(o, ctx) {
   const [repoArg] = o.positional;
   if (repoArg === undefined) throw new StepError('missing <repo>');
@@ -780,6 +883,7 @@ function plan(o, ctx) {
   const paths = (id) => ({ extractPath: join(work, 'extracts', `${id}.json`), summaryPath: join(work, 'extracts', `${id}.summary.json`) });
   let targets = areas.map((a) => ({ ...a, ...paths(a.id) }));
   let update = null;
+  let indexCommit = pre.commit ?? null; // the commit that becomes meta.commit
   if (o.update) {
     if (!previous) throw new StepError(`--update needs a model at ${modelPath}: run a build first`);
     const dm = runScript(ctx, 'diffmap.mjs', [previous, '--repo', repo, '--json', ...(o.since ? ['--since', o.since] : [])], { quietStdout: true });
@@ -809,6 +913,8 @@ function plan(o, ctx) {
       const globs = list(prevModel?.meta?.coverage?.[id]);
       return { id, title: id, globs, files: 0, stacks: [], extractPath: null, summaryPath: null };
     });
+    // nothing affected: the model is re-rendered unchanged, so its meta.commit stays the previous one
+    if (nothing && typeof prevModel?.meta?.commit === 'string') indexCommit = prevModel.meta.commit;
     update = {
       base: report.base, head: report.head, files: list(report.files).length, nothing,
       touched: { nodes: list(report.nodes), entities: list(report.entities), sequences: list(report.sequences) },
@@ -816,6 +922,8 @@ function plan(o, ctx) {
     };
     if (!report.files?.length) ctx.findings.push('diffmap sees no committed change since meta.commit; uncommitted edits are not seen');
   }
+
+  const fileIndex = buildWorkIndex(ctx, { repo, work, commit: indexCommit, scope: o.scope });
 
   mkdirSync(join(work, 'fragments'), { recursive: true });
   const agents = [];
@@ -855,6 +963,7 @@ function plan(o, ctx) {
   const nothing = update?.nothing === true;
   return {
     work, repo, out, mode: state.mode, commit: state.commit, profile, stacks: list(pre.stacks),
+    fileIndex,
     workNote: `subagents must be able to write under ${work}: it is under the OS temp dir, which Claude Code lets a subagent write; a --work outside the project and the OS temp dir is denied`,
     areas: planned,
     ...(update?.partitionChanged ? { partitionChanged: { goneAreas: update.goneAreas, note: 'every area is briefed: the previous model was made with another partition' } } : {}),
@@ -1288,12 +1397,19 @@ function render(o, ctx) {
 
   const v = validateRun(ctx, state, files.model);
   let exitCode = v.exit === 0 ? 0 : v.exit === 1 ? 1 : 2;
+  let fileIndex = { path: null, commit: null, listed: 0, collapsed: 0, collapsedFiles: 0, embedded: false, note: 'the model was not rendered' };
   if (exitCode === 0) {
     const l = runScript(ctx, 'layout.mjs', [files.model, '--layout', files.layout]);
     exitCode = l.exit;
     if (exitCode === 0) {
       const theme = join(out, 'archmap.theme.json');
-      const r = runScript(ctx, 'render.mjs', [files.model, '--layout', files.layout, ...(existsSync(theme) ? ['--theme', theme] : []), '--out', files.html]);
+      fileIndex = writeSidecar(state, work, readJson(files.model, 'model'), o.filesCap ?? FILES_CAP);
+      fileIndex.embedded = fileIndex.path !== null && renderTakesFiles();
+      if (fileIndex.note) ctx.findings.push(fileIndex.note);
+      const r = runScript(ctx, 'render.mjs', [
+        files.model, '--layout', files.layout, ...(existsSync(theme) ? ['--theme', theme] : []),
+        ...(fileIndex.embedded ? ['--files', fileIndex.path] : []), '--out', files.html,
+      ]);
       exitCode = r.exit;
     }
   }
@@ -1324,6 +1440,7 @@ function render(o, ctx) {
   return {
     exitCode,
     files,
+    fileIndex,
     validate: { command: v.command, exit: v.exit, evidenceChecked: v.evidence === 'checked' },
     counts,
     conflicts,
@@ -1332,7 +1449,7 @@ function render(o, ctx) {
     profile: state.profile,
     findings: v.findings,
     ledger: { total: ledger.total },
-    report: reportSkeleton({ state, files, v, counts, conflicts, notMapped: done.notMapped, skipped, ledger }),
+    report: reportSkeleton({ state, files, fileIndex, v, counts, conflicts, notMapped: done.notMapped, skipped, ledger }),
     agents,
     next: exitCode !== 0
       ? 'a step found the model invalid and nothing was rendered: report the findings'
@@ -1340,9 +1457,19 @@ function render(o, ctx) {
   };
 }
 
-function reportSkeleton({ state, files, v, counts, conflicts, notMapped, skipped, ledger }) {
+// the File index line: the file, how many rows it lists, and what the cap collapsed; or why there is none
+function fileIndexLine(fi) {
+  if (!fi?.path) return `File index: none (${fi?.note ?? 'not written'})`;
+  const cut = fi.collapsed
+    ? `; the ${fi.cap}-row cap collapsed ${fi.collapsed} ${fi.collapsed === 1 ? 'directory' : 'directories'} (${fi.collapsedFiles} files)`
+    : '';
+  return `File index: ${fi.path} (${fi.listed} files listed${cut}${fi.embedded ? '' : '; not embedded in the HTML by this render'})`;
+}
+
+function reportSkeleton({ state, files, fileIndex, v, counts, conflicts, notMapped, skipped, ledger }) {
   return [
     `Files written: ${files.model}, ${files.layout}, ${files.html}`,
+    fileIndexLine(fileIndex),
     `Validate: ${v.command} -> exit ${v.exit} (evidence ${v.evidence === 'checked' ? 'checked at meta.commit' : v.evidence})`,
     `Elements: ${counts.nodes} nodes, ${counts.edges} edges, ${counts.entities} entities, ${counts.sequences} sequences, ${counts.views} views`,
     `Not mapped: ${notMapped.length ? notMapped.join(', ') : 'none'}`,
@@ -1435,7 +1562,7 @@ const STEPS = { plan, finish, render, issues: issuesStep, ledger: ledgerStep };
 const USAGE_TEXT =
   'usage: node scripts/pipeline.mjs plan <repo> [--work <dir>] [--out <dir>] [--scope <path>] [--profile p] [--issues] [--update [--since sha]] ' +
   '[--project name] [--generated-at iso] | finish --work <dir> [--usage <area>=<tokens>[@<duration>] ...] [--allow-missing] | ' +
-  'render --work <dir> [--usage <label>=<tokens>[@<duration>] ...] | issues --work <dir> [--usage reviewer=<tokens>[@<duration>]] [--anchors a,b] | ledger --work <dir> [--usage reviewer=<tokens>[@<duration>]]';
+  'render --work <dir> [--usage <label>=<tokens>[@<duration>] ...] [--files-cap <n>] | issues --work <dir> [--usage reviewer=<tokens>[@<duration>]] [--anchors a,b] | ledger --work <dir> [--usage reviewer=<tokens>[@<duration>]]';
 
 export function main(argv) {
   const [step, ...rest] = argv;

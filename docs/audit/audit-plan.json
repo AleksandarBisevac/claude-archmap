@@ -19529,7 +19529,7 @@
         {
           "id": "P20.1",
           "title": "File index: schema, builder and CLI",
-          "status": "in_progress",
+          "status": "done",
           "description": "List the tracked files of a commit with git ls-tree -r -l -z <commit> (mode, blob id, size, path); symlinks and submodule links are counted as unlisted, never read. Classify each path with the inventory's rules: vendored/generated directories, test data directories and docs/audit/** become skipped[] summary rows with reason and file count; binaries, lockfiles, minified files and files over 512 KB add to the per-directory x count; the rest become [name, bytes, lines] rows, line counts via git cat-file --batch fed in chunks. --scope restricts and keeps repo-relative paths, as in prescan. marks (entry, manifests, ci, containers) come from genericRecipe. A pure capFileIndex(index, {cap, keep}) collapses directories (unmapped and uncited first, largest first, ties by path) into collapsed[]; keep(path) is supplied by the caller (mapped through scripts/lib/owner.mjs nodeResolver, or cited by any evidence). Export the inventory's not-listed predicate from scripts/lib/prescan/inventory.mjs so index and inventory share one rule. CLI: node scripts/fileindex.mjs <repo> --commit <sha> [--scope <path>] [--model <model.json>] [--cap <n>] [--out <file>]; exit 0 ok, 2 on usage error, a non-git directory, a repo without commits or an unknown commit, writing nothing. Output is deterministic JSON (stable key order, fixed indentation, trailing newline), independent of the work tree.",
           "files": [
             "schema/archmap-files.schema.json",
@@ -19556,25 +19556,47 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "0e47e95a5519",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Added schema/archmap-files.schema.json (required schemaVersion, commit, counts, dirs; no additionalProperties false), scripts/lib/prescan/fileindex.mjs (listTree via git ls-tree -r -l -z --full-tree, readBlobs via chunked git cat-file --batch bounded by ids and bytes, buildFileIndex, pure capFileIndex, FILES_CAP=5000, fileIndexText one directory per line, resolveCommit, normaliseScope) and scripts/fileindex.mjs (CLI: <repo> --commit [--scope] [--model] [--cap] [--out]; exit 0 ok, 2 on usage, non-git dir, repo without commits, unknown commit, bad --cap/--model, writing nothing; --model builds keep() from nodeResolver plus every evidence path). In scripts/lib/prescan/inventory.mjs I exported notListedKind(rel,size,maxBytes) (binary incl. file databases, lockfile, minified, sourcemap, oversize, in the old order) and AUDIT_REASON; buildInventory now calls notListedKind, so index and inventory share one rule and prescan output is unchanged (full suite 732/732 pass, TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs, includes the prescan tests). Definitions I decided and recorded in the schema/header: counts.bytes and counts.lines total every listed file including collapsed ones; collapsed[].files counts rows plus the directory's x, and counts.unlisted drops by that x; counts.files = listed + skipped + unlisted + sum(collapsed.files); collapsed[] sorted by dir; marks (entry, manifests, ci, containers) from genericRecipe over the listed files with a package.json-only blob reader (work-tree independent); skipped rows keyed by outermost vendored/audit/test-data directory with the inventory's reasons. Dependants: the 8+ importers of inventory.mjs (diffmap, containers, data-platform, generic, iac, node-backend, partition, pipelines, prescan) are still correct because only additive exports were added and the dropped-file counting logic is behaviour-identical; fileindex.mjs, scripts/fileindex.mjs, the schema and the test have no importers yet (EX2/EX3 will wire them). Only Edit/Write used for file changes; a stray no-op python3 heredoc printed 'noop' and wrote nothing.",
+            "descriptive": "A deterministic, work-tree-independent file index builder, cap and CLI with its schema, sharing the inventory's not-listed rule."
           },
           "startedAt": "2026-12-16T08:09:28Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T08:17:38Z",
+          "verifiedBy": [
+            "fi1 byte-identical runs, dirty tree and untracked file change nothing, --out writes the same bytes",
+            "fi2 code-unit order of dirs, files and skipped rows, root is the empty string",
+            "fi3 skipped rows for test data, docs/audit and vendored dirs with reason and count",
+            "fi4 x counts for binary, lockfile, minified, oversized, symlink, submodule, verified through a git PATH shim that no such blob id reaches cat-file --batch",
+            "fi5 bytes equal blob sizes, line counts incl. no trailing newline, empty, CRLF, multibyte; counts add up; marks",
+            "fi6 --scope subtree with repo-relative paths",
+            "fi7 pure capFileIndex order, ties, counts identity, input not mutated; fi7b CLI cap with --model keeping mapped and cited files, bad --cap exits 2",
+            "fi8 schema validation, no additionalProperties false, negative cases",
+            "fi9 unknown commit, non-git, empty repo, bad usage exit 2 writing nothing",
+            "fi10 static no-shell check, tracked executable never run, work tree untouched, only read-only plumbing git commands via PATH shim"
+          ],
           "reviewPerTask": "phase",
           "testEvidence": {
             "runId": "2026-12-16T08:17:36Z.90f9fa",
             "status": "passed",
             "at": "2026-12-16T08:17:36Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "0e47e95a5519",
+            "at": "2026-12-16T08:17:38Z"
+          },
+          "redFirst": {
+            "at": "2026-12-16T08:16:29Z",
+            "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/fileindex.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases fi1 (house FAIL), fi2 (house FAIL), fi3 (house FAIL), fi4 (house FAIL), fi5 (house FAIL), fi6 (house FAIL), fi7 (house FAIL), fi7b (house FAIL) and 3 more, but HEAD's own tests on HEAD's code are not green (no tally or error reader matched its output, so no line of it is quoted as decisive) - the command is already red (or unreadable) at HEAD - narrow it to the task's cases - SELFTEST FAILED: 0/11 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "P20.2",
           "title": "Pipeline wiring: build and update write architecture.files.json",
-          "status": "pending",
+          "status": "in_progress",
           "description": "scripts/pipeline.mjs: plan builds the uncapped index for the commit that becomes meta.commit into <work>/files.json (BUILD_FILES gains files.json; a fresh plan removes the old work file); render applies capFileIndex with the final model (keep = owned through the shared nodeResolver, or cited by any evidence) and writes <out>/architecture.files.json, then passes it to render.mjs with --files. --update regenerates it for the new commit; an update with nothing affected regenerates it for the unchanged meta.commit. A repository without commits builds with no index and says so. The final report names the file and, when the cap cut, the collapsed count. Update skills/architecture-map/SKILL.md only where it lists what each driver step runs. scripts/diffmap.mjs: a commit that changes only architecture.files.json under the output directory affects no area and no node.",
           "files": [
             "scripts/pipeline.mjs",
@@ -19605,16 +19627,29 @@
           "dependsOn": [
             "P20.1"
           ],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-16T08:17:47Z",
           "completedAt": null,
-          "verifiedBy": []
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-16T08:17:46Z",
+              "text": "the self-map quotes the pipeline's 'Usage ledger' label from the model, which this task does not change; the committed HTML is re-rendered in P20.7",
+              "waives": "docs/architecture/archmap.html"
+            }
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T08:29:25Z.5c5636",
+            "status": "passed",
+            "at": "2026-12-16T08:29:25Z"
+          }
         },
         {
           "id": "P20.3",
@@ -19629,7 +19664,10 @@
             "tests/render.test.mjs",
             "tests/validate.test.mjs",
             "tests/commands.test.mjs",
-            "tests/readme.test.mjs"
+            "tests/readme.test.mjs",
+            "scripts/pipeline.mjs",
+            "tests/pipeline.test.mjs",
+            "tests/e2e.test.mjs"
           ],
           "tests": {
             "mode": "tdd",
@@ -19659,7 +19697,13 @@
           },
           "startedAt": null,
           "completedAt": null,
-          "verifiedBy": []
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-16T08:28:14Z",
+              "text": "P20.2 hands the sidecar to render.mjs through a probe: pipeline render runs render.mjs --help and passes --files only when the usage names it. When render.mjs gains --files here, replace the probe with a direct --files argument in scripts/pipeline.mjs, adjust the probe test p58, and make tests/e2e.test.mjs efx1 assert the archmap-files block unconditionally."
+            }
+          ]
         },
         {
           "id": "P20.4",
@@ -20043,6 +20087,43 @@
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-74-ng0"
+        },
+        {
+          "id": "P20.13-ng0",
+          "title": "Fix BUG-75-ng0",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "scripts/lib/prescan/fileindex.mjs",
+            "scripts/fileindex.mjs",
+            "scripts/pipeline.mjs",
+            "tests/fileindex.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-75-ng0"
         }
       ],
       "area": "viewer",
@@ -20949,7 +21030,8 @@
       "P13.8",
       "BF4.3",
       "BF4.17-p5e",
-      "P20.2"
+      "P20.2",
+      "P20.3"
     ],
     "tests/fixtures/e2e/": [
       "P5.5",
@@ -21215,7 +21297,9 @@
       "BF7.4-2fl",
       "P20.2",
       "P20.9-ng0",
-      "P20.10-ng0"
+      "P20.10-ng0",
+      "P20.13-ng0",
+      "P20.3"
     ],
     "tests/pipeline.test.mjs": [
       "P10.4-2xj",
@@ -21250,7 +21334,8 @@
       "BF6.5",
       "BF7.2",
       "BF7.4-2fl",
-      "P20.2"
+      "P20.2",
+      "P20.3"
     ],
     "tests/fixtures/e2e": [
       "P10.4-2xj"
@@ -21573,14 +21658,17 @@
       "P20.1"
     ],
     "scripts/lib/prescan/fileindex.mjs": [
-      "P20.1"
+      "P20.1",
+      "P20.13-ng0"
     ],
     "scripts/fileindex.mjs": [
-      "P20.1"
+      "P20.1",
+      "P20.13-ng0"
     ],
     "tests/fileindex.test.mjs": [
       "P20.1",
-      "P20.7"
+      "P20.7",
+      "P20.13-ng0"
     ],
     "tests/fixtures/glob-cases.json": [
       "P20.4"
@@ -22992,6 +23080,27 @@
         "tests/layout.test.mjs"
       ],
       "taskId": "P20.12-ng0",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-75-ng0",
+      "title": "File-index keep rule and cited-path collection are duplicated between the pipeline and the fileindex CLI",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-16T08:28:08Z",
+      "reportedBy": null,
+      "description": "scripts/pipeline.mjs carries a copy of citedPaths and the keep(path) rule from scripts/fileindex.mjs, which does not export them. The two copies can drift, so the CLI backfill and a build could cap the same model differently.",
+      "repro": "Read both files: two implementations of the same rule.",
+      "expected": "one exported helper (for example keepForModel(model) in scripts/lib/prescan/fileindex.mjs) used by both; a test that the CLI and the pipeline cap one model identically.",
+      "actual": "two copies.",
+      "files": [
+        "scripts/lib/prescan/fileindex.mjs",
+        "scripts/fileindex.mjs",
+        "scripts/pipeline.mjs",
+        "tests/fileindex.test.mjs"
+      ],
+      "taskId": "P20.13-ng0",
       "fixedIn": null,
       "notes": null
     }

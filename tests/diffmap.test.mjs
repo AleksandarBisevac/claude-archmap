@@ -316,3 +316,25 @@ test('d15 a model whose area ids come from an older partition: diffmap reports t
   assert.deepEqual(r.uncovered, ['lib/new.ts']);
   assert.deepEqual(diffmap(model, { files: [{ status: 'M', path: 'src/auth/login.ts' }, { status: 'A', path: 'lib/new.ts' }] }), r, 'deterministic');
 });
+
+test('dfx1 a commit that changes only architecture.files.json under the output directory affects no area and no node, however many files the index lists', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'archmap-diffmap-files-'));
+  git(dir, 'init', '-q');
+  for (const f of ['api/a.js', 'web/w.js', 'db/schema.sql', 'queue/q.js', 'queue/job.js', 'config/app.yml', 'README.md', 'docs/guide.md']) put(dir, f);
+  const base = commit(dir, 'base');
+  const model = modelFor(base);
+  // an area and a node that own the whole docs tree, the output directory included
+  model.meta.coverage.docs = ['docs/**'];
+  model.nodes.push({ id: 'n-docs', zone: 'z', kind: 'module', title: 'Docs', paths: ['docs/**'], level: 2, evidence: ev('docs/guide.md') });
+  const modelPath = join(dir, 'docs/architecture/architecture.model.json');
+  put(dir, 'docs/architecture/architecture.model.json', JSON.stringify(model));
+  put(dir, 'docs/architecture/architecture.files.json', '{\n  "commit": "' + base + '"\n}\n');
+  commit(dir, 'map artifacts');
+  put(dir, 'docs/architecture/architecture.files.json', '{\n  "commit": "' + base + '",\n  "dirs": [{"d": "api", "f": [["a.js", 2, 1]]}]\n}\n');
+  commit(dir, 'regenerate the file index');
+  const r = spawnSync(process.execPath, [CLI, modelPath, '--repo', dir, '--json'], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  const j = JSON.parse(r.stdout);
+  assert.deepEqual([j.files, j.areas, j.nodes, j.dependents, j.entities, j.sequences, j.uncovered], [[], [], [], [], [], [], []], JSON.stringify(j));
+  rmSync(dir, { recursive: true, force: true });
+});

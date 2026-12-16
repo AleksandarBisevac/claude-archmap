@@ -233,6 +233,36 @@ test('e5 the driver chain (pipeline.mjs plan, finish, render) on the fixture pas
   assert.doesNotMatch(html.replace(/<script type="application\/json"[\s\S]*?<\/script>/g, ''), /\bfetch\(\s*['"`]https?:/, 'no remote fetch');
 });
 
+test('efx1 the whole chain on the fixture writes architecture.files.json at meta.commit and the HTML carries the archmap-files block', () => {
+  const repo9 = join(work, 'node-api-files');
+  cpSync(REPO_SRC, repo9, { recursive: true });
+  git(repo9, 'init', '-q');
+  git(repo9, 'add', '-A');
+  git(repo9, 'commit', '-q', '-m', 'initial');
+  const w = join(work, 'files-work');
+  const o = join(work, 'files-out');
+  const drive = (...args) => JSON.parse(run('pipeline.mjs', args));
+  assert.equal(drive('plan', repo9, '--work', w, '--out', o, '--project', 'node-api', '--generated-at', GENERATED_AT).exit, 0);
+  cpSync(join(E2E, 'pipeline/fragments'), join(w, 'fragments'), { recursive: true });
+  assert.equal(drive('finish', '--work', w).exit, 0);
+  cpSync(join(E2E, 'synth.json'), join(w, 'synth.json'));
+  const render = drive('render', '--work', w);
+  assert.equal(render.exit, 0);
+  const index = readJson(join(o, 'architecture.files.json'));
+  assert.equal(index.commit, readJson(render.files.model).meta.commit);
+  assert.equal(index.commit, git(repo9, 'rev-parse', 'HEAD'));
+  assert.ok(index.dirs.some((d) => d.f.some((f) => f[0] === 'books.controller.ts')), 'the tracked files are listed');
+  const html = readFileSync(render.files.html, 'utf8');
+  // render.mjs --files is P20.3's: until render.mjs takes the option the driver says the index was not embedded
+  const takesFiles = /--files\b/.test(run('render.mjs', ['--help']));
+  assert.equal(render.fileIndex.embedded, takesFiles);
+  const block = /<script type="application\/json" id="archmap-files">([\s\S]*?)<\/script>/.exec(html);
+  if (takesFiles) {
+    assert.ok(block, 'the HTML carries the archmap-files block');
+    assert.equal(JSON.parse(block[1]).commit, index.commit, 'the embedded index is the sidecar');
+  } else assert.equal(block, null, 'render.mjs does not take --files yet: no block');
+});
+
 // e6: the mixed fixture (an API, a compose file, a workflow, a Terraform module, a dbt project) through the whole
 // no-LLM chain. The one explorer fragment is the API node, the only thing a script cannot name by itself; every
 // container, pipeline, resource and dbt element comes from the prescan extractors through merge --extracts.
