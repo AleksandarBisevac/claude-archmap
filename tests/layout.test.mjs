@@ -654,3 +654,132 @@ test('l16 layoutModel takes no groupOrder option: the placement by relation weig
   assert.ok(!src.includes('groupOrder'), 'layout.mjs no longer mentions groupOrder');
   assert.ok(!/order === 'weight'|order === 'name'/.test(src), 'layout.mjs keeps no order branch');
 });
+
+// BUG-74: in the grouped trust view of a real backend map, the aggregated lines between four groups over three zones all took one
+// shared corridor under the zones: the lines ran on top of each other, crossed boxes that were not their ends, and their count badges
+// stacked so a reader could not tell which badge belonged to which line. The corridor fixture is shaped like that case: a tools
+// group in the partner zone, an orders and a catalog group in the stores zone, an api group in the web zone, a few loose components
+// in each zone, and eight group-to-group lines of two or more relations each, some of them in both directions.
+const corridorModel = () => {
+  const m = clone(model);
+  m.zones = m.zones.filter((z) => ['zx-partners', 'zd-stores', 'zb-web'].includes(z.id));
+  const node = (id, zone, path) => ({ id, zone, kind: 'module', level: 3, title: id, sub: [], role: `the ${id} module`, facts: [],
+    evidence: [{ path: path.replace('**', 'index.ts'), lines: '1' }], paths: [path] });
+  const tools = [0, 1, 2].map((j) => node(`tool-${j}`, 'zx-partners', `tools/t${j}/**`));
+  const orders = [0, 1, 2, 3].map((j) => node(`ord-${j}`, 'zd-stores', `orders/o${j}/**`));
+  const catalog = [0, 1, 2, 3].map((j) => node(`cat-${j}`, 'zd-stores', `catalog/c${j}/**`));
+  const api = [0, 1, 2, 3, 4].map((j) => node(`api-${j}`, 'zb-web', `api/a${j}/**`));
+  const loose = [node('vendor-a', 'zx-partners', 'vendor/a/**'),
+    ...['cache', 'queue', 'blob', 'audit'].map((s) => node(`st-${s}`, 'zd-stores', `${s}/**`)),
+    ...['boot', 'config', 'health', 'metrics'].map((s) => node(`web-${s}`, 'zb-web', `${s}/**`))];
+  m.nodes = [...tools, ...orders, ...catalog, ...api, ...loose];
+  const edges = [];
+  const add = (from, to, type) => edges.push({ id: `c${edges.length + 1}`, from, to, type, desc: type,
+    evidence: [{ path: `src/x/${edges.length + 1}.ts`, lines: '1' }], confidence: 'verified', foundBy: 'static' });
+  const many = (as, bs, type, n) => { for (let i = 0; i < n; i++) add(as[i % as.length].id, bs[(i * 3 + 1) % bs.length].id, type); };
+  // the eight aggregated group-to-group lines
+  many(tools, orders, 'sql', 2); many(tools, catalog, 'sql', 3); many(tools, api, 'call', 4); many(api, tools, 'call', 2);
+  many(api, orders, 'sql', 5); many(api, catalog, 'sql', 4); many(orders, api, 'call', 3); many(catalog, api, 'call', 2);
+  // the loose components' lines: obstacles and lines of their own
+  add('web-boot', 'api-0', 'call'); add('web-boot', 'api-1', 'call'); add('web-config', 'api-2', 'call');
+  add('api-3', 'st-cache', 'sql'); add('api-4', 'st-cache', 'sql'); add('api-1', 'st-queue', 'sql');
+  add('tool-0', 'st-blob', 'sql'); add('vendor-a', 'web-health', 'call'); add('web-metrics', 'st-audit', 'sql');
+  m.edges = edges;
+  m.entities = []; m.relations = []; m.access = []; m.sequences = [];
+  m.views = [{ id: 'trust', title: 'Trust', zones: ['zx-partners', 'zd-stores', 'zb-web'] }];
+  return m;
+};
+// the length of line `a` that runs along line `b`: within `near` px of it and heading the same way or the opposite way (within
+// about 15 degrees), sampled every 1px along `a` - a crossing is not a shared stretch, however shallow its angle
+const nearestDir = (pt, pts) => {
+  let best = Infinity, dir = null;
+  for (let i = 1; i < pts.length; i++) {
+    const p = pts[i - 1], q = pts[i], dx = q.x - p.x, dy = q.y - p.y, L2 = dx * dx + dy * dy;
+    if (!L2) continue;
+    const t = Math.max(0, Math.min(1, ((pt.x - p.x) * dx + (pt.y - p.y) * dy) / L2));
+    const d = Math.hypot(pt.x - (p.x + t * dx), pt.y - (p.y + t * dy));
+    if (d < best) { best = d; dir = { x: dx / Math.sqrt(L2), y: dy / Math.sqrt(L2) }; }
+  }
+  return { d: best, dir };
+};
+const sharedLength = (a, b, near = 3) => {
+  let len = 0;
+  for (let i = 1; i < a.length; i++) {
+    const p = a[i - 1], q = a[i], L = Math.hypot(q.x - p.x, q.y - p.y), n = Math.max(1, Math.ceil(L));
+    if (!L) continue;
+    const ux = (q.x - p.x) / L, uy = (q.y - p.y) / L;
+    for (let s = 0; s < n; s++) {
+      const t = (s + 0.5) / n, hit = nearestDir({ x: p.x + t * (q.x - p.x), y: p.y + t * (q.y - p.y) }, b);
+      if (hit.d < near && Math.abs(ux * hit.dir.x + uy * hit.dir.y) > 0.966) len += L / n;
+    }
+  }
+  return len;
+};
+const BADGE_GAP = 4; // px: the least clear space between two count badges
+
+test('l19 in a grouped view with 4 groups over 3 zones and 8 aggregated relations, no two aggregated lines share a segment, no line crosses a box that is not its end, and count badges keep a minimum gap and sit on their own line', async () => {
+  const { viewProjection, folderGroups, layoutGroupState } = await lazy();
+  const m = corridorModel();
+  const sub = viewProjection(m, m.views[0]);
+  const g = folderGroups(sub.nodes);
+  assert.equal(g.list.length, 4, `the fixture has four groups: ${g.list.map((x) => x.id).join(', ')}`);
+  assert.equal(new Set(g.list.map((x) => x.zone)).size, 3, 'over three zones');
+  const c = await layoutGroupState(sub, g, null);
+  assert.equal(JSON.stringify(await layoutGroupState(sub, folderGroups(sub.nodes), null)), JSON.stringify(c), 'the routing is deterministic');
+  const isGroup = (id) => g.list.some((x) => x.id === id);
+  // the lines the viewer draws: one per ordered pair of drawn ends, counting its relations per type
+  const lines = new Map();
+  for (const e of m.edges) {
+    const a = g.of[e.from] ?? e.from, b = g.of[e.to] ?? e.to;
+    if (a === b) continue;
+    const k = `${a}>${b}`;
+    if (!lines.has(k)) lines.set(k, new Map());
+    lines.get(k).set(e.type, (lines.get(k).get(e.type) ?? 0) + 1);
+  }
+  const groupPairs = [...lines.keys()].filter((k) => k.split('>').every(isGroup));
+  assert.equal(groupPairs.length, 8, `eight group-to-group lines: ${groupPairs.join(', ')}`);
+  const agg = [...lines.keys()].filter((k) => k.split('>').some(isGroup)).sort();
+  const pts = new Map([...lines.keys()].map((k) => {
+    assert.ok(c.edges[k], `${k} is not routed`);
+    return [k, routePts(c.edges[k])];
+  }));
+  // no two aggregated lines run on one track: each has its own port on a shared box side and its own offset where they run side by
+  // side, so no stretch longer than a crossing lies within 3px of another aggregated line
+  const shared = [];
+  for (let i = 0; i < agg.length; i++) {
+    for (let j = i + 1; j < agg.length; j++) {
+      const s = Math.max(sharedLength(pts.get(agg[i]), pts.get(agg[j])), sharedLength(pts.get(agg[j]), pts.get(agg[i])));
+      if (s > 12) shared.push(`${agg[i]} / ${agg[j]} (${s.toFixed(0)}px)`);
+    }
+  }
+  assert.deepEqual(shared, [], `${shared.length} pairs of aggregated lines share a segment`);
+  // no line runs through a box that is not one of its two ends, nor through its own
+  const crossing = [];
+  for (const [k, p] of pts) {
+    for (const [id, r] of Object.entries(c.nodes)) {
+      if (p.slice(1).some((q, i) => segInside(p[i], q, r))) crossing.push(`${k} ${k.split('>').includes(id) ? 'through its own box' : 'over'} ${id}`);
+    }
+  }
+  assert.deepEqual(crossing, [], `${crossing.length} lines cross a box`);
+  // every count badge sits on its own line, no other line runs under it, and two badges keep BADGE_GAP of clear space between them
+  const pills = [];
+  for (const k of agg) {
+    for (const [type, count] of lines.get(k)) {
+      const p = c.edges[k].badges && c.edges[k].badges[type];
+      assert.ok(p && Number.isFinite(p.x) && Number.isFinite(p.y), `${k} ${type} has no badge point`);
+      const d = distToPoly(p, pts.get(k)), most = (PEER_GAP * (lines.get(k).size - 1)) / 2 + 1.5;
+      assert.ok(d <= most, `the ${k} ${type} badge sits ${d.toFixed(1)}px off its line`);
+      const w = badgeW(count);
+      pills.push({ k, label: `${k} ${type}`, x: p.x - w / 2, y: p.y - BADGE_H / 2, w, h: BADGE_H });
+    }
+  }
+  const under = [];
+  for (const pill of pills) {
+    for (const [k, p] of pts) if (k !== pill.k && p.slice(1).some((q, i) => segInside(p[i], q, pill))) under.push(`${pill.label} over ${k}`);
+  }
+  assert.deepEqual(under, [], `${under.length} count badges sit on a line that is not theirs`);
+  const grow = (r) => ({ x: r.x - BADGE_GAP / 2, y: r.y - BADGE_GAP / 2, w: r.w + BADGE_GAP, h: r.h + BADGE_GAP });
+  const clash = [];
+  for (let i = 0; i < pills.length; i++) for (let j = i + 1; j < pills.length; j++) if (overlap(grow(pills[i]), grow(pills[j]))) clash.push(`${pills[i].label} / ${pills[j].label}`);
+  assert.deepEqual(clash, [], `${clash.length} pairs of count badges are closer than ${BADGE_GAP}px`);
+});

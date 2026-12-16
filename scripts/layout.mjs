@@ -679,6 +679,7 @@ const LABEL_CHAR = 7.6; // a zone or frame label's width per character, so a con
 const BOWS = [0, 24, 48, 80, 120]; // the bows a direct line tries, smallest first
 const PORT_STEP = 14; // the lines on one side of a box meet it this far apart where the side allows (BUG-67) ...
 const PORT_MIN = 5; // ... and never closer than this
+const PAIR_GAP = 18; // BUG-74: how far apart the two directions of a pair run when both are direct lines (a count badge is 17px tall)
 
 // Balanced rows, in the items' order: as many rows as greedy filling to maxW needs, then as even a count per row as the width
 // allows (12 boxes that fill 5 + 5 + 2 become 4 + 4 + 4).
@@ -765,10 +766,17 @@ function weightedRows(children, base, maxW, gap, joins, weight) {
   return { rows: placed.every((row) => rowWidth(row, gap) <= maxW + EPS) ? placed : rowsOf(placed.flat(), maxW, gap), centre: true };
 }
 
-// the ends of a direct line on the sides of its boxes: by default side to side as the viewer's sidesFor / anchor pick them (the
-// facing sides), or both on the top or both on the bottom sides
-const sidesOf = (a, b, how) => (how === 'top' ? ['t', 't'] : how === 'bottom' ? ['b', 'b']
-  : a.x + a.w <= b.x ? ['r', 'l'] : b.x + b.w <= a.x ? ['l', 'r'] : b.y + b.h / 2 > a.y + a.h / 2 ? ['b', 't'] : ['t', 'b']);
+// the ends of a direct line on the sides of its boxes: by default the facing sides, or both on the top or both on the bottom
+// sides. Two boxes apart on both axes face each other across the wider of the two gaps (BUG-74: a box in the next zone down and
+// a little to the side was joined from its left or right side, so every line to the zone below left the box on one short side,
+// their ports a few pixels apart and the lines on top of each other); apart on one axis only, across that one.
+const sidesOf = (a, b, how) => {
+  if (how === 'top') return ['t', 't'];
+  if (how === 'bottom') return ['b', 'b'];
+  const gx = Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w)), gy = Math.max(b.y - (a.y + a.h), a.y - (b.y + b.h));
+  if (gx >= 0 && !(gy > gx)) return a.x + a.w <= b.x ? ['r', 'l'] : ['l', 'r'];
+  return b.y + b.h / 2 > a.y + a.h / 2 ? ['b', 't'] : ['t', 'b'];
+};
 // a point on a side of box r, `t` (-0.5..0.5) along it from its middle
 const sidePoint = (r, side, t = 0) => (side === 'l' ? { x: r.x, y: r.y + r.h * (0.5 + t) } : side === 'r' ? { x: r.x + r.w, y: r.y + r.h * (0.5 + t) }
   : side === 't' ? { x: r.x + r.w * (0.5 + t), y: r.y } : { x: r.x + r.w * (0.5 + t), y: r.y + r.h });
@@ -829,21 +837,68 @@ function lineSides(a, b, keep) {
   }
   return best;
 }
+// BUG-74: two lines on one track. TRACK_GAP is the least distance two lines running the same way (or the opposite way, within
+// about 15 degrees) keep, and TRACK_SHARE the longest stretch two lines may run closer than that before they count as sharing
+// one track (a crossing, however shallow, is not a shared stretch). runAlong(a, b) is the length of polyline a that runs along
+// polyline b: for each pair of near-parallel stretches closer than TRACK_GAP, the length over which their projections overlap.
+const TRACK_GAP = 4;
+const TRACK_SHARE = 10;
+const TRACK_COS = 0.966;
+function bboxOf(pts) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of pts) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
+  return { x0, y0, x1, y1 };
+}
+const bboxNear = (a, b, g) => a.x0 <= b.x1 + g && b.x0 <= a.x1 + g && a.y0 <= b.y1 + g && b.y0 <= a.y1 + g;
+function runAlong(a, b) {
+  if (!bboxNear(bboxOf(a), bboxOf(b), TRACK_GAP)) return 0;
+  let len = 0;
+  for (let i = 1; i < a.length; i++) {
+    const p = a[i - 1], q = a[i], dx = q.x - p.x, dy = q.y - p.y, L = Math.hypot(dx, dy);
+    if (L < 1e-9) continue;
+    const ux = dx / L, uy = dy / L;
+    const sx0 = Math.min(p.x, q.x) - TRACK_GAP, sx1 = Math.max(p.x, q.x) + TRACK_GAP, sy0 = Math.min(p.y, q.y) - TRACK_GAP, sy1 = Math.max(p.y, q.y) + TRACK_GAP;
+    let best = 0;
+    for (let j = 1; j < b.length; j++) {
+      const r = b[j - 1], s = b[j];
+      if (Math.max(r.x, s.x) < sx0 || Math.min(r.x, s.x) > sx1 || Math.max(r.y, s.y) < sy0 || Math.min(r.y, s.y) > sy1) continue;
+      const ex = s.x - r.x, ey = s.y - r.y, M = Math.hypot(ex, ey);
+      if (M < 1e-9 || Math.abs(ux * ex + uy * ey) / M < TRACK_COS) continue;
+      // the stretch of b in a's frame: along a (t) and across it (d, signed), linear from r to s; the part of it closer than
+      // TRACK_GAP to a's line, and the overlap of that part with a along a
+      let t0 = (r.x - p.x) * ux + (r.y - p.y) * uy, t1 = (s.x - p.x) * ux + (s.y - p.y) * uy;
+      const d0 = (r.x - p.x) * uy - (r.y - p.y) * ux, d1 = (s.x - p.x) * uy - (s.y - p.y) * ux;
+      if (Math.abs(d1 - d0) > 1e-9) {
+        // clip [0, 1] along b to |d| < TRACK_GAP
+        const ua = (-TRACK_GAP - d0) / (d1 - d0), ub = (TRACK_GAP - d0) / (d1 - d0);
+        const lo = Math.max(0, Math.min(ua, ub)), hi = Math.min(1, Math.max(ua, ub));
+        if (hi <= lo) continue;
+        [t0, t1] = [t0 + (t1 - t0) * lo, t0 + (t1 - t0) * hi];
+      } else if (Math.abs(d0) >= TRACK_GAP) continue;
+      best = Math.max(best, Math.min(L, Math.max(t0, t1)) - Math.max(0, Math.min(t0, t1)));
+    }
+    len += best;
+  }
+  return len;
+}
+// how many of the lines `along` (point lists) polyline pts shares a track with
+const tracksOf = (pts, along) => (along ? along.filter((o) => runAlong(pts, o) > TRACK_SHARE || runAlong(o, pts) > TRACK_SHARE).length : 0);
 // the bow of a line from p to q: to the left of its direction, or (up = -1 / down = 1) away from the top or bottom sides it joins;
-// the smallest of BOWS that keeps the drawn curve clear, else the one entering the fewest boxes
-function bowLine(p, q, keep, up) {
+// the smallest of BOWS that keeps the drawn curve clear of the boxes and off the track of every line in `along` (BUG-74), else
+// the smallest clear of the boxes, else the one entering the fewest boxes. `hits` counts boxes only.
+function bowLine(p, q, keep, up, along = null) {
   const dx = q.x - p.x, dy = q.y - p.y, L = Math.hypot(dx, dy) || 1;
   const flip = up && Math.sign(dx / L) !== Math.sign(up) && dx !== 0 ? -1 : 1;
   const n = { x: (-dy / L) * flip, y: (dx / L) * flip };
   const midOf = (bow) => (bow ? { x: (p.x + q.x) / 2 + n.x * bow, y: (p.y + q.y) / 2 + n.y * bow } : null);
-  let best = 0, bestHits = Infinity;
+  let best = 0, bestHits = Infinity, bestTracks = Infinity;
   for (const bow of BOWS) {
     if (bow * 2.5 > L) break; // a short line is not bowed further than its length allows
-    const k = hitsOf(curvePoints(p, q, midOf(bow)), keep);
-    if (k < bestHits) { best = bow; bestHits = k; }
-    if (!k) break;
+    const pts = curvePoints(p, q, midOf(bow)), k = hitsOf(pts, keep), t = k ? Infinity : tracksOf(pts, along);
+    if (k < bestHits || (k === bestHits && t < bestTracks)) { best = bow; bestHits = k; bestTracks = t; }
+    if (!k && !t) break;
   }
-  return { p, q, hits: bestHits, mid: midOf(best) };
+  return { p, q, hits: bestHits, tracks: bestTracks, mid: midOf(best) };
 }
 
 // BUG-67: the detour of a line no direct curve keeps clear. It leaves its box square to its side for DETOUR_STUB, runs through the
@@ -857,14 +912,21 @@ const DETOUR_CLEAR = 8;
 const DETOUR_STUB = 12;
 const DETOUR_BEND = 40;
 const DETOUR_REUSE = 30;
+// BUG-74: what a step costs more for each detour over the lanes its channel holds (laneRoom): a channel narrower than its lines
+// need squeezed them together until they ran on one track
+const DETOUR_FULL = 150;
 const DETOUR_LABEL = 400;
 const OUT = { l: { x: -1, y: 0 }, r: { x: 1, y: 0 }, t: { x: 0, y: -1 }, b: { x: 0, y: 1 } };
 const DIRS = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }];
 const dirIndex = (v) => DIRS.findIndex((d) => d.x === v.x && d.y === v.y);
 const stubOf = (p, side) => ({ x: p.x + OUT[side].x * DETOUR_STUB, y: p.y + OUT[side].y * DETOUR_STUB });
 // starts: [{p, side}] on box a; goals: [{p, side}] on box b; boxes: every box (the two ends' own included); labels: zone labels;
-// used: Map of channel stretches already taken. Returns {start, goal, pts} (pts from the start point to the goal point), or null.
-function routeDetour(starts, goals, boxes, labels, used) {
+// used: Map of channel stretches already taken; avoid (BUG-74, optional): the drawn points of lines a step costs DETOUR_TRACK a px
+// more to run along (runAlong: a shared stretch costs as much as a path twenty times its length), so a late detour keeps off the
+// tracks of the direct lines wherever another channel exists. Returns {start, goal, pts} (pts from the
+// start point to the goal point), or null.
+const DETOUR_TRACK = 20;
+function routeDetour(starts, goals, boxes, labels, used, avoid = null) {
   const axis = (pick, extra) => {
     const edges = [...new Set(boxes.flatMap(pick))].sort((u, v) => u - v);
     const vals = [edges[0] - DETOUR_CLEAR * 3, edges[edges.length - 1] + DETOUR_CLEAR * 3, ...extra];
@@ -901,12 +963,31 @@ function routeDetour(starts, goals, boxes, labels, used) {
       const p = at(i, j), q = at(i2, j2);
       if ((clear[k] && clear[k2]) || !boxes.some((r) => segEnters(p, q, r, DETOUR_CLEAR - 0.5))) {
         c = Math.abs(q.x - p.x) + Math.abs(q.y - p.y);
-        if (used.size) c += DETOUR_REUSE * (used.get(segKey(p, q)) ?? 0);
+        const n = used.size ? used.get(segKey(p, q)) ?? 0 : 0;
+        if (n) {
+          c += DETOUR_REUSE * n;
+          const cap = laneRoom(p, q);
+          if (n >= cap) c += DETOUR_FULL * (n - cap + 1);
+        }
         if (labels.some((r) => polyEnters([p, q], r, 0))) c += DETOUR_LABEL;
+        if (avoid) for (const t of avoid) c += DETOUR_TRACK * runAlong([p, q], t);
       }
     }
     stepCost[key] = c;
     return c;
+  };
+  // BUG-74: how many lanes DETOUR_LANE apart the channel of a step holds: the free width between the nearest boxes either side of
+  // it that overlap it lengthwise, less the clearance a line keeps off a box (no box on a side: room for any number)
+  const laneRoom = (p, q) => {
+    const hor = p.y === q.y, c = hor ? p.y : p.x, lo = Math.min(hor ? p.x : p.y, hor ? q.x : q.y), hi = Math.max(hor ? p.x : p.y, hor ? q.x : q.y);
+    let below = -Infinity, above = Infinity;
+    for (const r of boxes) {
+      const a0 = hor ? r.x : r.y, a1 = hor ? r.x + r.w : r.y + r.h, c0 = hor ? r.y : r.x, c1 = hor ? r.y + r.h : r.x + r.w;
+      if (a1 <= lo || a0 >= hi) continue;
+      if (c1 <= c) below = Math.max(below, c1); else if (c0 >= c) above = Math.min(above, c0);
+    }
+    if (!Number.isFinite(below) || !Number.isFinite(above)) return Infinity;
+    return Math.max(1, Math.floor((above - below - 2 * (LINE_CLEAR + 1)) / DETOUR_LANE) + 1);
   };
   // Dijkstra over (grid point, direction of travel) on a binary heap ordered by cost, then state index
   const N = nx * ny * 4, dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1);
@@ -972,8 +1053,12 @@ const segKey = (p, q) => (p.x < q.x || (p.x === q.x && p.y < q.y) ? `${p.x},${p.
 // a state that run on one channel line and overlap are set apart in lanes DETOUR_LANE apart, centred on the line and squeezed into
 // the free width the boxes beside them leave (keeping keep.grow + 1 off them), in the order of their keys; a detour's first and
 // last stretch (from and to its ports) stay where they are, so its ends keep their ports. A detour the lanes would bring onto a
-// box keeps its channel. routes: [{key, pts, keep}] in key order; their pts are replaced.
-const DETOUR_LANE = 6;
+// box keeps its channel. routes: [{key, pts, keep}] in key order; their pts are replaced. `boxes` is every rectangle a line keeps
+// off: the boxes and, since BUG-74, the zone labels (a lane squeezed onto a label made its detour fall back onto the channel line,
+// on top of the lane left there).
+// BUG-74: 12, up from 6 - a count badge (17px tall, 16px or more wide) on a lane six pixels from the next covered both lanes, so
+// a reader could not tell which line it counted; twelve keeps a badge on its own lane where the channel has the room
+const DETOUR_LANE = 12;
 function laneDetours(routes, boxes) {
   const byLine = new Map();
   for (const r of routes) {
@@ -994,27 +1079,65 @@ function laneDetours(routes, boxes) {
         if (c1 <= s.c) s.min = Math.max(s.min, c1 + M - s.c);
         else if (c0 >= s.c) s.max = Math.min(s.max, c0 - M - s.c);
       }
-      const k = `${hor ? 'h' : 'v'}${s.c}`;
+      const k = hor ? 'h' : 'v';
       if (!byLine.has(k)) byLine.set(k, []);
       byLine.get(k).push(s);
     }
   }
-  for (const k of [...byLine.keys()].sort()) {
-    const list = byLine.get(k).sort((u, v) => u.lo - v.lo || u.hi - v.hi || (u.r.key < v.r.key ? -1 : 1));
-    const comps = [];
-    let cur = null, end = -Infinity;
-    for (const s of list) {
-      if (cur && s.lo < end - 0.5) { cur.push(s); end = Math.max(end, s.hi); } else { cur = [s]; comps.push(cur); end = s.hi; }
+  // BUG-74: stretches on channel lines closer than DETOUR_LANE (a channel's midline and the stub column of a port beside it) that
+  // overlap lengthwise draw on one track as much as stretches on the same line do, so the stretches set out together are the
+  // connected sets of stretches of one direction within DETOUR_LANE of each other across and overlapping along. In a set, each
+  // stretch takes the first lane no stretch overlapping it lengthwise has taken (in the order of their lines, then keys: two
+  // stretches that never run side by side share a lane), the lanes DETOUR_LANE apart and as near centred on the middle of the
+  // set's lines as keeps each stretch within its own free width. Where no placement of the lanes does, the spacing shrinks (to
+  // three quarters, then a half, a third, a quarter of DETOUR_LANE); failing that, the set falls back to the free width all its
+  // stretches share, its stretches spread evenly over it.
+  const laneSet = (comp) => {
+    const n = comp.length, side = (u, v) => u.lo < v.hi - 0.5 && v.lo < u.hi - 0.5;
+    const lane = [];
+    comp.forEach((s, i) => {
+      const taken = new Set();
+      for (let j = 0; j < i; j++) if (side(s, comp[j])) taken.add(lane[j]);
+      let x = 0;
+      while (taken.has(x)) x++;
+      lane.push(x);
+    });
+    const L = Math.max(...lane) + 1, mid = (comp[0].c + comp[n - 1].c) / 2;
+    for (const f of [1, 0.75, 0.5, 1 / 3, 0.25]) {
+      // lane x lies at base + x * g; the bases that keep every stretch within its own free width, the one nearest centring the
+      // lanes on the middle of the set's lines
+      const g = DETOUR_LANE * f;
+      const lo = Math.max(...comp.map((s, i) => s.c + s.min - lane[i] * g)), hi = Math.min(...comp.map((s, i) => s.c + s.max - lane[i] * g));
+      if (hi < lo) continue;
+      const base = Math.min(Math.max(mid - ((L - 1) / 2) * g, lo), hi);
+      return comp.map((s, i) => base + lane[i] * g);
     }
-    for (const comp of comps) {
+    return null;
+  };
+  for (const k of [...byLine.keys()].sort()) {
+    const list = byLine.get(k).sort((u, v) => u.c - v.c || u.lo - v.lo || u.hi - v.hi || (u.r.key < v.r.key ? -1 : 1));
+    const root = list.map((_, i) => i);
+    const find = (i) => (root[i] === i ? i : (root[i] = find(root[i])));
+    for (let i = 0; i < list.length; i++) {
+      for (let j = i + 1; j < list.length && list[j].c - list[i].c < DETOUR_LANE - 1e-9; j++) {
+        if (list[i].lo < list[j].hi - 0.5 && list[j].lo < list[i].hi - 0.5) root[find(j)] = find(i);
+      }
+    }
+    const comps = new Map();
+    list.forEach((s, i) => { const r = find(i); if (!comps.has(r)) comps.set(r, []); comps.get(r).push(s); });
+    for (const comp of [...comps.values()]) {
       if (comp.length < 2) continue;
-      comp.sort((u, v) => (u.r.key < v.r.key ? -1 : u.r.key > v.r.key ? 1 : u.lo - v.lo));
-      const lo = Math.max(...comp.map((s) => s.min)), hi = Math.min(...comp.map((s) => s.max)), n = comp.length;
+      comp.sort((u, v) => u.c - v.c || (u.r.key < v.r.key ? -1 : u.r.key > v.r.key ? 1 : u.lo - v.lo));
+      const pos = laneSet(comp);
+      if (pos) { comp.forEach((s, j) => { s.off = pos[j] - s.c; }); continue; }
+      // the free width every stretch of the set shares, in absolute coordinates across the lines
+      const lo = Math.max(...comp.map((s) => s.c + s.min)), hi = Math.min(...comp.map((s) => s.c + s.max)), n = comp.length;
       if (!(hi > lo)) continue;
       const gap = Math.min(DETOUR_LANE, (hi - lo) / (n - 1));
       if (gap < 1.5) continue;
-      const first = Math.min(Math.max(-((n - 1) / 2) * gap, lo), hi - (n - 1) * gap);
-      comp.forEach((s, j) => { s.off = first + j * gap; });
+      const mid = (comp[0].c + comp[n - 1].c) / 2;
+      const first = Math.min(Math.max(mid - ((n - 1) / 2) * gap, lo), hi - (n - 1) * gap);
+      comp.forEach((s, j) => { s.off = first + j * gap - s.c; });
     }
   }
   for (const r of routes) {
@@ -1190,25 +1313,63 @@ export async function layoutGroupState(sub, g, open, { route = routeDetour } = {
     // the side; the gaps between the ports share out what is left of three quarters of the side
     const w = list.map(({ l }) => PEER_GAP * (pairs.get(l.key).size - 1)), W = w.reduce((s, x) => s + x, 0), n = list.length;
     const gap = Math.min(Math.max(Math.min(PORT_STEP, (len * 0.75 - W) / n), PORT_MIN), Math.max(1, (len * 0.9 - W) / (n - 1)));
-    let x = -(W + gap * (n - 1)) / 2;
-    list.forEach(({ l, end }, j) => { l.t[end] = (x + w[j] / 2) / len; x += w[j] + gap; });
+    // BUG-74: two direct lines to the same other box (the two directions of a pair) leave neighbouring ports and run side by side
+    // across the gap; ports a gap apart along a side the lines meet at a shallow angle put them only gap * sin(angle) apart, too
+    // close for a count badge on one to keep off the other. Such neighbours are set PAIR_GAP / sin(angle) apart (the angle of
+    // the line between the middles of the two sides it joins), as far as the side has the room (nine tenths of it, the extra
+    // shared out in proportion)
+    const otherBox = ({ l, end }) => (end ? l.a : l.b);
+    const extra = list.map((e, j) => {
+      if (!j || otherBox(e) !== otherBox(list[j - 1]) || e.l.detour || list[j - 1].l.detour) return 0;
+      const p = sidePoint(r, side), q = sidePoint(out.nodes[otherBox(e)], e.l.s[1 - e.end]), dx = q.x - p.x, dy = q.y - p.y;
+      const sin = Math.abs(vertical ? dx : dy) / (Math.hypot(dx, dy) || 1);
+      return Math.max(0, PAIR_GAP / Math.max(sin, 0.25) - gap);
+    });
+    const E = extra.reduce((s, x) => s + x, 0), room = Math.max(0, len * 0.9 - W - gap * (n - 1)), fit = E > room ? room / E : 1;
+    let x = -(W + gap * (n - 1) + E * fit) / 2;
+    list.forEach(({ l, end }, j) => { x += extra[j] * fit; l.t[end] = (x + w[j] / 2) / len; x += w[j] + gap; });
   }
   const pt = (v) => ({ x: r2(v.x), y: r2(v.y) });
-  const detours = [], unrouted = [];
+  const detours = [], unrouted = [], pending = [];
+  // BUG-74: the drawn points of the lines decided so far, whose tracks a direct line keeps off, and of the direct lines among them,
+  // whose tracks a late detour keeps off
+  const tracks = [], directs = [];
+  const drawDirect = (l, p, q, m) => {
+    out.edges[l.key] = { sections: [{ startPoint: p, endPoint: q, ...(m ? { bendPoints: [pt(m)] } : {}) }] };
+    const pts = curvePoints(p, q, m && pt(m));
+    tracks.push(pts); directs.push(pts);
+  };
+  const detourOf = (l, d) => { const pts = d.pts.map(pt); return { key: l.key, pts, orig: pts, keep: keepOff(l.a, l.b) }; };
+  // first the detours of the lines no direct curve keeps clear of the boxes, set out in lanes ...
   for (const l of lines) {
     const p = pt(sidePoint(out.nodes[l.a], l.s[0], l.t[0])), q = pt(sidePoint(out.nodes[l.b], l.s[1], l.t[1]));
     const c = l.detour ? null : bowLine(p, q, keepOff(l.a, l.b), bowSense(l.how));
-    const d = c && !c.hits ? null : route([{ p, side: l.s[0] }], [{ p: q, side: l.s[1] }], boxes, labels, used);
-    if (d) detours.push({ key: l.key, pts: d.pts.map(pt), keep: keepOff(l.a, l.b) });
+    if (c && !c.hits) { pending.push({ l, p, q }); continue; }
+    const d = route([{ p, side: l.s[0] }], [{ p: q, side: l.s[1] }], boxes, labels, used);
+    if (d) detours.push(detourOf(l, d));
     else {
       // BF8.26: no route where the direct curve still hits a box: the curve is kept, and the line is recorded (`unrouted`)
       const fall = c ?? bowLine(p, q, keepOff(l.a, l.b), 0);
       if (fall.hits) unrouted.push(l.key);
-      const m = fall.mid;
-      out.edges[l.key] = { sections: [{ startPoint: p, endPoint: q, ...(m ? { bendPoints: [pt(m)] } : {}) }] };
+      drawDirect(l, p, q, fall.mid);
     }
   }
-  laneDetours(detours, boxes);
+  laneDetours(detours, obstacles);
+  tracks.push(...detours.map((d) => d.pts));
+  // ... then the direct lines, in key order, each bowed off the tracks of the lines before it; one no bow keeps off them takes a
+  // detour where one exists (BUG-74), and the detours are set out in lanes again with it
+  let late = 0;
+  for (const { l, p, q } of pending) {
+    const c = bowLine(p, q, keepOff(l.a, l.b), bowSense(l.how), tracks);
+    // (a late detour does not shun the channels the detours before it run along: the lanes set it apart from them)
+    const d = c.tracks ? route([{ p, side: l.s[0] }], [{ p: q, side: l.s[1] }], boxes, labels, new Map(), directs) : null;
+    if (d) { const r = detourOf(l, d); detours.push(r); tracks.push(r.pts); late++; } else drawDirect(l, p, q, c.mid);
+  }
+  if (late) {
+    detours.sort((u, v) => (u.key < v.key ? -1 : 1));
+    for (const d of detours) d.pts = d.orig;
+    laneDetours(detours, obstacles);
+  }
   for (const d of detours) {
     const p = d.pts[0], q = d.pts[d.pts.length - 1], bends = d.pts.slice(1, -1).map(pt);
     // a detour has two or more bend points (one is a direct line's bow): an L-shaped one gets the middle of its last stretch
@@ -1224,12 +1385,14 @@ export async function layoutGroupState(sub, g, open, { route = routeDetour } = {
 // other. Each such line of a route (one per relation type, the viewer setting them PEER_GAP apart across the route in type order)
 // gets the point its badge is drawn at, written as route.badges = {type: {x, y}}: the heaviest lines first (then key, type), each
 // on the first point along its line - the middle, then BADGE_STEP of its length either way, out to a tenth from its ends - whose
-// pill keeps BADGE_GAP off every pill placed before it and off the boxes and zone labels; failing that, the first one clear of
-// the pills only; failing that, the one overlapping them least. A point is the route's (a bowed line's drawn curve, a detour's
-// polyline) at that share of its length, moved across it by the type's offset, as the viewer moves the line.
+// pill keeps BADGE_GAP off every pill placed before it, off the boxes and zone labels and off every other line of the state
+// (BUG-74: a pill sitting on another line reads as that line's count); failing that, the first one clear of the pills and the
+// other lines; then the first clear of the pills and the boxes; then the first clear of the pills only; failing that, the one
+// overlapping them least. A point is the route's (a bowed line's drawn curve, a detour's polyline) at that share of its length,
+// moved across it by the type's offset, as the viewer moves the line.
 const BADGE_H = 17;
 const BADGE_CHAR = 6.4;
-const BADGE_GAP = 2;
+const BADGE_GAP = 4;
 const BADGE_STEP = 0.04;
 const badgeWidth = (count) => 10 + BADGE_CHAR * String(count).length; // the viewer's drawAgg pill
 function routeDrawn(route) {
@@ -1266,14 +1429,18 @@ function placeBadges(edges, typeN, groupIds, obstacles) {
   const placed = []; // [{w, c}] in placing order
   const onBox = (r) => obstacles.some((o) => pillOverlap(r, o, 0) > 0);
   const clash = (r, skip) => placed.reduce((s, o) => s + (o === skip ? 0 : pillOverlap(r, o.c.r, BADGE_GAP)), 0);
+  // every line of the state as drawn, and how far the viewer spreads its types across it
+  const drawn = Object.keys(edges).sort().map((key) => ({ key, pts: routeDrawn(edges[key]), spread: (PEER_GAP * (typeN.get(key).size - 1)) / 2 }));
+  const onLine = (r, key) => drawn.some((d) => d.key !== key && polyEnters(d.pts, r, d.spread));
   for (const w of want) {
     const pts = routeDrawn(edges[w.key]), bw = badgeWidth(w.count);
     w.cands = shares.map((f) => {
       const p = alongPoly(pts, f), x = p.x + p.nx * w.off, y = p.y + p.ny * w.off;
       const r = { x: x - bw / 2, y: y - BADGE_H / 2, w: bw, h: BADGE_H };
-      return { x, y, r, boxes: onBox(r) };
+      return { x, y, r, boxes: onBox(r), lines: onLine(r, w.key) };
     });
-    let pick = w.cands.find((c) => !c.boxes && !clash(c.r)) ?? w.cands.find((c) => !clash(c.r));
+    let pick = w.cands.find((c) => !c.boxes && !c.lines && !clash(c.r)) ?? w.cands.find((c) => !c.lines && !clash(c.r))
+      ?? w.cands.find((c) => !c.boxes && !clash(c.r)) ?? w.cands.find((c) => !clash(c.r));
     // no free point: a point whose only clash is one pill placed before, when that pill has another point clear of the rest and of
     // this one (two short lines between neighbouring boxes cannot both take the middle)
     if (!pick) {
@@ -1281,7 +1448,8 @@ function placeBadges(edges, typeN, groupIds, obstacles) {
         const hit = placed.filter((o) => pillOverlap(c.r, o.c.r, BADGE_GAP) > 0);
         if (hit.length !== 1) continue;
         const o = hit[0], free = (c2) => !clash(c2.r, o) && !pillOverlap(c2.r, c.r, BADGE_GAP);
-        const move = o.w.cands.find((c2) => !c2.boxes && free(c2)) ?? o.w.cands.find(free);
+        const move = o.w.cands.find((c2) => !c2.boxes && !c2.lines && free(c2)) ?? o.w.cands.find((c2) => !c2.lines && free(c2))
+          ?? o.w.cands.find((c2) => !c2.boxes && free(c2)) ?? o.w.cands.find(free);
         if (move) { o.c = move; pick = c; break; }
       }
     }
