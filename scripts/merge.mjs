@@ -50,7 +50,8 @@
 // access rows and its queue hops, for the synthesizer to confirm rather than discover.
 //
 // A fragment is never bounced back to its explorer. Before merging, each one is normalised (evidence lines given as a
-// number or "L12-L14", a string `level`, a missing `paths`, `confidence` or `level`, lowercase or unordered `ops`) and
+// number or "L12-L14", a comma list "17,81" or "3-5, 9" split into one evidence entry per line or range, an unparseable
+// lines value dropped alone and named in the area's skipped tally, a string `level`, a missing `paths`, `confidence` or `level`, lowercase or unordered `ops`) and
 // truncated to the caps (40 nodes, 80 edges, 60 entities, 80 access rows; the first elements the explorer listed are
 // kept, and elements that would dangle on a dropped one go with it). What was fixed or dropped is recorded as a
 // meta.sources row of type "normalisation" or "truncation" that names the area and the counts. An unreadable fragment
@@ -200,26 +201,53 @@ function fixLines(v) {
   return one ? one[1] : v;
 }
 
-/** Evidence as an array of {path, lines}; `fixed.n` counts every value changed. */
-function fixEvidence(ev, fixed) {
+const LINES_OK = /^\d+(-\d+)?$/;
+
+/**
+ * Evidence as an array of {path, lines}; `fixed.n` counts every value changed. A lines value that lists several ("17,81",
+ * "3-5, 9") becomes one entry per line or range, same path, spaces trimmed; a value that does not parse (one part of it
+ * included) is dropped alone, never the rest, and named in `bad` for the area's skipped tally.
+ */
+function fixEvidence(ev, fixed, bad, label) {
   if (ev === undefined) return ev;
   const arr = Array.isArray(ev) ? ev : [ev];
   if (!Array.isArray(ev)) fixed.n++;
-  return arr.map((e) => {
-    if (!isObj(e)) return e;
-    const out = { ...e };
-    if (out.lines === undefined && out.line !== undefined) {
-      out.lines = out.line;
-      delete out.line;
+  const out = [];
+  for (const e of arr) {
+    if (!isObj(e)) {
+      out.push(e);
+      continue;
+    }
+    const one = { ...e };
+    if (one.lines === undefined && one.line !== undefined) {
+      one.lines = one.line;
+      delete one.line;
       fixed.n++;
     }
-    const lines = fixLines(out.lines);
-    if (lines !== out.lines) {
-      out.lines = lines;
-      fixed.n++;
+    const parts = typeof one.lines === 'string' && /[,;]/.test(one.lines) ? one.lines.split(/[,;]/).map((x) => x.trim()) : null;
+    if (parts === null) {
+      const lines = fixLines(one.lines);
+      if (lines !== one.lines) {
+        one.lines = lines;
+        fixed.n++;
+      }
+      if (one.lines !== undefined && !(typeof one.lines === 'string' && LINES_OK.test(one.lines))) {
+        bad.push(`${label}: evidence lines ${JSON.stringify(one.lines)} of "${String(one.path)}" not a line or range; entry dropped`);
+        continue;
+      }
+      out.push(one);
+      continue;
     }
-    return out;
-  });
+    fixed.n++;
+    for (const part of parts) {
+      if (part === '') continue;
+      const lines = fixLines(part);
+      if (typeof lines === 'string' && LINES_OK.test(lines)) out.push({ ...one, lines });
+      else bad.push(`${label}: evidence lines ${JSON.stringify(part)} of "${String(one.path)}" not a line or range; entry dropped`);
+    }
+  }
+  if (out.length === 0 && arr.length > 0) fixed.emptied.add(out);
+  return out;
 }
 
 const fixOps = (ops) => (typeof ops === 'string' ? [...OPS].filter((c) => ops.toUpperCase().includes(c)).join('') || ops : ops);
@@ -276,14 +304,15 @@ function containerZones(slices) {
 }
 
 function normaliseFragment(raw, area, stacks = [], containerZoneOf = () => null) {
-  const fixed = { n: 0 };
+  const fixed = { n: 0, emptied: new Set() };
+  const bad = [];
   const f = clone(raw);
-  const nodes = list(f.nodes).filter(isObj).map((n) => {
+  const nodes0 = list(f.nodes).filter(isObj).map((n) => {
     if (typeof n.zone !== 'string' || !n.zone.trim()) {
       n.zone = containerZoneOf(n) ?? zoneFor(n, stacks);
       fixed.n++;
     }
-    if (n.evidence !== undefined) n.evidence = fixEvidence(n.evidence, fixed);
+    if (n.evidence !== undefined) n.evidence = fixEvidence(n.evidence, fixed, bad, `node ${n.id}`);
     if (typeof n.level === 'string' && /^\d+$/.test(n.level.trim())) {
       n.level = Number(n.level);
       fixed.n++;
@@ -298,20 +327,23 @@ function normaliseFragment(raw, area, stacks = [], containerZoneOf = () => null)
     }
     return n;
   });
-  const edges = list(f.edges).filter(isObj).map((e) => {
-    if (e.evidence !== undefined) e.evidence = fixEvidence(e.evidence, fixed);
+  const edges0 = list(f.edges).filter(isObj).map((e) => {
+    if (e.evidence !== undefined) e.evidence = fixEvidence(e.evidence, fixed, bad, `edge ${e.id}`);
     if (e.confidence === undefined) {
       e.confidence = 'inferred';
       fixed.n++;
     }
     return e;
   });
-  const entities = list(f.entities).filter(isObj).map((e) => {
-    if (e.evidence !== undefined) e.evidence = fixEvidence(e.evidence, fixed);
+  // entity and access evidence is optional: one whose every value was dropped loses the key, not the element
+  const entities0 = list(f.entities).filter(isObj).map((e) => {
+    if (e.evidence !== undefined) e.evidence = fixEvidence(e.evidence, fixed, bad, `entity ${e.id}`);
+    if (fixed.emptied.has(e.evidence)) delete e.evidence;
     return e;
   });
-  const access = list(f.access).filter(isObj).map((a) => {
-    if (a.evidence !== undefined) a.evidence = fixEvidence(a.evidence, fixed);
+  const access0 = list(f.access).filter(isObj).map((a) => {
+    if (a.evidence !== undefined) a.evidence = fixEvidence(a.evidence, fixed, bad, `access ${a.node}/${a.entity}`);
+    if (fixed.emptied.has(a.evidence)) delete a.evidence;
     const ops = fixOps(a.ops);
     if (ops !== a.ops) {
       a.ops = ops;
@@ -319,6 +351,21 @@ function normaliseFragment(raw, area, stacks = [], containerZoneOf = () => null)
     }
     return a;
   });
+
+  // a node or edge whose every evidence value was unparseable has none left (evidence is mandatory on both): it is
+  // dropped, with the edges, entities and access rows that name it, and the area's skipped tally says so
+  const bare = (x) => fixed.emptied.has(x.evidence);
+  const bareNodes = new Set(nodes0.filter(bare).map((n) => n.id));
+  const nodes = nodes0.filter((n) => !bare(n));
+  for (const n of nodes0) if (bare(n)) bad.push(`node ${n.id}: no evidence with a parseable line left; node dropped`);
+  const edges = edges0.filter((e) => {
+    if (bare(e)) bad.push(`edge ${e.id}: no evidence with a parseable line left; edge dropped`);
+    else if (bareNodes.has(e.from) || bareNodes.has(e.to)) bad.push(`edge ${e.id}: an end was dropped (no parseable evidence); edge dropped`);
+    return !bare(e) && !bareNodes.has(e.from) && !bareNodes.has(e.to);
+  });
+  const bareEntities = new Set(entities0.filter((e) => bareNodes.has(e.store)).map((e) => e.id));
+  const entities = entities0.filter((e) => !bareNodes.has(e.store));
+  const access = access0.filter((a) => !bareNodes.has(a.node) && !bareEntities.has(a.entity));
 
   // caps: the first elements the explorer listed are the ones kept
   const dropped = {};
@@ -352,6 +399,11 @@ function normaliseFragment(raw, area, stacks = [], containerZoneOf = () => null)
       dropped,
       note: `area ${area}: fragment over the caps (${Object.values(CAPS).join('/')} nodes/edges/entities/access rows); dropped ${parts.join(', ')}; split the area to see them`,
     });
+  }
+  // evidence dropped as unparseable is one skipped-tally entry (count + reason) of the area, like any other drop
+  if (bad.length) {
+    const sk = isObj(f.skipped) ? f.skipped : {};
+    f.skipped = { ...sk, count: (Number.isInteger(sk.count) ? sk.count : 0) + bad.length, reasons: [...list(sk.reasons).map(String), ...bad] };
   }
   return { f: { ...f, nodes: keptNodes, edges: keptEdges, entities: keptEntities, access: keptAccess }, notes };
 }

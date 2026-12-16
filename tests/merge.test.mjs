@@ -3152,3 +3152,66 @@ test('m52d a broad level-2 caller does not keep a verified edge on a file owned 
     'd-callee-child': 'inferred', 'd-peer-child': 'inferred', 'd-own-child': 'verified', 'd-own-file': 'verified', 'd-callee-file': 'inferred',
   });
 });
+
+test('m53 a comma list of lines in fragment evidence merges into one evidence entry per line or range, spaces trimmed, and the model validates', () => {
+  const { model } = merge({
+    fragments: [frag('web', {
+      coverage: ['web/**'],
+      nodes: [
+        node('app', { zone: 'z', level: 2, paths: ['web/**'], evidence: [{ path: 'web/app.js', lines: '3-5, 9' }] }),
+        node('api', { zone: 'z', level: 2, paths: ['web/api/**'], evidence: ev('web/api/index.js', '1-5') }),
+      ],
+      edges: [{ id: 'e1', from: 'app', to: 'api', type: 'call', desc: 'x', confidence: 'inferred', evidence: [{ path: 'web/app.js', lines: '17,81' }] }],
+    })],
+    meta: META,
+  });
+  assert.deepEqual(model.edges[0].evidence, [{ path: 'web/app.js', lines: '17' }, { path: 'web/app.js', lines: '81' }]);
+  const app = model.nodes.find((n) => n.id === 'app');
+  assert.deepEqual(app.evidence, [{ path: 'web/app.js', lines: '3-5' }, { path: 'web/app.js', lines: '9' }]);
+  const v = validate(model);
+  assert.deepEqual(v.findings, []);
+  assert.equal(v.ok, true);
+});
+
+test('m53b an unparseable lines value drops only that evidence, with a recorded skip reason, and the build completes', () => {
+  const { model } = merge({
+    fragments: [frag('web', {
+      coverage: ['web/**'],
+      nodes: [
+        node('app', { zone: 'z', level: 2, paths: ['web/**'], evidence: ev('web/app.js', '1-5') }),
+        node('api', { zone: 'z', level: 2, paths: ['web/api/**'], evidence: ev('web/api/index.js', '1-5') }),
+      ],
+      edges: [{
+        id: 'e1', from: 'app', to: 'api', type: 'call', desc: 'x', confidence: 'inferred',
+        evidence: [{ path: 'web/app.js', lines: '2-3' }, { path: 'web/app.js', lines: 'the handler' }, { path: 'web/app.js', lines: '7, nope, 9' }],
+      }],
+    })],
+    meta: META,
+  });
+  assert.deepEqual(model.edges[0].evidence, [
+    { path: 'web/app.js', lines: '2-3' }, { path: 'web/app.js', lines: '7' }, { path: 'web/app.js', lines: '9' },
+  ]);
+  const row = model.meta.sources.find((s) => s.area === 'web' && s.skipped);
+  assert.ok(row && row.skipped.count >= 2, JSON.stringify(model.meta.sources));
+  assert.ok(row.skipped.reasons.some((r) => /the handler/.test(r)), JSON.stringify(row.skipped));
+  assert.equal(validate(model).ok, true);
+});
+
+test('m53c an edge whose only evidence is unparseable is dropped with a reason, not left evidence-less: the merge still completes', () => {
+  const { model } = merge({
+    fragments: [frag('web', {
+      coverage: ['web/**'],
+      nodes: [
+        node('app', { zone: 'z', level: 2, paths: ['web/**'], evidence: ev('web/app.js', '1-5') }),
+        node('api', { zone: 'z', level: 2, paths: ['web/api/**'], evidence: ev('web/api/index.js', '1-5') }),
+      ],
+      edges: [{ id: 'e1', from: 'app', to: 'api', type: 'call', desc: 'x', confidence: 'inferred', evidence: [{ path: 'web/app.js', lines: 'somewhere' }] }],
+    })],
+    meta: META,
+  });
+  assert.deepEqual(model.edges, []);
+  assert.deepEqual(ids(model.nodes), ['api', 'app']);
+  const row = model.meta.sources.find((s) => s.area === 'web' && s.skipped);
+  assert.ok(row.skipped.reasons.some((r) => /edge e1/.test(r)), JSON.stringify(row.skipped));
+  assert.equal(validate(model).ok, true, JSON.stringify(validate(model).findings));
+});

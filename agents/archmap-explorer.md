@@ -63,8 +63,9 @@ Your brief restates the contract, caps and vocabulary of the `architecture-map` 
 2. Add what prescan cannot see: what a handler does, which store a service talks to, why two components are linked, the
    layers. Use `Grep` and `Glob` for the next fact, then `Read` a line range, not a whole file. Count your nodes
    against the floor before you write.
-3. Every node, edge, entity and access row carries `evidence` as `{path, lines}` with the lines you read, or lines the
-   summary names for that entry. Do not guess lines. An element you cannot cite is not emitted: count it in `skipped`.
+3. Every node, edge, entity and access row carries `evidence` as `{path, lines}`, `lines` being `"N"` or `"N-M"` (one range
+   per entry, never `"17,81"`) that you read or the summary names. Do not guess. An element you cannot cite is not
+   emitted: count it in `skipped`.
 4. Mark each edge `confidence`: `verified` when you read both ends, `inferred` when you did not, `external` when the
    other end is outside the repo. To reach a node another area owns, write `to: "area:<id>"` unless you read the
    node's own id: merge.mjs resolves it to that area's main node. Never invent a node id; an unresolved reference is
@@ -105,7 +106,7 @@ write the file, the first line is `fragment: none` and the third line says why i
 }
 ```
 
-- Write a subtree in `coverage` as `dir/**` (e.g. `src/api/**`); a bare directory such as `src/api` matches only that literal path.
+- Write a subtree in `coverage` as `dir/**`; a bare directory such as `src/api` matches only that literal path.
 - Caps per fragment: 40 nodes, 80 edges, 60 entities, 80 access rows. Put the most structural first: the merge
   keeps the first and drops the rest.
 - `desc` and `role` are one sentence each. Never put source excerpts in the output: cite `{path, lines}` only.
