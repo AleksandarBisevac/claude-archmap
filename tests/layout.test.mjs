@@ -700,6 +700,31 @@ test('l23 an ER whose first pass is wider than aspect 2.6 is laid out within 1.0
   for (const r of Object.values(a.er.relations)) for (const s of r.sections) for (const p of [s.startPoint, s.endPoint]) assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y));
 });
 
+// BF9-R4: the wide-ER retry ran every ER_WRAP_FACTORS pass whenever the first pass was wider than 2.6, with no early exit. The retry
+// stops at the first try inside 1.0..2.6 and near 16:9, so the number of ER passes (stats.erPasses) stays well under a full sweep.
+test('l27 the wide-ER retry stops once a try is near 16:9: a 12-, 40- and 100-entity chain take at most 5 ER passes, not a full sweep of 12, and stay in aspect', async () => {
+  const { layoutModel } = await lazy();
+  const FULL_SWEEP = 12; // the first pass plus the 11 ER_WRAP_FACTORS tries
+  for (const n of [12, 40, 100]) {
+    const stats = {};
+    const m = erChain(n);
+    const a = await layoutModel(m, { stats });
+    assert.ok(Number.isInteger(stats.erPasses) && stats.erPasses >= 2, `${n} entities: erPasses is ${stats.erPasses}; a wide first pass owes at least one retry`);
+    // the first pass plus a bisection of the 11 factors: at most 1 + 4 passes, however long the chain
+    assert.ok(stats.erPasses <= 5, `${n} entities: ${stats.erPasses} ER passes; the retry did not stop near 16:9 (a full sweep is ${FULL_SWEEP})`);
+    const rs = Object.values(a.er.entities);
+    const pts = Object.values(a.er.relations).flatMap((r) => r.sections.flatMap((s) => [s.startPoint, ...(s.bendPoints ?? []), s.endPoint]));
+    const xs = [...rs.flatMap((r) => [r.x, r.x + r.w]), ...pts.map((p) => p.x)];
+    const ys = [...rs.flatMap((r) => [r.y, r.y + r.h]), ...pts.map((p) => p.y)];
+    const aspect = (Math.max(...xs) - Math.min(...xs)) / (Math.max(...ys) - Math.min(...ys));
+    assert.ok(aspect >= 1.0 && aspect <= 2.6, `${n} entities: aspect ${aspect.toFixed(2)} outside 1.0..2.6`);
+    assertRelationsRouted(a.er, m);
+  }
+  const hubStats = {};
+  await layoutModel(erHub(), { stats: hubStats });
+  assert.ok(hubStats.erPasses >= 1 && hubStats.erPasses <= 12, `the hub ER took ${hubStats.erPasses} ER passes`);
+});
+
 // BF9-R2: BUG-87 expects relations to stay routed, but the aspect cases above would pass if every relation lost its sections
 // (the aspect would then come from the entities alone). Every relation of the model has a layout entry, every entry has at least one
 // section with finite points, and the line's two ends touch the two entities it relates.

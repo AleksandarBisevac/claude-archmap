@@ -244,7 +244,7 @@ const ER_PACK = { 'elk.separateConnectedComponents': 'true', 'elk.aspectRatio': 
 // bound on the nodes per layer (a tall one) or with the layers wrapped (a wide one), and the nearest to 16:9 is kept.
 const ER_ASPECT = { min: 1.0, max: 2.6, target: 1.78 };
 // ELK's MULTI_EDGE wrapping with its default correction factor leaves a long chain in one row (3072 x 1092 for 12 entities);
-// how early it wraps depends on the chain length, so a spread of factors is tried and the nearest to 16:9 is kept (BUG-93).
+// how early it wraps depends on the chain length, so a spread of factors is searched (in ascending order, which ER_NEAR cuts short) and the nearest to 16:9 is kept (BUG-93).
 const ER_WRAP_FACTORS = [null, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32];
 
 function erExtent(abs, routes, ids) {
@@ -254,21 +254,45 @@ function erExtent(abs, routes, ids) {
   return (Math.max(...xs) - Math.min(...xs)) / Math.max(1, Math.max(...ys) - Math.min(...ys));
 }
 
-async function elkErLayout(model, sizes, sides) {
+// A retry that lands inside ER_ASPECT and within this ratio of the 16:9 target ends the retry (BF9-R4): each pass is a full ELK
+// layout, so the sweep is cut short instead of running every try. The tries are in a fixed order, so the pass that stops it is the
+// same on every run; a try inside ER_ASPECT but farther off does not stop it, and the nearest to 16:9 of the tries run is kept.
+const ER_NEAR = 1.3;
+
+async function elkErLayout(model, sizes, sides, stats) {
   const ids = (model.entities ?? []).map((e) => e.id);
-  const first = await elkErOnce(model, sizes, sides, {});
+  const pass = async (extra) => {
+    if (stats) stats.erPasses = (stats.erPasses ?? 0) + 1;
+    const got = await elkErOnce(model, sizes, sides, extra);
+    return { got, a: erExtent(got.abs, got.routes, ids) };
+  };
+  const { got: first, a: aspect } = await pass({});
   if (ids.length < 2) return first;
-  const aspect = erExtent(first.abs, first.routes, ids);
   if (aspect >= ER_ASPECT.min && aspect <= ER_ASPECT.max) return first;
-  const tries = aspect < ER_ASPECT.min
-    ? [2, 3, 4, 5, 6].map((b) => ({ 'elk.layered.layering.strategy': 'COFFMAN_GRAHAM', 'elk.layered.layering.coffmanGraham.layerBound': String(b) }))
-    : ER_WRAP_FACTORS.map((c) => ({ 'elk.layered.wrapping.strategy': 'MULTI_EDGE', ...(c === null ? {} : { 'elk.layered.wrapping.correctionFactor': String(c) }) }));
   let best = first;
   let bestDist = Math.abs(Math.log(aspect / ER_ASPECT.target));
-  for (const extra of tries) {
-    const got = await elkErOnce(model, sizes, sides, extra);
-    const dist = Math.abs(Math.log(erExtent(got.abs, got.routes, ids) / ER_ASPECT.target));
+  // true when the try ends the retry; keeps the nearest to 16:9 otherwise
+  const take = ({ got, a }) => {
+    const dist = Math.abs(Math.log(a / ER_ASPECT.target));
     if (dist < bestDist) { best = got; bestDist = dist; }
+    return a >= ER_ASPECT.min && a <= ER_ASPECT.max && dist <= Math.log(ER_NEAR);
+  };
+  if (aspect < ER_ASPECT.min) {
+    // a bound on the nodes per layer: the tries are few, run in order up to the first near 16:9
+    for (const b of [2, 3, 4, 5, 6]) {
+      if (take(await pass({ 'elk.layered.layering.strategy': 'COFFMAN_GRAHAM', 'elk.layered.layering.coffmanGraham.layerBound': String(b) }))) break;
+    }
+  } else {
+    // wrapped layers: the aspect grows with the correction factor (a plateau between factors), so the factors are searched by
+    // bisection, which runs at most ceil(log2(11)) = 4 passes after the first however long the chain
+    let lo = 0, hi = ER_WRAP_FACTORS.length - 1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      const c = ER_WRAP_FACTORS[mid];
+      const t = await pass({ 'elk.layered.wrapping.strategy': 'MULTI_EDGE', ...(c === null ? {} : { 'elk.layered.wrapping.correctionFactor': String(c) }) });
+      if (take(t)) break;
+      if (t.a < ER_ASPECT.target) lo = mid + 1; else hi = mid - 1;
+    }
   }
   return best;
 }
@@ -1447,7 +1471,7 @@ async function layoutGroups(sub) {
 // ---------------------------------------------------------------------------
 // ER view
 
-async function layoutEr(model, seed) {
+async function layoutEr(model, seed, stats) {
   const entities = [...(model.entities ?? [])].sort(byId);
   const sizes = { entities: new Map(entities.map((e) => [e.id, entitySize(e)])) };
   const sides = portSides(model);
@@ -1458,7 +1482,7 @@ async function layoutEr(model, seed) {
   let routes;
 
   if (!seeded) {
-    const { abs, routes: elkRoutes } = await elkErLayout(model, sizes, sides);
+    const { abs, routes: elkRoutes } = await elkErLayout(model, sizes, sides, stats);
     rects = new Map(entities.map((e) => [e.id, abs.get(`en:${e.id}`)]));
     routes = new Map(keyed.map(({ key }, i) => [key, elkRoutes.get(`r:${i}`) ?? []]));
   } else {
@@ -1526,8 +1550,9 @@ function portPoint(model, rectOf, side, sides) {
 /**
  * Lay out a model. The model is assumed valid (the CLI validates first).
  * @param {object} model parsed architecture.model.json
- * @param {{layout?: object, stats?: {freshElkRuns?: number}}} [opts] layout = a previous architecture.layout.json, used as seeds;
- *   stats = an observer object: stats.freshElkRuns is set to the number of fresh ELK runs a seeded layout needed (BUG-78 check)
+ * @param {{layout?: object, stats?: {freshElkRuns?: number, erPasses?: number}}} [opts] layout = a previous architecture.layout.json, used as seeds;
+ *   stats = an observer object: stats.freshElkRuns is set to the number of fresh ELK runs a seeded layout needed (BUG-78 check),
+ *   stats.erPasses to the number of ELK passes the ER layout ran (BF9-R4)
  * @returns {Promise<object>} the architecture.layout.json content
  */
 export async function layoutModel(model, { layout, stats } = {}) {
@@ -1538,9 +1563,9 @@ export async function layoutModel(model, { layout, stats } = {}) {
   const drawn = sections.size
     ? { ...model, nodes: model.nodes.filter((n) => !sections.has(n.id)), edges: (model.edges ?? []).filter((e) => !sections.has(e.from) && !sections.has(e.to)) }
     : model;
-  if (stats) stats.freshElkRuns = 0;
+  if (stats) { stats.freshElkRuns = 0; stats.erPasses = 0; }
   const graph = await layoutGraph(drawn, seed, stats);
-  const er = await layoutEr(model, seed);
+  const er = await layoutEr(model, seed, stats);
   const out = { schemaVersion: LAYOUT_SCHEMA_VERSION, graph, er };
   // each model view laid out on its own (BUG-51); a model without views keeps the old three-key file
   if (Array.isArray(model.views) && model.views.length) out.views = await layoutViews(drawn, seed.views, stats);

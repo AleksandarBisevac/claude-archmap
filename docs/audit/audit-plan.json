@@ -19548,8 +19548,10 @@
             "severity": "low",
             "file": "tests/viewer.test.mjs:3590-3655",
             "issue": "BF9.15 (BUG-85): the bug asks for a DOM-stub test of the gesture listeners, but v76 is a real-browser test that returns t.skip when no Chrome is found. The gesturestart, gesturechange and gestureend wiring in wireCamera is covered only by the pure gestureZoom cases (v77) on a Chrome-less runner.",
-            "resolution": "Add a Chrome-free DOM-stub case that builds a stub element, calls the wiring and dispatches gesturestart and gesturechange, or state in the test that the browser case is the only listener coverage.",
-            "fixTask": "BF9.28-7q7"
+            "resolution": "fixed in BF9.28-7q7 (861ba02d6cf8): Add a Chrome-free DOM-stub case that builds a stub element, calls the wiring and dispatches gesturestart and gesturechange, or state in the test that the browser case is the only listener coverage.",
+            "fixTask": "BF9.28-7q7",
+            "commit": "861ba02d6cf8",
+            "status": "fixed"
           },
           {
             "id": "BF9-R4",
@@ -19560,7 +19562,7 @@
             "fixTask": "BF9.29-7q7"
           }
         ],
-        "outcome": "[findings: 4 - 0 high, 0 med, 4 low; 2 with a recorded fix commit]"
+        "outcome": "[findings: 4 - 0 high, 0 med, 4 low; 3 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -21495,7 +21497,7 @@
         {
           "id": "BF9.28-7q7",
           "title": "fix BF9-R3: BF9.15 (BUG-85): the bug asks for a DOM-stub test of the gesture ...",
-          "status": "in_progress",
+          "status": "done",
           "description": "BF9.15 (BUG-85): the bug asks for a DOM-stub test of the gesture listeners, but v76 is a real-browser test that returns t.skip when no Chrome is found. The gesturestart, gesturechange and gestureend wiring in wireCamera is covered only by the pure gestureZoom cases (v77) on a Chrome-less runner.\n\nResolution asked: Add a Chrome-free DOM-stub case that builds a stub element, calls the wiring and dispatches gesturestart and gesturechange, or state in the test that the browser case is the only listener coverage.",
           "files": [
             "tests/viewer.test.mjs"
@@ -21518,14 +21520,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "861ba02d6cf8",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Added case v88 to tests/viewer.test.mjs, a Chrome-free DOM-stub test of the gesture wiring in wireCamera. flowRig gained an opt-in third parameter {canvas:true} that gives the architecture svg a stub scroll canvas as parentNode (with offsetWidth/clientHeight/scroll fields) and window.innerWidth/innerHeight, so the real viewer script's wireCamera runs on the stub; flowRig also returns `canvas`. Default behaviour of the other 11 flowRig callers is unchanged. v88 reads the recorded gesturestart/gesturechange/gestureend listeners off the stub canvas (one each), dispatches fake events carrying scale, clientX, clientY and preventDefault, and asserts: stray gesturechange before a start is default-prevented and does not zoom; gesturestart is default-prevented and does not zoom; gesturechange sets svg.__k = k0 x scale and svg.__scale = manual; a second change is relative to the gesture start; undefined/null/0/-1/NaN/Infinity/'2' scales return k to the gesture start k (gestureZoom); gestureend is default-prevented and ends the gesture (a later change does not zoom); the next gesture starts from the current k. viewer.js was NOT changed (no refactor needed, the stub rig reaches the handlers), so v76 is untouched and docs/architecture/archmap.html needs no re-render. Gate: TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs from the worktree, exit 0, ALL PASS 771/771. Process note: one small edit (adding `canvas` to flowRig's return object) was made with a python write via Bash instead of Edit, by mistake; the content is identical to what Edit would have written and is visible in the diff. Not asserted: the zoom anchor (the gesture point) - the stub canvas has no real geometry, so that stays v76's job in a real browser.",
+            "descriptive": "The Safari gesture listener wiring now has test coverage on a Chrome-less runner (v88), closing BUG-85's gap beside v76 (browser) and v77 (pure)."
           },
           "startedAt": "2026-12-16T14:24:45Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T14:31:15Z",
+          "verifiedBy": [
+            "v88: DOM-stub case that drives the real viewer's gesturestart/gesturechange/gestureend listeners on a stub canvas with fake events and asserts preventDefault, zoom by start k x scale, bad-scale handling, gestureend and a following gesture"
+          ],
           "notes": [
             {
               "at": "2026-12-16T14:11:23Z",
@@ -21544,12 +21548,23 @@
             "runId": "2026-12-16T14:31:13Z.40df94",
             "status": "passed",
             "at": "2026-12-16T14:31:13Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "861ba02d6cf8",
+            "at": "2026-12-16T14:31:15Z",
+            "basis": "a fix task for BF9-R3, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "status": "not-attempted",
+            "basis": "regression task with tests.expectRedFirst false: the viewer already behaves as locked (no production change); the new case was drafted against the stub and passes at HEAD",
+            "at": "n/a"
           }
         },
         {
           "id": "BF9.29-7q7",
           "title": "fix BF9-R4: The wide-ER retry (BF9.22, BUG-93) now runs all 11 ER_WRAP_FACTOR...",
-          "status": "pending",
+          "status": "in_progress",
           "description": "The wide-ER retry (BF9.22, BUG-93) now runs all 11 ER_WRAP_FACTORS passes through elkErOnce whenever the first pass is wider than aspect 2.6, with no early exit once a try lands inside 1.0..2.6 and near 16:9. The old wide branch cost one extra ELK pass; the executor reports about 2.8s for l23 on only 12 entities and measured aspect, not time, for chains of 40-100 entities. A recent audit fix in this repo (P20-R6) was a layout cost regression, so unbounded growth in pass count on a large wide ER is a known risk here.\n\nResolution asked: Stop the wide loop at the first try whose aspect is inside ER_ASPECT and within a fixed tolerance of the target (the factors are ordered), or time one 100-entity chain and record the cost in the task. Keep the nearest-to-16:9 selection.",
           "files": [
             "scripts/layout.mjs",
@@ -21559,6 +21574,61 @@
             "mode": "tdd",
             "add": [
               "tests/layout.test.mjs: Stop the wide loop at the first try whose aspect is inside ER_ASPECT and within a fixed tolerance of the target (the factors are ordered), or time one ..."
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 1,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": "2026-12-16T14:31:16Z",
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-16T14:11:23Z",
+              "text": "scope: scripts/layout.mjs, every path the finding(s) BF9-R4 name"
+            },
+            {
+              "at": "2026-12-16T14:11:23Z",
+              "text": "scope: tests/layout.test.mjs, the suite that tests scripts/layout.mjs (the test file that names layout.mjs)"
+            }
+          ],
+          "fixes": [
+            "BF9-R4"
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T14:39:56Z.3bfe45",
+            "status": "passed",
+            "at": "2026-12-16T14:39:56Z"
+          }
+        },
+        {
+          "id": "BF9.30-7q7",
+          "title": "Fix BUG-99-7q7: sweep fallback after bisection",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "scripts/layout.mjs",
+            "tests/layout.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/layout.test.mjs: with a stubbed non-monotone aspect sequence the wide-ER search still returns an in-bounds try when one exists, and chains keep at most 5 passes"
             ],
             "expectRedFirst": true,
             "gate": [
@@ -21581,19 +21651,7 @@
           "startedAt": null,
           "completedAt": null,
           "verifiedBy": [],
-          "notes": [
-            {
-              "at": "2026-12-16T14:11:23Z",
-              "text": "scope: scripts/layout.mjs, every path the finding(s) BF9-R4 name"
-            },
-            {
-              "at": "2026-12-16T14:11:23Z",
-              "text": "scope: tests/layout.test.mjs, the suite that tests scripts/layout.mjs (the test file that names layout.mjs)"
-            }
-          ],
-          "fixes": [
-            "BF9-R4"
-          ]
+          "bugId": "BUG-99-7q7"
         }
       ],
       "reviewPerTask": "phase",
@@ -21683,7 +21741,8 @@
       "BF9.22-7q7",
       "BF9.24-7q7",
       "BF9.26-7q7",
-      "BF9.29-7q7"
+      "BF9.29-7q7",
+      "BF9.30-7q7"
     ],
     "tests/layout.test.mjs": [
       "P2.2",
@@ -21709,7 +21768,8 @@
       "BF9.24-7q7",
       "BF9.26-7q7",
       "BF9.27-7q7",
-      "BF9.29-7q7"
+      "BF9.29-7q7",
+      "BF9.30-7q7"
     ],
     "assets/viewer/template.html": [
       "P2.3",
@@ -25026,6 +25086,25 @@
       "taskId": null,
       "fixedIn": null,
       "notes": "Deliberate trade-off: the sound member-area precheck fired on every real map (real zone boxes are 2-4x member area from ELK spacing and nested padding), so it saved nothing; the estimate gate cuts seeded layout from 7 fresh ELK runs to 0 and about 4x faster on the self-map and golden fixture with byte-identical output, while the reported sparse case (about 16x) is still compacted. A zone at 2-3x its compact area still reads correctly and keeps the stable seeded position the layout contract prefers; tightening would bring back a fresh ELK run per graph and view on every update."
+    },
+    {
+      "id": "BUG-99-7q7",
+      "title": "The wide-ER bisection assumes aspect is monotone in the wrap factor",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-16T14:37:42Z",
+      "reportedBy": null,
+      "description": "BF9.29 bisects ER_WRAP_FACTORS on the observation (chains only) that aspect rises monotonically with the correction factor; on an input where it does not, bisection can end out of ER_ASPECT where a sweep would have found an in-bounds try.",
+      "repro": null,
+      "expected": "if the bisection ends outside ER_ASPECT, the remaining factors are swept so an in-bounds try is never missed",
+      "actual": "no fallback",
+      "files": [
+        "scripts/layout.mjs",
+        "tests/layout.test.mjs"
+      ],
+      "taskId": "BF9.30-7q7",
+      "fixedIn": null,
+      "notes": null
     }
   ],
   "proposals": [
