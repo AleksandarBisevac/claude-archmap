@@ -1,0 +1,64 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs tests/fileindex.test.mjs": "pass",
+    "full suite: TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-16T08:16:29Z",
+    "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/fileindex.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases fi1 (house FAIL), fi2 (house FAIL), fi3 (house FAIL), fi4 (house FAIL), fi5 (house FAIL), fi6 (house FAIL), fi7 (house FAIL), fi7b (house FAIL) and 3 more, but HEAD's own tests on HEAD's code are not green (no tally or error reader matched its output, so no line of it is quoted as decisive) - the command is already red (or unreadable) at HEAD - narrow it to the task's cases - SELFTEST FAILED: 0/11 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "Added schema/archmap-files.schema.json (required schemaVersion, commit, counts, dirs; no additionalProperties false), scripts/lib/prescan/fileindex.mjs (listTree via git ls-tree -r -l -z --full-tree, readBlobs via chunked git cat-file --batch bounded by ids and bytes, buildFileIndex, pure capFileIndex, FILES_CAP=5000, fileIndexText one directory per line, resolveCommit, normaliseScope) and scripts/fileindex.mjs (CLI: <repo> --commit [--scope] [--model] [--cap] [--out]; exit 0 ok, 2 on usage, non-git dir, repo without commits, unknown commit, bad --cap/--model, writing nothing; --model builds keep() from nodeResolver plus every evidence path). In scripts/lib/prescan/inventory.mjs I exported notListedKind(rel,size,maxBytes) (binary incl. file databases, lockfile, minified, sourcemap, oversize, in the old order) and AUDIT_REASON; buildInventory now calls notListedKind, so index and inventory share one rule and prescan output is unchanged (full suite 732/732 pass, TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs, includes the prescan tests). Definitions I decided and recorded in the schema/header: counts.bytes and counts.lines total every listed file including collapsed ones; collapsed[].files counts rows plus the directory's x, and counts.unlisted drops by that x; counts.files = listed + skipped + unlisted + sum(collapsed.files); collapsed[] sorted by dir; marks (entry, manifests, ci, containers) from genericRecipe over the listed files with a package.json-only blob reader (work-tree independent); skipped rows keyed by outermost vendored/audit/test-data directory with the inventory's reasons. Dependants: the 8+ importers of inventory.mjs (diffmap, containers, data-platform, generic, iac, node-backend, partition, pipelines, prescan) are still correct because only additive exports were added and the dropped-file counting logic is behaviour-identical; fileindex.mjs, scripts/fileindex.mjs, the schema and the test have no importers yet (EX2/EX3 will wire them). Only Edit/Write used for file changes; a stray no-op python3 heredoc printed 'noop' and wrote nothing.",
+    "descriptive": "A deterministic, work-tree-independent file index builder, cap and CLI with its schema, sharing the inventory's not-listed rule."
+  },
+  "testsAdded": [
+    "fi1 byte-identical runs, dirty tree and untracked file change nothing, --out writes the same bytes",
+    "fi2 code-unit order of dirs, files and skipped rows, root is the empty string",
+    "fi3 skipped rows for test data, docs/audit and vendored dirs with reason and count",
+    "fi4 x counts for binary, lockfile, minified, oversized, symlink, submodule, verified through a git PATH shim that no such blob id reaches cat-file --batch",
+    "fi5 bytes equal blob sizes, line counts incl. no trailing newline, empty, CRLF, multibyte; counts add up; marks",
+    "fi6 --scope subtree with repo-relative paths",
+    "fi7 pure capFileIndex order, ties, counts identity, input not mutated; fi7b CLI cap with --model keeping mapped and cited files, bad --cap exits 2",
+    "fi8 schema validation, no additionalProperties false, negative cases",
+    "fi9 unknown commit, non-git, empty repo, bad usage exit 2 writing nothing",
+    "fi10 static no-shell check, tracked executable never run, work tree untouched, only read-only plumbing git commands via PATH shim"
+  ],
+  "casesAdded": [
+    [
+      "fi1"
+    ],
+    [
+      "fi2"
+    ],
+    [
+      "fi3"
+    ],
+    [
+      "fi4"
+    ],
+    [
+      "fi5"
+    ],
+    [
+      "fi6"
+    ],
+    [
+      "fi7",
+      "fi7b"
+    ],
+    [
+      "fi8"
+    ],
+    [
+      "fi9"
+    ],
+    [
+      "fi10"
+    ]
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:46393cdf67c62e68e9a947542ec0e14a5dfc348a5d73b562043e40772b4a815a\",\"dirtyDigest\":\"sha256:16ddf9dd707f19ccbc2834dc948781e463bd81ec167161bc6807ff886ce81fb4\",\"dirtyPaths\":{\"schema/archmap-files.schema.json\":\"ff572642f6b36492\",\"scripts/fileindex.mjs\":\"0c14374db15bd2db\",\"scripts/lib/prescan/fileindex.mjs\":\"767d56069430b110\",\"scripts/lib/prescan/inventory.mjs\":\"9a4d5d837390654c\",\"tests/fileindex.test.mjs\":\"089fa6ea6662bdb3\"},\"head\":\"d1c18e3\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"schema/archmap-files.schema.json\",\"scripts/fileindex.mjs\",\"scripts/lib/prescan/fileindex.mjs\",\"scripts/lib/prescan/inventory.mjs\",\"tests/fileindex.test.mjs\"],\"scopeDigest\":\"sha256:333641d01c67435ad2dbb14e099447d95d316f99811cea551fc2c8dbbb6e9436\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

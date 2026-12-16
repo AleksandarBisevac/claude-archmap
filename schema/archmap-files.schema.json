@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AleksandarBisevac/claude-archmap/schema/archmap-files.schema.json",
+  "title": "archmap file index",
+  "description": "docs/architecture/architecture.files.json: the tracked files of the model's commit, written by scripts/fileindex.mjs, never by an agent. Readers tolerate unknown keys, so a newer index still validates. A directory's `f` rows are [name, bytes, lines] sorted by name, `lines` null when the blob was not read; `d` is the repo-relative directory, \"\" for the root; dirs are sorted by `d` in code-unit order. `x` counts the directory's files that are not listed (binary, lockfile, minified, source map, over 512 KB, symlink, submodule link). counts.files is every tracked file under the scope and equals listed + skipped + unlisted + the files of collapsed[]; counts.bytes and counts.lines total every listed file, the collapsed ones included.",
+  "type": "object",
+  "required": ["schemaVersion", "commit", "counts", "dirs"],
+  "properties": {
+    "schemaVersion": { "type": "integer" },
+    "commit": { "type": "string", "minLength": 1 },
+    "scope": { "type": "string" },
+    "counts": {
+      "type": "object",
+      "required": ["files", "listed", "dirs"],
+      "properties": {
+        "files": { "type": "integer" },
+        "listed": { "type": "integer" },
+        "dirs": { "type": "integer" },
+        "bytes": { "type": "integer" },
+        "lines": { "type": "integer" },
+        "skipped": { "type": "integer" },
+        "unlisted": { "type": "integer" }
+      }
+    },
+    "dirs": { "type": "array", "items": { "$ref": "#/$defs/dir" } },
+    "skipped": { "type": "array", "items": { "$ref": "#/$defs/skipped" } },
+    "collapsed": { "type": "array", "items": { "$ref": "#/$defs/collapsed" } },
+    "marks": {
+      "type": "object",
+      "properties": {
+        "entry": { "$ref": "#/$defs/pathList" },
+        "manifests": { "$ref": "#/$defs/pathList" },
+        "ci": { "$ref": "#/$defs/pathList" },
+        "containers": { "$ref": "#/$defs/pathList" }
+      }
+    }
+  },
+  "$defs": {
+    "pathList": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "dir": {
+      "type": "object",
+      "required": ["d", "f"],
+      "properties": {
+        "d": { "type": "string" },
+        "f": { "type": "array", "items": { "$ref": "#/$defs/row" } },
+        "x": { "type": "integer" }
+      }
+    },
+    "row": { "description": "[name, bytes, lines]; lines is null for an unread blob", "type": "array", "minItems": 3 },
+    "skipped": {
+      "type": "object",
+      "required": ["dir", "files", "reason"],
+      "properties": {
+        "dir": { "type": "string", "minLength": 1 },
+        "files": { "type": "integer" },
+        "reason": { "type": "string", "minLength": 1 }
+      }
+    },
+    "collapsed": {
+      "type": "object",
+      "required": ["dir", "files", "bytes", "lines"],
+      "properties": {
+        "dir": { "type": "string" },
+        "files": { "type": "integer" },
+        "bytes": { "type": "integer" },
+        "lines": { "type": "integer" }
+      }
+    }
+  }
+}

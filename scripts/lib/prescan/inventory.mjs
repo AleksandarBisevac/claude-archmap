@@ -47,6 +47,22 @@ const ext = (p) => {
 /** 'sqlite' or 'duckdb' for a path whose extension names a file database, else null. */
 export const dbKindOf = (p) => DB_KIND.get(ext(p)) ?? null;
 
+/**
+ * The one rule for a file that is never listed or opened, judged on the path and the blob size alone: 'binary' (a binary
+ * extension or a file database), 'lockfile', 'minified' (.min.js, .min.css), 'sourcemap' (.map) or 'oversize' (above
+ * `maxBytes`), in that order; null for a file that is listed. The inventory counts these in `dropped`; the file index counts
+ * them in the per-directory `x`. Directories (vendored, test data, audit records) are judged by the callers, before this.
+ */
+export const notListedKind = (rel, size, maxBytes = MAX_FILE_BYTES) => {
+  const base = rel.slice(rel.lastIndexOf('/') + 1);
+  if (BINARY_EXT.has(ext(rel)) || DB_KIND.has(ext(rel))) return 'binary';
+  if (LOCKFILES.has(base)) return 'lockfile';
+  if (/\.min\.(js|css)$/.test(base)) return 'minified';
+  if (base.endsWith('.map')) return 'sourcemap';
+  if (size > maxBytes) return 'oversize';
+  return null;
+};
+
 /** Code-unit order: independent of locale, so output is identical on every machine. */
 export const byCodeUnit = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -88,7 +104,7 @@ export const testDataReason = ({ name, under }) =>
 // them and the prescan leaves them out, from this one constant.
 export const AUDIT_DIR = 'docs/audit';
 export const isAuditPath = (p) => p === AUDIT_DIR || p.startsWith(`${AUDIT_DIR}/`);
-const AUDIT_REASON = `inside ${AUDIT_DIR}: the audit records are not architecture`;
+export const AUDIT_REASON =`inside ${AUDIT_DIR}: the audit records are not architecture`;
 
 function listGit(root, scope) {
   const args = ['ls-files', '-co', '--exclude-standard', '-z'];
@@ -144,26 +160,10 @@ export function buildInventory(root, { scope = '', maxBytes = MAX_FILE_BYTES } =
       skipped.push({ path: rel, reason: testDataReason(dataDir), dir: dataDir.dir });
       continue;
     }
-    const base = rel.slice(rel.lastIndexOf('/') + 1);
-    if (BINARY_EXT.has(ext(rel))) {
-      dropped.binary++; // counted, never opened
-      continue;
-    }
-    // lockfiles, minified bundles and source maps: counted by name, never opened
-    if (LOCKFILES.has(base)) {
-      dropped.lockfile++;
-      continue;
-    }
-    if (/\.min\.(js|css)$/.test(base)) {
-      dropped.minified++;
-      continue;
-    }
-    if (base.endsWith('.map')) {
-      dropped.sourcemap++;
-      continue;
-    }
-    if (st.size > maxBytes) {
-      dropped.oversize++;
+    // binaries, lockfiles, minified bundles, source maps and oversized files: counted by name and size, never opened
+    const notListed = notListedKind(rel, st.size, maxBytes);
+    if (notListed) {
+      dropped[notListed]++;
       continue;
     }
     files.push(rel);

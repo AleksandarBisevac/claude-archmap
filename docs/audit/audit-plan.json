@@ -19504,6 +19504,552 @@
         "at": "2026-12-15T13:12:13Z"
       },
       "mergedHead": "c43f8295c1243696b4db7a6c14134100280d4975"
+    },
+    {
+      "id": "P20",
+      "title": "Explorer MVP: file index and folding tree",
+      "status": "in_progress",
+      "description": "Owner decisions: panel docked left of the graph and open by default; the index is a committed sidecar docs/architecture/architecture.files.json; tags in this phase are derived from the model only (component, zone, flow) - team tags file and AI features[] are later phases; no personal marks, no tag command. Maintainer choices: tracked files only, no author names, FILES_CAP = 5000, git only through execFileSync with an argument array, nothing scanned is executed. Index shape (schemaVersion 1): {schemaVersion, commit (= model meta.commit), scope, counts {files, listed, dirs, bytes, lines, skipped, unlisted}, dirs [{d, f: [[name, bytes, lines]], x}], skipped [{dir, files, reason}], collapsed [{dir, files, bytes, lines}], marks {entry, manifests, ci, containers}}; required schemaVersion, commit, counts, dirs; dirs sorted by d in code-unit order, root d is the empty string; f sorted by name; lines null when not read; x = unlisted files (binary, lockfile, minified, over 512 KB, symlink, submodule link); no additionalProperties false. Cap order: unmapped and uncited directories collapse first, largest first, ties by path; mapped and cited files survive. Already delivered by bugfix batch 8 and reused here: scripts/lib/owner.mjs nodeResolver (shared owner rule), aggregateEdges in viewer.js, the wide panel grid with its .dock slot in viewer.css, figureStart/fit. Test ids: use the next free id in each test file (v, r, pc series are partly used); new file tests/fileindex.test.mjs uses fi1.. .",
+      "desiredOutcome": "A build writes a deterministic, committed architecture.files.json (tracked files at meta.commit, 5000-row cap with recorded per-folder summaries); render validates and embeds it; the viewer shows a docked Explorer panel left of the wide graph, open by default, with an ARIA folding tree, Folder/Component/Flow lenses, coverage marks, cross-highlighting with the graph, file and folder detail, file search and #file= deep links. Old maps without an index still render (fallback tree from the model). No model-schema change, no agent change, no new token cost.",
+      "testGate": [
+        "test"
+      ],
+      "blockedBy": [],
+      "baseRef": "d1c18e326da5f20fc1aa373985d3574ef159c42a",
+      "branch": "audit/p20-explorer-mvp-file-index-and-fo",
+      "mergedAt": null,
+      "review": {
+        "tool": null,
+        "model": "sonnet",
+        "status": "pending",
+        "findings": []
+      },
+      "summary": null,
+      "tasks": [
+        {
+          "id": "P20.1",
+          "title": "File index: schema, builder and CLI",
+          "status": "in_progress",
+          "description": "List the tracked files of a commit with git ls-tree -r -l -z <commit> (mode, blob id, size, path); symlinks and submodule links are counted as unlisted, never read. Classify each path with the inventory's rules: vendored/generated directories, test data directories and docs/audit/** become skipped[] summary rows with reason and file count; binaries, lockfiles, minified files and files over 512 KB add to the per-directory x count; the rest become [name, bytes, lines] rows, line counts via git cat-file --batch fed in chunks. --scope restricts and keeps repo-relative paths, as in prescan. marks (entry, manifests, ci, containers) come from genericRecipe. A pure capFileIndex(index, {cap, keep}) collapses directories (unmapped and uncited first, largest first, ties by path) into collapsed[]; keep(path) is supplied by the caller (mapped through scripts/lib/owner.mjs nodeResolver, or cited by any evidence). Export the inventory's not-listed predicate from scripts/lib/prescan/inventory.mjs so index and inventory share one rule. CLI: node scripts/fileindex.mjs <repo> --commit <sha> [--scope <path>] [--model <model.json>] [--cap <n>] [--out <file>]; exit 0 ok, 2 on usage error, a non-git directory, a repo without commits or an unknown commit, writing nothing. Output is deterministic JSON (stable key order, fixed indentation, trailing newline), independent of the work tree.",
+          "files": [
+            "schema/archmap-files.schema.json",
+            "scripts/lib/prescan/fileindex.mjs",
+            "scripts/fileindex.mjs",
+            "scripts/lib/prescan/inventory.mjs",
+            "tests/fileindex.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/fileindex.test.mjs: fi1 two runs over one commit give byte-identical output and a dirty work tree or untracked file changes nothing; fi2 code-unit order and root d is the empty string; fi3 test data, docs/audit and vendored dirs are skipped rows with reason and count; fi4 binary, lockfile, minified, oversized, symlink and submodule are counted in x and never read; fi5 bytes equal blob sizes and line counts are right including no trailing newline; fi6 --scope lists only the subtree with repo-relative paths; fi7 the cap collapses in the fixed order, counts add up and mapped or cited files survive; fi8 output validates against schema/archmap-files.schema.json which has no additionalProperties false; fi9 unknown commit, non-git dir and empty repo exit 2 and write nothing; fi10 git runs through execFileSync with an argument array and no scanned file is executed"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 1,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": "2026-12-16T08:09:28Z",
+          "completedAt": null,
+          "verifiedBy": [],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T08:17:36Z.90f9fa",
+            "status": "passed",
+            "at": "2026-12-16T08:17:36Z"
+          }
+        },
+        {
+          "id": "P20.2",
+          "title": "Pipeline wiring: build and update write architecture.files.json",
+          "status": "pending",
+          "description": "scripts/pipeline.mjs: plan builds the uncapped index for the commit that becomes meta.commit into <work>/files.json (BUILD_FILES gains files.json; a fresh plan removes the old work file); render applies capFileIndex with the final model (keep = owned through the shared nodeResolver, or cited by any evidence) and writes <out>/architecture.files.json, then passes it to render.mjs with --files. --update regenerates it for the new commit; an update with nothing affected regenerates it for the unchanged meta.commit. A repository without commits builds with no index and says so. The final report names the file and, when the cap cut, the collapsed count. Update skills/architecture-map/SKILL.md only where it lists what each driver step runs. scripts/diffmap.mjs: a commit that changes only architecture.files.json under the output directory affects no area and no node.",
+          "files": [
+            "scripts/pipeline.mjs",
+            "scripts/diffmap.mjs",
+            "skills/architecture-map/SKILL.md",
+            "tests/pipeline.test.mjs",
+            "tests/diffmap.test.mjs",
+            "tests/e2e.test.mjs",
+            "tests/skill.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/pipeline.test.mjs: plan writes <work>/files.json and render writes architecture.files.json whose commit equals meta.commit; update rewrites it; a no-op update leaves a valid one; a fresh plan removes the old work file; a repo without commits builds with no index and says so; with a cap of 3 the sidecar is capped and the report names the collapsed count; two runs with fixed --generated-at give byte-identical sidecar and HTML",
+              "tests/diffmap.test.mjs: a commit changing only the output dir's architecture.files.json affects no area and no node",
+              "tests/e2e.test.mjs: the whole chain on tests/fixtures/repos/node-api ends with an HTML carrying the archmap-files block"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [
+            "P20.1"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": []
+        },
+        {
+          "id": "P20.3",
+          "title": "Render and validate: check and embed the file index; backfill for existing maps",
+          "status": "pending",
+          "description": "scripts/render.mjs takes an optional --files <file>; in clean mode it also picks up architecture.files.json beside the model. checkFiles validates schema, ordering, counts and commit equal to the model's meta.commit; an invalid index is refused with exit 1 and nothing written. The index is embedded as <script type=\"application/json\" id=\"archmap-files\"> in all three modes, escaped like the other JSON blocks. render.mjs stays a pure function of its input files. scripts/validate.mjs gains optional --files with the same checks reported as findings with a pointer. commands/render.md: on a map without a sidecar, run scripts/fileindex.mjs at the model's meta.commit first (with --model for the cap); when that commit is not in the clone, render without an index and say so. Keep README's command table in step if the render command's description or argument-hint changes.",
+          "files": [
+            "scripts/render.mjs",
+            "scripts/validate.mjs",
+            "commands/render.md",
+            "README.md",
+            "tests/render.test.mjs",
+            "tests/validate.test.mjs",
+            "tests/commands.test.mjs",
+            "tests/readme.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/render.test.mjs: without an index there is no archmap-files block and model and layout round-trip as before; with an index the block round-trips exactly including markup-like characters in a file name and two renders are byte-identical; a malformed, unsorted, wrong-count or wrong-commit index exits 1 with no output file; all three modes embed the same index and the no-external-URL and clean-mode checks still pass",
+              "tests/validate.test.mjs: --files reports each index defect with a pointer; without the flag nothing changes"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [
+            "P20.1"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": []
+        },
+        {
+          "id": "P20.4",
+          "title": "Viewer: Explorer pure functions",
+          "status": "pending",
+          "description": "In part (1) of assets/viewer/viewer.js, DOM-free and exported under module.exports for node:test: a glob matcher port that agrees with scripts/lib/glob.mjs; ownerIndex(nodes)/ownerOf(path) agreeing with scripts/lib/owner.mjs nodeResolver (deepest level, then id); claimsByFile(model) (every evidence on nodes, edges, entities, fields, access rows and sequence step refs, sorted by line); coverageState(path) -> read | mapped | unmapped; treeFromIndex(index) and fallback treeFromModel(model); compact single-child folder chains; rollups (files, lines, mapped share, top owners, zone mix); groupTree(tree, lens) for Folder, Component (ending with an unmapped bucket) and Flow; filterTree keeping ancestors and restoring earlier expansion when cleared; visibleRows(state) with a per-folder row cap and aria-level/setsize/posinset; treeKey(state, key) reducer for the ARIA tree pattern (Up, Down, Left, Right, Home, End, Enter, *, type-ahead); folderLinks(subtree) through the existing aggregateEdges; searchModel extended with file hits after node hits. A shared table tests/fixtures/glob-cases.json (glob, path, expected) is read by tests/glob.test.mjs and the viewer test.",
+          "files": [
+            "assets/viewer/viewer.js",
+            "tests/fixtures/glob-cases.json",
+            "tests/glob.test.mjs",
+            "tests/viewer.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/viewer.test.mjs: viewer glob agrees with scripts/lib/glob.mjs on every row of tests/fixtures/glob-cases.json; ownerOf agrees with nodeResolver on the golden model for every listed file including a file matched by two nodes; claimsByFile lists every evidence and step ref once sorted by line; coverageState for coverage glob, node glob only and neither; treeFromIndex compacts chains, keeps skipped and collapsed rows and rollups add up to counts; treeFromModel holds exactly owned prefixes and cited paths; the three lenses hold the same file set and Component ends with an unmapped bucket; filter keeps ancestors and restores expansion; the key reducer covers every ARIA tree key and stops at the ends and visibleRows gives aria-level, setsize and posinset; folderLinks equals a brute-force count and search returns file hits after node hits",
+              "tests/glob.test.mjs: reads tests/fixtures/glob-cases.json and every row passes against scripts/lib/glob.mjs"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [
+            "P20.1"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": []
+        },
+        {
+          "id": "P20.5",
+          "title": "Viewer: the docked Explorer panel and the tree",
+          "status": "pending",
+          "description": "The Explorer column in the existing .dock slot of the Architecture panel, left of the wide graph, open by default from 900 px up, with a collapse rail; a toolbar (filter, lens, show toggles, collapse levels); rows drawn lazily on expand with a show-more row past the per-folder cap; folder and file rows with coverage and owner marks; a role=tree with roving tabindex and keyboard handling through treeKey; stacked above the figure and collapsed below 900 px; no column at all when the map has neither an index nor a model-derived tree, so the figure takes the panel. The markup is static in assets/viewer/template.html so the shell is the same for every model. Light and dark themes, hover/focus/selected states.",
+          "files": [
+            "assets/viewer/template.html",
+            "assets/viewer/viewer.css",
+            "assets/viewer/viewer.js",
+            "tests/viewer.test.mjs",
+            "tests/render.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/viewer.test.mjs: on the DOM stub, opening draws the top level only, expanding adds children with the three ARIA position attributes, keys move the roving tab stop and the rail hides the tree, plus a twin proving that check fails on a broken viewer; real browser at 1440 px shows the Explorer open on load beside a figure at least as wide as before with no console error; click and keyboard expand/collapse, * expands siblings, type-ahead moves; at 400 px the Explorer is stacked above the figure and collapsed with no sideways overflow; a map without an index shows the fallback tree and a map with neither shows no column",
+              "tests/render.test.mjs: the static shell is identical with and without an index",
+              "assets/viewer/viewer.css: #qres li interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .btn interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .ent interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .evchip interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .fld interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .grp interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .ilink interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .lnk interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .node interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .opb interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .tab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: a interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: nav.sections .navtab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [
+            "P20.4"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": []
+        },
+        {
+          "id": "P20.6",
+          "title": "Viewer: tree-graph cross-linking, file and folder detail, search, deep link",
+          "status": "pending",
+          "description": "Selecting a row pins the owning nodes on the graph and fits the view to them, with pin bar text naming the count; hover highlights without selecting; hovering or focusing a graph node marks its rows and collapsed ancestors; Show files in a node's detail filters and expands the tree; the detail area renders a file (owner, coverage state, claims with evidence chips, flows through it, size) and a folder (rollup, components inside, Depends on and Used by with counts from folderLinks); the Flow lens numbers the files of a sequence; global search opens file hits in the tree; #file=<path> selects a row on load, an unknown path does nothing and logs nothing; Escape clears. Clean builds show no issue text and shared builds no detail, as today.",
+          "files": [
+            "assets/viewer/viewer.js",
+            "assets/viewer/viewer.css",
+            "assets/viewer/template.html",
+            "tests/viewer.test.mjs",
+            "tests/render.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/viewer.test.mjs: real browser - selecting a folder pins exactly the nodes owning files under it, the pin bar names the count and they are inside the visible figure; Show files leaves only that node's files and ancestors and clearing restores; a file's detail lists every citing claim with a working evidence link and its owner and a folder's detail lists Depends on and Used by with the folderLinks counts; a file-name search opens the row, #file=<path> selects it on load and an unknown path does nothing and logs nothing; hovering a graph node marks its rows without expanding and Escape clears",
+              "assets/viewer/viewer.css: #qres li interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .btn interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .ent interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .evchip interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .fld interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .grp interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .ilink interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .lnk interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .node interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .opb interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .tab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: a interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: nav.sections .navtab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [
+            "P20.5"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": []
+        },
+        {
+          "id": "P20.7",
+          "title": "Explorer docs, references and the committed self-map with its index",
+          "status": "pending",
+          "description": "Document the sidecar and the panel wherever tests compare text with behaviour: README (what a build delivers: the file index and the Explorer), skills/architecture-map/SKILL.md (output table gains architecture.files.json, committed; driver table), skills/architecture-map/references/model-schema.md (a short File index section: a sidecar, not part of the model; its shape; who writes it), docs/design.md (layout list, sidecar line, Explorer section), docs/roadmap.md, CHANGELOG.md Unreleased Added, .claude/skills/archmap-review/SKILL.md (model-contract and offline items name the sidecar). Generate docs/architecture/architecture.files.json for this repository at the committed model's meta.commit and re-render docs/architecture/archmap.html with it. Generic wording only.",
+          "files": [
+            "README.md",
+            "skills/architecture-map/SKILL.md",
+            "skills/architecture-map/references/model-schema.md",
+            "docs/design.md",
+            "docs/roadmap.md",
+            "CHANGELOG.md",
+            ".claude/skills/archmap-review/SKILL.md",
+            "docs/architecture/architecture.files.json",
+            "docs/architecture/archmap.html",
+            "tests/fileindex.test.mjs",
+            "tests/readme.test.mjs",
+            "tests/skill.test.mjs",
+            "tests/skill-references.test.mjs",
+            "tests/manifest.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/fileindex.test.mjs: the committed docs/architecture/architecture.files.json validates against the schema and its commit equals the committed model's meta.commit"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [
+            "P20.2",
+            "P20.3",
+            "P20.6"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": []
+        },
+        {
+          "id": "P20.8-ng0",
+          "title": "Fix BUG-70-ng0",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "scripts/merge.mjs",
+            "agents/archmap-explorer.md",
+            "tests/merge.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-70-ng0"
+        },
+        {
+          "id": "P20.9-ng0",
+          "title": "Fix BUG-71-ng0",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "scripts/merge.mjs",
+            "scripts/pipeline.mjs",
+            "tests/merge.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-71-ng0"
+        },
+        {
+          "id": "P20.10-ng0",
+          "title": "Fix BUG-72-ng0",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "agents/archmap-explorer.md",
+            "scripts/merge.mjs",
+            "scripts/pipeline.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-72-ng0"
+        },
+        {
+          "id": "P20.11-ng0",
+          "title": "Fix BUG-73-ng0",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "scripts/layout.mjs",
+            "assets/viewer/viewer.js",
+            "tests/layout.test.mjs",
+            "tests/viewer.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-73-ng0"
+        },
+        {
+          "id": "P20.12-ng0",
+          "title": "Fix BUG-74-ng0",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "scripts/layout.mjs",
+            "assets/viewer/viewer.js",
+            "tests/layout.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-74-ng0"
+        }
+      ],
+      "area": "viewer",
+      "request": "Build the Explorer MVP: an interactive folding file/folder tree docked left of the wide graph, open by default, backed by a committed docs/architecture/architecture.files.json, with tags derived from the model only (owner agreed with the research plan)",
+      "openChoices": [],
+      "reviewPerTask": "phase",
+      "startedAt": "2026-12-16T08:09:28Z"
     }
   ],
   "fileIndex": {
@@ -19534,7 +20080,8 @@
       "P1.4-hma",
       "BF1.1",
       "P13.5",
-      "BF4.20-p5e"
+      "BF4.20-p5e",
+      "P20.3"
     ],
     "scripts/lib/jsonschema.mjs": [
       "P1.2"
@@ -19542,7 +20089,8 @@
     "tests/validate.test.mjs": [
       "P1.2",
       "P1.4-hma",
-      "BF4.20-p5e"
+      "BF4.20-p5e",
+      "P20.3"
     ],
     "tests/fixtures/golden/architecture.model.json": [
       "P1.3",
@@ -19579,7 +20127,9 @@
       "BF8.19-v3w",
       "BF8.26-v3w",
       "BF8.27-v3w",
-      "BF8.29-v3w"
+      "BF8.29-v3w",
+      "P20.11-ng0",
+      "P20.12-ng0"
     ],
     "tests/layout.test.mjs": [
       "P2.2",
@@ -19594,11 +20144,15 @@
       "BF8.19-v3w",
       "BF8.26-v3w",
       "BF8.27-v3w",
-      "BF8.29-v3w"
+      "BF8.29-v3w",
+      "P20.11-ng0",
+      "P20.12-ng0"
     ],
     "assets/viewer/template.html": [
       "P2.3",
-      "P2.4"
+      "P2.4",
+      "P20.5",
+      "P20.6"
     ],
     "assets/viewer/viewer.css": [
       "P2.3",
@@ -19617,7 +20171,9 @@
       "BF8.15-v3w",
       "BF8.16-v3w",
       "BF8.18-v3w",
-      "BF8.22-v3w"
+      "BF8.22-v3w",
+      "P20.5",
+      "P20.6"
     ],
     "assets/viewer/viewer.js": [
       "P2.3",
@@ -19646,15 +20202,24 @@
       "BF8.15-v3w",
       "BF8.16-v3w",
       "BF8.18-v3w",
-      "BF8.22-v3w"
+      "BF8.22-v3w",
+      "P20.4",
+      "P20.5",
+      "P20.6",
+      "P20.11-ng0",
+      "P20.12-ng0"
     ],
     "scripts/render.mjs": [
       "P2.3",
-      "BF4.24-p5e"
+      "BF4.24-p5e",
+      "P20.3"
     ],
     "tests/render.test.mjs": [
       "P2.3",
-      "P13.11"
+      "P13.11",
+      "P20.3",
+      "P20.5",
+      "P20.6"
     ],
     "tests/viewer.test.mjs": [
       "P2.4",
@@ -19685,7 +20250,11 @@
       "BF8.15-v3w",
       "BF8.16-v3w",
       "BF8.18-v3w",
-      "BF8.22-v3w"
+      "BF8.22-v3w",
+      "P20.4",
+      "P20.5",
+      "P20.6",
+      "P20.11-ng0"
     ],
     "tests/visual/screenshots.py": [
       "P2.5",
@@ -19736,7 +20305,8 @@
       "BF6.2",
       "BF6.14-446",
       "BF8.9",
-      "BF8.14-v3w"
+      "BF8.14-v3w",
+      "P20.1"
     ],
     "scripts/lib/prescan/partition.mjs": [
       "P3.1",
@@ -20062,7 +20632,8 @@
       "BF4.26-p5e",
       "BF4.29-p5e",
       "BF8.12-v3w",
-      "BF8.21-v3w"
+      "BF8.21-v3w",
+      "P20.7"
     ],
     "skills/architecture-map/references/relation-taxonomy.md": [
       "P4.1",
@@ -20079,7 +20650,8 @@
       "P13.5",
       "P13.14-exy",
       "P13.16-exy",
-      "BF8.12-v3w"
+      "BF8.12-v3w",
+      "P20.7"
     ],
     "skills/architecture-map/references/discovery-generic.md": [
       "P4.2",
@@ -20148,7 +20720,9 @@
       "P13.2",
       "P13.3",
       "P13.4",
-      "BF6.1"
+      "BF6.1",
+      "P20.2",
+      "P20.7"
     ],
     "tests/skill.test.mjs": [
       "P4.4",
@@ -20164,7 +20738,9 @@
       "P10.12-6rm",
       "P10.19-6rm",
       "P10.20-6rm",
-      "P13.9"
+      "P13.9",
+      "P20.2",
+      "P20.7"
     ],
     "agents/archmap-explorer.md": [
       "P4.5",
@@ -20182,7 +20758,9 @@
       "BF4.20-p5e",
       "BF4.23-p5e",
       "BF4.30-p5e",
-      "BF8.5"
+      "BF8.5",
+      "P20.8-ng0",
+      "P20.10-ng0"
     ],
     "agents/archmap-synthesizer.md": [
       "P4.5",
@@ -20255,7 +20833,10 @@
       "BF8.20-v3w",
       "BF8.21-v3w",
       "BF8.28-v3w",
-      "BF8.30-v3w"
+      "BF8.30-v3w",
+      "P20.8-ng0",
+      "P20.9-ng0",
+      "P20.10-ng0"
     ],
     "tests/merge.test.mjs": [
       "P5.1",
@@ -20302,7 +20883,9 @@
       "BF8.20-v3w",
       "BF8.21-v3w",
       "BF8.28-v3w",
-      "BF8.30-v3w"
+      "BF8.30-v3w",
+      "P20.8-ng0",
+      "P20.9-ng0"
     ],
     "tests/fixtures/merge/": [
       "P5.1"
@@ -20321,7 +20904,8 @@
       "P8.7",
       "P9.6",
       "BF6.1",
-      "BF6.2"
+      "BF6.2",
+      "P20.2"
     ],
     "scripts/lib/glob.mjs": [
       "P5.3"
@@ -20331,10 +20915,12 @@
       "P8.7",
       "P9.6",
       "BF6.1",
-      "BF6.2"
+      "BF6.2",
+      "P20.2"
     ],
     "tests/glob.test.mjs": [
-      "P5.3"
+      "P5.3",
+      "P20.4"
     ],
     "commands/build.md": [
       "P5.4",
@@ -20345,13 +20931,15 @@
       "P10.4-2xj"
     ],
     "commands/render.md": [
-      "P5.4"
+      "P5.4",
+      "P20.3"
     ],
     "tests/commands.test.mjs": [
       "P5.4",
       "P6.4",
       "P7.6",
-      "P10.4-2xj"
+      "P10.4-2xj",
+      "P20.3"
     ],
     "tests/e2e.test.mjs": [
       "P5.5",
@@ -20360,7 +20948,8 @@
       "P10.4-2xj",
       "P13.8",
       "BF4.3",
-      "BF4.17-p5e"
+      "BF4.17-p5e",
+      "P20.2"
     ],
     "tests/fixtures/e2e/": [
       "P5.5",
@@ -20414,7 +21003,8 @@
       "BF8.18-v3w",
       "BF8.23-v3w",
       "BF8.26-v3w",
-      "BF8.27-v3w"
+      "BF8.27-v3w",
+      "P20.7"
     ],
     "scripts/export.mjs": [
       "P7.1",
@@ -20470,7 +21060,9 @@
       "P16.1",
       "P17.1",
       "P18.1",
-      "P19.1"
+      "P19.1",
+      "P20.3",
+      "P20.7"
     ],
     "CHANGELOG.md": [
       "P7.6",
@@ -20496,7 +21088,8 @@
       "P17.3-xmq",
       "P18.1",
       "BF8.17-v3w",
-      "P19.1"
+      "P19.1",
+      "P20.7"
     ],
     "skills/architecture-map/evals/evals.json": [
       "P8.1",
@@ -20619,7 +21212,10 @@
       "BF6.1",
       "BF6.5",
       "BF7.2",
-      "BF7.4-2fl"
+      "BF7.4-2fl",
+      "P20.2",
+      "P20.9-ng0",
+      "P20.10-ng0"
     ],
     "tests/pipeline.test.mjs": [
       "P10.4-2xj",
@@ -20653,7 +21249,8 @@
       "BF6.1",
       "BF6.5",
       "BF7.2",
-      "BF7.4-2fl"
+      "BF7.4-2fl",
+      "P20.2"
     ],
     "tests/fixtures/e2e": [
       "P10.4-2xj"
@@ -20712,7 +21309,9 @@
       "BF8.17-v3w",
       "BF8.24-v3w",
       "BF8.23-v3w",
-      "P19.1"
+      "P19.1",
+      "P20.3",
+      "P20.7"
     ],
     "docs/architecture": [
       "P11.6",
@@ -20741,7 +21340,8 @@
       "P17.3-xmq",
       "P18.1",
       "P19.1",
-      "P19.2-8q8"
+      "P19.2-8q8",
+      "P20.7"
     ],
     ".claude-plugin/plugin.json": [
       "P9.3",
@@ -20757,7 +21357,8 @@
       "P9.4",
       "P12.5",
       "BF2.2-8q4",
-      "P13.9"
+      "P13.9",
+      "P20.7"
     ],
     "docs/release/marketplace-entry.json": [
       "P9.5"
@@ -20855,7 +21456,8 @@
       "BF8.22-v3w",
       "BF8.19-v3w",
       "BF8.26-v3w",
-      "BF8.27-v3w"
+      "BF8.27-v3w",
+      "P20.7"
     ],
     "scripts/lib/prescan/containers.mjs": [
       "P13.1",
@@ -20966,6 +21568,28 @@
     ],
     "scripts/lib/owner.mjs": [
       "BF8.1"
+    ],
+    "schema/archmap-files.schema.json": [
+      "P20.1"
+    ],
+    "scripts/lib/prescan/fileindex.mjs": [
+      "P20.1"
+    ],
+    "scripts/fileindex.mjs": [
+      "P20.1"
+    ],
+    "tests/fileindex.test.mjs": [
+      "P20.1",
+      "P20.7"
+    ],
+    "tests/fixtures/glob-cases.json": [
+      "P20.4"
+    ],
+    ".claude/skills/archmap-review/SKILL.md": [
+      "P20.7"
+    ],
+    "docs/architecture/architecture.files.json": [
+      "P20.7"
     ]
   },
   "bugs": [
@@ -22268,6 +22892,107 @@
       ],
       "taskId": "BF8.18-v3w",
       "fixedIn": "09521b017718",
+      "notes": null
+    },
+    {
+      "id": "BUG-70-ng0",
+      "title": "One malformed evidence line range from an explorer fails the whole build at merge",
+      "status": "in_progress",
+      "severity": "med",
+      "reportedAt": "2026-12-16T08:10:24Z",
+      "reportedBy": null,
+      "description": "An explorer cited two separate lines as one comma-separated value (lines \"17,81\"). merge.mjs passes the fragment through and schema validation rejects the merged model (edges/N/evidence/0/lines does not match the line-range pattern), so finish exits 1 and no model, layout or HTML is written. All explorer work (about 320k tokens) is lost for one citation.",
+      "repro": "A fragment with an edge whose evidence is {file: \"src/a.ts\", lines: \"17,81\"}; run pipeline finish.",
+      "expected": "merge normalises a comma list of lines or ranges into separate evidence entries (or drops only that evidence with a recorded skip reason) and the build completes; the explorer brief states the lines format explicitly.",
+      "actual": "finish exits 1 with a schema error; nothing is written.",
+      "files": [
+        "scripts/merge.mjs",
+        "agents/archmap-explorer.md",
+        "tests/merge.test.mjs"
+      ],
+      "taskId": "P20.8-ng0",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-71-ng0",
+      "title": "A build over an untracked earlier map carries forward sequences and views the new synthesis did not produce",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-16T08:10:25Z",
+      "reportedBy": null,
+      "description": "When docs/architecture/ already holds a model (even untracked), build treats it as the previous model. On a real backend map the synthesizer wrote 3 sequences and 5 views but the final model has 9 and 8: the extra ones are carried over from the earlier model without fresh evidence checks and without being marked as carried. A reader cannot tell which flows were re-derived.",
+      "repro": "Build a fixture repo, then build again with a synthesizer output holding fewer sequences.",
+      "expected": "build keeps only user-authored fields (locked, notes, pins) from the previous model and either drops synthesizer content the new run did not produce or keeps it only when locked; the report says how many were carried.",
+      "actual": "all earlier sequences and views are kept silently.",
+      "files": [
+        "scripts/merge.mjs",
+        "scripts/pipeline.mjs",
+        "tests/merge.test.mjs"
+      ],
+      "taskId": "P20.9-ng0",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-72-ng0",
+      "title": "Balanced-profile explorers return thin area maps and stop below the tool-call guideline",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-16T08:10:26Z",
+      "reportedBy": null,
+      "description": "On a real backend map explorers returned 5-14 nodes per area and 0-1 data-access rows, several after 4-5 tool calls where the brief asks for at least 6; ten nodes have no connections. The brief guideline is not enforced or checked, so a thin fragment is accepted silently.",
+      "repro": "Build a mid-size service repo with the balanced profile; read the explorer tool counts and per-area node and access counts in the report.",
+      "expected": "finish flags a fragment that is below the tool-call minimum or has isolated nodes, in the report and meta.sources, so the reader knows the area is thin; the brief makes the minimum harder to skip.",
+      "actual": "thin fragments are merged with no warning.",
+      "files": [
+        "agents/archmap-explorer.md",
+        "scripts/merge.mjs",
+        "scripts/pipeline.mjs"
+      ],
+      "taskId": "P20.10-ng0",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-73-ng0",
+      "title": "Folder grouping labels every group by its first path segment, so all groups read \"src\"",
+      "status": "in_progress",
+      "severity": "med",
+      "reportedAt": "2026-12-16T08:11:13Z",
+      "reportedBy": null,
+      "description": "In grouped (dense) views the components are grouped by the folder of their paths, but the group key and label is the first path segment. On a real backend map the trust view shows four groups, three of them labelled \"src\" (2, 19 and 33 nodes), so the grouping explains nothing. Groups should split at the first level where the components actually differ (for example src/features/analytics vs src/shared/services) and be labelled by that distinguishing path.",
+      "repro": "A dense view whose 50+ components all live under src/ with subfolders features/<x> and shared/<y>; render; open the view.",
+      "expected": "groups keyed by the shortest path prefix that separates them (common prefix stripped, a too-large group split one level deeper), labels unique within a zone and showing the distinguishing path.",
+      "actual": "every group is labelled src; one group holds 33 nodes.",
+      "files": [
+        "scripts/layout.mjs",
+        "assets/viewer/viewer.js",
+        "tests/layout.test.mjs",
+        "tests/viewer.test.mjs"
+      ],
+      "taskId": "P20.11-ng0",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-74-ng0",
+      "title": "Aggregated group lines in a grouped view share one bottom corridor and their count badges overlap",
+      "status": "in_progress",
+      "severity": "med",
+      "reportedAt": "2026-12-16T08:11:14Z",
+      "reportedBy": null,
+      "description": "In the grouped trust view of a real backend map, 8 aggregated lines between 4 groups are routed along one shared corridor under the zones: lines overlap one another, run through a zone that is not their endpoint, and count badges stack (19, 21 and 14 next to each other; 7 and 8 on the same corridor), so a reader cannot tell which badge belongs to which line.",
+      "repro": "Build a grouped view with 4 groups across 3 zones and 8 aggregated relations; render and screenshot at 2000px.",
+      "expected": "each aggregated line gets its own track (ports spread along the group side, parallel lines offset), lines do not cross an unrelated group, and badges keep a minimum gap and sit on their own line.",
+      "actual": "lines share a corridor and badges overlap.",
+      "files": [
+        "scripts/layout.mjs",
+        "assets/viewer/viewer.js",
+        "tests/layout.test.mjs"
+      ],
+      "taskId": "P20.12-ng0",
+      "fixedIn": null,
       "notes": null
     }
   ],
