@@ -455,7 +455,9 @@ class StubEl {
   querySelectorAll() { return []; }
 }
 
-function flowRig(script, html = clean) {
+// opts.canvas (BF9.28): give the architecture svg a scroll canvas (its parentNode) with a box, as the page has, so the viewer's
+// camera wiring (wireCamera) runs on the stub too; without it the svg has no parent and wireCamera returns at once.
+function flowRig(script, html = clean, opts = {}) {
   const jsons = Object.fromEntries([...html.matchAll(/<script\b([^>]*application\/json[^>]*)>([\s\S]*?)<\/script>/g)].map((m) => [/\bid="([^"]+)"/.exec(m[1])[1], m[2]]));
   const doc = { focused: null, created: [], byId: new Map(), listeners: {}, tabs: [] };
   const timers = { list: [], next: 1 };
@@ -465,6 +467,12 @@ function flowRig(script, html = clean) {
     setTimeout: () => 0, clearTimeout: () => {}, location: { hash: '' }, history: { replaceState() {} }, CSS: { escape: (s) => String(s) },
   };
   const svg = new StubEl('svg', doc); svg.namespaceURI = 'svg-ns'; svg.id = 'arch';
+  let canvas = null;
+  if (opts.canvas) {
+    canvas = new StubEl('div', doc); canvas.cls.add('fig-scroll');
+    Object.assign(canvas, { offsetWidth: 1000, offsetHeight: 600, clientHeight: 600, clientLeft: 0, clientTop: 0, scrollLeft: 0, scrollTop: 0, scrollWidth: 1000, scrollHeight: 600 });
+    canvas.appendChild(svg);
+  }
   const marked = []; // the nodes, edges and edge labels the player may light
   for (const n of model.nodes) { const e = new StubEl('g', doc); e.cls.add('node'); e.dataset.id = n.id; marked.push(e); }
   model.edges.forEach((x, i) => { const e = new StubEl('g', doc); e.cls.add('edge'); e.dataset.id = x.id; e.dataset.i = String(i); marked.push(e); const l = new StubEl('text', doc); l.cls.add('elabel'); l.dataset.i = String(i); marked.push(l); });
@@ -497,14 +505,14 @@ function flowRig(script, html = clean) {
     documentElement: new StubEl('html', doc), body: new StubEl('body', doc),
   };
   const mod = { exports: {} };
-  new Function('module', 'document', 'window', ...Object.keys(env), script)(mod, document, { addEventListener() {} }, ...Object.values(env));
+  new Function('module', 'document', 'window', ...Object.keys(env), script)(mod, document, { addEventListener() {}, innerWidth: 1280, innerHeight: 800 }, ...Object.values(env));
   const key = (k, extra = {}) => {
     const ev = { key: k, defaultPrevented: false, target: new StubEl('body', doc), preventDefault() { this.defaultPrevented = true; }, ...extra };
     (doc.listeners.keydown || []).forEach((fn) => fn(ev));
     return ev;
   };
   const clickBar = (bar, act) => { const b = bar.querySelector(`[data-act="${act}"]`); bar.dispatch('click', { target: { closest: () => b } }); return b; };
-  return { doc, timers, svg, marked, nodeEl, hotIds, key, clickBar, playBtn: () => doc.created.find((e) => e.id === 'seqplay'), bar: () => doc.created.find((e) => e.className.split(' ').includes('flowbar')) };
+  return { doc, timers, svg, canvas, marked, nodeEl, hotIds, key, clickBar, playBtn: () => doc.created.find((e) => e.id === 'seqplay'), bar: () => doc.created.find((e) => e.className.split(' ').includes('flowbar')) };
 }
 
 // Plays place-order on the stub and asserts what a person sees at each step; throws an AssertionError the moment
@@ -3656,6 +3664,51 @@ test('v76 gesturezoom: a real browser, synthetic Safari gesture events: gesturec
     near((await cam()).k, Math.min(4, kEnd * 1.1), 0.002 * kEnd, 'the next gesture starts from the current k');
     await page.eval(`__gesture('gestureend', 1.1, ${n.x}, ${n.y})`);
   });
+});
+
+// BF9.28 (BUG-85, BF9-R3): v76 is a real-browser case and skips without Chrome, and v77 tests only the pure gestureZoom. This case
+// runs everywhere: the real viewer script on the minimal DOM stub (flowRig with a canvas), the gesture listeners wireCamera put on
+// the canvas reached through the stub's recorded handlers, fed fake events that carry scale, clientX, clientY and preventDefault.
+test('v88 gesturestub: on a DOM stub with no browser, the canvas gets gesturestart, gesturechange and gestureend listeners; start and end are default-prevented, a change zooms the figure by start k x scale, a bad scale or a change with no gesture zooms nothing', () => {
+  const r = flowRig(viewerScriptOf(clean), clean, { canvas: true });
+  const { canvas, svg } = r;
+  for (const type of ['gesturestart', 'gesturechange', 'gestureend']) assert.equal((canvas.listeners[type] || []).length, 1, `the canvas has one ${type} listener`);
+  assert.ok(svg.__k > 0 && isFinite(svg.__k), `the stub figure was drawn at a scale (k=${svg.__k})`);
+  // a fake event: only scale, clientX, clientY and preventDefault, the properties the handlers may read
+  const fire = (type, scale, x = 300, y = 200) => {
+    const ev = { type, scale, clientX: x, clientY: y, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
+    canvas.dispatch(type, ev);
+    return ev;
+  };
+  const k0 = svg.__k;
+  // a change before any start zooms nothing (the pinch belongs to a gesture in progress), but is still ours: default-prevented
+  const stray = fire('gesturechange', 1.1);
+  assert.equal(stray.defaultPrevented, true, 'a stray gesturechange is default-prevented');
+  near(svg.__k, k0, 1e-12, 'a gesturechange with no gesture in progress does not zoom');
+  // start: default-prevented (Safari would zoom the page), and k does not move by itself
+  assert.equal(fire('gesturestart', 1).defaultPrevented, true, 'gesturestart is default-prevented');
+  near(svg.__k, k0, 1e-12, 'gesturestart alone does not zoom');
+  // change: k = start k x cumulative scale, as a free zoom
+  const hi = V.ZOOM_MAX;
+  const target = Math.min(hi, k0 * 1.2);
+  assert.equal(fire('gesturechange', 1.2).defaultPrevented, true, 'gesturechange is default-prevented');
+  near(svg.__k, target, 1e-9, 'gesturechange zooms by the scale from the start');
+  assert.equal(svg.__scale, 'manual', 'a pinch is a free zoom');
+  // a second change is relative to the START of the gesture, not to the previous change
+  fire('gesturechange', 0.9);
+  near(svg.__k, k0 * 0.9, 1e-9, 'a second change is relative to the start k, not to the previous change');
+  // a scale that is not a positive finite number maps to the gesture's start k (gestureZoom): the pinch is not applied
+  for (const bad of [undefined, null, 0, -1, NaN, Infinity, '2']) { fire('gesturechange', 0.9); fire('gesturechange', bad); near(svg.__k, k0, 1e-9, `scale ${String(bad)} returns k to the gesture's start`); }
+  fire('gesturechange', 1.2);
+  const kHeld = svg.__k;
+  // end: default-prevented, and it ends the gesture, so a later change zooms nothing
+  assert.equal(fire('gestureend', 1).defaultPrevented, true, 'gestureend is default-prevented');
+  fire('gesturechange', 2);
+  near(svg.__k, kHeld, 1e-12, 'a gesturechange after gestureend does not zoom');
+  // the next gesture starts from the k it finds
+  fire('gesturestart', 1); fire('gesturechange', 1.1);
+  near(svg.__k, Math.min(hi, kHeld * 1.1), 1e-9, 'the next gesture starts from the current k');
+  fire('gestureend', 1.1);
 });
 
 // BF9.16 (BUG-86): the print rules set the drawing to the page width, so a small drawing (3 nodes, a few hundred layout px wide)

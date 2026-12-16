@@ -19538,8 +19538,10 @@
             "severity": "low",
             "file": "tests/layout.test.mjs:662",
             "issue": "BF9.17 (BUG-87): BUG-87 expects 'relations still routed', but l21 only asserts aspect, entity overlap and determinism. If every relation lost its sections, `pts` would be empty and the aspect would come from the entities alone, so the case would still pass.",
-            "resolution": "Assert `Object.keys(a.er.relations).length === 13` and that every relation has at least one section with finite start and end points, as l18 does.",
-            "fixTask": "BF9.27-7q7"
+            "resolution": "fixed in BF9.27-7q7 (dcc2f7d935f0): Assert `Object.keys(a.er.relations).length === 13` and that every relation has at least one section with finite start and end points, as l18 does.",
+            "fixTask": "BF9.27-7q7",
+            "commit": "dcc2f7d935f0",
+            "status": "fixed"
           },
           {
             "id": "BF9-R3",
@@ -19558,7 +19560,7 @@
             "fixTask": "BF9.29-7q7"
           }
         ],
-        "outcome": "[findings: 4 - 0 high, 0 med, 4 low; 1 with a recorded fix commit]"
+        "outcome": "[findings: 4 - 0 high, 0 med, 4 low; 2 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -21426,7 +21428,7 @@
         {
           "id": "BF9.27-7q7",
           "title": "fix BF9-R2: BF9.17 (BUG-87): BUG-87 expects 'relations still routed', but l21...",
-          "status": "in_progress",
+          "status": "done",
           "description": "BF9.17 (BUG-87): BUG-87 expects 'relations still routed', but l21 only asserts aspect, entity overlap and determinism. If every relation lost its sections, `pts` would be empty and the aspect would come from the entities alone, so the case would still pass.\n\nResolution asked: Assert `Object.keys(a.er.relations).length === 13` and that every relation has at least one section with finite start and end points, as l18 does.",
           "files": [
             "tests/layout.test.mjs"
@@ -21449,14 +21451,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "dcc2f7d935f0",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Added assertRelationsRouted helper and case l26 to tests/layout.test.mjs, after l23. For the erHub fixture (13 relations) and erChain(12) (the BF9.22/BUG-93 wide-chain case) it asserts the layout has one entry per relation (13 and 11), each with at least one section, all start, bend and end points finite, and the first start and last end each within 1px of the box of the entity on that side. TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/layout.test.mjs: 27/27 pass, exit 0. Full suite: ALL PASS 770/770, exit 0. The existing l21 and l23 cases are unchanged. No scripts changed.",
+            "descriptive": "The hub-ER and wide-chain-ER layout cases now fail if relations lose their routing, instead of passing on entity geometry alone."
           },
           "startedAt": "2026-12-16T14:20:09Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T14:24:44Z",
+          "verifiedBy": [
+            "l26: hub ER (13 relations) and wide-chain ER keep every relation routed: layout entry each, finite section points, both ends touching their entities"
+          ],
           "notes": [
             {
               "at": "2026-12-16T14:11:23Z",
@@ -21475,12 +21479,23 @@
             "runId": "2026-12-16T14:24:42Z.28f019",
             "status": "passed",
             "at": "2026-12-16T14:24:42Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "dcc2f7d935f0",
+            "at": "2026-12-16T14:24:44Z",
+            "basis": "a fix task for BF9-R2, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "status": "not-attempted",
+            "basis": "regression task with tests.expectRedFirst false: the case locks behaviour that already holds at HEAD (it passes on current code)",
+            "at": "n/a"
           }
         },
         {
           "id": "BF9.28-7q7",
           "title": "fix BF9-R3: BF9.15 (BUG-85): the bug asks for a DOM-stub test of the gesture ...",
-          "status": "pending",
+          "status": "in_progress",
           "description": "BF9.15 (BUG-85): the bug asks for a DOM-stub test of the gesture listeners, but v76 is a real-browser test that returns t.skip when no Chrome is found. The gesturestart, gesturechange and gestureend wiring in wireCamera is covered only by the pure gestureZoom cases (v77) on a Chrome-less runner.\n\nResolution asked: Add a Chrome-free DOM-stub case that builds a stub element, calls the wiring and dispatches gesturestart and gesturechange, or state in the test that the browser case is the only listener coverage.",
           "files": [
             "tests/viewer.test.mjs"
@@ -21501,14 +21516,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-16T14:24:45Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -21523,7 +21538,13 @@
           ],
           "fixes": [
             "BF9-R3"
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T14:31:13Z.40df94",
+            "status": "passed",
+            "at": "2026-12-16T14:31:13Z"
+          }
         },
         {
           "id": "BF9.29-7q7",
