@@ -64,7 +64,8 @@
 }
 
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:64px}
+/* what a hash or scrollIntoView leaves above its target is the sticky nav's own height (--nav-h, measured by the viewer; 41px before it runs), so a section lands just below the nav with the header scrolled off (BUG-89) */
+html{scroll-behavior:smooth;scroll-padding-top:var(--nav-h,41px)}
 @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 var(--font-body);-webkit-font-smoothing:antialiased}
 [hidden]{display:none!important}
@@ -3249,6 +3250,15 @@ function enhanceStrip(el){
 document.querySelectorAll(".tabs, nav.sections ul").forEach(enhanceStrip);
 
 /* ───────── boot ───────── */
+// The sticky section nav covers the top of the window once the page has scrolled past the header; what a hash jump or scrollIntoView
+// leaves above its target is that nav's height (css: html scroll-padding-top), kept from the nav as it is drawn (BUG-89).
+(function keepNavHeight(){
+  const nav = document.querySelector("nav.sections");
+  if (!nav) return;
+  const set = () => { const h = nav.getBoundingClientRect().height; if (h > 0) document.documentElement.style.setProperty("--nav-h", h + "px"); };
+  set();
+  if (typeof ResizeObserver === "function") new ResizeObserver(set).observe(nav);
+})();
 function tabFromHash(){
   const h = decodeURIComponent((location.hash || "").slice(1));
   if (/^issue-/.test(h)) return "issues";

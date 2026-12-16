@@ -3801,3 +3801,87 @@ test('v81 a real browser at 1920x1080: every control with a hover rule (#qres li
     if (focusOwed.includes(sel)) assert.ok(r.focusable && r.focus.n > 0, `${sel} (${r.picked}) shows no change of its own box in the focus state`);
   }
 });
+
+// BF9.19 (BUG-89): opening the map at a section hash (file://...archmap.html#architecture) left the header half scrolled away above the
+// sticky nav - a dark band across the top of the window - because the page reserved 64px under the window top for the sticky nav,
+// which is about 41px high and is not stuck yet at that scroll position. The reserve is the nav's own height now, so the section
+// lands just below the nav with the nav stuck at the top of the window and the header scrolled off. Real browser, each tab's hash.
+const HASH_PANELS = ['architecture', 'er', 'crud', 'sequences', 'deployment', 'trust', 'issues'];
+const HASH_PROBE = `(function(){
+  function rect(el){ var r = el.getBoundingClientRect(); return { t: r.top, b: r.bottom, l: r.left, r: r.right }; }
+  var id = decodeURIComponent(location.hash.slice(1)), sec = document.getElementById(id), nav = document.querySelector('nav.sections');
+  if (!sec) return { id: id, found: false };
+  var h = sec.querySelector('h2') || sec, nr = rect(nav), hr = rect(h), sr = rect(sec), hd = rect(document.querySelector('header.top'));
+  function within(el, ancestors){ return ancestors.some(function(a){ return a && a.contains(el); }); }
+  // what is painted over the part of the window above the section: nothing but the nav and, if it has not all scrolled off, the header
+  var over = [];
+  [2, nr.t + 2, (nr.t + nr.b) / 2, nr.b - 2].forEach(function(y){
+    [20, 200, 640, 1000].forEach(function(x){
+      var e = document.elementFromPoint(x, y);
+      if (y <= nr.b && !within(e, [nav, document.querySelector('header.top')])) over.push(x + ',' + y + ':' + (e && e.tagName + '.' + e.className));
+    });
+  });
+  var mid = document.elementFromPoint((hr.l + hr.r) / 2 < 0 ? 40 : Math.min(hr.l + 40, 1200), (hr.t + hr.b) / 2);
+  return { id: id, found: true, hidden: sec.hidden, y: window.scrollY, max: document.documentElement.scrollHeight - window.innerHeight,
+    nav: nr, head: hr, sec: sr, header: hd, over: over, headCovered: !(mid && h.contains(mid)),
+    stuck: getComputedStyle(nav).position === 'sticky' };
+})()`;
+test('v82 a real browser at 1280x800: opening the map at each tab hash lands the section just below the stuck sticky nav, its heading at or below the nav, no band of the header above the nav and nothing laid over it', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const dir = mkdtempSync(join(tmpdir(), 'archmap-hash-'));
+  const file = join(dir, 'page.html');
+  writeFileSync(file, internal);
+  const seen = [];
+  try {
+    for (const id of HASH_PANELS) {
+      const page = await openPage(chrome, pathToFileURL(file).href + '#' + id, { width: 1280, height: 800 });
+      try {
+        // the hash scroll may be smooth: wait until the scroll position has held still
+        let last = -1, still = 0;
+        for (let i = 0; i < 100 && still < 8; i++) { await page.frames(2); const y = await page.eval('window.scrollY'); still = y === last ? still + 1 : 0; last = y; }
+        const r = await page.eval(HASH_PROBE);
+        assert.ok(r.found, `#${id}: the page has no such section`);
+        if (r.hidden) continue; // a tab this build does not offer falls back to the first one
+        seen.push(id);
+        const at = `#${id} at 1280x800 (scrollY ${r.y}, nav ${r.nav.t.toFixed(1)}..${r.nav.b.toFixed(1)}, section top ${r.sec.t.toFixed(1)}, heading top ${r.head.t.toFixed(1)}, header ${r.header.t.toFixed(1)}..${r.header.b.toFixed(1)})`;
+        assert.ok(r.stuck, 'the section nav is sticky');
+        assert.ok(r.head.t >= r.nav.b - 0.5, `${at}: the heading starts at or below the bottom of the nav`);
+        assert.deepEqual(r.over, [], `${at}: something other than the nav and header is painted across the top of the window`);
+        assert.ok(!r.headCovered, `${at}: the heading is covered by another element`);
+        if (r.y < r.max - 1) {
+          assert.ok(Math.abs(r.nav.t) <= 0.5, `${at}: the nav is stuck at the top of the window (not left under a band of the header)`);
+          assert.ok(r.header.b <= 0.5, `${at}: the header is scrolled off, none of it shows above the nav`);
+          assert.ok(Math.abs(r.sec.t - r.nav.b) <= 1, `${at}: the section starts just below the nav, not a gap of ${(r.sec.t - r.nav.b).toFixed(1)}px under it`);
+        }
+      } finally { await page.close(); }
+    }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+  assert.ok(seen.length >= 5, `the test measured ${seen.length} tab hashes (${seen.join(', ')})`);
+});
+
+// BF9.19 touches viewer.css (scroll-padding-top of the page): the state parity of every control the sheet gives a hover rule, measured
+// at the 1366x768 laptop window with the v27 probe (v79 does it at 1280x800, v81 at 1920x1080); .ent, .node and .grp in the focus state too.
+test('v83 a real browser at 1366x768: every control with a hover rule (#qres li, .btn, .ent, .evchip, .fld, .grp, .ilink, .lnk, .node, .opb, .tab, a, nav.sections .navtab) and the pressed zoom-row scale button changes its own box in the hover state; .ent, .node and .grp in the focus state', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const m = spreadModel();
+  const grouped = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  const pressed = '.fig-scale .btn[data-scale][aria-pressed="true"]';
+  const focusOwed = ['.ent:not(.sel)', '.node:not(.sel)', '.grp[aria-expanded="false"]'];
+  const hoverOwed = [...PARITY_CONTROLS.map((c) => c.sel), 'a', '.grp[aria-expanded="false"]', pressed];
+  const probe = (page, controls) => {
+    const p = page.replace('</body>', `<script type="application/json" id="parity-controls">${JSON.stringify(controls)}</script></body>`);
+    const probed = probeInBrowser(p, chrome, `try { (${parityProbe.toString()})(out); } catch (e) { out.probeError = String(e && e.stack); }`, '1366,768');
+    assert.ok(!probed.probeError, `the probe threw: ${probed.probeError}`);
+    return probed.parity;
+  };
+  const res = { ...probe(internal, [...PARITY_CONTROLS, PARITY_ANCHORS, { sel: pressed }]), ...probe(grouped, [{ sel: '.grp[aria-expanded="false"]' }]) };
+  for (const sel of [...hoverOwed, ...focusOwed]) {
+    const r = res[sel];
+    assert.ok(r && r.found, `${sel}: the page has no such control to measure`);
+    assert.ok(r.hover.restored, `${sel}: the probe left the control in a different state than it found it`);
+    if (hoverOwed.includes(sel)) assert.ok(r.hover.n > 0, `${sel} (${r.picked}) shows no change of its own box in the hover state: ${JSON.stringify(r.hover.sample)}`);
+    if (focusOwed.includes(sel)) assert.ok(r.focusable && r.focus.n > 0, `${sel} (${r.picked}) shows no change of its own box in the focus state`);
+  }
+});

@@ -20449,7 +20449,8 @@
             "BF9.19-7q7",
             "BF9.20-7q7",
             "BF9.21-7q7",
-            "BF9.22-7q7"
+            "BF9.22-7q7",
+            "BF9.23-7q7"
           ],
           "attempts": 0,
           "maxAttempts": 3,
@@ -20753,7 +20754,7 @@
         {
           "id": "BF9.18-7q7",
           "title": "Fix BUG-88-7q7",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "assets/viewer/viewer.js",
@@ -20794,14 +20795,17 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "9040404955de",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "BUG-88: the canvas (.fig-scroll) now reserves a top band as high as its measured zoom row plus an 8px gap above and below (barInset(bar.offsetHeight) in viewer.js, set as --inset-t, padding-top and scroll-padding-top in viewer.css; padding 0 in print). The camera works on canvasAvail = clientHeight less the band: Fit, minScale, the opening canvas height (canvasHeight gained an optional inset arg), zoomAt anchor (point), saveCamera, placeFigure and revealRect/revealEls (port top moved below the band) all use it. A sequence's toolbar moved from the bottom-right to the top-right corner (the #sequences .fig-scale rule is gone) because a bottom band cannot keep an overflowing drawing clear of the row; the participants now start below the band. The bar's ResizeObserver re-applies the scale when the row's height changes. Tests: added v80 (real browser, 1280x800 and 1920x1080, every figure on every tab and every graph view, opening position and after Fit: no rect/text/path/circle meets the toolbar rect, the drawing starts below the row, Fit fits the whole drawing in the canvas) and v81 (hover/focus parity of the 13 control selectors, a, and the pressed scale button at 1920x1080). v53 and v54 were updated to read the band (inset) in the canvas height and the Fit scale. Re-rendered docs/architecture/archmap.html with node scripts/render.mjs docs/architecture/architecture.model.json --layout docs/architecture/architecture.layout.json (exit 0). Gate: TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs exit 0, ALL PASS 758/758. Dependants: tests/viewer.test.mjs, tests/readme.test.mjs (r10 embeds the viewer script, pass), docs/architecture/archmap.html (re-rendered) still correct; scripts/export.mjs, render.mjs, tests/export.test.mjs, CHANGELOG.md and docs/design.md do not mention the sequence bottom toolbar (grep found nothing) and pass in the full run.",
+            "descriptive": "The drawing never opens or fits under the floating zoom row: every canvas keeps a band as high as the row at its top."
           },
           "startedAt": "2026-12-16T12:30:43Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T12:47:50Z",
+          "verifiedBy": [
+            "v80: real browser at 1280x800 and 1920x1080, every figure and graph view, at the opening position and after Fit: no box or label meets the zoom row, the drawing starts below it, Fit shows the whole drawing",
+            "v81: real browser at 1920x1080, hover (and focus for .ent/.node/.grp) changes each control's own box, including the pressed scale button"
+          ],
           "bugId": "BUG-88-7q7",
           "notes": [
             {
@@ -20815,12 +20819,23 @@
             "runId": "2026-12-16T12:47:48Z.57cd68",
             "status": "passed",
             "at": "2026-12-16T12:47:48Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "9040404955de",
+            "at": "2026-12-16T12:47:50Z"
+          },
+          "redFirst": {
+            "at": "2026-12-16T12:43:57Z",
+            "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF9.19-7q7",
           "title": "Fix BUG-89-7q7",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "assets/viewer/viewer.js",
@@ -20859,14 +20874,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-16T12:47:51Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-89-7q7",
@@ -20876,7 +20891,13 @@
               "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
               "waives": "tests/readme.test.mjs"
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T12:56:04Z.61ce04",
+            "status": "passed",
+            "at": "2026-12-16T12:56:04Z"
+          }
         },
         {
           "id": "BF9.20-7q7",
@@ -20998,6 +21019,66 @@
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-93-7q7"
+        },
+        {
+          "id": "BF9.23-7q7",
+          "title": "Fix BUG-94-7q7: finding cards land under the nav",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "assets/viewer/viewer.css",
+            "tests/viewer.test.mjs",
+            "docs/architecture/archmap.html"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/viewer.test.mjs: real browser - following a link to an issue card puts its top within 4px below the sticky nav",
+              "assets/viewer/viewer.css: #qres li interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .btn interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .ent interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .evchip interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .fig-scale .btn[data-scale][aria-pressed=\"true\"] interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .fld interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .grp interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .ilink interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .lnk interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .node interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .opb interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .tab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .tgl[aria-expanded=\"true\"] interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: a interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: nav.sections .navtab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-94-7q7",
+          "notes": [
+            {
+              "at": "2026-12-16T12:54:18Z",
+              "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
+              "waives": "tests/readme.test.mjs"
+            }
+          ]
         }
       ],
       "reviewPerTask": "phase",
@@ -21140,7 +21221,8 @@
       "BF9.14-7q7",
       "BF9.16-7q7",
       "BF9.18-7q7",
-      "BF9.19-7q7"
+      "BF9.19-7q7",
+      "BF9.23-7q7"
     ],
     "assets/viewer/viewer.js": [
       "P2.3",
@@ -21241,7 +21323,8 @@
       "BF9.16-7q7",
       "BF9.18-7q7",
       "BF9.19-7q7",
-      "BF9.21-7q7"
+      "BF9.21-7q7",
+      "BF9.23-7q7"
     ],
     "tests/visual/screenshots.py": [
       "P2.5",
@@ -22440,7 +22523,8 @@
       "BF9.18-7q7",
       "BF9.19-7q7",
       "BF9.20-7q7",
-      "BF9.21-7q7"
+      "BF9.21-7q7",
+      "BF9.23-7q7"
     ],
     "scripts/lib/prescan/containers.mjs": [
       "P13.1",
@@ -24208,7 +24292,7 @@
     {
       "id": "BUG-88-7q7",
       "title": "The floating zoom toolbar covers the top-right corner of the drawing",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-16T10:48:50Z",
       "reportedBy": null,
@@ -24222,7 +24306,7 @@
         "tests/viewer.test.mjs"
       ],
       "taskId": "BF9.18-7q7",
-      "fixedIn": null,
+      "fixedIn": "9040404955de",
       "notes": null
     },
     {
@@ -24318,6 +24402,25 @@
         "tests/layout.test.mjs"
       ],
       "taskId": "BF9.22-7q7",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-94-7q7",
+      "title": "A jump to an issue card lands about 111px below the window top",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-16T12:54:16Z",
+      "reportedBy": null,
+      "description": ".finding{scroll-margin-top:70px} in viewer.css was a hand-copied nav clearance; with html scroll-padding-top now equal to the measured nav height the two add up.",
+      "repro": "Open the issues tab and follow a link to a finding card.",
+      "expected": "the card top lands just below the sticky nav (within a few px).",
+      "actual": "it lands about 70px further down.",
+      "files": [
+        "assets/viewer/viewer.css",
+        "tests/viewer.test.mjs"
+      ],
+      "taskId": "BF9.23-7q7",
       "fixedIn": null,
       "notes": null
     }

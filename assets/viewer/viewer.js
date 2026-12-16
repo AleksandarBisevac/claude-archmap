@@ -2564,6 +2564,15 @@ function enhanceStrip(el){
 document.querySelectorAll(".tabs, nav.sections ul").forEach(enhanceStrip);
 
 /* ───────── boot ───────── */
+// The sticky section nav covers the top of the window once the page has scrolled past the header; what a hash jump or scrollIntoView
+// leaves above its target is that nav's height (css: html scroll-padding-top), kept from the nav as it is drawn (BUG-89).
+(function keepNavHeight(){
+  const nav = document.querySelector("nav.sections");
+  if (!nav) return;
+  const set = () => { const h = nav.getBoundingClientRect().height; if (h > 0) document.documentElement.style.setProperty("--nav-h", h + "px"); };
+  set();
+  if (typeof ResizeObserver === "function") new ResizeObserver(set).observe(nav);
+})();
 function tabFromHash(){
   const h = decodeURIComponent((location.hash || "").slice(1));
   if (/^issue-/.test(h)) return "issues";

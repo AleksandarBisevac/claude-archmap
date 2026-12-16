@@ -56,7 +56,8 @@
 }
 
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:64px}
+/* what a hash or scrollIntoView leaves above its target is the sticky nav's own height (--nav-h, measured by the viewer; 41px before it runs), so a section lands just below the nav with the header scrolled off (BUG-89) */
+html{scroll-behavior:smooth;scroll-padding-top:var(--nav-h,41px)}
 @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 var(--font-body);-webkit-font-smoothing:antialiased}
 [hidden]{display:none!important}
