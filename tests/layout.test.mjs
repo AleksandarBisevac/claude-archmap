@@ -579,3 +579,43 @@ test('l16 layoutModel takes no groupOrder option: the placement by relation weig
   assert.ok(!src.includes('groupOrder'), 'layout.mjs no longer mentions groupOrder');
   assert.ok(!/order === 'weight'|order === 'name'/.test(src), 'layout.mjs keeps no order branch');
 });
+
+// A generic ER model: 19 entities in six unconnected clusters (a parent with children, one foreign key each)
+const erClusters = () => {
+  const sizes = [4, 4, 3, 3, 3, 2];
+  const entities = [];
+  const relations = [];
+  sizes.forEach((n, c) => {
+    for (let i = 0; i < n; i++) {
+      const fields = [{ name: 'id', type: 'INTEGER', pk: true, provenance: 'declared' }];
+      for (let f = 0; f < 3 + ((c + i) % 3); f++) fields.push({ name: `col_${f}`, type: 'TEXT', provenance: 'declared' });
+      if (i > 0) fields.push({ name: 'parent_id', type: 'INTEGER', provenance: 'declared' });
+      entities.push({ id: `c${c}_e${i}`, store: 'main-db', name: `c${c}_e${i}`, kind: 'table', fields, indexes: [], evidence: [{ path: 'db/schema.sql', lines: '1-2' }] });
+      if (i > 0) relations.push({ from: { entity: `c${c}_e${i}`, field: 'parent_id' }, to: { entity: `c${c}_e0`, field: 'id' }, cardinality: 'n-1', kind: 'fk', provenance: 'declared' });
+    }
+  });
+  const m = clone(model);
+  m.entities = entities;
+  m.relations = relations;
+  return m;
+};
+
+test('l18 an ER model of 19 entities in unconnected clusters is packed to a drawing near 16:9, entities do not overlap, and two runs are byte-identical', async () => {
+  const { layoutModel } = await lazy();
+  const m = erClusters();
+  assert.equal(m.entities.length, 19);
+  const a = await layoutModel(m);
+  const b = await layoutModel(clone(m));
+  assert.equal(JSON.stringify(a.er), JSON.stringify(b.er), 'two runs differ');
+  const rs = Object.values(a.er.entities);
+  assert.equal(rs.length, 19);
+  const pts = Object.values(a.er.relations).flatMap((r) => r.sections.flatMap((s) => [s.startPoint, ...(s.bendPoints ?? []), s.endPoint]));
+  const xs = [...rs.flatMap((r) => [r.x, r.x + r.w]), ...pts.map((p) => p.x)];
+  const ys = [...rs.flatMap((r) => [r.y, r.y + r.h]), ...pts.map((p) => p.y)];
+  const w = Math.max(...xs) - Math.min(...xs);
+  const h = Math.max(...ys) - Math.min(...ys);
+  const aspect = w / h;
+  assert.ok(aspect >= 1.2 && aspect <= 2.6, `the ER drawing is ${Math.round(w)} x ${Math.round(h)} (aspect ${aspect.toFixed(2)}), not near 16:9`);
+  for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) assert.ok(!overlap(rs[i], rs[j]), `entities ${i} and ${j} overlap`);
+  for (const r of Object.values(a.er.relations)) for (const s of r.sections) for (const p of [s.startPoint, s.endPoint]) assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y));
+});

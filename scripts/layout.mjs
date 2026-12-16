@@ -221,8 +221,11 @@ function portSides(model) {
   return sides;
 }
 
+// unconnected entity clusters are packed side by side toward a 16:9 drawing instead of stacked in one tall column (BUG-74)
+const ER_PACK = { 'elk.separateConnectedComponents': 'true', 'elk.aspectRatio': '1.78', 'elk.spacing.componentComponent': '48' };
+
 async function elkErLayout(model, sizes, sides) {
-  const root = { id: 'root', layoutOptions: { ...ELK_ROOT, 'elk.hierarchyHandling': 'SEPARATE_CHILDREN', 'elk.spacing.nodeNode': '40' }, children: [], edges: [] };
+  const root = { id: 'root', layoutOptions: { ...ELK_ROOT, 'elk.hierarchyHandling': 'SEPARATE_CHILDREN', 'elk.spacing.nodeNode': '40', ...ER_PACK }, children: [], edges: [] };
   const port = (e, f) => `p:${e}.${f}`;
   for (const e of [...(model.entities ?? [])].sort(byId)) {
     const { w, h } = sizes.entities.get(e.id);

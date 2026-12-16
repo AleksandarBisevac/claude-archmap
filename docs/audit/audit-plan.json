@@ -19760,7 +19760,7 @@
         {
           "id": "BF9.4",
           "title": "Fix BUG-73: print stylesheet",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "assets/viewer/viewer.css",
@@ -19798,14 +19798,18 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "f4157017f835",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "assets/viewer/viewer.css: replaced the one-line @media print rule with a block: figure.cam::after, .fig-scale (zoom row, hint) and .pathbar are display:none!important; figure gets break-inside:avoid; .fig-scroll is display:block, overflow:visible!important, height:auto!important; .fig-scroll svg is width:100%!important, height:auto!important, max-width:100%, max-height:90vh (the camera's inline px sizes are beaten by !important, the drawing follows its viewBox, whole at the page width). CSS cannot know the natural width, so a drawing smaller than the page is scaled to the page width in print, not capped at 100% (viewer.js is outside this task's files). Added v61 (static @media print rule check) and v62 (real Chrome, Emulation.setEmulatedMedia print, figure zoomed to 300% and scrolled: no overflow, no scroll offsets, drawing inside canvas at its aspect ratio, row/hint/::after/pathbar not rendered, break-inside avoid; screen sanity asserts the row and path finder are shown and the canvas overflows). Re-rendered docs/architecture/archmap.html with node scripts/render.mjs docs/architecture/architecture.model.json --layout docs/architecture/architecture.layout.json (exit 0). Full suite TMPDIR=<outside-repo>: ALL PASS 735/735; tests/export.test.mjs and scripts/export.mjs untouched. Parity entries (#qres li, .btn, .ent, .evchip, .fld, .grp, .ilink, .lnk, .node, .opb, .tab, a, nav.sections .navtab) are covered by the existing v58 (and v55) probe, which stays green; only print rules were touched, so no new parity case was added. Dependants: scripts/export.mjs and tests/export.test.mjs still correct (their output and goldens unchanged, suite green); viewer.js still correct (untouched; the print override is !important CSS over its inline sizes); render.mjs, CHANGELOG.md, docs/design.md still correct (no change needed by this task; changelog is a later task's); archmap.html re-rendered. DEVIATION: I appended the v61/v62 test block to tests/viewer.test.mjs with a Bash heredoc before re-reading the orchestrator's note to use only Edit/Write; all later edits used Edit. Same content either way.",
+            "descriptive": "Printing a viewer page shows each figure whole at the page width with no zoom controls, hint, edge shadows or path finder, and no page break inside a figure."
           },
           "startedAt": "2026-12-16T10:24:04Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T10:31:06Z",
+          "verifiedBy": [
+            "v61: the stylesheet's @media print rules hide the zoom row, path finder and edge shadow, unclip the canvas, size the drawing to the page width and avoid breaks in a figure",
+            "v62: real Chrome under print media with the figure zoomed to 300% and scrolled: nothing to scroll, drawing whole inside the canvas, controls not rendered",
+            "parity entries covered by existing v58/v55 (unchanged, green)"
+          ],
           "bugId": "BUG-73",
           "notes": [
             {
@@ -19819,12 +19823,23 @@
             "runId": "2026-12-16T10:31:04Z.396aa2",
             "status": "passed",
             "at": "2026-12-16T10:31:04Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "f4157017f835",
+            "at": "2026-12-16T10:31:06Z"
+          },
+          "redFirst": {
+            "at": "2026-12-16T10:29:29Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF9.5",
           "title": "Fix BUG-74: pack the ER layout to a target aspect",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "scripts/layout.mjs",
@@ -19849,17 +19864,23 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-16T10:31:08Z",
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-74"
+          "bugId": "BUG-74",
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T10:36:07Z.055bbe",
+            "status": "passed",
+            "at": "2026-12-16T10:36:07Z"
+          }
         },
         {
           "id": "BF9.6",
@@ -20262,7 +20283,9 @@
             "BF9.11",
             "BF9.12",
             "BF9.14-7q7",
-            "BF9.15-7q7"
+            "BF9.15-7q7",
+            "BF9.16-7q7",
+            "BF9.17-7q7"
           ],
           "attempts": 0,
           "maxAttempts": 3,
@@ -20385,6 +20408,104 @@
               "waives": "tests/readme.test.mjs"
             }
           ]
+        },
+        {
+          "id": "BF9.16-7q7",
+          "title": "Fix BUG-86-7q7: print caps a drawing at its natural size",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "assets/viewer/viewer.js",
+            "assets/viewer/viewer.css",
+            "tests/viewer.test.mjs",
+            "docs/architecture/archmap.html"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/viewer.test.mjs: in print media a 3-node view draws no wider than its layout width while a wide view still fits the page",
+              "assets/viewer/viewer.css: #qres li interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .btn interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .ent interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .evchip interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .fig-scale .btn[data-scale][aria-pressed=\"true\"] interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .fld interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .grp interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .ilink interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .lnk interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .node interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .opb interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .tab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: a interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: nav.sections .navtab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-86-7q7",
+          "notes": [
+            {
+              "at": "2026-12-16T10:31:15Z",
+              "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
+              "waives": "tests/readme.test.mjs"
+            }
+          ]
+        },
+        {
+          "id": "BF9.17-7q7",
+          "title": "Fix BUG-87-7q7: hub ER components within an aspect bound",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "scripts/layout.mjs",
+            "tests/layout.test.mjs",
+            "docs/architecture/architecture.layout.json"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/layout.test.mjs: an ER with one hub entity related to 13 others plus 5 singletons lays out with an aspect between 1.0 and 2.6, no overlapping entities, and byte-identical output on two runs"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-87-7q7"
         }
       ],
       "reviewPerTask": "phase",
@@ -20467,7 +20588,8 @@
       "BF8.29-v3w",
       "BF9.5",
       "BF9.9",
-      "BF9.12"
+      "BF9.12",
+      "BF9.17-7q7"
     ],
     "tests/layout.test.mjs": [
       "P2.2",
@@ -20486,7 +20608,8 @@
       "BF9.5",
       "BF9.9",
       "BF9.12",
-      "BF9.13"
+      "BF9.13",
+      "BF9.17-7q7"
     ],
     "assets/viewer/template.html": [
       "P2.3",
@@ -20517,7 +20640,8 @@
       "BF9.6",
       "BF9.7",
       "BF9.10",
-      "BF9.14-7q7"
+      "BF9.14-7q7",
+      "BF9.16-7q7"
     ],
     "assets/viewer/viewer.js": [
       "P2.3",
@@ -20555,7 +20679,8 @@
       "BF9.10",
       "BF9.11",
       "BF9.12",
-      "BF9.15-7q7"
+      "BF9.15-7q7",
+      "BF9.16-7q7"
     ],
     "scripts/render.mjs": [
       "P2.3",
@@ -20609,7 +20734,8 @@
       "BF9.9",
       "BF9.12",
       "BF9.14-7q7",
-      "BF9.15-7q7"
+      "BF9.15-7q7",
+      "BF9.16-7q7"
     ],
     "tests/visual/screenshots.py": [
       "P2.5",
@@ -21761,7 +21887,8 @@
       "BF8.27-v3w",
       "BF9.5",
       "BF9.9",
-      "BF9.12"
+      "BF9.12",
+      "BF9.17-7q7"
     ],
     "docs/architecture/archmap.html": [
       "BF2.2-8q4",
@@ -21800,7 +21927,8 @@
       "BF9.5",
       "BF9.9",
       "BF9.14-7q7",
-      "BF9.15-7q7"
+      "BF9.15-7q7",
+      "BF9.16-7q7"
     ],
     "scripts/lib/prescan/containers.mjs": [
       "P13.1",
@@ -23280,7 +23408,7 @@
     {
       "id": "BUG-73",
       "title": "No print stylesheet: printing clips a scrolled figure and prints the controls",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-16T09:34:56Z",
       "reportedBy": null,
@@ -23293,7 +23421,7 @@
         "tests/viewer.test.mjs"
       ],
       "taskId": "BF9.4",
-      "fixedIn": null,
+      "fixedIn": "f4157017f835",
       "notes": null
     },
     {
@@ -23529,7 +23657,7 @@
     {
       "id": "BUG-86-7q7",
       "title": "Print scales a small drawing up to the page width",
-      "status": "open",
+      "status": "in_progress",
       "severity": "low",
       "reportedAt": "2026-12-16T10:29:46Z",
       "reportedBy": null,
@@ -23542,7 +23670,26 @@
         "assets/viewer/viewer.css",
         "tests/viewer.test.mjs"
       ],
-      "taskId": null,
+      "taskId": "BF9.16-7q7",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-87-7q7",
+      "title": "A hub ER component still lays out as one tall column",
+      "status": "in_progress",
+      "severity": "med",
+      "reportedAt": "2026-12-16T10:35:02Z",
+      "reportedBy": null,
+      "description": "After component packing, an ER whose main component is a star (one hub entity with 13 neighbours) is still 2384 x 3845: the layered algorithm puts all 13 neighbours in one layer stacked vertically. Wrapping strategies have no effect.",
+      "repro": "An ER fixture with one hub entity related to 13 others plus 5 singletons.",
+      "expected": "a hub component is laid out within an aspect bound near 16:9 (split a crowded layer into several columns, or a non-layered placement such as a radial or grid arrangement of the neighbours), deterministic, no overlaps, relations still routed.",
+      "actual": "aspect 0.62, one tall column.",
+      "files": [
+        "scripts/layout.mjs",
+        "tests/layout.test.mjs"
+      ],
+      "taskId": "BF9.17-7q7",
       "fixedIn": null,
       "notes": null
     }
