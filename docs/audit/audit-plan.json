@@ -20217,7 +20217,7 @@
         {
           "id": "P20.10-ng0",
           "title": "Fix BUG-72-ng0",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "agents/archmap-explorer.md",
@@ -20247,14 +20247,17 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "bb7bd3db53b1",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "finish learns an explorer's tool-call count from an optional #<calls> suffix on its --usage pair (src=34.5k@62s#14), the number on the explorer's own 'tool calls:' reply line; neither the --usage figures (tokens and duration only), the fragment nor the ledger carried it before. parseUsage (pipeline.mjs) takes the suffix; finish passes the counts to merge.mjs as --tool-calls a=n,b=n and keeps them in finish.json so render's re-merge passes the same. merge.mjs (new export EXPLORER_MIN_TOOL_CALLS = 6) writes one meta.sources row {area, type: thin-fragment, toolCalls?, minimum?, isolated?, note} per area read this run whose count is under 6 or which has a non-section node no edge of the finished model touches; an area with no count is never reckoned under the minimum, only its isolated nodes flag it and the note says 'tool call count unknown'. merge --json prints thin; finish and render print thin; the report skeleton has a 'Thin fragments:' line ('none' when clean). agents/archmap-explorer.md Budget paragraph now says fewer than 6 calls, or a node no edge touches, is flagged thin; the pc9/pc11/p29 headroom tests (400 chars of room) forced it to stay no longer than before, so the explorer brief in pipeline.mjs gained no new wording, only the shared constant. Tests: pipeline p60 (finish, render, report, unknown count, healthy area, bad suffixes), merge m55 (merge-level rows, section not isolated, CLI --tool-calls), m1 adjusted to pick the explorer row by type. Test files pipeline, merge, agents, prescan-core: 223 of 224 pass; full suite earlier: only m36 and its dependant e7 red. OPEN, needs the orchestrator: (1) m36 (tests/merge.test.mjs) is RED because skills/architecture-map/references/model-schema.md must name the new thin-fragment row type; the plan gate refused my edit to it (declared only by done tasks). Text to add to the sources entry, before the dropped-step item: `thin-fragment` (an explorer fragment under the 6 tool calls its brief asks for, or with a node no edge touches: {area, type: \"thin-fragment\", toolCalls?, minimum?, isolated?, note}; toolCalls and minimum only when the explorer's count was given, so an area with no count is flagged for its isolated nodes alone and the note says the count is unknown). (2) skills/architecture-map/SKILL.md section 3 (line 184) and README.md line 48 give the finish --usage form without the #<tool calls> suffix, so an orchestrator following them never passes a count and the check stays at isolated-nodes-only; both need the suffix and one sentence on the Thin fragments report line. I edited SKILL.md first (the gate allowed it) but submit refused it as outside the task files, so I reverted it; the scope needs widening (/audit:task scope P20.10-ng0 --files +skills/architecture-map/SKILL.md,+skills/architecture-map/references/model-schema.md,+README.md) or a follow-up task. The row type is an additive meta.sources vocabulary entry with no schema-version change, but the phase outcome says no model-schema change, so the owner may want to confirm. Dependants: merge.mjs importers pipeline.mjs (changed: imports the constant, passes --tool-calls), golden.test.mjs and merge.test.mjs (golden green; m1 adjusted because a fixture area now has a thin row); docs/architecture model, html and files.json (not regenerated, the committed self-map has no thin rows, still correct); pipeline.mjs dependants usage.mjs, commands, evals, readme tests (still correct, green); agents.test.mjs and readme.test.mjs for the explorer agent (still correct, green). Slip to own: I ran empty Bash heredocs (no-ops, nothing written) and one Bash cat >> write that the classifier refused; nothing was written by it, I redid it with Edit.",
+            "descriptive": "finish now flags a thin explorer fragment (under 6 tool calls or with edgeless nodes) in its result, the report and meta.sources; an unknown count flags only isolated nodes."
           },
           "startedAt": "2026-12-16T10:11:45Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T10:25:42Z",
+          "verifiedBy": [
+            "p60 in tests/pipeline.test.mjs: finish and render flag an area under 6 tool calls or with an isolated node in the result, meta.sources and the Thin fragments report line; a healthy area is not flagged; no count flags only the isolated node; a bad #suffix is a usage error",
+            "m55 in tests/merge.test.mjs: merge-level thin-fragment rows, no count, section not isolated, CLI --tool-calls"
+          ],
           "bugId": "BUG-72-ng0",
           "notes": [
             {
@@ -20280,12 +20283,23 @@
             "runId": "2026-12-16T10:25:37Z.7fcb26",
             "status": "passed",
             "at": "2026-12-16T10:25:37Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "bb7bd3db53b1",
+            "at": "2026-12-16T10:25:42Z"
+          },
+          "redFirst": {
+            "at": "2026-12-16T10:21:50Z",
+            "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=p60 tests/pipeline.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: p60 (house FAIL) (p60 finish flags a fragment below the explorer tool-call minimum or with isolated nodes, in the result, meta.sources and the report; a healthy fragment is not flagged, and an unknown count flags only the isolated nodes: the runner locates it in no declared test file) - SELFTEST FAILED: 0/1 cases passed; --case p60 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "P20.11-ng0",
           "title": "Fix BUG-73-ng0",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "scripts/layout.mjs",
@@ -20312,14 +20326,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-16T10:25:44Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-73-ng0",
@@ -20329,7 +20343,13 @@
               "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
               "waives": "tests/readme.test.mjs"
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T10:34:21Z.0ee904",
+            "status": "passed",
+            "at": "2026-12-16T10:34:21Z"
+          }
         },
         {
           "id": "P20.12-ng0",
@@ -23344,7 +23364,7 @@
     {
       "id": "BUG-72-ng0",
       "title": "Balanced-profile explorers return thin area maps and stop below the tool-call guideline",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-16T08:10:26Z",
       "reportedBy": null,
@@ -23358,7 +23378,7 @@
         "scripts/pipeline.mjs"
       ],
       "taskId": "P20.10-ng0",
-      "fixedIn": null,
+      "fixedIn": "bb7bd3db53b1",
       "notes": null
     },
     {

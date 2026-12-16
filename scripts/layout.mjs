@@ -488,7 +488,7 @@ async function layoutViews(drawn, seeds = {}) {
 // A view with many nodes and many edges (more than GROUP_NODES_MIN nodes and more than GROUP_EDGES_MIN edges - the
 // viewer's EDGE_DENSE_MIN) is drawn grouped: one box per group, inside its zone, the edges between two groups drawn as
 // one line per relation type with a count. The group key is the common folder of a node's paths at one depth for the
-// whole view (folderGroups below), falling back to the node's zone, then to no grouping. A view with fewer nodes keeps
+// whole view, refined per zone to the shortest prefix that separates its components (folderGroups below), falling back to the node's zone, then to no grouping. A view with fewer nodes keeps
 // BUG-52's zone aggregation only: 30-40 boxes still read; the trouble is a canvas of 70+.
 //
 // The per-view entry then carries `groups`:
@@ -548,6 +548,51 @@ function folderSegs(paths) {
   return common;
 }
 
+// BUG-73: a folder group never holds more than this many nodes when its folder splits one level deeper into two real groups
+export const GROUP_SIZE_MAX = 16;
+
+// BUG-73: the group key of each pathed node, refined per zone from the view-wide depth `level` (in segments) to the shortest
+// prefix that separates the zone's components:
+// - a key holding every pathed node of its zone (it says no more than the zone does), or more than GROUP_SIZE_MAX nodes, is
+//   split at the first deeper level where its members' folders differ (so a prefix they all share is skipped); the split
+//   is taken when it gives two or more keys of two or more nodes, and its parts are refined in turn;
+// - a node whose folder is the split key itself keeps that key, and a key that is the ancestor of another key in the same
+//   zone is no group: its nodes are drawn as themselves, so no box is labelled by a prefix its neighbours share.
+// Returns Map(nodeId -> key, or null for a node drawn as itself). Deterministic: the members are visited in id order.
+function refineKeys(pathed, segs, level) {
+  const keyOf = (n, l) => segs.get(n.id).slice(0, l).join('/');
+  const out = new Map();
+  const bucket = (members, l) => {
+    const by = new Map();
+    for (const n of members) { const k = keyOf(n, l); if (!by.has(k)) by.set(k, []); by.get(k).push(n); }
+    return by;
+  };
+  const refine = (members, l, zoneSize) => {
+    const deepest = Math.max(...members.map((n) => segs.get(n.id).length));
+    if (members.length >= 2 && (members.length === zoneSize || members.length > GROUP_SIZE_MAX)) {
+      for (let d = l + 1; d <= deepest; d++) {
+        const parts = bucket(members, d);
+        if (parts.size < 2) continue;
+        if ([...parts.values()].filter((p) => p.length >= 2).length < 2) break;
+        for (const p of parts.values()) refine(p, d, zoneSize);
+        return;
+      }
+    }
+    for (const n of members) out.set(n.id, keyOf(n, l));
+  };
+  const zones = new Map();
+  for (const n of pathed) { if (!zones.has(n.zone)) zones.set(n.zone, []); zones.get(n.zone).push(n); }
+  for (const members of zones.values()) {
+    for (const part of bucket(members, level).values()) refine(part, level, members.length);
+    const keys = new Set(members.map((n) => out.get(n.id)));
+    for (const n of members) {
+      const k = out.get(n.id);
+      if ([...keys].some((o) => o !== k && o.startsWith(`${k}/`))) out.set(n.id, null);
+    }
+  }
+  return out;
+}
+
 const groupId = (zone, label) => `grp:${zone}:${label}`;
 function groupsBy(nodes, keyOf, rule, depth) {
   const by = new Map();
@@ -576,6 +621,9 @@ function groupsBy(nodes, keyOf, rule, depth) {
  * - the depth taken is the shallowest one that gives GROUP_TARGET[0] or more keys, one level less when that gives
  *   more than GROUP_TARGET[1] (and the level above still splits the view); when no depth reaches the minimum, the one
  *   with the most keys;
+ * - BUG-73: each zone's keys are then refined to the shortest prefix that separates its components (refineKeys): a key
+ *   holding the whole zone or more than GROUP_SIZE_MAX nodes is split where its members' folders first differ, and a key
+ *   that is the ancestor of another key in its zone is no group, so labels are unique and none is a prefix all share;
  * - a key holding one node is no group: that node is drawn as itself, and so is a node without paths;
  * - fewer than two groups by folder: group by zone; fewer than two by zone: rule "node", no groups.
  * Deterministic: the input order does not matter.
@@ -607,7 +655,8 @@ export function folderGroups(nodes) {
       for (let d = 1; d <= maxDepth; d++) { const k = keys(d); if (k > best) { best = k; pick = d; } }
     }
     if (pick) {
-      const g = groupsBy(all, keyAt(pick), 'folder', pick);
+      const key = refineKeys(pathed, segs, root.length + pick);
+      const g = groupsBy(all, (n) => key.get(n.id) ?? null, 'folder', pick);
       if (g.list.length >= 2) return g;
     }
   }

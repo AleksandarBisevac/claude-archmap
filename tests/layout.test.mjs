@@ -568,6 +568,81 @@ test('l17 the module exports no mutable router: the stand-in router is a paramet
   assert.equal(JSON.stringify(await overviewState()), before, 'the stand-in leaves no trace on the next call');
 });
 
+// BUG-73: a dense view whose browser components all sit under src/ (features/<x> and shared/<y> subfolders) next to a release zone of
+// root-level folders was grouped by the first path segment across the whole view, so the browser zone became one box labelled "src"
+// holding every component. The group key is the shortest path prefix that separates the components of a zone: the prefix the zone's
+// components all share is stripped, a group over the size cap is split one level deeper, and labels are unique within a zone.
+const SRC_FEATURES = ['alpha', 'bravo', 'charlie', 'delta', 'echo', 'foxtrot'];
+const SRC_SHARED = ['hooks', 'ui', 'utils'];
+const prefixModel = () => {
+  const m = clone(model);
+  m.zones = m.zones.filter((z) => ['zb-web', 'zr-release'].includes(z.id));
+  const node = (id, zone, paths) => ({ id, zone, kind: 'module', level: 3, title: id, sub: [], role: `the ${id} module`, facts: [],
+    evidence: [{ path: paths[0].replace('**', 'index.ts'), lines: '1' }], paths });
+  const feats = SRC_FEATURES.flatMap((f) => Array.from({ length: 6 }, (_, j) => node(`f-${f}-${j}`, 'zb-web', [`src/features/${f}/part${j}/**`])));
+  const shared = SRC_SHARED.flatMap((s) => Array.from({ length: 7 }, (_, j) => node(`s-${s}-${j}`, 'zb-web', [`src/shared/${s}/part${j}/**`])));
+  const top = [node('app-shell', 'zb-web', ['src/App.tsx', 'src/main.tsx']), node('i18n', 'zb-web', ['src/i18n/**', 'src/test/**'])];
+  const rel = [...['ci', 'release', 'deploy'].map((x) => node(`wf-${x}`, 'zr-release', [`.github/workflows/${x}.yml`])),
+    ...['fixtures', 'specs'].map((x) => node(`e2e-${x}`, 'zr-release', [`e2e/${x}/**`]))];
+  m.nodes = [...feats, ...shared, ...top, ...rel];
+  const web = [...feats, ...shared, ...top];
+  let seed = 7;
+  const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+  const edges = [], seen = new Set();
+  const add = (from, to) => {
+    const k = `${from}>${to}`;
+    if (from === to || seen.has(k)) return;
+    seen.add(k);
+    edges.push({ id: `p${edges.length + 1}`, from, to, type: 'call', desc: 'static import',
+      evidence: [{ path: `src/x/${edges.length + 1}.ts`, lines: '1' }], confidence: 'verified', foundBy: 'static' });
+  };
+  for (const f of feats) { add(f.id, shared[rnd(shared.length)].id); add(f.id, feats[rnd(feats.length)].id); add(f.id, shared[rnd(shared.length)].id); }
+  for (let i = 0; i < 20; i++) add(shared[rnd(shared.length)].id, shared[rnd(shared.length)].id);
+  for (const t of top) for (let i = 0; i < 4; i++) add(t.id, web[rnd(web.length)].id);
+  for (const r of rel) add(r.id, top[0].id);
+  m.edges = edges;
+  m.entities = []; m.relations = []; m.access = []; m.sequences = [];
+  m.views = [{ id: 'system', title: 'System', zones: ['zb-web', 'zr-release'] }];
+  return m;
+};
+
+test('l18 a dense view whose components all sit under src/ groups each zone by the shortest distinguishing prefix: no group is labelled by the shared prefix alone, a too-large folder is split one level deeper, labels are unique within a zone and the grouping is deterministic', async () => {
+  const { layoutModel, folderGroups, GROUP_SIZE_MAX, GROUP_NODES_MIN, GROUP_EDGES_MIN } = await lazy();
+  const m = prefixModel();
+  assert.ok(m.nodes.length >= GROUP_NODES_MIN && m.edges.length >= GROUP_EDGES_MIN, `the fixture is dense (${m.nodes.length} nodes, ${m.edges.length} edges)`);
+  const check = (g, where) => {
+    assert.equal(g.rule, 'folder', `${where}: grouped by folder`);
+    const web = g.list.filter((x) => x.zone === 'zb-web');
+    const labels = web.map((x) => x.label);
+    // no group is labelled by the prefix every browser component shares
+    assert.ok(!labels.includes('src'), `${where}: a browser group is labelled "src" alone: ${labels.join(', ')}`);
+    assert.ok(labels.every((l) => l.startsWith('src/')), `${where}: every browser label shows the path below the shared prefix: ${labels.join(', ')}`);
+    // the distinguishing path: one group per feature folder, and the 21-node shared folder split one level deeper
+    for (const f of SRC_FEATURES) {
+      const grp = web.find((x) => x.label === `src/features/${f}`);
+      assert.ok(grp, `${where}: no group src/features/${f} among ${labels.join(', ')}`);
+      assert.deepEqual([...grp.nodes].sort(), Array.from({ length: 6 }, (_, j) => `f-${f}-${j}`).sort(), `${where}: src/features/${f} holds its six components`);
+    }
+    for (const s of SRC_SHARED) assert.ok(labels.includes(`src/shared/${s}`), `${where}: no group src/shared/${s} among ${labels.join(', ')}`);
+    assert.ok(!labels.includes('src/shared') && !labels.includes('src/features'), `${where}: a folder over the cap stays whole: ${labels.join(', ')}`);
+    for (const x of g.list) assert.ok(x.nodes.length <= GROUP_SIZE_MAX, `${where}: ${x.label} holds ${x.nodes.length} nodes, over the cap ${GROUP_SIZE_MAX}`);
+    // labels are unique within a zone
+    for (const z of new Set(g.list.map((x) => x.zone))) {
+      const zl = g.list.filter((x) => x.zone === z).map((x) => x.label);
+      assert.equal(new Set(zl).size, zl.length, `${where}: duplicate labels in ${z}: ${zl.join(', ')}`);
+    }
+    for (const x of g.list) for (const id of x.nodes) assert.equal(g.of[id], x.id, `${where}: ${id} maps to its group`);
+  };
+  const g = folderGroups(m.nodes);
+  check(g, 'folderGroups');
+  assert.ok(Number.isInteger(GROUP_SIZE_MAX) && GROUP_SIZE_MAX >= 11 && GROUP_SIZE_MAX <= 20, `GROUP_SIZE_MAX is a sensible cap (got ${GROUP_SIZE_MAX})`);
+  assert.deepEqual(folderGroups([...m.nodes].reverse()), g, 'the input order does not change the grouping');
+  const lay = await layoutModel(m);
+  assert.ok(lay.views.system.groups, 'the dense view is grouped');
+  check(lay.views.system.groups, 'layoutModel');
+  assert.equal(JSON.stringify(await layoutModel(prefixModel())), JSON.stringify(lay), 'the grouped layout is deterministic');
+});
+
 test('l16 layoutModel takes no groupOrder option: the placement by relation weight is the only path, and the source carries no test-only packing branch', async () => {
   const { layoutModel } = await lazy();
   const m = hubModel();
