@@ -152,8 +152,9 @@ section.block > .wrap{display:grid;gap:12px;max-width:max(1280px,80vw)}
 .fig-scroll.panning{cursor:grabbing}
 .fig-scroll.panning svg{pointer-events:none}
 .fig-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-/* edge shadows: an overlay over the canvas (its box from the script, --cv-*), shading each edge with drawing scrolled out behind it */
-figure.cam{position:relative;--sh-l:inset 0 0 0 0 transparent;--sh-r:inset 0 0 0 0 transparent;--sh-t:inset 0 0 0 0 transparent;--sh-b:inset 0 0 0 0 transparent;--edge-shade:color-mix(in srgb,var(--fg) 22%,transparent)}
+/* edge shadows: an overlay over the canvas (its box from the script, --cv-*), shading each edge with drawing scrolled out behind it.
+   The shade is black over the surface in both themes (a shadow darkens); mixed from --fg it was a light glow in the dark theme */
+figure.cam{position:relative;--sh-l:inset 0 0 0 0 transparent;--sh-r:inset 0 0 0 0 transparent;--sh-t:inset 0 0 0 0 transparent;--sh-b:inset 0 0 0 0 transparent;--edge-shade:color-mix(in srgb,#000 32%,transparent)}
 figure.cam::after{content:"";position:absolute;top:var(--cv-t,0);left:var(--cv-l,0);width:var(--cv-w,0);height:var(--cv-h,0);pointer-events:none;box-shadow:var(--sh-l),var(--sh-r),var(--sh-t),var(--sh-b)}
 figure.cam.edge-l{--sh-l:inset 14px 0 12px -12px var(--edge-shade)}
 figure.cam.edge-r{--sh-r:inset -14px 0 12px -12px var(--edge-shade)}

@@ -20333,7 +20333,7 @@
         {
           "id": "BF9.12",
           "title": "Fix BUG-81: badges and lines clear of boxes and open frame titles",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "scripts/layout.mjs",
@@ -20361,14 +20361,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "41cd1b53c923",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/layout.mjs only. (1) layoutGroupState: the open group's frame title (label width per labelW minus 12, FRAME_PAD.top-2 tall) is added to the labels, so bowed lines, detours and badges keep clear of it. (2) routeDetour: a frame title is kept LINE_CLEAR off when costing a step (a line along the frame's edge no longer grazes it), and the grid gets a column DETOUR_CLEAR to each side of the title; laneDetours treats the frame title as a box so lane spreading never moves a lane into it. (3) placeBadges: candidates now also include the points moved across the line by BADGE_SHIFT=3 or twice that (a pill still touching its line), and the pick order prefers a box-free point (moving one earlier pill if needed) before accepting a point on a box. tests/layout.test.mjs: new l20 (hub fixture, every state: no badge overlaps a box or the frame title, no line crosses the frame title band); l11's badge-off-line tolerance widened by 6px to match. Full suite: 749/749 pass (TMPDIR=<outside-repo> node --test --test-reporter=./tests/audit-reporter.mjs). docs/architecture/architecture.layout.json: re-laying out the project's own model with its layout gives a byte-identical file (cmp SAME; no grouped views), so it and archmap.html are unchanged. viewer.js and tests/viewer.test.mjs untouched: the viewer draws badges at the layout's points. Dependants: layout.mjs consumers (export, render, golden, issues-overlay tests) still pass in the full suite; docs/architecture files unchanged.",
+            "descriptive": "Grouped-view count badges now sit clear of every box and of an open frame's title, and lines no longer run through the open frame's title."
           },
           "startedAt": "2026-12-16T11:53:19Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T12:02:04Z",
+          "verifiedBy": [
+            "l20: hub fixture, every group state: no count badge overlaps a box or the open frame title, no line crosses the open frame's title band"
+          ],
           "bugId": "BUG-81",
           "notes": [
             {
@@ -20388,6 +20390,17 @@
             "runId": "2026-12-16T12:02:03Z.4864a1",
             "status": "passed",
             "at": "2026-12-16T12:02:03Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "41cd1b53c923",
+            "at": "2026-12-16T12:02:04Z"
+          },
+          "redFirst": {
+            "at": "2026-12-16T12:00:06Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=l20 tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: l20 (house FAIL) (l20 in a grouped view with an open group no count badge overlaps a box and no line crosses the open frame's title band: the runner locates it in no declared test file) - SELFTEST FAILED: 0/1 cases passed; --case l20 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
@@ -20458,7 +20471,7 @@
         {
           "id": "BF9.14-7q7",
           "title": "Fix BUG-84-7q7: edge shade darkens in both themes",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "assets/viewer/viewer.css",
@@ -20495,14 +20508,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-16T12:02:05Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-84-7q7",
@@ -20512,7 +20525,13 @@
               "text": "quotes the viewer's 'Play on graph' label, which this task does not rename",
               "waives": "tests/readme.test.mjs"
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T12:07:47Z.8896c5",
+            "status": "passed",
+            "at": "2026-12-16T12:07:47Z"
+          }
         },
         {
           "id": "BF9.15-7q7",
@@ -23937,7 +23956,7 @@
     {
       "id": "BUG-81",
       "title": "Count badges sit on box edges and lines cross an open group frame title",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-16T09:35:04Z",
       "reportedBy": null,
@@ -23951,7 +23970,7 @@
         "tests/layout.test.mjs"
       ],
       "taskId": "BF9.12",
-      "fixedIn": null,
+      "fixedIn": "41cd1b53c923",
       "notes": null
     },
     {

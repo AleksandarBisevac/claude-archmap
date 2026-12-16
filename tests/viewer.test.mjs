@@ -3511,3 +3511,57 @@ test('v73 a real browser, trusted keys: in a grouped view the groups and count l
     }
   });
 });
+
+// BF9.14 (BUG-84-7q7): the overflow edge shade of a canvas was mixed from the foreground colour, so in the dark theme (light
+// foreground) it showed as a light glow. A shade is a shadow: laid over the canvas surface it must come out darker than the
+// surface, in both themes. Measured in a real browser on the resolved colours: the shade composited over the surface.
+function edgeShadeProbe(out) {
+  function rgba(c) {
+    var n = c.match(/-?\d*\.?\d+(?:e-?\d+)?%?/g).map(function (x) { return x.slice(-1) === '%' ? parseFloat(x) / 100 : parseFloat(x); });
+    if (/^color\(/.test(c)) return { r: n[0] * 255, g: n[1] * 255, b: n[2] * 255, a: n.length > 3 ? n[3] : 1 };
+    return { r: n[0], g: n[1], b: n[2], a: n.length > 3 ? n[3] : 1 };
+  }
+  function lin(v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+  function lum(c) { return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b); }
+  var fig = document.querySelector('figure.cam');
+  out.edge = { found: !!fig };
+  if (!fig) return;
+  ['light', 'dark'].forEach(function (theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    var p = document.createElement('i');
+    p.style.cssText = 'position:absolute;width:1px;height:1px;background:var(--edge-shade);color:var(--surface)';
+    fig.appendChild(p);
+    var shade = rgba(getComputedStyle(p).backgroundColor), surface = rgba(getComputedStyle(p).color);
+    fig.removeChild(p);
+    var over = { r: shade.r * shade.a + surface.r * (1 - shade.a), g: shade.g * shade.a + surface.g * (1 - shade.a), b: shade.b * shade.a + surface.b * (1 - shade.a) };
+    out.edge[theme] = { shade: shade, surface: surface, alpha: shade.a, surfaceLum: lum(surface), overLum: lum(over) };
+  });
+}
+
+test('v74 a real browser: the overflow edge shade of a canvas is a visible shadow, darker than the canvas surface once laid over it, in the dark theme and in the light theme', (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const probed = probeInBrowser(clean, chrome, `try { (${edgeShadeProbe.toString()})(out); } catch (e) { out.probeError = String(e && e.stack); }`);
+  assert.ok(!probed.probeError, `the probe threw: ${probed.probeError}`);
+  assert.ok(probed.edge.found, 'the page draws a figure.cam canvas');
+  for (const theme of ['light', 'dark']) {
+    const m = probed.edge[theme];
+    assert.ok(m.alpha > 0.05, `${theme}: the edge shade is visible (alpha ${m.alpha})`);
+    assert.ok(m.overLum < m.surfaceLum, `${theme}: the edge shade over the surface is darker than the surface (luminance ${m.overLum} vs ${m.surfaceLum}; shade ${JSON.stringify(m.shade)})`);
+  }
+});
+
+// BF9.14: the pressed scale button (`.fig-scale .btn[data-scale][aria-pressed="true"]`) has its own hover rule; v27's list
+// does not name it, so its hover is measured here in the same real-browser way (its own box, in the mirrored hover state).
+test('v75 a real browser: the pressed zoom-row scale button changes its own computed style in the hover state', (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const sel = '.fig-scale .btn[data-scale][aria-pressed="true"]';
+  const page = clean.replace('</body>', `<script type="application/json" id="parity-controls">${JSON.stringify([{ sel }])}</script></body>`);
+  const probed = probeInBrowser(page, chrome, `try { (${parityProbe.toString()})(out); } catch (e) { out.probeError = String(e && e.stack); }`);
+  assert.ok(!probed.probeError, `the probe threw: ${probed.probeError}`);
+  const r = probed.parity[sel];
+  assert.ok(r.found, `${sel}: the page has no such control to measure`);
+  assert.ok(r.hover.restored, 'the probe left the control in a different state than it found it');
+  assert.ok(r.hover.n > 0, `${sel} shows no computed-style change in the hover state`);
+});
