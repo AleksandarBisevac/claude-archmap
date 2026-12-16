@@ -53,6 +53,10 @@ function wheelZoom(k, deltaY, deltaMode){
   const px = Math.max(-50, Math.min(50, deltaY * (deltaMode === 1 ? 16 : deltaMode === 2 ? 400 : 1)));
   return k * Math.pow(2, -px * 0.01);
 }
+// a Safari gesture's zoom: the start zoom times the cumulative scale; a scale that is not a positive finite number leaves k alone
+function gestureZoom(k, scale){
+  return typeof scale === "number" && isFinite(scale) && scale > 0 ? k * scale : k;
+}
 // the next stop of the ladder above (dir > 0) or below k; the ends stay
 function zoomStep(k, dir){
   if (dir > 0){ const up = ZOOM_STOPS.find(s => s > k + ZOOM_EPS); return up === undefined ? ZOOM_STOPS[ZOOM_STOPS.length - 1] : up; }
@@ -822,7 +826,7 @@ if (typeof document === "undefined"){
     module.exports = {nodeNotesHtml:nodeNotesHtml, coverageSourcesHtml:coverageSourcesHtml,monolithRows:monolithRows,monolithNoteHtml:monolithNoteHtml, sectionsOf:sectionsOf, sectionsHtml:sectionsHtml, parentLinkHtml:parentLinkHtml, findPath:findPath, lineageOf:lineageOf, searchModel:searchModel, crudMatrix:crudMatrix, crudHtml:crudHtml,
       erScene:erScene, erMarkup:erMarkup, crowFoot:crowFoot, manyEnds:manyEnds, relationKeys:relationKeys, evidenceUrl:evidenceUrl,
       evidenceChipHtml:evidenceChipHtml, viewRole:viewRole, viewPositions:viewPositions, figureScale:figureScale, figureStart:figureStart, figureStartXY:figureStartXY,FIG_MIN_SCALE:FIG_MIN_SCALE, FIT_TOLERANCE:FIT_TOLERANCE,
-      fitScale:fitScale, minScale:minScale, clampScale:clampScale, wheelZoom:wheelZoom, zoomStep:zoomStep, panBounds:panBounds, clampPan:clampPan, zoomAt:zoomAt,
+      fitScale:fitScale, minScale:minScale, clampScale:clampScale, wheelZoom:wheelZoom, gestureZoom:gestureZoom, zoomStep:zoomStep, panBounds:panBounds, clampPan:clampPan, zoomAt:zoomAt,
       cameraCentre:cameraCentre, cameraFromCentre:cameraFromCentre, revealRect:revealRect, cameraKey:cameraKey, nearestBox:nearestBox, canvasHeight:canvasHeight, scaleButtons:scaleButtons, canvasEdges:canvasEdges, PAN_THRESHOLD:PAN_THRESHOLD,
       ZOOM_MAX:ZOOM_MAX, ZOOM_FLOOR:ZOOM_FLOOR, ZOOM_STOPS:ZOOM_STOPS, MIN_FONT_PX:MIN_FONT_PX, SMALLEST_FIG_FONT:SMALLEST_FIG_FONT, trustBoundaries:trustBoundaries, crossesTrust:crossesTrust,
       flowFrames:flowFrames, flowMarks:flowMarks, flowMove:flowMove, flowKeyAction:flowKeyAction, flowTick:flowTick, flowStepHtml:flowStepHtml, FLOW_TICK_MS:FLOW_TICK_MS,
@@ -1283,11 +1287,11 @@ function wireCamera(svg){
     const p = point(ev);
     zoomFigureAt(svg, wheelZoom(svg.__k || 1, ev.deltaY, ev.deltaMode), p.x, p.y);
   }, {passive:false});
-  if (typeof window.GestureEvent !== "undefined"){
-    sc.addEventListener("gesturestart", ev => { ev.preventDefault(); gesture = {k:svg.__k || 1}; });
-    sc.addEventListener("gesturechange", ev => { ev.preventDefault(); if (!gesture) return; const p = point(ev); zoomFigureAt(svg, gesture.k * ev.scale, p.x, p.y); });
-    sc.addEventListener("gestureend", ev => { ev.preventDefault(); gesture = null; });
-  }
+  // Safari's pinch. The listeners are added in every browser: a browser without GestureEvent never fires them, and a gate on
+  // window.GestureEvent would keep the path from being exercised by a synthetic event. Only scale, clientX and clientY are read.
+  sc.addEventListener("gesturestart", ev => { ev.preventDefault(); gesture = {k:svg.__k || 1}; });
+  sc.addEventListener("gesturechange", ev => { ev.preventDefault(); if (!gesture) return; const p = point(ev); zoomFigureAt(svg, gestureZoom(gesture.k, ev.scale), p.x, p.y); });
+  sc.addEventListener("gestureend", ev => { ev.preventDefault(); gesture = null; });
   sc.addEventListener("scroll", () => { canvasState(svg); saveCamera(svg); }, {passive:true});
   // the shadow overlay sits where the canvas is: the control row above it can wrap or gain a button without the canvas resizing
   const bar = fig && fig.querySelector(".fig-scale");

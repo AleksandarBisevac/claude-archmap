@@ -3565,3 +3565,92 @@ test('v75 a real browser: the pressed zoom-row scale button changes its own comp
   assert.ok(r.hover.restored, 'the probe left the control in a different state than it found it');
   assert.ok(r.hover.n > 0, `${sel} shows no computed-style change in the hover state`);
 });
+
+test('v77 gesturemap: gestureZoom maps the cumulative gesture scale onto the start zoom, and a scale that is missing, zero, negative or not finite leaves the zoom alone', () => {
+  assert.equal(typeof V.gestureZoom, 'function', 'the viewer exports gestureZoom');
+  assert.equal(V.gestureZoom(1, 1), 1, 'scale 1 is no change');
+  near(V.gestureZoom(1.5, 1.2), 1.8, 1e-12, 'the start zoom times the scale');
+  near(V.gestureZoom(0.5, 0.5), 0.25, 1e-12, 'a pinch in from 50%');
+  near(V.gestureZoom(V.gestureZoom(2, 1.5), 1 / 1.5), 2, 1e-12, 'a scale and its inverse return the start');
+  for (const bad of [undefined, null, 0, -1, NaN, Infinity, '2', {}]) assert.equal(V.gestureZoom(1.5, bad), 1.5, `scale ${String(bad)} leaves the zoom at the start`);
+});
+
+// BF9.15 (BUG-85): Safari reports a trackpad pinch as gesturestart / gesturechange / gestureend with a cumulative `scale` (1 at the
+// start) and the client point of the gesture. Chrome has no GestureEvent, so the page is driven with a plain Event that carries
+// scale, clientX and clientY, the properties the handler may read and nothing else (no pageX, no offsetX, no target-relative point).
+const GESTURE_HELPERS = `(function(){
+  var sc = document.getElementById('arch').parentNode;
+  window.__gesture = function(type, scale, x, y){
+    var ev = new Event(type, { bubbles: true, cancelable: true });
+    if (scale !== undefined) Object.defineProperty(ev, 'scale', { value: scale });
+    if (x !== undefined) { Object.defineProperty(ev, 'clientX', { value: x }); Object.defineProperty(ev, 'clientY', { value: y }); }
+    var notPrevented = sc.dispatchEvent(ev);
+    return { notPrevented: notPrevented, defaultPrevented: ev.defaultPrevented };
+  };
+  return true;
+})()`;
+
+test('v76 gesturezoom: a real browser, synthetic Safari gesture events: gesturechange zooms the canvas about the gesture point by start k x scale, the range is clamped, gestureend finishes it, and none of it scrolls or zooms the page', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  await withTrustedPage(clean, chrome, { width: 1280, height: 800 }, async (page) => {
+    assert.equal(await page.eval(GESTURE_HELPERS), true, 'the gesture helper installed');
+    const cam = () => page.eval('__cam()');
+    await page.eval('__toCanvas(60)');
+    assert.ok(await page.eval('__focusCanvas()'));
+    // 100%, then in to 150% so the drawing overflows and a point under the cursor can stay put
+    for (const key of ['0', '+', '+', '+']) await press(page, key);
+    await page.eval('__scrollCanvas((__cam().sw - __cam().cw) / 2, (__cam().sh - __cam().ch) / 2)'); await page.frames(3);
+    const k0 = (await cam()).k;
+    near(k0, 1.5, 0.002, 'the gesture starts from 150%');
+    const n = await page.eval('__node()');
+    assert.ok(n, 'a node is in view');
+    // gesturestart is ours: default-prevented (Safari would zoom the page), and k does not move by itself
+    const start = await page.eval(`__gesture('gesturestart', 1, ${n.x}, ${n.y})`);
+    assert.equal(start.defaultPrevented, true, 'gesturestart is default-prevented');
+    near((await cam()).k, k0, 1e-9, 'gesturestart alone does not zoom');
+    // gesturechange: k = k0 x scale (scale is cumulative since the start), the node under the gesture point stays under it
+    const before = await cam();
+    const ch = await page.eval(`__gesture('gesturechange', 1.2, ${n.x}, ${n.y})`);
+    assert.equal(ch.defaultPrevented, true, 'gesturechange is default-prevented');
+    await page.frames(2);
+    const a = await cam(), at = await page.eval(`__nodeAt(${JSON.stringify(n.id)})`);
+    near(a.k, k0 * 1.2, 0.002 * 1.2, 'scale 1.2 multiplies the start k by 1.2');
+    assert.ok(Math.hypot(at.x - n.x, at.y - n.y) < 1.5, `the node under the gesture point moved (${at.x - n.x}, ${at.y - n.y})`);
+    assert.equal(a.readout, Math.round(a.k * 100) + '%', 'the readout shows the zoom');
+    assert.equal(a.scrollY, before.scrollY, 'the page did not scroll');
+    assert.equal(a.vv, 1, 'the page did not zoom');
+    // a second change is relative to the START of the gesture, not to the previous change
+    await page.eval(`__gesture('gesturechange', 0.8, ${n.x}, ${n.y})`); await page.frames(2);
+    const b = await cam(), at2 = await page.eval(`__nodeAt(${JSON.stringify(n.id)})`);
+    near(b.k, k0 * 0.8, 0.002 * 0.8, 'scale 0.8 after 1.2 is 0.8 x the start k, not 0.96 x the previous k');
+    assert.ok(Math.hypot(at2.x - n.x, at2.y - n.y) < 1.5, `zooming out: the node under the gesture point moved (${at2.x - n.x}, ${at2.y - n.y})`);
+    // the range: a huge scale stops at the top, a tiny one at the floor, and the node still holds at the top
+    await page.eval(`__gesture('gesturechange', 100, ${n.x}, ${n.y})`); await page.frames(2);
+    const hi = await cam();
+    near(hi.k, V.clampScale(1e9, 0.25), 1e-9, 'a huge scale stops at 400%');
+    await page.eval(`__gesture('gesturechange', 0.0001, ${n.x}, ${n.y})`); await page.frames(2);
+    const lo = await cam();
+    near(lo.k, V.minScale(lo.natW, lo.natH, lo.cw, lo.ch), 1e-9, 'a tiny scale stops at the zoom floor');
+    assert.ok(lo.k <= 0.25 + 1e-9 && lo.k > 0, `the floor is at most 25% (${lo.k})`);
+    // a scale the browser cannot give (missing, zero, NaN, negative) is no zoom and no error
+    for (const bad of [undefined, 0, NaN, -1]) {
+      const k = (await cam()).k;
+      await page.eval(`__gesture('gesturechange', ${bad === undefined ? 'undefined' : String(bad)}, ${n.x}, ${n.y})`); await page.frames(1);
+      const kk = (await cam()).k;
+      assert.ok(Number.isFinite(kk) && kk > 0, `scale ${bad}: k stays a positive number (${kk})`);
+      assert.ok(kk === k || Math.abs(kk - lo.k) < 1e-9 || Math.abs(kk - k0) < 1e-9, `scale ${bad}: k is unchanged or at the start k, not a jump (${k} -> ${kk})`);
+    }
+    // gestureend is ours too, and ends the gesture: a change after it zooms nothing
+    const end = await page.eval(`__gesture('gestureend', 1, ${n.x}, ${n.y})`);
+    assert.equal(end.defaultPrevented, true, 'gestureend is default-prevented');
+    const kEnd = (await cam()).k;
+    await page.eval(`__gesture('gesturechange', 2, ${n.x}, ${n.y})`); await page.frames(2);
+    near((await cam()).k, kEnd, 1e-9, 'a gesturechange with no gesture in progress does not zoom');
+    // and the next gesture starts from the k it finds
+    await page.eval(`__gesture('gesturestart', 1, ${n.x}, ${n.y})`);
+    await page.eval(`__gesture('gesturechange', 1.1, ${n.x}, ${n.y})`); await page.frames(2);
+    near((await cam()).k, Math.min(4, kEnd * 1.1), 0.002 * kEnd, 'the next gesture starts from the current k');
+    await page.eval(`__gesture('gestureend', 1.1, ${n.x}, ${n.y})`);
+  });
+});
