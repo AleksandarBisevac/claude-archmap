@@ -232,8 +232,39 @@ function portSides(model) {
 // unconnected entity clusters are packed side by side toward a 16:9 drawing instead of stacked in one tall column (BUG-74)
 const ER_PACK = { 'elk.separateConnectedComponents': 'true', 'elk.aspectRatio': '1.78', 'elk.spacing.componentComponent': '48' };
 
+// A connected component cannot be packed: one hub related to many entities lays out as two layers, the spokes in one tall
+// column (BUG-87). The drawing must stay within ER_ASPECT; when the first layout is outside it, the layout is retried with a
+// bound on the nodes per layer (a tall one) or with the layers wrapped (a wide one), and the nearest to 16:9 is kept.
+const ER_ASPECT = { min: 1.0, max: 2.6, target: 1.78 };
+
+function erExtent(abs, routes, ids) {
+  const xs = [], ys = [];
+  for (const id of ids) { const r = abs.get(`en:${id}`); xs.push(r.x, r.x + r.w); ys.push(r.y, r.y + r.h); }
+  for (const secs of routes.values()) for (const s of secs) for (const p of [s.startPoint, ...(s.bendPoints ?? []), s.endPoint]) { xs.push(p.x); ys.push(p.y); }
+  return (Math.max(...xs) - Math.min(...xs)) / Math.max(1, Math.max(...ys) - Math.min(...ys));
+}
+
 async function elkErLayout(model, sizes, sides) {
-  const root = { id: 'root', layoutOptions: { ...ELK_ROOT, 'elk.hierarchyHandling': 'SEPARATE_CHILDREN', 'elk.spacing.nodeNode': '40', ...ER_PACK }, children: [], edges: [] };
+  const ids = (model.entities ?? []).map((e) => e.id);
+  const first = await elkErOnce(model, sizes, sides, {});
+  if (ids.length < 2) return first;
+  const aspect = erExtent(first.abs, first.routes, ids);
+  if (aspect >= ER_ASPECT.min && aspect <= ER_ASPECT.max) return first;
+  const tries = aspect < ER_ASPECT.min
+    ? [2, 3, 4, 5, 6].map((b) => ({ 'elk.layered.layering.strategy': 'COFFMAN_GRAHAM', 'elk.layered.layering.coffmanGraham.layerBound': String(b) }))
+    : [{ 'elk.layered.wrapping.strategy': 'MULTI_EDGE' }];
+  let best = first;
+  let bestDist = Math.abs(Math.log(aspect / ER_ASPECT.target));
+  for (const extra of tries) {
+    const got = await elkErOnce(model, sizes, sides, extra);
+    const dist = Math.abs(Math.log(erExtent(got.abs, got.routes, ids) / ER_ASPECT.target));
+    if (dist < bestDist) { best = got; bestDist = dist; }
+  }
+  return best;
+}
+
+async function elkErOnce(model, sizes, sides, extra) {
+  const root = { id: 'root', layoutOptions: { ...ELK_ROOT, 'elk.hierarchyHandling': 'SEPARATE_CHILDREN', 'elk.spacing.nodeNode': '40', ...ER_PACK, ...extra }, children: [], edges: [] };
   const port = (e, f) => `p:${e}.${f}`;
   for (const e of [...(model.entities ?? [])].sort(byId)) {
     const { w, h } = sizes.entities.get(e.id);

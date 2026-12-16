@@ -20448,7 +20448,8 @@
             "BF9.18-7q7",
             "BF9.19-7q7",
             "BF9.20-7q7",
-            "BF9.21-7q7"
+            "BF9.21-7q7",
+            "BF9.22-7q7"
           ],
           "attempts": 0,
           "maxAttempts": 3,
@@ -20615,7 +20616,7 @@
         {
           "id": "BF9.16-7q7",
           "title": "Fix BUG-86-7q7: print caps a drawing at its natural size",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "assets/viewer/viewer.js",
@@ -20655,14 +20656,17 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "b4c07a472f5c",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "viewer.js setFigureScale now sets the custom property --nat-w (the drawing's layout width in px) on the svg; viewer.css print rule for .fig-scroll svg now has max-width:min(100%,var(--nat-w,100%)) so a small drawing is capped at its layout width and a wide one is still fitted to the page column (height auto keeps the aspect ratio). Added v78 (real browser, print media: small-view model capped at its natW; golden wide view fitted to the column) and v79 (real browser 1280x800 hover/focus own-box parity for every control the sheet gives a hover rule, plus the pressed scale button; mirrors v66 for one window). Re-rendered docs/architecture/archmap.html with node scripts/render.mjs docs/architecture/architecture.model.json --layout docs/architecture/architecture.layout.json (exit 0, 283958 bytes). Full gate: TMPDIR=<outside-repo> node --test --test-reporter=./tests/audit-reporter.mjs -> exit 0, ALL PASS 755/755. Dependants: viewer.css/viewer.js dependants (render.mjs, export.mjs, tests/export.test.mjs, tests/readme.test.mjs, architecture.model.json, CHANGELOG.md, docs/design.md) still correct - the change adds one inline custom property and one print-only max-width, no exported name, markup or schema changed; archmap.html changed (re-rendered, 5 lines). Process slip to disclose: I appended the new tests to tests/viewer.test.mjs through a Bash heredoc and removed a duplicate-name helper with sed -i once before switching to Edit, against the orchestrator's Edit/Write-only instruction; the final content of that file is as shown by git diff. The 14 'interaction-state parity' tests.add entries for viewer.css are already covered by existing cases (v13, v26, v27 ...) and, for this task, by the new v79 which measures them in a real browser.",
+            "descriptive": "A printed small drawing is no longer stretched to the page width: it is capped at its layout width while wide drawings still fit the page."
           },
           "startedAt": "2026-12-16T12:18:15Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T12:26:15Z",
+          "verifiedBy": [
+            "v78: real browser in print media - small view no wider than its layout width, golden wide view fitted to the page column with aspect ratio kept",
+            "v79: real browser 1280x800 - hover (and focus for .ent/.node/.grp) changes each control's own box, including the pressed scale button"
+          ],
           "bugId": "BUG-86-7q7",
           "notes": [
             {
@@ -20676,12 +20680,23 @@
             "runId": "2026-12-16T12:26:13Z.f67441",
             "status": "passed",
             "at": "2026-12-16T12:26:13Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "b4c07a472f5c",
+            "at": "2026-12-16T12:26:15Z"
+          },
+          "redFirst": {
+            "at": "2026-12-16T12:24:22Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF9.17-7q7",
           "title": "Fix BUG-87-7q7: hub ER components within an aspect bound",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "scripts/layout.mjs",
@@ -20704,17 +20719,23 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-16T12:26:16Z",
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-87-7q7"
+          "bugId": "BUG-87-7q7",
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T12:30:40Z.b23f9a",
+            "status": "passed",
+            "at": "2026-12-16T12:30:40Z"
+          }
         },
         {
           "id": "BF9.18-7q7",
@@ -20921,6 +20942,43 @@
               "waives": "tests/readme.test.mjs"
             }
           ]
+        },
+        {
+          "id": "BF9.22-7q7",
+          "title": "Fix BUG-93-7q7: test the wide-ER retry",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "scripts/layout.mjs",
+            "tests/layout.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/layout.test.mjs: an ER fixture whose first pass is wider than aspect 2.6 is laid out within 1.0..2.6, no overlap, deterministic"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-93-7q7"
         }
       ],
       "reviewPerTask": "phase",
@@ -21006,7 +21064,8 @@
       "BF9.12",
       "BF9.17-7q7",
       "BF9.10",
-      "BF9.20-7q7"
+      "BF9.20-7q7",
+      "BF9.22-7q7"
     ],
     "tests/layout.test.mjs": [
       "P2.2",
@@ -21027,7 +21086,8 @@
       "BF9.12",
       "BF9.13",
       "BF9.17-7q7",
-      "BF9.20-7q7"
+      "BF9.20-7q7",
+      "BF9.22-7q7"
     ],
     "assets/viewer/template.html": [
       "P2.3",
@@ -24090,7 +24150,7 @@
     {
       "id": "BUG-86-7q7",
       "title": "Print scales a small drawing up to the page width",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-16T10:29:46Z",
       "reportedBy": null,
@@ -24104,7 +24164,7 @@
         "tests/viewer.test.mjs"
       ],
       "taskId": "BF9.16-7q7",
-      "fixedIn": null,
+      "fixedIn": "b4c07a472f5c",
       "notes": null
     },
     {
@@ -24222,6 +24282,25 @@
       "taskId": null,
       "fixedIn": null,
       "notes": "Filed returns are immutable evidence; both cases exist and pass in the full gate, and the BF9.14 outcome text records the correct binding, so no behaviour or coverage is wrong."
+    },
+    {
+      "id": "BUG-93-7q7",
+      "title": "The wide-ER retry path in elkErLayout is untested",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-16T12:29:08Z",
+      "reportedBy": null,
+      "description": "BF9.17 retries an ER drawing wider than aspect 2.6 with MULTI_EDGE wrapping; no fixture reaches that branch, so it may not bring a wide drawing into bounds.",
+      "repro": "Lay out an ER model whose first pass is wider than 2.6 (for example many unrelated entity pairs).",
+      "expected": "the drawing lands within ER_ASPECT 1.0..2.6, deterministic.",
+      "actual": "no test reaches the wide branch.",
+      "files": [
+        "scripts/layout.mjs",
+        "tests/layout.test.mjs"
+      ],
+      "taskId": "BF9.22-7q7",
+      "fixedIn": null,
+      "notes": null
     }
   ],
   "proposals": [
