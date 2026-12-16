@@ -21946,6 +21946,77 @@
         "at": "2026-12-16T15:02:44Z"
       },
       "mergedHead": "b28c4b0f7f7b27c29d346ce5a931b3ad4d45ac72"
+    },
+    {
+      "id": "BF10",
+      "title": "Bugfix batch 10: CI parity probe",
+      "status": "in_progress",
+      "description": "",
+      "desiredOutcome": "main CI green on Node 18/20/22: the pressed scale-button parity tests create their own pressed state.",
+      "testGate": [
+        "test"
+      ],
+      "blockedBy": [],
+      "baseRef": "e245c7da82b1b8476ea7eff602bc9e5ec8cc27d0",
+      "branch": "audit/bf10-bugfix-batch-10-ci-parity-prob",
+      "mergedAt": null,
+      "review": {
+        "tool": null,
+        "model": "sonnet",
+        "status": "pending",
+        "findings": []
+      },
+      "summary": null,
+      "tasks": [
+        {
+          "id": "BF10.1",
+          "title": "Fix BUG-100: parity probes press a scale button first",
+          "status": "in_progress",
+          "description": "",
+          "files": [
+            "tests/viewer.test.mjs"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 1,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": "2026-12-16T15:08:57Z",
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-100",
+          "notes": [
+            {
+              "at": "2026-12-16T15:08:52Z",
+              "text": "regression, not tdd: every file BUG-100 names is a test file (tests/viewer.test.mjs), so the defect is in the test itself and a red-first run at HEAD would pass with the fixed test; the gate proves it by the suite running"
+            }
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T15:16:29Z.6742ca",
+            "status": "passed",
+            "at": "2026-12-16T15:16:29Z"
+          }
+        }
+      ],
+      "reviewPerTask": "phase",
+      "startedAt": "2026-12-16T15:08:57Z"
     }
   ],
   "fileIndex": {
@@ -22200,7 +22271,8 @@
       "BF9.21-7q7",
       "BF9.23-7q7",
       "BF9.25-7q7",
-      "BF9.28-7q7"
+      "BF9.28-7q7",
+      "BF10.1"
     ],
     "tests/visual/screenshots.py": [
       "P2.5",
@@ -25400,6 +25472,24 @@
       ],
       "taskId": "BF9.30-7q7",
       "fixedIn": "7477482e55af",
+      "notes": null
+    },
+    {
+      "id": "BUG-100",
+      "title": "Pressed zoom-button parity tests fail on CI: no scale button is pressed at open",
+      "status": "in_progress",
+      "severity": "high",
+      "reportedAt": "2026-12-16T15:08:50Z",
+      "reportedBy": null,
+      "description": "v75, v79, v83 and v86 measure the hover state of .fig-scale .btn[data-scale][aria-pressed=\"true\"], but on the CI runners the figure opens at a fit scale where no data-scale button is pressed, so the probe finds no such control and main CI is red on Node 18/20/22. Locally the opening scale presses a button, so the tests passed.",
+      "repro": "Run the suite on the GitHub CI runner (headless Chrome, its default window) - v75/v79/v83/v86 fail with \"the page has no such control to measure\".",
+      "expected": "the tests put the figure into a pressed-scale state themselves (click the 100% button) before measuring, so they pass in any window or font environment.",
+      "actual": "they depend on the opening scale pressing a button.",
+      "files": [
+        "tests/viewer.test.mjs"
+      ],
+      "taskId": "BF10.1",
+      "fixedIn": null,
       "notes": null
     }
   ],
