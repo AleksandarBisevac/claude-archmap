@@ -245,7 +245,7 @@ const ER_PACK = { 'elk.separateConnectedComponents': 'true', 'elk.aspectRatio': 
 const ER_ASPECT = { min: 1.0, max: 2.6, target: 1.78 };
 // ELK's MULTI_EDGE wrapping with its default correction factor leaves a long chain in one row (3072 x 1092 for 12 entities);
 // how early it wraps depends on the chain length, so a spread of factors is searched (in ascending order, which ER_NEAR cuts short) and the nearest to 16:9 is kept (BUG-93).
-const ER_WRAP_FACTORS = [null, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32];
+export const ER_WRAP_FACTORS = [null, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32];
 
 function erExtent(abs, routes, ids) {
   const xs = [], ys = [];
@@ -283,18 +283,52 @@ async function elkErLayout(model, sizes, sides, stats) {
       if (take(await pass({ 'elk.layered.layering.strategy': 'COFFMAN_GRAHAM', 'elk.layered.layering.coffmanGraham.layerBound': String(b) }))) break;
     }
   } else {
-    // wrapped layers: the aspect grows with the correction factor (a plateau between factors), so the factors are searched by
-    // bisection, which runs at most ceil(log2(11)) = 4 passes after the first however long the chain
-    let lo = 0, hi = ER_WRAP_FACTORS.length - 1;
-    while (lo <= hi) {
-      const mid = (lo + hi) >> 1;
-      const c = ER_WRAP_FACTORS[mid];
+    // wrapped layers: see searchErWrap; the result of each try is kept by factor so the chosen one can be returned
+    const tried = new Map();
+    const { factor, index } = await searchErWrap(ER_WRAP_FACTORS, async (c) => {
       const t = await pass({ 'elk.layered.wrapping.strategy': 'MULTI_EDGE', ...(c === null ? {} : { 'elk.layered.wrapping.correctionFactor': String(c) }) });
-      if (take(t)) break;
-      if (t.a < ER_ASPECT.target) lo = mid + 1; else hi = mid - 1;
-    }
+      tried.set(c, t.got);
+      return t.a;
+    }, aspect);
+    if (index >= 0) best = tried.get(factor);
   }
   return best;
+}
+
+// The wide-ER search over the wrap correction factors, pure so a stubbed aspect-of-factor function tests it (BUG-99). The aspect
+// grows with the factor (a plateau between factors), so the factors are first searched by bisection: at most ceil(log2(11)) = 4
+// passes however long the chain. That assumes the aspect is monotone in the factor; when the bisection ends without a try inside
+// ER_ASPECT, the factors it did not visit are swept in order, with the same stop-near-16:9 and keep-nearest rules. `baseAspect` is
+// the first pass's aspect: a factor is chosen only when it is nearer to 16:9 than that. Returns { index, factor, passes }; index
+// is -1 and factor undefined when no try beat the first pass.
+export async function searchErWrap(factors, aspectOf, baseAspect) {
+  const dist = (a) => Math.abs(Math.log(a / ER_ASPECT.target));
+  const inBounds = (a) => a >= ER_ASPECT.min && a <= ER_ASPECT.max;
+  let bestIndex = -1, bestDist = dist(baseAspect), passes = 0, found = false;
+  const visited = new Set();
+  // true when the try ends the search; keeps the nearest to 16:9 otherwise
+  const run = async (i) => {
+    visited.add(i);
+    passes++;
+    const a = await aspectOf(factors[i]);
+    const d = dist(a);
+    if (d < bestDist) { bestIndex = i; bestDist = d; }
+    if (inBounds(a)) found = true;
+    return { a, stop: inBounds(a) && d <= Math.log(ER_NEAR) };
+  };
+  let lo = 0, hi = factors.length - 1, stopped = false;
+  while (lo <= hi && !stopped) {
+    const mid = (lo + hi) >> 1;
+    const t = await run(mid);
+    if (t.stop) stopped = true;
+    else if (t.a < ER_ASPECT.target) lo = mid + 1; else hi = mid - 1;
+  }
+  if (!stopped && !found) {
+    for (let i = 0; i < factors.length && !stopped; i++) {
+      if (!visited.has(i)) stopped = (await run(i)).stop;
+    }
+  }
+  return { index: bestIndex, factor: bestIndex >= 0 ? factors[bestIndex] : undefined, passes };
 }
 
 async function elkErOnce(model, sizes, sides, extra) {

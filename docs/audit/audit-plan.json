@@ -19558,11 +19558,13 @@
             "severity": "low",
             "file": "scripts/layout.mjs:263-269",
             "issue": "The wide-ER retry (BF9.22, BUG-93) now runs all 11 ER_WRAP_FACTORS passes through elkErOnce whenever the first pass is wider than aspect 2.6, with no early exit once a try lands inside 1.0..2.6 and near 16:9. The old wide branch cost one extra ELK pass; the executor reports about 2.8s for l23 on only 12 entities and measured aspect, not time, for chains of 40-100 entities. A recent audit fix in this repo (P20-R6) was a layout cost regression, so unbounded growth in pass count on a large wide ER is a known risk here.",
-            "resolution": "Stop the wide loop at the first try whose aspect is inside ER_ASPECT and within a fixed tolerance of the target (the factors are ordered), or time one 100-entity chain and record the cost in the task. Keep the nearest-to-16:9 selection.",
-            "fixTask": "BF9.29-7q7"
+            "resolution": "fixed in BF9.29-7q7 (59880c245451): Stop the wide loop at the first try whose aspect is inside ER_ASPECT and within a fixed tolerance of the target (the factors are ordered), or time one 100-entity chain and record the cost in the task. Keep the nearest-to-16:9 selection.",
+            "fixTask": "BF9.29-7q7",
+            "commit": "59880c245451",
+            "status": "fixed"
           }
         ],
-        "outcome": "[findings: 4 - 0 high, 0 med, 4 low; 3 with a recorded fix commit]"
+        "outcome": "[findings: 4 - 0 high, 0 med, 4 low; 4 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -21564,7 +21566,7 @@
         {
           "id": "BF9.29-7q7",
           "title": "fix BF9-R4: The wide-ER retry (BF9.22, BUG-93) now runs all 11 ER_WRAP_FACTOR...",
-          "status": "in_progress",
+          "status": "done",
           "description": "The wide-ER retry (BF9.22, BUG-93) now runs all 11 ER_WRAP_FACTORS passes through elkErOnce whenever the first pass is wider than aspect 2.6, with no early exit once a try lands inside 1.0..2.6 and near 16:9. The old wide branch cost one extra ELK pass; the executor reports about 2.8s for l23 on only 12 entities and measured aspect, not time, for chains of 40-100 entities. A recent audit fix in this repo (P20-R6) was a layout cost regression, so unbounded growth in pass count on a large wide ER is a known risk here.\n\nResolution asked: Stop the wide loop at the first try whose aspect is inside ER_ASPECT and within a fixed tolerance of the target (the factors are ordered), or time one 100-entity chain and record the cost in the task. Keep the nearest-to-16:9 selection.",
           "files": [
             "scripts/layout.mjs",
@@ -21588,14 +21590,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "59880c245451",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/layout.mjs: elkErLayout now takes stats and counts every ELK pass in stats.erPasses (reset to 0 in layoutModel with freshElkRuns; layoutEr passes stats through). New ER_NEAR = 1.3: a retry ends once its aspect is inside ER_ASPECT (1.0..2.6) and within a ratio of 1.3 of the 16:9 target (1.78); the nearest-to-16:9 try among those run is still kept. Wide branch: observed that the aspect rises monotonically with the wrap correction factor (plateaus), so the 11 ER_WRAP_FACTORS (already ascending, deterministic order) are bisected instead of swept: at most 1 + ceil(log2 11) = 5 passes whatever the chain length. Tall (COFFMAN_GRAHAM, 5 tries) branch keeps its order and stops at the first near try. Measured per-factor aspects with a temporary DBG line (removed): n=12 .86 .86 1.37x3 2.81..; n=100 .33 .42 .48 .57 .72 .72 .99 .99 1.47x3. Test l27 in tests/layout.test.mjs: chains of 12, 40 and 100 entities with stats; erPasses is an integer >= 2 and <= 5, aspect in 1.0..2.6, all relations routed (assertRelationsRouted); the hub ER takes 1..12 passes. Red first: before the change erPasses was undefined (AssertionError '12 entities: erPasses is undefined'). Gates: full suite TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs -> ALL PASS 772/772 (l21, l23, l26, l27 all PASS). Measurement (process.cpuUsage around layoutModel of a 100-entity chain, scratchpad measure.mjs, single process): BEFORE (full sweep, ER_NEAR temporarily 1.0, same code otherwise) 12 passes, 1632 ms and 1655 ms cpu, aspect 1.47; AFTER 3 passes, ~1000 ms cpu (1004, 1013, 982 ms over three runs; an earlier warm-order run showed 346 ms), aspect 1.47. Same-run n=12: 12 passes 598 ms -> 3 passes 191 ms; n=40: 12 passes 691 ms -> 2 passes 117 ms. Chosen result: aspect identical to before for n=12, 40, 100 (1.37, 1.45, 1.47). Dependants of scripts/layout.mjs (export.mjs, export/golden/issues-overlay/render/viewer tests, layout.test.mjs, architecture.model.json): still correct - the full suite is green and the only API change is the optional stats.erPasses field; the ER layout of the existing fixtures is unchanged in aspect. tests/layout.test.mjs has no tracked dependants. Side note: the tall branch is only linear with early exit (5 tries max), not bisected, because its tries are few.",
+            "descriptive": "The wide-ER retry no longer runs all 11 wrap passes: it bisects the factors and stops at the first try near 16:9, so a 100-entity chain takes 3 ELK passes instead of 12 (about 1.0 s cpu instead of 1.65 s) with the same resulting aspect."
           },
           "startedAt": "2026-12-16T14:31:16Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T14:39:58Z",
+          "verifiedBy": [
+            "l27: chains of 12, 40 and 100 entities lay out with stats.erPasses between 2 and 5 (a full sweep is 12), aspect in 1.0..2.6 and every relation routed; the hub ER takes 1..12 passes"
+          ],
           "notes": [
             {
               "at": "2026-12-16T14:11:23Z",
@@ -21614,12 +21618,24 @@
             "runId": "2026-12-16T14:39:56Z.3bfe45",
             "status": "passed",
             "at": "2026-12-16T14:39:56Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "59880c245451",
+            "at": "2026-12-16T14:39:58Z",
+            "basis": "a fix task for BF9-R4, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "at": "2026-12-16T14:37:23Z",
+            "basis": "`env TMPDIR=/tmp node --test tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: 12 entities: erPasses is undefined; a wide first pass owes at least one retry; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF9.30-7q7",
           "title": "Fix BUG-99-7q7: sweep fallback after bisection",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "scripts/layout.mjs",
@@ -21641,17 +21657,23 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-16T14:39:59Z",
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-99-7q7"
+          "bugId": "BUG-99-7q7",
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T14:46:58Z.43aed2",
+            "status": "passed",
+            "at": "2026-12-16T14:46:58Z"
+          }
         }
       ],
       "reviewPerTask": "phase",

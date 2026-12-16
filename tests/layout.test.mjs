@@ -976,3 +976,40 @@ test('l25 a dense seeded layout runs no fresh ELK layout, a sparse one still doe
   // the observer changes nothing: the same call without it is byte-identical
   assert.equal(JSON.stringify(await layoutModel(m, { layout: clone(big) })), JSON.stringify(out), 'stats changed the output');
 });
+
+// BUG-99: the wide-ER search bisects ER_WRAP_FACTORS on the assumption that the aspect grows with the factor. When it does not
+// (a non-monotone input) the bisection can end having visited only out-of-bounds tries while an unvisited factor is in bounds. The
+// search is a pure helper (a factor list and an aspect-of-factor function), so a stubbed sequence tests it deterministically.
+test('l28 the wide-ER wrap search sweeps the factors the bisection skipped when it found no in-bounds try, keeps the nearest to 16:9, and stays at 4 passes when the aspect is monotone', async () => {
+  const { searchErWrap, ER_WRAP_FACTORS: F } = await lazy();
+  assert.equal(F.length, 11);
+  const run = async (by, base = 5) => {
+    const seen = [];
+    const out = await searchErWrap(F, async (c) => { seen.push(c); return by(F.indexOf(c)); }, base);
+    return { ...out, seen };
+  };
+  // monotone: the aspect grows with the index; the bisection alone ends on the in-bounds index 10 in 4 passes and sweeps nothing
+  const mono = await run((i) => 0.3 + i * 0.1);
+  assert.equal(mono.passes, 4, 'monotone: the bisection should use 4 passes');
+  assert.equal(mono.seen.length, 4);
+  assert.equal(mono.index, 10);
+  // non-monotone: the bisection visits indices 5, 2, 0, all wider than the target and out of bounds; index 1 alone is in bounds
+  const a = await run((i) => (i === 1 ? 1.9 : 3.5));
+  assert.equal(a.index, 1, 'the in-bounds factor the bisection skipped was not found');
+  assert.equal(a.factor, F[1]);
+  assert.deepEqual(a.seen, [F[5], F[2], F[0], F[1]], 'the sweep did not run in factor order after the bisection');
+  assert.equal(a.passes, 4);
+  // an in-bounds try farther from 16:9 than ER_NEAR does not end the sweep; the sweep ends at the first near try (index 9)
+  const b = await run((i) => (i === 7 ? 2.4 : i === 9 ? 2.0 : 3.5));
+  assert.equal(b.index, 9, 'the nearest in-bounds try was not kept');
+  assert.equal(b.passes, 10, 'the sweep should stop at the near-16:9 try after the 3 bisection passes and the 7 lower unvisited factors');
+  assert.equal(new Set(b.seen).size, b.seen.length, 'a factor was tried twice');
+  // nothing in bounds anywhere: every factor is tried once and the nearest to 16:9 is kept
+  const c = await run((i) => (i === 4 ? 2.8 : 3 + i * 0.1));
+  assert.equal(c.index, 4);
+  assert.equal(c.passes, 11);
+  // nothing beats the first pass: no factor is chosen
+  const d = await run(() => 9, 5);
+  assert.equal(d.index, -1);
+  assert.equal(d.factor, undefined);
+});
