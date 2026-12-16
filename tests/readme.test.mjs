@@ -588,6 +588,13 @@ const checkDesignViewer = (design) => {
     ['the shared owner resolver', /scripts\/lib\/owner\.mjs/],
     ['the wide figure panel with a dock slot', /80vw/],
     ['the coverage and sources section', /coverage and sources/i],
+    ['the figure camera (BF9)', /Figure camera/],
+    ['one layout unit as one CSS pixel at 100%', /One layout unit is one CSS pixel at 100%/],
+    ['Fit on both axes, capped at 100%', /Fit shows the whole drawing on both axes and is capped at 100%/],
+    ['zoom at the cursor and the drag threshold', /zoom at the cursor.*4px threshold/i],
+    ['the zoom keys', /`0` is 100%, and `1` or `f` is Fit/],
+    ['roving focus', /roving focus/i],
+    ['the print rules', /print stylesheet/i],
   ]) assert.match(viewer, re, `the design's viewer section names ${name}`);
   return viewer;
 };
@@ -607,17 +614,21 @@ const checkUnreleased = (changelog) => {
   if (!/^- /m.test(body) && next >= 0) body = changelogSection(changelog, next).body;
   body = body.replace(/\s+/g, ' ');
   for (const [name, re] of [
-    ['per-view layouts', /per-view layouts?/i],
-    ['edge aggregation', /aggregat/i],
-    ['folder grouping', /group.*folder/i],
-    ['the Show all control', /Show all N relations/],
-    ['overview lines routed clear of boxes', /clear of (?:the )?boxes/i],
-    ['the evidence-site downgrade', /use site/i],
-    ['tsconfig path aliases', /tsconfig/i],
-    ['the skipped-file counts', /lockfile/i],
-    ['node notes and locked', /\bnotes\b.*\blocked\b|\blocked\b.*\bnotes\b/i],
-    ['the coverage and sources section', /coverage and sources/i],
-    ['the mock keychain flag', /--use-mock-keychain/],
+    // BF9: figure scale, zoom and pan (the BF8 entries moved under the 1.3.2 heading at its release)
+    ['zoom and pan input', /zoom at the cursor/i],
+    ['the zoom keys', /`\+`, `-`, `0`, `1` and `f`/],
+    ['reveal and the per-view camera', /keeps its own camera/i],
+    ['the print stylesheet', /print stylesheet/i],
+    ['roving focus', /roving focus/i],
+    ['the standard figure size', /one layout unit is one CSS pixel/i],
+    ['Fit capped at 100%', /capped at 100%/i],
+    ['the ER aspect bound', /aspect bound/i],
+    ['sparse re-compaction', /re-compacted/i],
+    ['readable text and contrast', /at least 11px/i],
+    ['badges clear of boxes', /clear of box edges/i],
+    ['the dark-theme edge shade', /edge shade/i],
+    ['landing below the sticky nav', /below the sticky nav/i],
+    ['zone boxes fitting their labels', /fits its label/i],
   ]) assert.match(body, re, `the Unreleased section lists ${name}`);
   return body;
 };

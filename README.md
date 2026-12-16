@@ -100,7 +100,10 @@ One model, `docs/architecture/architecture.model.json`, checked against `schema/
 
 The viewer, `docs/architecture/archmap.html`, is one self-contained file that works offline: the application graph
 with responsibility zones, the ER diagram, the sequence diagrams, the CRUD matrix and lineage, search and a path
-finder, every element linked to its evidence. The layout is computed at build time and stored in
+finder, every element linked to its evidence. A figure opens at its true size (100% at most, never stretched), and you
+move around it with zoom and pan: Ctrl/Cmd and the wheel, or a pinch, zooms at the cursor; dragging pans; `+` and `-`
+step the zoom, `0` is 100% and `1` or `f` fits the whole drawing; the arrow keys move between boxes. A plain wheel
+still scrolls the page, and a drawing prints at its natural size. The layout is computed at build time and stored in
 `docs/architecture/architecture.layout.json`, so nodes keep their place from one build to the next and can be pinned.
 
 The issues overlay is opt-in (`--issues`, or `/archmap:issues` later): a reviewer agent looks for architecture-level

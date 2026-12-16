@@ -20406,14 +20406,15 @@
         {
           "id": "BF9.13",
           "title": "Document figure scale, zoom and pan",
-          "status": "pending",
+          "status": "in_progress",
           "description": "docs/design.md section 7: the sizing standard (one layout unit = one CSS px at 100%, open at min(1, fit) with the floor, Fit on both axes capped at 100%, viewport-relative canvas height), the native-scroll camera and its input model (ctrl/cmd+wheel and pinch at the cursor, drag pan, + - 0 1 keys, plain wheel scrolls the page), reveal and per-view memory, print rules, and the other BF9 fixes. README: the viewer bullet mentions zoom and pan. CHANGELOG Unreleased entries naming BUG-70..BUG-81. Generic wording; describe only behaviour the BF9 commits ship.",
           "files": [
             "docs/design.md",
             "README.md",
             "CHANGELOG.md",
             "tests/readme.test.mjs",
-            "tests/layout.test.mjs"
+            "tests/layout.test.mjs",
+            "tests/manifest.test.mjs"
           ],
           "tests": {
             "mode": "regression",
@@ -20454,14 +20455,14 @@
             "BF9.24-7q7",
             "BF9.25-7q7"
           ],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-16T13:54:56Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -20469,8 +20470,20 @@
               "at": "2026-12-16T09:37:58Z",
               "text": "the self-map quotes design.md and README phrases that this task keeps",
               "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-16T13:54:54Z",
+              "reader": "tests/manifest.test.mjs",
+              "reads": "CHANGELOG.md",
+              "text": "declared to answer a reading: tests/manifest.test.mjs reads CHANGELOG.md - quotes its text beside its path: '## [Unreleased]'"
             }
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T14:07:29Z.f57c5c",
+            "status": "passed",
+            "at": "2026-12-16T14:07:29Z"
+          }
         },
         {
           "id": "BF9.14-7q7",
@@ -21233,7 +21246,7 @@
         {
           "id": "BF9.25-7q7",
           "title": "Fix BUG-96-7q7: ER keyboard help",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "assets/viewer/template.html",
@@ -21259,14 +21272,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "b2ec3542d492",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Added a folded 'How to read' help to the ER panel in assets/viewer/template.html: a keybar with a button.btn.tgl#er-help-btn (aria-expanded=false, aria-controls=er-help) and a div.fighelp#er-help[role=note][hidden] with the graph panes' own key sentence, 'Tab enters the diagram once: the arrow keys then move between the entities, Home and End go to the first and last, Enter opens one and Escape steps back out.' (graph wording, viewer.js line 1755, with entities for boxes). No viewer.js change: the generic button.tgl[aria-controls] toggle wiring already opens it. Added test v87 in tests/viewer.test.mjs (placed before v86, since v79/v81/v83/v86 share an identical tail): asserts in clean and internal builds that #er has one .fighelp, hidden on load, naming Tab, arrow keys, Home and End, Enter and Escape, with a 'How to read' toggle controlling it, and that the key sentence is the same as the graph panes' sentence in the viewer script. Re-rendered docs/architecture/archmap.html with the committed render.mjs command (docs/architecture/architecture.model.json, --layout docs/architecture/architecture.layout.json; no theme file exists); diff is the 8 new template lines only. Full suite: ALL PASS 768/768, exit 0. Note: the brief said the graph panes already carry a key help line; it is built at run time in viewer.js (not in static HTML), so the test checks the graph sentence in the viewer script. An earlier heredoc write to tests/viewer.test.mjs was denied by the classifier and wrote nothing (verified by grep); all edits then went through Edit. Dependants: render.mjs, architecture.model.json, design.md, viewer.css, export.mjs, readme.test.mjs, export.test.mjs, README, CHANGELOG, SKILL.md, evals - still correct: the change adds markup only inside the #er panel; no script, schema, model or CSS rule changed (the .keybar/.fighelp/.tgl rules already exist), and the full suite is green. archmap.html changed by re-render.",
+            "descriptive": "The Data model (ER) panel now has a folded 'How to read' help naming Tab, the arrow keys, Home/End, Enter and Escape, worded as the graph panes' help."
           },
           "startedAt": "2026-12-16T13:46:48Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T13:54:46Z",
+          "verifiedBy": [
+            "v87: the ER panel has one folded .fighelp with a How to read toggle whose text names Tab, arrow keys, Home and End, Enter and Escape, using the graph panes' key sentence"
+          ],
           "bugId": "BUG-96-7q7",
           "notes": [
             {
@@ -21280,6 +21295,17 @@
             "runId": "2026-12-16T13:54:44Z.515d88",
             "status": "passed",
             "at": "2026-12-16T13:54:44Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "b2ec3542d492",
+            "at": "2026-12-16T13:54:46Z"
+          },
+          "redFirst": {
+            "at": "2026-12-16T13:52:45Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=v87 tests/viewer.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: v87 (house FAIL) (v87 the ER panel help text names Tab, the arrow keys, Home/End, Enter and Escape, in the wording of the graph panes help: the runner locates it in no declared test file) - SELFTEST FAILED: 0/1 cases passed; --case v87 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         }
       ],
@@ -22591,7 +22617,8 @@
       "P17.3-xmq",
       "P18.1",
       "P19.1",
-      "P19.2-8q8"
+      "P19.2-8q8",
+      "BF9.13"
     ],
     ".claude-plugin/plugin.json": [
       "P9.3",
@@ -24654,7 +24681,7 @@
     {
       "id": "BUG-96-7q7",
       "title": "The ER panel does not tell keyboard users about its roving keys",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-16T13:11:42Z",
       "reportedBy": null,
@@ -24668,7 +24695,7 @@
         "tests/viewer.test.mjs"
       ],
       "taskId": "BF9.25-7q7",
-      "fixedIn": null,
+      "fixedIn": "b2ec3542d492",
       "notes": null
     },
     {
