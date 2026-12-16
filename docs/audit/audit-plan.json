@@ -21837,6 +21837,84 @@
         "at": "2026-12-16T14:50:26Z"
       },
       "mergedHead": "f05447fa04ee4d4aedf7f5d08dc73b8d35a64d17"
+    },
+    {
+      "id": "P21",
+      "title": "Release 1.3.3",
+      "status": "in_progress",
+      "description": "",
+      "desiredOutcome": "plugin.json, CHANGELOG and README carry 1.3.3 with the BF9 fixes dated 2026-12-16; the suite pins the version.",
+      "testGate": [
+        "test"
+      ],
+      "blockedBy": [],
+      "baseRef": "bb56f7b56e76275d4a9247fe6e2b3cb666c9dcb0",
+      "branch": "audit/p21-release-1-3-3",
+      "mergedAt": null,
+      "review": {
+        "tool": null,
+        "model": "sonnet",
+        "status": "pending",
+        "findings": []
+      },
+      "summary": null,
+      "tasks": [
+        {
+          "id": "P21.1",
+          "title": "Version 1.3.3: plugin.json, the CHANGELOG entry and the README status",
+          "status": "in_progress",
+          "description": "",
+          "files": [
+            ".claude-plugin/plugin.json",
+            "CHANGELOG.md",
+            "README.md",
+            "tests/manifest.test.mjs",
+            "tests/prescan-core.test.mjs",
+            "tests/readme.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/manifest.test.mjs: mf16 pins plugin.json 1.3.3 and a dated ## [1.3.3] - 2026-12-16 entry naming the BF9 fixes above the 1.3.2 entry"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 1,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": "2026-12-16T14:51:15Z",
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-16T14:51:13Z",
+              "text": "the self-map quotes the 'model is behind HEAD' phrase, which this task does not change in README",
+              "waives": "docs/architecture/archmap.html"
+            }
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T14:59:56Z.15a1de",
+            "status": "passed",
+            "at": "2026-12-16T14:59:56Z"
+          }
+        }
+      ],
+      "reviewPerTask": "phase",
+      "startedAt": "2026-12-16T14:51:15Z"
     }
   ],
   "fileIndex": {
@@ -22201,7 +22279,8 @@
       "P18.1",
       "BF8.9",
       "BF8.14-v3w",
-      "P19.1"
+      "P19.1",
+      "P21.1"
     ],
     "scripts/lib/prescan/python.mjs": [
       "P3.2",
@@ -22878,7 +22957,8 @@
       "P17.1",
       "P18.1",
       "P19.1",
-      "BF9.13"
+      "BF9.13",
+      "P21.1"
     ],
     "CHANGELOG.md": [
       "P7.6",
@@ -22905,7 +22985,8 @@
       "P18.1",
       "BF8.17-v3w",
       "P19.1",
-      "BF9.13"
+      "BF9.13",
+      "P21.1"
     ],
     "skills/architecture-map/evals/evals.json": [
       "P8.1",
@@ -23122,7 +23203,8 @@
       "BF8.24-v3w",
       "BF8.23-v3w",
       "P19.1",
-      "BF9.13"
+      "BF9.13",
+      "P21.1"
     ],
     "docs/architecture": [
       "P11.6",
@@ -23152,7 +23234,8 @@
       "P18.1",
       "P19.1",
       "P19.2-8q8",
-      "BF9.13"
+      "BF9.13",
+      "P21.1"
     ],
     ".claude-plugin/plugin.json": [
       "P9.3",
@@ -23162,7 +23245,8 @@
       "P16.1",
       "P17.1",
       "P18.1",
-      "P19.1"
+      "P19.1",
+      "P21.1"
     ],
     "docs/roadmap.md": [
       "P9.4",

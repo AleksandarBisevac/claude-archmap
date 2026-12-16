@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "full suite: TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-16T14:57:12Z",
+    "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/manifest.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: mf16 (house FAIL) (mf16 P21.1 plugin.json is at 1.3.3 and the CHANGELOG has a dated ## [1.3.3] - 2026-12-16 entry naming the BF9 fixes above the 1.3.2 entry: the runner locates it in no declared test file) - SELFTEST FAILED: 15/16 cases passed; --case mf16 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "plugin.json 1.3.2 -> 1.3.3; CHANGELOG: Unreleased content moved under '## [1.3.3] - 2026-12-16' with an empty Unreleased above, plus a BUG-98-7q7 trade-off clause (cheap area estimate; 2-3x zone keeps its seeded box), a BUG-99-7q7 Fixed line (bisection then sweep fallback) and the committed-map counts line (51/41/1/4/6, which mf9 requires of the newest entry; verified against the model); README status line 1.3.3. manifest.test.mjs: mf14 retired from pinning plugin.json/newest entry/README (now locates the 1.3.2 heading, like mf13), mf16 added (plugin.json 1.3.3, dated 1.3.3 entry above 1.3.2, BUG-70..81 and the 7q7 fixes incl. 98 and 99 named, README line). prescan-core and readme tests needed no change (they read the 1.3.0 entry / the first heading holding entries). Denylist (from the main checkout, .private absent in this worktree) checked clean. Full suite: 766/766 PASS, exit 0 (first run had mf9 red until the counts line was added). Deviation: I made the first CHANGELOG edit through a Bash python write, against the brief's Edit/Write-only note; all later edits used Edit. Dependants: plugin.json (architecture model/html, design.md, readme/manifest tests) still correct, version string only appears in tests; README and CHANGELOG dependants unchanged in shape.",
+    "descriptive": "Release 1.3.3 is versioned: plugin.json, dated CHANGELOG entry naming the BF9 fixes and README status, pinned by mf16."
+  },
+  "testsAdded": [
+    "mf16: plugin.json is 1.3.3, newest CHANGELOG entry is 1.3.3 dated 2026-12-16 above 1.3.2, names the BF9 bug ids, README says version 1.3.3"
+  ],
+  "casesAdded": [
+    "mf16"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:5de3e245119c260eccc7391a4b599eea6e2e46d867b2fff3982f25e3f64bc113\",\"dirtyDigest\":\"sha256:7fd768693f64087566b551998f2eb36f0ae387d9ec31efc3ce12338451d92e36\",\"dirtyPaths\":{\".claude-plugin/plugin.json\":\"194b3fc6fccb8987\",\"CHANGELOG.md\":\"ec7b5b9defd7318b\",\"README.md\":\"d6810bb9c64d1a05\",\"tests/manifest.test.mjs\":\"7a17110dd2b2aaeb\"},\"head\":\"bb56f7b\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\".claude-plugin/plugin.json\",\"CHANGELOG.md\",\"README.md\",\"tests/manifest.test.mjs\",\"tests/prescan-core.test.mjs\",\"tests/readme.test.mjs\"],\"scopeDigest\":\"sha256:8aa5cfbff338cdace7585b669b484442a154b5053a256e7a3bbdfa7236042fbc\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

@@ -227,18 +227,37 @@ test('mf13 P18.1 the CHANGELOG keeps a dated ## [1.3.1] - 2026-12-14 record belo
   for (let n = 47; n <= 50; n += 1) assert.match(released, new RegExp(`\\bBUG-${n}\\b`), `the 1.3.1 entry has a line for BUG-${n}`);
 });
 
-test('mf14 P19.1 plugin.json is at 1.3.2 and the CHANGELOG has a dated ## [1.3.2] - 2026-12-15 entry naming the BF8 fixes (BUG-51 to BUG-69) above the 1.3.1 entry', () => {
-  assert.equal(read('.claude-plugin/plugin.json').version, '1.3.2', 'plugin.json carries 1.3.2');
+test('mf14 P19.1 the CHANGELOG keeps a dated ## [1.3.2] - 2026-12-15 record naming the BF8 fixes (BUG-51 to BUG-69) above the 1.3.1 entry', () => {
+  // 1.3.2 is a released record: it is no longer the newest entry, and plugin.json and the README are no longer pinned to it (mf16 pins the current release)
   const changelog = text('CHANGELOG.md');
-  const [newest, previous] = versionHeadings(changelog);
-  assert.deepEqual(newest, { version: '1.3.2', date: '2026-12-15' }, 'the newest CHANGELOG entry is 1.3.2, dated 2026-12-15');
-  assert.deepEqual(previous, { version: '1.3.1', date: '2026-12-14' }, '1.3.1 is the entry below it, its date unchanged');
+  const headings = versionHeadings(changelog);
+  const at132 = headings.findIndex((h) => h.version === '1.3.2');
+  assert.ok(at132 >= 0, 'the CHANGELOG keeps a 1.3.2 entry');
+  assert.deepEqual(headings[at132], { version: '1.3.2', date: '2026-12-15' }, 'the 1.3.2 entry is dated 2026-12-15');
+  assert.deepEqual(headings[at132 + 1], { version: '1.3.1', date: '2026-12-14' }, '1.3.1 is the entry below it, its date unchanged');
   assert.ok(unreleasedAbove(changelog, '## [1.3.2]'), 'the Unreleased heading sits above the 1.3.2 entry');
   // only the order is pinned: the Unreleased section collects later entries, so its content and emptiness are not (mf9 checks its shape)
   const at = changelog.indexOf('## [1.3.2]');
   const released = changelog.slice(at, changelog.indexOf('\n## [', at + 1));
   for (let n = 51; n <= 69; n += 1) assert.match(released, new RegExp(`\\bBUG-${n}\\b`), `the 1.3.2 entry has a line for BUG-${n}`);
-  assert.match(text('README.md'), /version 1\.3\.2\b/, 'the README status line names version 1.3.2');
+});
+
+test('mf16 P21.1 plugin.json is at 1.3.3 and the CHANGELOG has a dated ## [1.3.3] - 2026-12-16 entry naming the BF9 fixes above the 1.3.2 entry', () => {
+  assert.equal(read('.claude-plugin/plugin.json').version, '1.3.3', 'plugin.json carries 1.3.3');
+  const changelog = text('CHANGELOG.md');
+  const [newest, previous] = versionHeadings(changelog);
+  assert.deepEqual(newest, { version: '1.3.3', date: '2026-12-16' }, 'the newest CHANGELOG entry is 1.3.3, dated 2026-12-16');
+  assert.deepEqual(previous, { version: '1.3.2', date: '2026-12-15' }, '1.3.2 is the entry below it, its date unchanged');
+  assert.ok(unreleasedAbove(changelog, '## [1.3.3]'), 'the Unreleased heading sits above the 1.3.3 entry');
+  // only the order is pinned: the Unreleased section collects later entries, so its content and emptiness are not (mf9 checks its shape)
+  const at = changelog.indexOf('## [1.3.3]');
+  const released = changelog.slice(at, changelog.indexOf('\n## [', at + 1));
+  for (const id of ['BUG-70', 'BUG-71', 'BUG-72', 'BUG-73', 'BUG-74', 'BUG-75', 'BUG-76', 'BUG-77', 'BUG-78', 'BUG-79', 'BUG-80', 'BUG-81',
+    'BUG-84-7q7', 'BUG-85-7q7', 'BUG-86-7q7', 'BUG-87-7q7', 'BUG-88-7q7', 'BUG-89-7q7', 'BUG-90-7q7', 'BUG-91-7q7', 'BUG-93-7q7', 'BUG-94-7q7',
+    'BUG-95-7q7', 'BUG-96-7q7', 'BUG-98-7q7', 'BUG-99-7q7']) {
+    assert.match(released, new RegExp(`\\b${id}\\b`), `the 1.3.3 entry has a line for ${id}`);
+  }
+  assert.match(text('README.md'), /version 1\.3\.3\b/, 'the README status line names version 1.3.3');
 });
 
 test('mf15 P19-R1 the 1.3.2 release check does not pin an empty Unreleased section: entries under it pass the order check, and mf14 carries no emptiness assertion', () => {
