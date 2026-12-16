@@ -859,7 +859,9 @@ function routeDetour(starts, goals, boxes, labels, used) {
     return [...new Set(vals.map(r2))].sort((u, v) => u - v);
   };
   const ends = [...starts, ...goals].map((e) => ({ ...e, s: stubOf(e.p, e.side) }));
-  const xs = axis((r) => [r.x, r.x + r.w], ends.map((e) => r2(e.s.x))), ys = axis((r) => [r.y, r.y + r.h], ends.map((e) => r2(e.s.y)));
+  // BUG-81: an open frame's title is no box, so the grid has no column beside it: its two sides get one, DETOUR_CLEAR out
+  const beside = labels.filter((r) => r.id.startsWith('f:')).flatMap((r) => [r2(r.x - DETOUR_CLEAR), r2(r.x + r.w + DETOUR_CLEAR)]);
+  const xs = axis((r) => [r.x, r.x + r.w], [...ends.map((e) => r2(e.s.x)), ...beside]), ys = axis((r) => [r.y, r.y + r.h], ends.map((e) => r2(e.s.y)));
   const nx = xs.length, ny = ys.length, at = (i, j) => ({ x: xs[i], y: ys[j] });
   const node = (pt) => xs.indexOf(r2(pt.x)) * ny + ys.indexOf(r2(pt.y));
   const startNodes = new Map(), goalNodes = new Map();
@@ -889,7 +891,7 @@ function routeDetour(starts, goals, boxes, labels, used) {
       if ((clear[k] && clear[k2]) || !boxes.some((r) => segEnters(p, q, r, DETOUR_CLEAR - 0.5))) {
         c = Math.abs(q.x - p.x) + Math.abs(q.y - p.y);
         if (used.size) c += DETOUR_REUSE * (used.get(segKey(p, q)) ?? 0);
-        if (labels.some((r) => polyEnters([p, q], r, 0))) c += DETOUR_LABEL;
+        if (labels.some((r) => polyEnters([p, q], r, r.id.startsWith('f:') ? LINE_CLEAR : 0))) c += DETOUR_LABEL; // BUG-81: a frame title is kept LINE_CLEAR off, as keepOff has it
       }
     }
     stepCost[key] = c;
@@ -1146,6 +1148,11 @@ export async function layoutGroupState(sub, g, open, { route = routeDetour } = {
   // detour (routeDetour) on the sides its cheapest detour leaves and enters by
   const boxes = leaves.map((l) => ({ id: l.id, ...box(l) }));
   const labels = zones.map((z) => { const r = out.zones[z.id]; return { id: `z:${z.id}`, x: r.x, y: r.y, w: Math.min(r.w, labelW(z.label ?? z.id, ZONE_PAD) - 12), h: ZONE_PAD.top - 8 }; });
+  // BUG-81: the open group's frame title (its label and node count, at the frame's top left) is kept clear like a zone label
+  if (frame) {
+    const r = out.nodes[frame.id], text = g.list.find((x) => x.id === open).label;
+    labels.push({ id: `f:${frame.id}`, x: r.x, y: r.y, w: Math.min(r.w, labelW(text, FRAME_PAD) - 12), h: FRAME_PAD.top - 2 });
+  }
   const obstacles = [...boxes, ...labels];
   const keepOff = (a, b) => ({ others: obstacles.filter((r) => r.id !== a && r.id !== b), own: boxes.filter((r) => r.id === a || r.id === b),
     grow: LINE_CLEAR + (PEER_GAP * (pairs.get(`${a}>${b}`).size - 1)) / 2 });
@@ -1195,7 +1202,7 @@ export async function layoutGroupState(sub, g, open, { route = routeDetour } = {
       out.edges[l.key] = { sections: [{ startPoint: p, endPoint: q, ...(m ? { bendPoints: [pt(m)] } : {}) }] };
     }
   }
-  laneDetours(detours, boxes);
+  laneDetours(detours, [...boxes, ...labels.filter((r) => r.id.startsWith('f:'))]); // a lane never moves into the open frame's title
   for (const d of detours) {
     const p = d.pts[0], q = d.pts[d.pts.length - 1], bends = d.pts.slice(1, -1).map(pt);
     // a detour has two or more bend points (one is a direct line's bow): an L-shaped one gets the middle of its last stretch
@@ -1218,6 +1225,7 @@ const BADGE_H = 17;
 const BADGE_CHAR = 6.4;
 const BADGE_GAP = 2;
 const BADGE_STEP = 0.04;
+const BADGE_SHIFT = 3; // px: a badge may sit this far (or twice) across its line, never off it (BADGE_H / 2 keeps the line under the pill)
 const badgeWidth = (count) => 10 + BADGE_CHAR * String(count).length; // the viewer's drawAgg pill
 function routeDrawn(route) {
   const s = route.sections[0], b = s.bendPoints ?? [];
@@ -1255,24 +1263,31 @@ function placeBadges(edges, typeN, groupIds, obstacles) {
   const clash = (r, skip) => placed.reduce((s, o) => s + (o === skip ? 0 : pillOverlap(r, o.c.r, BADGE_GAP)), 0);
   for (const w of want) {
     const pts = routeDrawn(edges[w.key]), bw = badgeWidth(w.count);
-    w.cands = shares.map((f) => {
-      const p = alongPoly(pts, f), x = p.x + p.nx * w.off, y = p.y + p.ny * w.off;
+    // BUG-81: after every point on the line itself, the same points moved across it by BADGE_SHIFT or twice that, either way (a
+    // pill still touching its line): two lines between neighbouring boxes are closer than a pill is tall, and the pill of one can
+    // clear the boxes only by moving off the other's
+    const cand = (f, shift) => {
+      const p = alongPoly(pts, f), x = p.x + p.nx * (w.off + shift), y = p.y + p.ny * (w.off + shift);
       const r = { x: x - bw / 2, y: y - BADGE_H / 2, w: bw, h: BADGE_H };
       return { x, y, r, boxes: onBox(r) };
-    });
-    let pick = w.cands.find((c) => !c.boxes && !clash(c.r)) ?? w.cands.find((c) => !clash(c.r));
+    };
+    w.cands = [0, BADGE_SHIFT, -BADGE_SHIFT, 2 * BADGE_SHIFT, -2 * BADGE_SHIFT].flatMap((shift) => shares.map((f) => cand(f, shift)));
     // no free point: a point whose only clash is one pill placed before, when that pill has another point clear of the rest and of
-    // this one (two short lines between neighbouring boxes cannot both take the middle)
-    if (!pick) {
+    // this one (two short lines between neighbouring boxes cannot both take the middle). BUG-81: a point clear of the boxes comes
+    // first, by moving a pill or not; a point on a box only when none is
+    const moved = (clear) => {
       for (const c of w.cands) {
+        if (clear && c.boxes) continue;
         const hit = placed.filter((o) => pillOverlap(c.r, o.c.r, BADGE_GAP) > 0);
         if (hit.length !== 1) continue;
         const o = hit[0], free = (c2) => !clash(c2.r, o) && !pillOverlap(c2.r, c.r, BADGE_GAP);
-        const move = o.w.cands.find((c2) => !c2.boxes && free(c2)) ?? o.w.cands.find(free);
-        if (move) { o.c = move; pick = c; break; }
+        const move = o.w.cands.find((c2) => !c2.boxes && free(c2)) ?? (clear ? null : o.w.cands.find(free));
+        if (move) { o.c = move; return c; }
       }
-    }
-    pick ??= w.cands.reduce((m, c) => (clash(c.r) < clash(m.r) ? c : m));
+      return null;
+    };
+    const pick = w.cands.find((c) => !c.boxes && !clash(c.r)) ?? moved(true) ?? w.cands.find((c) => !clash(c.r)) ?? moved(false)
+      ?? w.cands.reduce((m, c) => (clash(c.r) < clash(m.r) ? c : m));
     placed.push({ w, c: pick });
   }
   for (const { w, c } of placed) {

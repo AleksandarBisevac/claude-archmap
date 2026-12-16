@@ -442,7 +442,7 @@ test('l11 the grouped overview of the hub fixture puts the groups with the most 
         if (count === 1 && !isGroup(a) && !isGroup(b)) continue; // one relation between two nodes is drawn as itself, with no badge
         const p = route.badges && route.badges[type];
         assert.ok(p && Number.isFinite(p.x) && Number.isFinite(p.y), `${name}: ${k} ${type} has no badge point`);
-        const d = distToPoly(p, routePts(route)), most = (PEER_GAP * (types.size - 1)) / 2 + 1.5;
+        const d = distToPoly(p, routePts(route)), most = (PEER_GAP * (types.size - 1)) / 2 + 1.5 + 6; // BUG-81: up to 6px across its line, which still runs under the pill (8.5px half height)
         assert.ok(d <= most, `${name}: the ${k} ${type} badge sits ${d.toFixed(1)}px off its line`);
         const w = badgeW(count);
         pills.push({ k: `${k} ${type}`, x: p.x - w / 2, y: p.y - BADGE_H / 2, w, h: BADGE_H });
@@ -672,4 +672,43 @@ test('l19 a two-node view seeded from a large previous layout gets a bounded zon
   const withPin2 = await layoutModel(m, { layout: clone(pinned) });
   assert.equal(JSON.stringify(withPin2), JSON.stringify(withPin), 'two pinned runs differ');
   assert.equal(JSON.stringify((await layoutModel(m, { layout: withPin })).views), JSON.stringify(withPin.views), 'the pinned output is not a fixed point');
+});
+
+// BUG-81: in a grouped view, a count badge sat on the edge of a box, and with a group open a line ran through the open frame's title
+// (the group's label and node count, drawn at the frame's top left). In every state - the overview and each one-group-open state - no
+// count badge overlaps a box, and in an open state no line crosses the frame's title band (its top left, as wide as the label).
+test('l20 in a grouped view with an open group no count badge overlaps a box and no line crosses the open frame\'s title band', async () => {
+  const { layoutModel } = await lazy();
+  const m = hubModel();
+  const lay = await layoutModel(m);
+  const g = lay.views.system.groups;
+  assert.ok(g && g.list.length >= 12, 'the fixture is grouped');
+  const bad = [];
+  for (const [name, state, open] of [['collapsed', g.collapsed, null], ...Object.entries(g.open).map(([id, st]) => [`open ${id}`, st, id])]) {
+    const boxes = Object.entries(state.nodes).filter(([id]) => id !== open).map(([id, r]) => ({ id, ...r }));
+    for (const [k, route] of Object.entries(state.edges)) {
+      for (const [type, p] of Object.entries(route.badges ?? {})) {
+        const count = m.edges.filter((e) => (g.of[e.from] && g.of[e.from] !== open ? g.of[e.from] : e.from) + '>' + (g.of[e.to] && g.of[e.to] !== open ? g.of[e.to] : e.to) === k && e.type === type).length;
+        const w = badgeW(count), pill = { x: p.x - w / 2, y: p.y - BADGE_H / 2, w, h: BADGE_H };
+        for (const b of boxes) if (overlap(pill, b)) bad.push(`${name}: the ${k} ${type} badge overlaps ${b.id}`);
+      }
+    }
+    if (open) {
+      const f = state.nodes[open], label = g.list.find((x) => x.id === open).label;
+      // the title is the label at 10px from the left and 19px down, and "N nodes" at 34px: a band 8.2px a character wide, 38px tall
+      const band = { x: f.x, y: f.y, w: Math.min(f.w, label.length * 8.2 + 14), h: 38 };
+      for (const [k, route] of Object.entries(state.edges)) {
+        for (const [type, p] of Object.entries(route.badges ?? {})) {
+          const count = m.edges.filter((e) => (g.of[e.from] && g.of[e.from] !== open ? g.of[e.from] : e.from) + '>' + (g.of[e.to] && g.of[e.to] !== open ? g.of[e.to] : e.to) === k && e.type === type).length;
+          const w = badgeW(count);
+          if (overlap({ x: p.x - w / 2, y: p.y - BADGE_H / 2, w, h: BADGE_H }, band)) bad.push(`${name}: the ${k} ${type} badge overlaps the frame title`);
+        }
+      }
+      for (const [k, route] of Object.entries(state.edges)) {
+        const pts = routePts(route);
+        if (pts.slice(1).some((q, i) => segInside(pts[i], q, band))) bad.push(`${name}: the ${k} line crosses the frame title`);
+      }
+    }
+  }
+  assert.deepEqual(bad, []);
 });
