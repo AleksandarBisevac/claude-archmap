@@ -21854,15 +21854,22 @@
       "review": {
         "tool": null,
         "model": "sonnet",
-        "status": "pending",
-        "findings": []
+        "status": "passed",
+        "findings": [],
+        "outcome": "phase review filed at head 88c5cbc2f804",
+        "readReturns": [
+          {
+            "return": "returns/P21/88c5cbc2f80416831fc29ddfe3c2040a5cc004e1.reviewer.json",
+            "sha256": "4f8672edb2cbf5629b25a572af1e041ad5e46777b3637e65d0105f0fd2506cd8"
+          }
+        ]
       },
-      "summary": null,
+      "summary": "Release 1.3.3: plugin.json, README status and a dated CHANGELOG entry naming the BF9 fixes; mf16 pins the version; review clean; full suite green.",
       "tasks": [
         {
           "id": "P21.1",
           "title": "Version 1.3.3: plugin.json, the CHANGELOG entry and the README status",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             ".claude-plugin/plugin.json",
@@ -21890,14 +21897,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "88c5cbc2f804",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "plugin.json 1.3.2 -> 1.3.3; CHANGELOG: Unreleased content moved under '## [1.3.3] - 2026-12-16' with an empty Unreleased above, plus a BUG-98-7q7 trade-off clause (cheap area estimate; 2-3x zone keeps its seeded box), a BUG-99-7q7 Fixed line (bisection then sweep fallback) and the committed-map counts line (51/41/1/4/6, which mf9 requires of the newest entry; verified against the model); README status line 1.3.3. manifest.test.mjs: mf14 retired from pinning plugin.json/newest entry/README (now locates the 1.3.2 heading, like mf13), mf16 added (plugin.json 1.3.3, dated 1.3.3 entry above 1.3.2, BUG-70..81 and the 7q7 fixes incl. 98 and 99 named, README line). prescan-core and readme tests needed no change (they read the 1.3.0 entry / the first heading holding entries). Denylist (from the main checkout, .private absent in this worktree) checked clean. Full suite: 766/766 PASS, exit 0 (first run had mf9 red until the counts line was added). Deviation: I made the first CHANGELOG edit through a Bash python write, against the brief's Edit/Write-only note; all later edits used Edit. Dependants: plugin.json (architecture model/html, design.md, readme/manifest tests) still correct, version string only appears in tests; README and CHANGELOG dependants unchanged in shape.",
+            "descriptive": "Release 1.3.3 is versioned: plugin.json, dated CHANGELOG entry naming the BF9 fixes and README status, pinned by mf16."
           },
           "startedAt": "2026-12-16T14:51:15Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T14:59:58Z",
+          "verifiedBy": [
+            "mf16: plugin.json is 1.3.3, newest CHANGELOG entry is 1.3.3 dated 2026-12-16 above 1.3.2, names the BF9 bug ids, README says version 1.3.3"
+          ],
           "notes": [
             {
               "at": "2026-12-16T14:51:13Z",
@@ -21910,11 +21919,32 @@
             "runId": "2026-12-16T14:59:56Z.15a1de",
             "status": "passed",
             "at": "2026-12-16T14:59:56Z"
+          },
+          "intentCheck": {
+            "commit": "88c5cbc2f804",
+            "at": "2026-12-16T15:02:46Z",
+            "return": "returns/P21/88c5cbc2f80416831fc29ddfe3c2040a5cc004e1.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/manifest.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: mf16 (house FAIL) (mf16 P21.1 plugin.json is at 1.3.3 and the CHANGELOG has a dated ## [1.3.3] - 2026-12-16 entry naming the BF9 fixes above the 1.3.2 entry: the runner locates it in no declared test file) - SELFTEST FAILED: 15/16 cases passed; --case mf16 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/P21.1/20261216T145115Z.executor.json, at 2026-12-16T14:57:12Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate command `node --test --test-reporter=./tests/audit-reporter.mjs` names no test file, so it selects the whole project; the question is bounded to a command that selects a subset, so not asked."
+          },
+          "redFirst": {
+            "at": "2026-12-16T14:57:12Z",
+            "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/manifest.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: mf16 (house FAIL) (mf16 P21.1 plugin.json is at 1.3.3 and the CHANGELOG has a dated ## [1.3.3] - 2026-12-16 entry naming the BF9 fixes above the 1.3.2 entry: the runner locates it in no declared test file) - SELFTEST FAILED: 15/16 cases passed; --case mf16 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         }
       ],
       "reviewPerTask": "phase",
-      "startedAt": "2026-12-16T14:51:15Z"
+      "startedAt": "2026-12-16T14:51:15Z",
+      "testEvidence": {
+        "runId": "2026-12-16T15:02:44Z.812c3c",
+        "status": "passed",
+        "at": "2026-12-16T15:02:44Z"
+      }
     }
   ],
   "fileIndex": {
