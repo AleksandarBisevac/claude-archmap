@@ -2669,3 +2669,189 @@ test('v58 a real browser at 1280x800 and 2560x1440: every control with a hover r
     }
   }
 });
+
+// BF9.3 (BUG-72): what the viewer selects or steps to is brought into the visible part of a zoomed, scrolled canvas, and each
+// view keeps its own camera. The helpers work on any figure by its svg id; the canvas is the svg's parent, its port the client
+// box in window coordinates. k is the drawn width over the viewBox width; (cx, cy) the drawing point at the canvas centre.
+const VIEW_HELPERS = `(function(){
+  function svgOf(id){ return document.getElementById(id); }
+  function scOf(id){ return svgOf(id).parentNode; }
+  function box(el){ var r = el.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; }
+  function port(id){ var c = scOf(id), r = c.getBoundingClientRect(), l = r.left + c.clientLeft, t = r.top + c.clientTop; return { l: l, t: t, r: l + c.clientWidth, b: t + c.clientHeight }; }
+  function inside(b, p){ return b.l >= p.l - 1 && b.t >= p.t - 1 && b.r <= p.r + 1 && b.b <= p.b + 1; }
+  function outside(b, p){ return b.r <= p.l || b.l >= p.r || b.b <= p.t || b.t >= p.b; }
+  function keyOf(el){ var o = el.closest('[data-id],[data-group]'); return o ? (o.getAttribute('data-id') || o.getAttribute('data-group')) : null; }
+  window.__fig = function(id){
+    var svg = svgOf(id), c = scOf(id), vb = svg.viewBox.baseVal, s = svg.getBoundingClientRect(), p = port(id), k = s.width / vb.width;
+    return { k: k, natW: vb.width, natH: vb.height, sl: c.scrollLeft, st: c.scrollTop, cw: c.clientWidth, ch: c.clientHeight, sw: c.scrollWidth, sh: c.scrollHeight,
+      cx: (p.l + c.clientWidth / 2 - s.left) / k, cy: (p.t + c.clientHeight / 2 - s.top) / k, mode: svg.dataset.scaleMode || '' };
+  };
+  // the figure's own control row: 100%, then n steps of +
+  window.__zoomTo = function(id, n){
+    var row = svgOf(id).closest('section').querySelector('.fig-scale');
+    row.querySelector('[data-scale="full"]').click();
+    for (var i = 0; i < n; i++) row.querySelector('[data-zoom="in"]').click();
+    return __fig(id).k;
+  };
+  window.__scrollTo = function(id, x, y){ var c = scOf(id); c.scrollLeft = x; c.scrollTop = y; c.dispatchEvent(new Event('scroll')); return [c.scrollLeft, c.scrollTop]; };
+  window.__scrollMid = function(id){ var c = scOf(id); return __scrollTo(id, (c.scrollWidth - c.clientWidth) / 2, (c.scrollHeight - c.clientHeight) / 2); };
+  // the boxes sel matches in the figure, each with whether it is wholly inside the visible canvas
+  window.__boxes = function(id, sel){
+    var p = port(id);
+    return Array.prototype.map.call(svgOf(id).querySelectorAll(sel), function(el){ var b = box(el); return { id: keyOf(el), box: b, inside: inside(b, p), outside: outside(b, p) }; });
+  };
+  // the elements (sel, keyed by attr) wholly outside the visible canvas, farthest from its top-left first
+  window.__farOut = function(id, sel, attr){
+    var p = port(id);
+    return Array.prototype.map.call(svgOf(id).querySelectorAll(sel), function(el){ return { id: el.getAttribute(attr), b: box(el) }; })
+      .filter(function(x){ return outside(x.b, p); })
+      .sort(function(a, b){ return (b.b.l + b.b.t) - (a.b.l + a.b.t) || (a.id < b.id ? -1 : 1); })
+      .map(function(x){ return x.id; });
+  };
+  window.__search = function(title){
+    var q = document.getElementById('q'); q.focus(); q.value = title; q.dispatchEvent(new Event('input', { bubbles: true }));
+    var li = Array.prototype.filter.call(document.querySelectorAll('#qres li'), function(l){
+      var rk = l.querySelector('.rk'), rt = l.querySelector('.rt'); return rk && rt && rk.textContent === 'Component' && rt.textContent === title; })[0];
+    if (!li) return false;
+    // a result is picked on mousedown (before the field's blur closes the list)
+    li.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true })); return true;
+  };
+  window.__findPath = function(a, b){
+    var f = document.getElementById('pf-from'), t = document.getElementById('pf-to');
+    f.value = a; f.dispatchEvent(new Event('change', { bubbles: true }));
+    t.value = b; t.dispatchEvent(new Event('change', { bubbles: true }));
+    document.getElementById('pf-go').click();
+    return document.getElementById('pf-out').textContent;
+  };
+  window.__nav = function(tab){ document.querySelector('#navlist [data-tab="' + tab + '"]').click(); return true; };
+  window.__view = function(v){ document.querySelector('#arch-tabs .tab[data-view="' + v + '"]').click(); return true; };
+  window.__views = function(){ return Array.prototype.map.call(document.querySelectorAll('#arch-tabs .tab[data-view]'), function(b){ return b.dataset.view; }); };
+  return true;
+})()`;
+async function withViewPage(html, chrome, opts, fn) {
+  return withTrustedPage(html, chrome, opts, async (page) => {
+    assert.equal(await page.eval(VIEW_HELPERS), true, 'the view helpers installed');
+    return fn(page);
+  });
+}
+const allInside = (boxes, what) => {
+  assert.ok(boxes.length > 0, `${what}: nothing to measure`);
+  for (const b of boxes) assert.ok(b.inside, `${what}: ${b.id} is not inside the visible canvas: ${JSON.stringify(b.box)}`);
+};
+
+test('v59 a real browser: after zooming in and scrolling away, a search hit, a path-finder result, an opened group and the current sequence step are brought into the visible canvas, keeping the zoom when they fit', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const titleOf = new Map(model.nodes.map((n) => [n.id, n.title]));
+  await withViewPage(clean, chrome, { width: 1280, height: 800 }, async (page) => {
+    const fig = (id) => page.eval(`__fig(${JSON.stringify(id)})`);
+    // search hit: zoomed to 300% and scrolled to the top-left, a component far outside the canvas is searched for and picked
+    near(await page.eval(`__zoomTo('arch', 5)`), 3, 0.005, 'the graph is zoomed to 300%');
+    await page.eval(`__scrollTo('arch', 0, 0)`); await page.frames(3);
+    const far = await page.eval(`__farOut('arch', '.node', 'data-id')`);
+    assert.ok(far.length > 0, 'at 300% scrolled to the top-left some component is outside the canvas');
+    const hit = far[0];
+    assert.ok(await page.eval(`__search(${JSON.stringify(titleOf.get(hit))})`), `the search lists the component ${hit}`);
+    await page.frames(3);
+    const s1 = await fig('arch');
+    assert.deepEqual((await page.eval(`__boxes('arch', '.node.sel')`)).map((b) => b.id), [hit], 'the search hit is selected');
+    allInside(await page.eval(`__boxes('arch', '.node.sel .nb')`), 'search hit');
+    near(s1.k, 3, 0.005, 'a search hit that fits the canvas keeps the zoom');
+    // path finder: two linked components both outside the canvas; the pinned path is brought into view
+    await page.eval(`__scrollTo('arch', 0, 0)`); await page.frames(3);
+    const out = new Set(await page.eval(`__farOut('arch', '.node', 'data-id')`));
+    const pair = model.edges.map((e) => [e.from, e.to]).find(([a, b]) => a !== b && a !== hit && b !== hit && out.has(a) && out.has(b));
+    assert.ok(pair, 'two linked components are both outside the canvas');
+    await page.eval(`__findPath(${JSON.stringify(pair[0])}, ${JSON.stringify(pair[1])})`);
+    await page.frames(3);
+    const s2 = await fig('arch'), pins = await page.eval(`__boxes('arch', '.node.pin .nb')`);
+    assert.ok(pins.length >= 2, `the path is pinned in the drawing (${pins.length} pinned boxes)`);
+    allInside(pins, 'path finder');
+    assert.ok(s2.k <= 3 + 0.005 && s2.k >= V.fitScale(s2.natW, s2.natH, s2.cw, s2.ch) - 0.005, `the path reveal keeps k between Fit and 300% (${s2.k})`);
+    // the current sequence step: 300%, scrolled to the top, then stepped down the sequence
+    await page.eval(`__nav('sequences')`); await page.frames(3);
+    near(await page.eval(`__zoomTo('seq', 5)`), 3, 0.005, 'the sequence is zoomed to 300%');
+    await page.eval(`__scrollTo('seq', 0, 0)`); await page.frames(3);
+    for (let i = 0; i < 14; i++) await page.eval(`document.getElementById('seqnext').click()`);
+    await page.frames(3);
+    allInside(await page.eval(`__boxes('seq', '.msg.cur .pill')`), 'sequence step');
+    near((await fig('seq')).k, 3, 0.005, 'stepping keeps the zoom');
+  });
+  // an opened group: the grouped spread map at 200%, scrolled to the top-left, a group far outside the canvas is opened
+  const m = spreadModel();
+  const grouped = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  await withViewPage(grouped, chrome, { width: 1280, height: 800 }, async (page) => {
+    near(await page.eval(`__zoomTo('arch', 4)`), 2, 0.005, 'the grouped map is zoomed to 200%');
+    await page.eval(`__scrollTo('arch', 0, 0)`); await page.frames(3);
+    const far = await page.eval(`__farOut('arch', '.grp[aria-expanded="false"]', 'data-group')`);
+    assert.ok(far.length > 0, 'at 200% scrolled to the top-left some group is outside the canvas');
+    const sel = JSON.stringify(`#arch .grp[data-group="${far[0]}"]`);
+    // an svg group has no click(): a click event, as a mouse makes it
+    await page.eval(`document.querySelector(${sel}).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))`);
+    await page.frames(3);
+    const s = await page.eval(`__fig('arch')`), frame = await page.eval(`__boxes('arch', ${JSON.stringify(`.grp.open[data-group="${far[0]}"] > .gb`)})`);
+    assert.equal(frame.length, 1, `the group ${far[0]} is drawn open`);
+    allInside(frame, 'opened group');
+    const fits = frame[0].box.w * (2 / s.k) <= s.cw - 48 && frame[0].box.h * (2 / s.k) <= s.ch - 48;
+    if (fits) near(s.k, 2, 0.005, 'an opened group that fits the canvas keeps the zoom');
+    else assert.ok(s.k < 2 && s.k >= V.fitScale(s.natW, s.natH, s.cw, s.ch) - 0.005, `a group too big for the canvas lowers k, never below Fit (${s.k})`);
+  });
+});
+
+test('v60 a real browser: each graph view keeps its own zoom and scroll offset across a top tab switch, a view switch and a window resize; a view never zoomed opens by the opening rule', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  await withViewPage(clean, chrome, { width: 1280, height: 800 }, async (page) => {
+    const fig = () => page.eval(`__fig('arch')`);
+    const same = (s, want, what) => {
+      near(s.k, want.k, 0.002, `${what}: k`);
+      near(s.sl, want.sl, 1, `${what}: scrollLeft`);
+      near(s.st, want.st, 1, `${what}: scrollTop`);
+    };
+    const sameCentre = (s, want, what) => {
+      near(s.k, want.k, 0.002, `${what}: k`);
+      near(s.cx, want.cx, 1, `${what}: the drawing point at the canvas centre (x)`);
+      near(s.cy, want.cy, 1, `${what}: the drawing point at the canvas centre (y)`);
+    };
+    const [A, B] = await page.eval('__views()');
+    assert.ok(A && B, 'the graph has two views');
+    const a0 = await fig();
+    await page.eval(`__view(${JSON.stringify(B)})`); await page.frames(3);
+    const b0 = await fig();
+    await page.eval(`__view(${JSON.stringify(A)})`); await page.frames(3);
+    near((await fig()).k, a0.k, 0.002, 'a view never zoomed reopens by the opening rule');
+    // view A at 150%, scrolled to the middle
+    near(await page.eval(`__zoomTo('arch', 3)`), 1.5, 0.005, 'view A at 150%');
+    await page.eval(`__scrollMid('arch')`); await page.frames(3);
+    const camA = await fig();
+    assert.ok(camA.sl > 10 && camA.st > 10, `view A is scrolled (${camA.sl}, ${camA.st})`);
+    // a top tab switch and back
+    await page.eval(`__nav('er')`); await page.frames(3);
+    await page.eval(`__nav('graph')`); await page.frames(3);
+    same(await fig(), camA, 'after a round trip to the ER tab');
+    // view B opens by its own opening rule, not at A's zoom; give it a camera of its own
+    await page.eval(`__view(${JSON.stringify(B)})`); await page.frames(3);
+    near((await fig()).k, b0.k, 0.002, 'view B opens at its own opening scale, not at view A\'s 150%');
+    near(await page.eval(`__zoomTo('arch', 5)`), 3, 0.005, 'view B at 300%');
+    await page.eval(`__scrollTo('arch', 120, 60)`); await page.frames(3);
+    const camB = await fig();
+    near(camB.sl, 120, 1, 'view B scrolled sideways'); near(camB.st, 60, 1, 'view B scrolled down');
+    await page.eval(`__view(${JSON.stringify(A)})`); await page.frames(3);
+    same(await fig(), camA, 'back on view A');
+    await page.eval(`__view(${JSON.stringify(B)})`); await page.frames(3);
+    same(await fig(), camB, 'back on view B');
+    // a resize while B is shown: B keeps k and the drawing point at the canvas centre; A, hidden through it, keeps its own
+    await page.send('Emulation.setDeviceMetricsOverride', { width: 1100, height: 760, deviceScaleFactor: 1, mobile: false });
+    await page.frames(6);
+    const r1 = await fig();
+    assert.notEqual(r1.cw, camB.cw, 'the canvas changed size with the window');
+    sameCentre(r1, camB, 'view B after a resize');
+    await page.eval(`__view(${JSON.stringify(A)})`); await page.frames(3);
+    sameCentre(await fig(), camA, 'view A after a resize it was hidden through');
+    // and a top tab switch after the resize still keeps A's camera
+    const camA2 = await fig();
+    await page.eval(`__nav('sequences')`); await page.frames(3);
+    await page.eval(`__nav('graph')`); await page.frames(3);
+    same(await fig(), camA2, 'view A after the resize and a round trip to the Sequences tab');
+  });
+});

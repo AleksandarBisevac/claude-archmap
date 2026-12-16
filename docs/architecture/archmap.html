@@ -1631,13 +1631,22 @@ const ALL_VIEWS = buildViews();
    axes. A diagram opens at min(1, fit-to-width) - never enlarged - while that keeps it legible, else at the floor FIG_MIN_SCALE,
    scrolled to its components. Fit (the whole drawing on both axes, never above 100%), 100% and the - and + steps stay one click
    away. The choice is kept per figure; __scale is "auto" (the opening rule), "fit", "full" or "manual" (a zoom step), and __k is
-   the scale drawn. The control row reads [- 100% +] | [Fit] [100%]; Fit and 100% read as pressed from k (scaleButtons). */
-function setFigureScale(svg, naturalW, items){
+   the scale drawn. The control row reads [- 100% +] | [Fit] [100%]; Fit and 100% read as pressed from k (scaleButtons).
+   key names what is drawn (a view, "er", a sequence): each key keeps its own camera (BUG-72, see saveCamera). */
+function setFigureScale(svg, naturalW, items, key){
   const vb = (svg.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number);
+  // the camera of the drawing being replaced is kept under its key before the new drawing takes the svg
+  if (!svg.__cams) svg.__cams = {};
+  saveCamera(svg);
+  svg.__key = key === undefined ? "" : String(key);
   svg.__natW = Math.max(1, naturalW);
   svg.__natH = Math.max(1, vb.length === 4 && vb[3] > 0 ? vb[3] : svg.__natW);
-  // a free zoom belongs to the drawing it was made on: a new drawing opens by the opening rule
-  if (!svg.__scale || svg.__scale === "manual") svg.__scale = "auto";
+  svg.__org = {x:vb.length === 4 && isFinite(vb[0]) ? vb[0] : 0, y:vb.length === 4 && isFinite(vb[1]) ? vb[1] : 0};
+  const saved = svg.__cams[svg.__key];
+  // a drawing seen before (this view again, the same view redrawn, a group opened in it) comes back with its own scale and centre;
+  // a free zoom belongs to the drawing it was made on, so a drawing not seen yet opens by the opening rule
+  if (saved) svg.__scale = saved.mode;
+  else if (!svg.__scale || svg.__scale === "manual") svg.__scale = "auto";
   const fig = svg.closest("figure");
   if (fig && !fig.querySelector(".fig-scale") && svg.parentNode){
     const bar = document.createElement("div");
@@ -1677,11 +1686,63 @@ function setFigureScale(svg, naturalW, items){
     svg.__ro.observe(svg.parentNode);
   }
   wireCamera(svg);
-  // A (re)drawn figure opens on its components (placeFigure); a later resize keeps wherever the reader scrolled to.
-  // items are the components' {x, w} in the drawing's own units from its left edge, read from the model, not the DOM: a style
-  // flush while the new components exist would start a fade transition for a view drawn under a hover focus.
-  svg.__items = items || []; svg.__place = true;
+  // A drawing not seen before opens on its components (placeFigure); one seen before comes back at its kept centre, and a later
+  // resize keeps wherever the reader scrolled to. items are the components' {x, w} in the drawing's own units from its left edge,
+  // read from the model, not the DOM: a style flush while the new components exist would start a fade transition for a view drawn
+  // under a hover focus. The canvas has no camera of the new drawing yet (__avail), so nothing is kept for it until it is applied.
+  svg.__items = items || []; svg.__place = !saved; svg.__avail = null;
   applyFigureScale(svg);
+}
+/* Per-drawing camera memory (BUG-72). svg.__cams[key] is {mode, k, cx, cy}: the scale rule, the scale and the drawing point at the
+   canvas centre in the drawing's own layout coordinates (so a redraw with another box, such as a group opened, keeps the same point
+   in the middle). It is kept whenever the camera changes - an applied scale, a scroll, a reveal - but only while the canvas is the
+   size the camera was applied at (__avail): a scroll the browser makes while a resize or a hidden panel is pending is not the
+   reader's. A top tab switch hides the panel; when it is shown again the ResizeObserver re-applies the camera from what is kept
+   here, never from the scroll offsets of a display:none box. Not kept across page loads. */
+function saveCamera(svg){
+  const sc = svg.parentNode, a = svg.__avail;
+  if (!sc || !a || !svg.__k || !svg.__cams || !svg.__org || sc.clientWidth !== a.w || sc.clientHeight !== a.h) return;
+  const c = cameraCentre({k:svg.__k, x:sc.scrollLeft, y:sc.scrollTop}, {w:svg.__natW, h:svg.__natH}, a);
+  svg.__cams[svg.__key] = {mode:svg.__scale, k:svg.__k, cx:c.cx + svg.__org.x, cy:c.cy + svg.__org.y};
+}
+/* Reveal (BUG-72): bring drawn elements into the visible canvas - a search hit, a pinned path, an opened group, a flow frame, the
+   current sequence step - by the least scroll, lowering the zoom only when their union does not fit (never below Fit: revealRect).
+   The union is measured on the page and turned into layout units from the drawing's top-left. Instant, like every camera move, so
+   reduced motion is honoured by construction. onlyIfOut leaves the camera alone while every element is already wholly in view. */
+function revealEls(svg, els, onlyIfOut){
+  const sc = svg && svg.parentNode;
+  els = Array.prototype.filter.call(els || [], Boolean);
+  if (!sc || !els.length || sc.clientWidth <= 0 || !svg.__k) return false;
+  const s = svg.getBoundingClientRect(), p = sc.getBoundingClientRect();
+  const port = {l:p.left + sc.clientLeft, t:p.top + sc.clientTop};
+  port.r = port.l + sc.clientWidth; port.b = port.t + sc.clientHeight;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, out = false;
+  els.forEach(el => {
+    const r = el.getBoundingClientRect();
+    if (!r.width && !r.height) return;
+    x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom);
+    if (r.left < port.l - 0.5 || r.top < port.t - 0.5 || r.right > port.r + 0.5 || r.bottom > port.b + 0.5) out = true;
+  });
+  if (!isFinite(x0) || (onlyIfOut && !out)) return false;
+  const k = s.width / svg.__natW;
+  revealInFigure(svg, {x:(x0 - s.left) / k, y:(y0 - s.top) / k, w:(x1 - x0) / k, h:(y1 - y0) / k});
+  return true;
+}
+// rect is {x, y, w, h} in layout units from the drawing's top-left corner
+function revealInFigure(svg, rect){
+  const sc = svg.parentNode, nat = {w:svg.__natW, h:svg.__natH};
+  const live = () => ({k:svg.__k, x:sc.scrollLeft, y:sc.scrollTop}), avail = () => ({w:sc.clientWidth, h:sc.clientHeight});
+  let cam = revealRect(live(), rect, nat, avail());
+  if (Math.abs(cam.k - svg.__k) > 1e-9){
+    // too big for the canvas at this zoom: a free zoom down to it, then placed again at the scale drawn (a scrollbar may have gone)
+    svg.__scale = "manual";
+    applyFigureScale(svg, cam.k);
+    const again = revealRect(live(), rect, nat, avail());
+    cam = clampPan({k:svg.__k, x:again.x, y:again.y}, nat, avail());
+  }
+  sc.scrollLeft = cam.x; sc.scrollTop = cam.y;
+  canvasState(svg);
+  saveCamera(svg);
 }
 /* A figure at the floor scrolls sideways and opens on the densest window of its components (figureStart, at the scale it opened at),
    not on its left edge, which can be an empty zone corner. Any other fresh drawing opens at its top-left corner. */
@@ -1703,9 +1764,14 @@ function sizeFigure(svg, k){
    scale zooms about (the cursor of a Ctrl+wheel or a pinch); without it, the canvas centre. */
 function applyFigureScale(svg, kTo, at){
   const sc = svg.parentNode;
-  if (!sc || sc.clientWidth <= 0) return;
+  // hidden (a top tab switched away): the scroll offsets are no longer the reader's until it is shown and applied again
+  if (!sc || sc.clientWidth <= 0){ svg.__avail = null; return; }
   const nat = {w:svg.__natW, h:svg.__natH}, from = {k:svg.__k || 1, x:sc.scrollLeft, y:sc.scrollTop};
   const before = {w:sc.clientWidth, h:sc.clientHeight};
+  // the camera to keep: the live one while the canvas is as it was applied (saveCamera checks), else - a resize, a panel shown
+  // again, a drawing seen before - the one kept for this drawing. A zoom step or a wheel (kTo) zooms the live camera instead.
+  saveCamera(svg);
+  const kept = kTo === undefined && !at && svg.__cams ? svg.__cams[svg.__key] : null;
   // the canvas: as high as the drawing at its opening scale, within the viewport-relative cap; held whatever the zoom
   let open = figureScale(nat.w, before.w);
   const h = canvasHeight(nat.h, open.scale, window.innerHeight, window.innerWidth);
@@ -1715,7 +1781,7 @@ function applyFigureScale(svg, kTo, at){
   if (mode === "auto"){ mode = open.fitted ? "fit" : "floor"; k = open.scale; }
   else if (mode === "fit") k = fit;
   else if (mode === "full") k = 1;
-  else k = clampScale(kTo === undefined ? from.k : kTo, minScale(nat.w, nat.h, boxW, h));
+  else k = clampScale(kTo === undefined ? (kept ? kept.k : from.k) : kTo, minScale(nat.w, nat.h, boxW, h));
   sizeFigure(svg, k);
   sc.style.height = h + "px";
   // the opening rule reads the canvas width the drawing leaves: a vertical scrollbar it brought in narrows it (read once more)
@@ -1730,13 +1796,20 @@ function applyFigureScale(svg, kTo, at){
   svg.dataset.scaleMode = mode;
   const avail = {w:sc.clientWidth, h:sc.clientHeight};
   if (svg.__place) placeFigure(svg);
+  else if (kept && svg.__org){
+    // the kept centre at the scale drawn now, in the canvas as it is now
+    const to = cameraFromCentre({k:k, cx:kept.cx - svg.__org.x, cy:kept.cy - svg.__org.y}, nat, avail);
+    sc.scrollLeft = to.x; sc.scrollTop = to.y;
+  }
   else {
-    // a new scale zooms about the anchor (the canvas centre by default); the same scale (a resize) keeps the offsets, inside the new bounds
+    // a new scale zooms about the anchor (the canvas centre by default); the same scale keeps the offsets, inside the new bounds
     const ax = at ? at.x : before.w / 2, ay = at ? at.y : before.h / 2;
     const cam = Math.abs(k - from.k) > 1e-9 ? zoomAt(from, k, ax, ay, nat, before) : clampPan(from, nat, avail);
     const to = clampPan(cam, nat, avail);
     sc.scrollLeft = to.x; sc.scrollTop = to.y;
   }
+  svg.__avail = avail;
+  saveCamera(svg);
   canvasState(svg);
   const fig = svg.closest("figure"), bar = fig && fig.querySelector(".fig-scale");
   if (!bar) return;
@@ -1807,7 +1880,7 @@ function wireCamera(svg){
     sc.addEventListener("gesturechange", ev => { ev.preventDefault(); if (!gesture) return; const p = point(ev); zoomFigureAt(svg, gesture.k * ev.scale, p.x, p.y); });
     sc.addEventListener("gestureend", ev => { ev.preventDefault(); gesture = null; });
   }
-  sc.addEventListener("scroll", () => canvasState(svg), {passive:true});
+  sc.addEventListener("scroll", () => { canvasState(svg); saveCamera(svg); }, {passive:true});
   // the shadow overlay sits where the canvas is: the control row above it can wrap or gain a button without the canvas resizing
   const bar = fig && fig.querySelector(".fig-scale");
   if (bar && typeof ResizeObserver !== "undefined") new ResizeObserver(() => canvasState(svg)).observe(bar);
@@ -1901,7 +1974,8 @@ function renderGraph(svg, view, opt){
   const b = sc ? sceneBox(sc, opt.trust ? 14 : 0) : viewBox(view, opt.trust ? 14 : 0);
   svg.setAttribute("viewBox", b.x + " " + b.y + " " + b.w + " " + b.h);
   const boxes = sc ? view.groups.list.filter(g => g.id !== sc.open).map(g => NP[g.id]) : [];
-  setFigureScale(svg, b.w, nodes.map(n => NP[n.id]).concat(boxes).map(r => ({x:r.x - b.x, w:r.w})));
+  // one camera per view: an opened group, Show all relations or a redraw keep it (the key leaves the open group out)
+  setFigureScale(svg, b.w, nodes.map(n => NP[n.id]).concat(boxes).map(r => ({x:r.x - b.x, w:r.w})), "view:" + view.id);
   addMarkers(svg);
   const gT = S("g", {class:"g-trust"}, svg), gZ = S("g", {class:"g-zones"}, svg), gG = S("g", {class:"g-groups"}, svg), gE = S("g", {class:"g-edges"}, svg), gN = S("g", {class:"g-nodes"}, svg), gL = S("g", {class:"g-labels"}, svg), gZL = S("g", {class:"g-zlabels"}, svg);
   if (opt.trust){
@@ -2107,8 +2181,13 @@ function makePane(p, views, opt){
     st.open[st.view] = openOf() === gid ? null : gid;
     draw();
     if (opt.after) opt.after();
-    const el = grpEl(gid); if (el && el.focus) el.focus();
+    // the view keeps its camera; the group, opened (its frame) or closed again (its box), is brought into the canvas (BUG-72)
+    const el = grpEl(gid);
+    if (el) revealEls(svg, [el.querySelector(".gb") || el]);
+    if (el && el.focus) el.focus({preventScroll:true});
   }
+  // the drawn boxes that show the given nodes (their own, or their closed group's)
+  const shownBoxes = ids => ids.map(id => shownEl(isSection(NODE[id]) && NODE[id].parent ? NODE[id].parent : id)).filter(Boolean).map(el => el.querySelector(".nb,.gb") || el);
   // open the group that shows the given nodes (a search hit, a path, a flow frame, an issue anchor) when they are in a closed one
   function reveal(ids){
     const v = VW[st.view];
@@ -2303,8 +2382,11 @@ function makePane(p, views, opt){
       return views.slice().sort((a, b) => count(b) - count(a))[0];
     },
     // a pinned path or relation opens the group that holds it (BUG-61) before it is marked
-    pin(set){ st.pin = set; if (set) reveal(set.nodes); applyPin(); },
+    // ... and is brought into the canvas, zoomed out only if the whole path does not fit (BUG-72)
+    pin(set){ st.pin = set; if (set) reveal(set.nodes); applyPin(); if (set) revealEls(svg, shownBoxes(set.nodes)); },
     reveal:reveal, shownEl:shownEl,
+    // bring the boxes of the given nodes into the canvas (onlyIfOut: only when one of them is out of view)
+    revealNodes(ids, onlyIfOut){ return revealEls(svg, shownBoxes(ids), onlyIfOut); },
     redrawIfShown(){ if (drawn[opt.tab]) draw(); }
   };
 }
@@ -2326,6 +2408,7 @@ function goNode(id){
   showTab("graph");
   GP.setView(view.id);
   GP.select(id, true);
+  GP.revealNodes([id]); // in a zoomed or scrolled figure the hit is brought into the canvas (BUG-72)
   $("architecture").scrollIntoView();
 }
 function setPin(pin, label){
@@ -2378,7 +2461,7 @@ function entityIssueMap(){
 function drawEr(){
   const mk = erMarkup(MODEL, LAYOUT.er, {issues:entityIssueMap()});
   erSvg.setAttribute("viewBox", mk.viewBox);
-  setFigureScale(erSvg, mk.width, mk.scene.cards.map(c => ({x:c.x - mk.scene.box.x, w:c.w})));
+  setFigureScale(erSvg, mk.width, mk.scene.cards.map(c => ({x:c.x - mk.scene.box.x, w:c.w})), "er");
   erSvg.innerHTML = mk.inner;
   erFocus(null); // the replaced cards take their hover/focus with them; see draw() in makePane
   ER.scene = mk.scene;
@@ -2542,7 +2625,7 @@ function renderSeq(seq){
   stack.forEach(f => { f.y1 = y + 2; });
   const H = y + 26;
   svg.setAttribute("viewBox", "0 0 " + W + " " + H);
-  setFigureScale(svg, W);
+  setFigureScale(svg, W, null, "seq:" + seq.id);
   const gB = S("g", null, svg), gF = S("g", null, svg), gLf = S("g", null, svg), gM = S("g", null, svg), gH = S("g", null, svg);
   P.forEach(p => S("line", {x1:X[p.id], y1:58, x2:X[p.id], y2:H - 10, class:"life"}, gLf));
   frags.forEach(f => {
@@ -2606,6 +2689,8 @@ function setStep(no){
   seqState.cur[seq.id] = no;
   seqSvg.querySelectorAll(".msg.cur,.rowbg.cur").forEach(x => x.classList.remove("cur"));
   seqSvg.querySelectorAll('[data-no="' + no + '"]').forEach(x => x.classList.add("cur"));
+  // the current step's label is brought into the canvas (BUG-72): its row may be below or beside a zoomed, scrolled view
+  revealEls(seqSvg, [seqSvg.querySelector('.msg.cur .pill')]);
   const r = msgs[no - 1], k = relOf(r.k);
   const P = seq.participants || [];
   const from = P.find(p => p.id === r.m[0]), to = P.find(p => p.id === r.m[1]);
@@ -2682,6 +2767,8 @@ function flowApply(keep){
     svg.querySelectorAll('.elabel[data-i="' + e.dataset.i + '"]').forEach(l => l.classList.add("flow-hot"));
   });
   edgeVisibility(svg); // a lit member of a folded aggregate is drawn while it is lit
+  // the frame's components are brought into the canvas when one is out of view; not after a group was toggled by hand (keep)
+  if (!keep) GP.revealNodes(k.hotNodes, true);
   const box = flow.bar.querySelector(".stepbox");
   box.className = "stepbox t-" + relOf(f.kind);
   box.innerHTML = flowStepHtml(f, flow.i, flow.frames.length);
@@ -2820,6 +2907,7 @@ function showAnchor(x){
   GP.setView(v.id);
   GP.st.flag = ids.slice(); GP.st.sel[v.id] = ids[0];
   if (!GP.reveal(ids)) GP.draw();
+  GP.revealNodes(ids);
   $("architecture").scrollIntoView();
 }
 function gotoIssue(id){
