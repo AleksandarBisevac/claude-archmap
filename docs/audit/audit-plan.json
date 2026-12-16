@@ -21950,7 +21950,7 @@
     {
       "id": "BF10",
       "title": "Bugfix batch 10: CI parity probe",
-      "status": "in_progress",
+      "status": "done",
       "description": "",
       "desiredOutcome": "main CI green on Node 18/20/22: the pressed scale-button parity tests create their own pressed state.",
       "testGate": [
@@ -21959,7 +21959,7 @@
       "blockedBy": [],
       "baseRef": "e245c7da82b1b8476ea7eff602bc9e5ec8cc27d0",
       "branch": "audit/bf10-bugfix-batch-10-ci-parity-prob",
-      "mergedAt": null,
+      "mergedAt": "2026-12-16T15:19:48Z",
       "review": {
         "tool": null,
         "model": "sonnet",
@@ -22043,7 +22043,8 @@
         "runId": "2026-12-16T15:19:21Z.4851ce",
         "status": "passed",
         "at": "2026-12-16T15:19:21Z"
-      }
+      },
+      "mergedHead": "2403b053614b553a7e44f43d5708e23f23a3a309"
     }
   ],
   "fileIndex": {
