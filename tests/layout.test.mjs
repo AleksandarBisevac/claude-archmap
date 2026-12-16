@@ -958,7 +958,7 @@ test('l20 a grouped view with a hub group linked to 6 groups over 3 zones: in th
 // of one call and changes nothing in what the call draws.
 const STATE_PASSES_MAX = 4; // 1 + WIDEN_PASSES
 const HUB_PASS_BUDGET = 61;
-const HUB_ROUTE_BUDGET = 4450; // P20-R7: 4424 measured with the row-gap cap (4382 before: the passes stay within 61, a capped state routes on)
+const HUB_ROUTE_BUDGET = 4450; // P20-R7: 4424 measured with the row-gap cap (4382 before: the passes stay within 61, a capped state routes on); BUG-80: 4415
 
 test('l22 laying out the hub fixture stays within a recorded budget of passes and routings: a group state packs again only while lane demand remains, and the stats record changes nothing in the output', async () => {
   const { viewProjection, folderGroups, layoutGroupState, layoutModel } = await lazy();
@@ -1067,4 +1067,34 @@ test('l24 a bowed direct line arriving at a shallow angle keeps clear of its own
   }
   assert.ok(bowed > 20, `the hub fixture has bowed direct lines (${bowed})`);
   assert.deepEqual(bad, [], `${bad.length} bowed lines graze their own end box`);
+});
+
+// BUG-80: the lane offsets move a line's corners after the lanes are set out, so two stretches on one channel line that met end to end
+// (one lane, as they never ran side by side) came to overlap by a lane width and share a track. P20.19 added a track-repair pass in
+// finish() that re-routes a line still sharing a track; that mends the drawing, not the cause. The final drawing now settles the lanes
+// on the extents their corners moved to, and turns a direct line the lanes moved a track under into a detour the lanes set out with
+// the rest. The stats record (a parameter of one call, as in l22) counts the lines the repair still re-routes, kept as a safety net.
+// Measured on the spoke fixture: 5 re-routed lines over 2 states before (alpha 4, hub 1), 2 after, all in the alpha state, and both
+// of another cause: the ports on the hub's west side lie 3.5 to 7px apart while their lanes lie DETOUR_LANE (12px) apart, and
+// one line's lane falls on another line's port, so the jogs from the ports to the lanes overlap on the one column DETOUR_JOG off the
+// side. A staircase of the jogs was tried and dropped: no order clears them, as each one either runs a stub along a lane or runs two stubs
+// closer than TRACK_GAP for more than TRACK_SHARE, and it put a crowding into l20. Getting to 0 needs ports placed with their lanes.
+const SPOKE_REPAIRS_MAX = 2;
+test('l25 on the spoke fixture the lanes keep aggregated lines apart before the track repair: over the overview and every open-group state the repair re-routes at most SPOKE_REPAIRS_MAX lines, and counting it changes nothing in the output', async () => {
+  const { viewProjection, folderGroups, layoutGroupState } = await lazy();
+  const m = spokeModel();
+  const sub = viewProjection(m, m.views[0]);
+  const g = folderGroups(sub.nodes);
+  const repaired = [];
+  let total = 0;
+  for (const id of [null, ...g.list.map((x) => x.id)]) {
+    const name = id ? `open ${id}` : 'overview';
+    const stats = {};
+    const st = await layoutGroupState(sub, g, id, { stats });
+    assert.ok(Number.isInteger(stats.repairs) && stats.repairs >= 0, `${name}: the stats record counts the lines the track repair re-routed (${JSON.stringify(stats)})`);
+    if (stats.repairs > 0) repaired.push(`${name}: ${stats.repairs} lines re-routed by the track repair`);
+    total += stats.repairs;
+    assert.equal(JSON.stringify(st), JSON.stringify(await layoutGroupState(sub, folderGroups(sub.nodes), id)), `${name}: the stats record changes the output`);
+  }
+  assert.ok(total <= SPOKE_REPAIRS_MAX, `${total} lines re-routed by the track repair, over ${SPOKE_REPAIRS_MAX}: ${repaired.join('; ')}`);
 });

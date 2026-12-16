@@ -1173,7 +1173,9 @@ const DETOUR_LANE = 12;
 const CHANNEL_MARGIN = 12;
 const DETOUR_JOG = 8; // px from its port: where a first or last stretch turns onto its lane (below TRACK_SHARE and the stub)
 const SHIFT_MAX = 120; // px: the furthest a set of lanes moves off a neighbouring set's lanes
-function laneDetours(routes, boxes) {
+const LANE_ROUNDS = 4; // BUG-80: the most rounds of moving sets off the lanes their grown extents run on
+const LATE_ROUNDS = 3; // BUG-80: the most times a group state's drawing turns direct lines left on a track into detours
+function laneDetours(routes, boxes, settle = false) {
   const demands = [];
   const byLine = new Map();
   for (const r of routes) {
@@ -1195,7 +1197,7 @@ function laneDetours(routes, boxes) {
     r.segs = [];
     for (let i = 1; i < pts.length; i++) {
       const p = pts[i - 1], q = pts[i], hor = p === q ? !r.segs[i - 2].hor : p.y === q.y; // (p === q: a jog)
-      const s = { r, hor, c: hor ? p.y : p.x, lo: Math.min(hor ? p.x : p.y, hor ? q.x : q.y), hi: Math.max(hor ? p.x : p.y, hor ? q.x : q.y), off: 0 };
+      const s = { r, hor, c: hor ? p.y : p.x, lo: Math.min(hor ? p.x : p.y, hor ? q.x : q.y), hi: Math.max(hor ? p.x : p.y, hor ? q.x : q.y), off: 0, at: r.segs.length };
       r.segs.push(s);
       if (i === 1 || i === pts.length - 1 || p === q) continue; // a jog stays at its port's stub
       // the free width beside the stretch: the nearest box on either side that overlaps it lengthwise
@@ -1219,8 +1221,10 @@ function laneDetours(routes, boxes) {
   // set's lines as keeps each stretch within its own free width. Where no placement of the lanes does, the spacing shrinks (to
   // three quarters, then a half, a third, a quarter of DETOUR_LANE); failing that, the set falls back to the free width all its
   // stretches share, its stretches spread evenly over it.
+  // BUG-80: two stretches run side by side when their extents along overlap: the extent [a0, a1] starts as the stretch's own
+  // [lo, hi], and grows to where the lanes of the stretches either side of it move its corners (see the rounds below)
+  const side = (u, v) => u.a0 < v.a1 - 0.5 && v.a0 < u.a1 - 0.5;
   const lanesOf = (comp) => {
-    const side = (u, v) => u.lo < v.hi - 0.5 && v.lo < u.hi - 0.5;
     const lane = [];
     comp.forEach((s, i) => {
       const taken = new Set();
@@ -1245,11 +1249,27 @@ function laneDetours(routes, boxes) {
     }
     return null;
   };
+  for (const list of byLine.values()) for (const s of list) { s.a0 = s.lo; s.a1 = s.hi; }
+  // moves a set as a whole by the fewest whole px (up before down) that keep each of its stretches in its own free width and
+  // DETOUR_LANE off every stretch of another set beside it (in `list`, the stretches of its direction); false when no such move
+  // exists
+  const shift = (comp, list) => {
+    const mine = new Set(comp), near = list.filter((t) => !mine.has(t) && comp.some((s) => side(s, t)));
+    const dlo = Math.max(...comp.map((s) => s.min - s.off)), dhi = Math.min(...comp.map((s) => s.max - s.off));
+    const clear = (d) => comp.every((s) => near.every((t) => !side(s, t) || Math.abs(s.c + s.off + d - (t.c + t.off)) >= DETOUR_LANE - 1e-6));
+    for (let k = 0; k <= Math.min(SHIFT_MAX, Math.max(Math.abs(dlo), Math.abs(dhi))); k++) {
+      for (const d of k ? [-k, k] : [0]) {
+        if (d < dlo - 1e-9 || d > dhi + 1e-9 || !clear(d)) continue;
+        for (const s of comp) s.off += d;
+        return true;
+      }
+    }
+    return false;
+  };
   for (const k of [...byLine.keys()].sort()) {
     const list = byLine.get(k).sort((u, v) => u.c - v.c || u.lo - v.lo || u.hi - v.hi || (u.r.key < v.r.key ? -1 : 1));
     const root = list.map((_, i) => i);
     const find = (i) => (root[i] === i ? i : (root[i] = find(root[i])));
-    const side = (u, v) => u.lo < v.hi - 0.5 && v.lo < u.hi - 0.5;
     for (let i = 0; i < list.length; i++) {
       for (let j = i + 1; j < list.length && list[j].c - list[i].c < DETOUR_LANE - 1e-9; j++) if (side(list[i], list[j])) root[find(j)] = find(i);
     }
@@ -1282,21 +1302,6 @@ function laneDetours(routes, boxes) {
     // fit the free width they share (else they keep their own lanes and the packing widens their channel). Each round merges two
     // sets or refuses a pair for good, so the rounds end.
     list.forEach((s, i) => { s.i = i; });
-    // moves a set as a whole by the fewest whole px (up before down) that keep each of its stretches in its own free width and
-    // DETOUR_LANE off every stretch of another set beside it; false when no such move exists
-    const shift = (comp) => {
-      const mine = new Set(comp), near = list.filter((t) => !mine.has(t) && comp.some((s) => side(s, t)));
-      const dlo = Math.max(...comp.map((s) => s.min - s.off)), dhi = Math.min(...comp.map((s) => s.max - s.off));
-      const clear = (d) => comp.every((s) => near.every((t) => !side(s, t) || Math.abs(s.c + s.off + d - (t.c + t.off)) >= DETOUR_LANE - 1e-6));
-      for (let k = 0; k <= Math.min(SHIFT_MAX, Math.max(Math.abs(dlo), Math.abs(dhi))); k++) {
-        for (const d of k ? [-k, k] : [0]) {
-          if (d < dlo - 1e-9 || d > dhi + 1e-9 || !clear(d)) continue;
-          for (const s of comp) s.off += d;
-          return true;
-        }
-      }
-      return false;
-    };
     const groups = new Map();
     list.forEach((s, i) => { const r = find(i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(s); });
     const comps = [...groups.values()];
@@ -1319,7 +1324,7 @@ function laneDetours(routes, boxes) {
         // the two do not fit side by side as one set: one of them (the later, else the earlier) moves off the other's lanes
         // where its free width allows, and the packing is asked to widen their channel
         refused.add(pair.key);
-        if (!shift(pair.v)) shift(pair.u);
+        if (!shift(pair.v, list)) shift(pair.u, list);
         ask(both);
         continue;
       }
@@ -1329,6 +1334,39 @@ function laneDetours(routes, boxes) {
       comps.splice(comps.indexOf(pair.v), 1, both);
     }
     for (const comp of comps) if (comp.length > 1) ask(comp);
+  }
+  // BUG-80: the lanes are set out on the stretches as routed, but a lane moves the corners of the stretches either side of it
+  // along them: two stretches on one channel line that met end to end (in one lane, as they never ran side by side) came to
+  // overlap by a lane width once their corners moved apart, and drew on one track. So each stretch's extent grows to cover where
+  // its corners now are, and where that brings two stretches of one direction to overlap along closer than DETOUR_LANE across,
+  // the later one's set (else the earlier one's) moves off the other's lane as `shift` does. A move moves corners in turn, so
+  // this goes again, up to LANE_ROUNDS times (the extents only grow). The lane demands stay those of the stretches as routed, and
+  // only the drawing of the packing the widening settles on (`settle`, from finish) does this: run in every widening pass, the
+  // moved lanes changed which direct lines turned into late detours there, and with them the demands and the passes (l22)
+  const cornerAt = (t) => t.c + t.off; // a corner on the lane of a neighbouring stretch (a laned stretch is never a first or last)
+  for (let round = 0; settle && round < LANE_ROUNDS; round++) {
+    for (const list of byLine.values()) {
+      for (const s of list) {
+        const e0 = cornerAt(s.r.segs[s.at - 1]), e1 = cornerAt(s.r.segs[s.at + 1]);
+        s.a0 = Math.min(s.a0, e0, e1); s.a1 = Math.max(s.a1, e0, e1);
+      }
+    }
+    let moved = false;
+    for (const k of [...byLine.keys()].sort()) {
+      const list = byLine.get(k);
+      const at = [...list].sort((u, v) => u.c + u.off - (v.c + v.off) || u.i - v.i);
+      for (let a = 0; a < at.length; a++) {
+        for (let b = a + 1; b < at.length && at[b].c + at[b].off - (at[a].c + at[a].off) < DETOUR_LANE - 1e-6; b++) {
+          const u = at[a], v = at[b];
+          if (!side(u, v) || Math.abs(u.c + u.off - (v.c + v.off)) >= DETOUR_LANE - 1e-6) continue;
+          if (u.comp !== v.comp) { if (shift(v.comp, list) || shift(u.comp, list)) moved = true; continue; }
+          // two of one set that shared a lane: the set takes its lanes again on the grown extents
+          const pos = laneSet(u.comp, lanesOf(u.comp));
+          if (pos && u.comp.some((s, j) => Math.abs(pos[j] - s.c - s.off) > 1e-6)) { u.comp.forEach((s, j) => { s.off = pos[j] - s.c; }); moved = true; }
+        }
+      }
+    }
+    if (!moved) break;
   }
   for (const r of routes) {
     const pts = r.core.map((p, i) => {
@@ -1660,18 +1698,40 @@ export async function layoutGroupState(sub, g, open, { route = routeDetour, stat
     // the detours written out, the count badges. (P20-R6: none of it feeds the lane demand a widening pass reads, so a packing the
     // widening goes on from does none of it)
     const finish = () => {
+      // BUG-80: the lanes of the final drawing, set out again with their corners settled (laneDetours' `settle`)
+      for (const d of detours) d.pts = d.orig;
+      laneDetours(detours, obstacles, true);
       // BUG-77: the lanes set out again moved detours under direct lines bowed off where they ran before: a direct line on the
       // track of a final detour or of another direct line takes the bow that shares the fewest, in key order
-      pending.forEach(({ l, p, q }) => {
+      const othersOf = (i) => [...detours.map((d) => d.pts), ...directs.filter((_, j) => j !== i)];
+      const rebow = () => pending.forEach(({ l, p, q }) => {
         const i = drawnAt.get(l.key);
         if (i === undefined) return;
-        const others = [...detours.map((d) => d.pts), ...directs.filter((_, j) => j !== i)], now = tracksOf(directs[i], others);
+        const others = othersOf(i), now = tracksOf(directs[i], others);
         if (!now) return;
         const c = bowLine(p, q, keepOff(l.a, l.b), bowSense(l.how), others);
         if (c.hits || c.tracks >= now) return;
         out.edges[l.key] = { sections: [{ startPoint: p, endPoint: q, ...(c.mid ? { bendPoints: [pt(c.mid)] } : {}) }] };
         directs[i] = curvePoints(p, q, c.mid && pt(c.mid));
       });
+      // BUG-80: a direct line no bow keeps off a track the lanes moved under it takes a detour, as a late one does before the
+      // lanes, and the lanes are set out again with it; the bows are set again after them (up to LATE_ROUNDS times)
+      for (let round = 0; round < LATE_ROUNDS; round++) {
+        rebow();
+        let added = 0;
+        for (const { l, p, q } of pending) {
+          const i = drawnAt.get(l.key);
+          if (i === undefined || !tracksOf(directs[i], othersOf(i))) continue;
+          const d = route([{ p, side: l.s[0] }], [{ p: q, side: l.s[1] }], boxes, labels, new Map(), directs.filter((_, j) => j !== i));
+          if (!d) continue;
+          detours.push(detourOf(l, d)); drawnAt.delete(l.key); directs[i] = []; added++;
+        }
+        if (!added) break;
+        detours.sort((u, v) => (u.key < v.key ? -1 : 1));
+        for (const d of detours) d.pts = d.orig;
+        laneDetours(detours, obstacles, true);
+      }
+      rebow();
       // BUG-77 (P20-R5): the lanes keep the detours of one set apart, but a stretch whose corner a neighbouring set's lanes moved
       // can still end on another set's lane, and a direct line no bow keeps off a lane stays on it. Each line still sharing a
       // track with another (in key order) is routed again from its own two ports around the tracks of every other line as drawn
@@ -1680,6 +1740,9 @@ export async function layoutGroupState(sub, g, open, { route = routeDetour, stat
       const drawnNow = new Map();
       for (const d of detours) drawnNow.set(d.key, d);
       for (const [k, i] of drawnAt) drawnNow.set(k, { key: k, pts: directs[i], direct: true });
+      // (BUG-80: `stats.repairs` counts the lines this re-routes, a safety net now: with the settled lanes and the late detours
+      // above it re-routes 2 lines over the spoke fixture's 8 states, down from 5 (l25), and 94 over the hub fixture's 16, from 103)
+      let repairs = 0;
       for (const k of [...drawnNow.keys()].sort()) {
         const me = drawnNow.get(k), others = [];
         for (const [o, v] of drawnNow) if (o !== k) others.push(v.pts);
@@ -1690,8 +1753,10 @@ export async function layoutGroupState(sub, g, open, { route = routeDetour, stat
         if (!d) continue;
         const pts = d.pts.map(pt);
         if (hitsOf(pts, keepOff(l.a, l.b)) || tracksOf(pts, others) >= now) continue;
+        repairs++;
         if (me.direct) { const r = { key: k, pts }; detours.push(r); drawnNow.set(k, r); } else me.pts = pts;
       }
+      if (stats) stats.repairs = repairs;
       for (const d of detours) {
         const p = d.pts[0], q = d.pts[d.pts.length - 1], bends = d.pts.slice(1, -1).map(pt);
         // a detour has two or more bend points (one is a direct line's bow): an L-shaped one gets the middle of its last stretch, a
