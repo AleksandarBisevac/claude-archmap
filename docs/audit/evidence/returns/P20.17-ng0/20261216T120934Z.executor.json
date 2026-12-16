@@ -1,0 +1,25 @@
+{
+  "gates": {
+    "own-tests: TMPDIR=/tmp node --test --test-name-pattern='l21|l18' tests/layout.test.mjs": "pass",
+    "full suite: TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs": "pass (792/792 cases, exit 0)"
+  },
+  "redFirst": {
+    "at": "2026-12-16T12:14:10Z",
+    "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=l21 tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: l21 (house FAIL) (l21 a grouped view with many single-node src/<x> folders gathers the single-node siblings under their common parent, so the collapsed view draws at most 20 boxes, labels are unique per zone and the grouping is deterministic: the runner locates it in no declared test file) - SELFTEST FAILED: 0/1 cases passed; --case l21 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/layout.mjs: refineKeys now calls a new gatherSingles(members, out) per zone after the ancestor-nulling step. Single-node keys sharing a parent folder (two or more) are re-keyed to the parent path (the label); a parent with more than GROUP_SIZE_MAX (16) singles is cut into balanced id-ordered chunks labelled '<parent> (i of n)'; top-level single keys (no parent) stay ungrouped. The parent key is always free because an ancestor key's nodes are nulled earlier, so labels stay unique per zone; members are visited in id order so it is deterministic. folderGroups doc comment updated. tests/layout.test.mjs: new fixture singlesModel (32 single-node src/<x> folders + hooks/lib/ui folders of 3 nodes + 3 release workflows, 44 nodes, 135 edges) and case l21 (boxes = groups + ungrouped nodes <= 20, all singles in gathered groups, label src/'src (i of n)', size cap, unique labels per zone, no node in two groups, input-order independence, layoutModel deterministic). Before: 36 boxes; after: passes. l18 and the whole suite (792/792) green. Self-map re-lay with --layout seeded from the committed layout is byte-identical (cmp exit 0; the self-map has no groups), so architecture.layout.json and archmap.html are unchanged. Dependants: tests/viewer.test.mjs, tests/layout.test.mjs, architecture.layout.json, archmap.html still correct (unchanged output, full suite green); layout.mjs importers (export, golden, issues-overlay, render, viewer tests) pass in the full suite. Note: the 27-box real-map case cannot be reproduced (private map); the fixture mimics its shape. Bug filing for P20-R3 was not done by me (task text asks to file it; orchestrator owns the manifest).",
+    "descriptive": "A dense grouped view with many single-node sibling folders now draws gathered groups (e.g. 36 boxes became about 8) instead of a field of ungrouped boxes."
+  },
+  "testsAdded": [
+    "l21: grouped view with 32 single-node src/<x> folders draws at most 20 boxes, gathers them under their parent path in chunks of at most GROUP_SIZE_MAX, unique labels per zone, deterministic and input-order independent"
+  ],
+  "casesAdded": [
+    "l21"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:cceb53f7b2d0f92b5754b32439ad3e9a33cdd45c0e56909a08e7dcafe8426793\",\"dirtyDigest\":\"sha256:98ed8f29077448e85e12afd810d72b09a279586384742ce9e1fbf6ec68c8d0f5\",\"dirtyPaths\":{\"scripts/layout.mjs\":\"826c2be17a3451be\",\"tests/layout.test.mjs\":\"22cac031f2c6f6bb\"},\"head\":\"1f78fbf\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"docs/architecture/architecture.layout.json\",\"docs/architecture/archmap.html\",\"scripts/layout.mjs\",\"tests/layout.test.mjs\",\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:956d3e089d4644d82bac37e973467a0f9bff8cf582d3597d58983d3f5945d6c1\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

@@ -643,6 +643,66 @@ test('l18 a dense view whose components all sit under src/ groups each zone by t
   assert.equal(JSON.stringify(await layoutModel(prefixModel())), JSON.stringify(lay), 'the grouped layout is deterministic');
 });
 
+// P20-R3: refineKeys left every key that holds one node as its own box, so a view with many single-node src/<x> folders drew far
+// more boxes than the 20 the viewer draws comfortably. Single-node sibling folders under one parent are gathered into one group
+// labelled with that parent path; labels stay unique within a zone and the grouping is deterministic.
+const COMFORT_BOXES = 20;
+const SINGLES = 32;
+const singlesModel = () => {
+  const m = clone(model);
+  m.zones = m.zones.filter((z) => ['zb-web', 'zr-release'].includes(z.id));
+  const node = (id, zone, paths) => ({ id, zone, kind: 'module', level: 3, title: id, sub: [], role: `the ${id} module`, facts: [],
+    evidence: [{ path: paths[0].replace('**', 'index.ts'), lines: '1' }], paths });
+  const singles = Array.from({ length: SINGLES }, (_, i) => node(`one-${String(i).padStart(2, '0')}`, 'zb-web', [`src/one${String(i).padStart(2, '0')}/**`]));
+  // three folders of several nodes make the zone split deeper than src, which leaves every single-node src/<x> folder as a box
+  const multi = ['hooks', 'lib', 'ui'].flatMap((f) => Array.from({ length: 3 }, (_, j) => node(`m-${f}-${j}`, 'zb-web', [`src/${f}/part${j}/**`])));
+  const rel = ['ci', 'release', 'deploy'].map((x) => node(`wf-${x}`, 'zr-release', [`.github/workflows/${x}.yml`]));
+  m.nodes = [...singles, ...multi, ...rel];
+  const web = [...singles, ...multi];
+  const edges = [];
+  const edge = (from, to) => edges.push({ id: `s${edges.length + 1}`, from, to, type: 'call', desc: 'static import',
+    evidence: [{ path: `src/x/${edges.length + 1}.ts`, lines: '1' }], confidence: 'verified', foundBy: 'static' });
+  web.forEach((n, i) => { for (const k of [1, 3, 5]) edge(n.id, web[(i + k) % web.length].id); });
+  for (const r of rel) edge(r.id, web[0].id);
+  m.edges = edges;
+  m.entities = []; m.relations = []; m.access = []; m.sequences = [];
+  m.views = [{ id: 'system', title: 'System', zones: ['zb-web', 'zr-release'] }];
+  return m;
+};
+
+test('l21 a grouped view with many single-node src/<x> folders gathers the single-node siblings under their common parent, so the collapsed view draws at most 20 boxes, labels are unique per zone and the grouping is deterministic', async () => {
+  const { layoutModel, folderGroups, GROUP_SIZE_MAX, GROUP_NODES_MIN, GROUP_EDGES_MIN } = await lazy();
+  const m = singlesModel();
+  assert.ok(m.nodes.length >= GROUP_NODES_MIN && m.edges.length >= GROUP_EDGES_MIN, `the fixture is dense (${m.nodes.length} nodes, ${m.edges.length} edges)`);
+  const check = (g, where) => {
+    assert.equal(g.rule, 'folder', `${where}: grouped by folder`);
+    // the boxes of the collapsed view: one per group, one per node that is drawn as itself
+    const boxes = g.list.length + m.nodes.filter((n) => !g.of[n.id]).length;
+    assert.ok(boxes <= COMFORT_BOXES, `${where}: ${boxes} boxes, over the comfort of ${COMFORT_BOXES}: ${g.list.map((x) => x.label).join(', ')}`);
+    const web = g.list.filter((x) => x.zone === 'zb-web');
+    const gathered = web.filter((x) => x.nodes.some((id) => id.startsWith('one-')));
+    assert.ok(gathered.every((x) => x.nodes.length > 1), `${where}: a single-node folder stays a box of its own: ${gathered.map((x) => x.label).join(', ')}`);
+    const seen = gathered.flatMap((x) => x.nodes).filter((id) => id.startsWith('one-'));
+    assert.equal(seen.length, SINGLES, `${where}: all ${SINGLES} single-node folders sit in gathered groups`);
+    assert.ok(gathered.every((x) => x.label === 'src' || x.label.startsWith('src (')), `${where}: a gathered group is labelled by its parent path: ${gathered.map((x) => x.label).join(', ')}`);
+    assert.ok(gathered.every((x) => x.nodes.length <= GROUP_SIZE_MAX), `${where}: a gathered group holds more than ${GROUP_SIZE_MAX} nodes`);
+    for (const z of new Set(g.list.map((x) => x.zone))) {
+      const zl = g.list.filter((x) => x.zone === z).map((x) => x.label);
+      assert.equal(new Set(zl).size, zl.length, `${where}: duplicate labels in ${z}: ${zl.join(', ')}`);
+    }
+    const grouped = g.list.flatMap((x) => x.nodes);
+    assert.equal(new Set(grouped).size, grouped.length, `${where}: a node sits in two groups`);
+    for (const x of g.list) for (const id of x.nodes) assert.equal(g.of[id], x.id, `${where}: ${id} maps to its group`);
+  };
+  const g = folderGroups(m.nodes);
+  check(g, 'folderGroups');
+  assert.deepEqual(folderGroups([...m.nodes].reverse()), g, 'the input order does not change the grouping');
+  const lay = await layoutModel(m);
+  assert.ok(lay.views.system.groups, 'the dense view is grouped');
+  check(lay.views.system.groups, 'layoutModel');
+  assert.equal(JSON.stringify(await layoutModel(singlesModel())), JSON.stringify(lay), 'the grouped layout is deterministic');
+});
+
 test('l16 layoutModel takes no groupOrder option: the placement by relation weight is the only path, and the source carries no test-only packing branch', async () => {
   const { layoutModel } = await lazy();
   const m = hubModel();

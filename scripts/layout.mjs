@@ -589,8 +589,36 @@ function refineKeys(pathed, segs, level) {
       const k = out.get(n.id);
       if ([...keys].some((o) => o !== k && o.startsWith(`${k}/`))) out.set(n.id, null);
     }
+    gatherSingles(members, out);
   }
   return out;
+}
+
+// P20-R3: a key holding one node would be drawn as a box of its own, so a zone of many single-node folders (src/<x> for
+// twenty values of x) stayed a field of boxes. The single-node keys that share a parent folder are gathered into one group keyed
+// by that parent path (the label), when the parent holds two or more of them; a parent holding more than GROUP_SIZE_MAX of them
+// is cut into balanced chunks in id order, labelled "<parent> (i of n)". A top-level key has no parent folder and stays as it is.
+// The parent key is free to take: a key that is the ancestor of another key was set to null above, so no group carries it.
+function gatherSingles(members, out) {
+  const count = new Map();
+  for (const n of members) { const k = out.get(n.id); if (k) count.set(k, (count.get(k) || 0) + 1); }
+  const byParent = new Map();
+  for (const n of members) { // members are in id order: the chunks below are deterministic
+    const k = out.get(n.id);
+    if (!k || count.get(k) !== 1 || !k.includes('/')) continue;
+    const parent = k.slice(0, k.lastIndexOf('/'));
+    if (!byParent.has(parent)) byParent.set(parent, []);
+    byParent.get(parent).push(n);
+  }
+  for (const [parent, singles] of byParent) {
+    if (singles.length < 2) continue;
+    const chunks = Math.ceil(singles.length / GROUP_SIZE_MAX);
+    const per = Math.ceil(singles.length / chunks);
+    singles.forEach((n, i) => {
+      const c = Math.floor(i / per);
+      out.set(n.id, chunks === 1 ? parent : `${parent} (${c + 1} of ${chunks})`);
+    });
+  }
 }
 
 const groupId = (zone, label) => `grp:${zone}:${label}`;
@@ -624,7 +652,9 @@ function groupsBy(nodes, keyOf, rule, depth) {
  * - BUG-73: each zone's keys are then refined to the shortest prefix that separates its components (refineKeys): a key
  *   holding the whole zone or more than GROUP_SIZE_MAX nodes is split where its members' folders first differ, and a key
  *   that is the ancestor of another key in its zone is no group, so labels are unique and none is a prefix all share;
- * - a key holding one node is no group: that node is drawn as itself, and so is a node without paths;
+ * - P20-R3: the single-node keys that share a parent folder are gathered into one group labelled with that parent path (chunks
+ *   of at most GROUP_SIZE_MAX, labelled "<parent> (i of n)"); a key holding one node with no sibling to join is no group: that
+ *   node is drawn as itself, and so is a node without paths;
  * - fewer than two groups by folder: group by zone; fewer than two by zone: rule "node", no groups.
  * Deterministic: the input order does not matter.
  * @param {{id: string, zone: string, paths?: string[]}[]} nodes

@@ -19538,8 +19538,10 @@
             "severity": "med",
             "file": "scripts/merge.mjs:2683",
             "issue": "A partition-changed update passes areas=null (scripts/pipeline.mjs:1304,1319,1384 gate on state.update.partitionChanged), so merge() has --previous and no areas and treats it as a build. P20.9's rule `if (updateMode || userAuthored(item)) synthCarried++ else map.delete(id)` then drops every unlocked previous sequence and view the synthesizer did not rewrite. The synthesizer brief for an update (pipeline.mjs:590) still says 'Write only the touched or new sequences and views', so they vanish silently. Before P20.9 they were carried. p49 (tests/pipeline.test.mjs:1708) asserts only nodes on this path; p59 covers only a plain build.",
-            "resolution": "Give merge an explicit full-rebuild-over-update signal. Either pass the real area list with a rebuild flag, or have finish and render send a keep-synth-content flag when partitionChanged. Then the drop rule applies only to a true build, as BUG-71 intended. Add a pipeline case: a partition-changed update over a model with an unlocked sequence and view the synthesizer does not rewrite keeps both. Alternatively, brief the synthesizer for the full set when partitionChanged. Log it as a bug and fix it.",
-            "fixTask": "P20.16-ng0"
+            "resolution": "fixed in P20.16-ng0 (1f78fbfd9ee7): Give merge an explicit full-rebuild-over-update signal. Either pass the real area list with a rebuild flag, or have finish and render send a keep-synth-content flag when partitionChanged. Then the drop rule applies only to a true build, as BUG-71 intended. Add a pipeline case: a partition-changed update over a model with an unlocked sequence and view the synthesizer does not rewrite keeps both. Alternatively, brief the synthesizer for the full set when partitionChanged. Log it as a bug and fix it.",
+            "fixTask": "P20.16-ng0",
+            "commit": "1f78fbfd9ee7",
+            "status": "fixed"
           },
           {
             "id": "P20-R3",
@@ -19597,7 +19599,7 @@
             "resolution": "Give fix tasks a description copied from the bug's expected text and trim files to what the work touched."
           }
         ],
-        "outcome": "[findings: 9 - 0 high, 4 med, 5 low; 1 with a recorded fix commit]"
+        "outcome": "[findings: 9 - 0 high, 4 med, 5 low; 2 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -20721,7 +20723,7 @@
         {
           "id": "P20.16-ng0",
           "title": "fix P20-R2: A partition-changed update passes areas=null (scripts/pipeline.mj...",
-          "status": "in_progress",
+          "status": "done",
           "description": "A partition-changed update passes areas=null (scripts/pipeline.mjs:1304,1319,1384 gate on state.update.partitionChanged), so merge() has --previous and no areas and treats it as a build. P20.9's rule `if (updateMode || userAuthored(item)) synthCarried++ else map.delete(id)` then drops every unlocked previous sequence and view the synthesizer did not rewrite. The synthesizer brief for an update (pipeline.mjs:590) still says 'Write only the touched or new sequences and views', so they vanish silently. Before P20.9 they were carried. p49 (tests/pipeline.test.mjs:1708) asserts only nodes on this path; p59 covers only a plain build.\n\nResolution asked: Give merge an explicit full-rebuild-over-update signal. Either pass the real area list with a rebuild flag, or have finish and render send a keep-synth-content flag when partitionChanged. Then the drop rule applies only to a true build, as BUG-71 intended. Add a pipeline case: a partition-changed update over a model with an unlocked sequence and view the synthesizer does not rewrite keeps both. Alternatively, brief the synthesizer for the full set when partitionChanged. Log it as a bug and fix it.",
           "files": [
             "scripts/merge.mjs",
@@ -20747,14 +20749,17 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "1f78fbfd9ee7",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "merge() gains keepSynthContent (CLI --keep-synth-content, in USAGE and header comment); the P20.9 drop rule now reads `updateMode || keepSynthContent || userAuthored(item)`. pipeline.mjs mergeArgs adds --keep-synth-content when state.mode==='update' and no --areas is passed (the partition-changed case), which covers all three call sites (finish, finish-error command, render) since finish's model.json is render's --previous. Added p61 (pipeline: partition-changed update keeps unlocked stale-flow, stale-view and locked-flow, reports dropped 0/0; a plain build over the same model drops the stale ones and keeps the locked one) and m54d (merge: keepSynthContent keeps all, flag off still drops, --help names the flag). Full suite: ALL PASS 791/791 (p49, p59, m54* green). Process note: one `sed -i` on tests/merge.test.mjs (a quote-style tweak of my own new line) was done through Bash against the Edit-only instruction; the line was then re-edited with Edit. Dependants: pipeline.test.mjs/merge.test.mjs/golden.test.mjs/other path dependants still correct, the model schema, output and default CLI behaviour are unchanged unless the new flag is passed.",
+            "descriptive": "A partition-changed update no longer silently drops unlocked sequences and views the synthesizer was told not to rewrite; only a true build drops them."
           },
           "startedAt": "2026-12-16T12:03:47Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T12:09:33Z",
+          "verifiedBy": [
+            "p61 pipeline: partition-changed update keeps unrewritten unlocked sequence and view (plus locked), plain build drops them",
+            "m54d merge: keepSynthContent keeps, off drops, flag in --help"
+          ],
           "notes": [
             {
               "at": "2026-12-16T11:49:41Z",
@@ -20778,12 +20783,24 @@
             "runId": "2026-12-16T12:09:31Z.509951",
             "status": "passed",
             "at": "2026-12-16T12:09:31Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "1f78fbfd9ee7",
+            "at": "2026-12-16T12:09:33Z",
+            "basis": "a fix task for P20-R2: the phase review raised the finding; the fix's own diff is unreviewed unless sign-off re-reviews it"
+          },
+          "redFirst": {
+            "at": "2026-12-16T12:07:30Z",
+            "basis": "`node --test --test-name-pattern=^p61 tests/pipeline.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the unlocked sequence the update did not rewrite is kept; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "P20.17-ng0",
           "title": "fix P20-R3: refineKeys (BUG-73) leaves keys holding a single node as ungroupe...",
-          "status": "pending",
+          "status": "in_progress",
           "description": "refineKeys (BUG-73) leaves keys holding a single node as ungrouped boxes. P20.11's own filed note says the collapsed deployment view of its real-map check shows 27 boxes (18 ungrouped), above the 20-box comfort tests/viewer.test.mjs:1676 asserts for its fixture. The 27 cannot be reproduced in the repo because the map is private. The executor said 'a possible follow-up is to gather single-node sibling folders', but no bug was filed.\n\nResolution asked: File a bug. Gather single-node sibling folders under their common parent into one group, or cap the collapsed box count with a test whose fixture has many single-node src/<x> folders.",
           "files": [
             "scripts/layout.mjs",
@@ -20808,14 +20825,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-16T12:09:34Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -20830,7 +20847,13 @@
           ],
           "fixes": [
             "P20-R3"
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T12:16:17Z.68c2ea",
+            "status": "passed",
+            "at": "2026-12-16T12:16:17Z"
+          }
         },
         {
           "id": "P20.18-ng0",
