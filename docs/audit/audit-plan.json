@@ -20062,7 +20062,7 @@
         {
           "id": "BF9.8",
           "title": "Fix BUG-77: centred participant titles, two-axis opening, fit tolerance",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "assets/viewer/viewer.js",
@@ -20087,14 +20087,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "16fd7119e6a2",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "viewer.js: new pure figureStartXY(items, avail, total) -> {x, y} (x from figureStart over all items, y from figureStart on the transposed boxes of the items in that x window); exported; placeFigure now sets scrollLeft and scrollTop from it for floor-opened figures (others open at 0,0); the three setFigureScale callers (graph view, ER, sequence has none) now pass y and h with each item; sequence participant title y is 39 (box centre) when p.sub is empty, 31 otherwise (N12). Fit tolerance (N7, FIT_TOLERANCE 0.02) was already in figureScale from BF9.1, so no code change; v67 adds a case with fit 0.888 vs floor 0.895. Re-rendered docs/architecture/archmap.html with node scripts/render.mjs docs/architecture/architecture.model.json --layout docs/architecture/architecture.layout.json (exit 0). Full suite 741/741 pass. Dependants: tests/readme.test.mjs checks archmap.html embeds the current viewer.js - still correct, re-rendered and the suite passes; viewer.css and export/render untouched - still correct; the v33/v66 hover/focus parity probes pass unchanged.",
+            "descriptive": "A participant box without a subtitle centres its title, floor-opened figures start on the densest window on both axes, and the near-floor fit rule is locked by a test."
           },
           "startedAt": "2026-12-16T11:01:45Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T11:14:11Z",
+          "verifiedBy": [
+            "v67: figureStartXY picks the densest window on both axes (empty top band, both axes, column-following y, no cut, empty and non-overflowing input); fit 888/1000 counts as fitted; real-browser check that a no-subtitle participant title is within 2px of the box centre while subtitled ones stay above"
+          ],
           "bugId": "BUG-77",
           "notes": [
             {
@@ -20108,12 +20110,23 @@
             "runId": "2026-12-16T11:14:09Z.8baaaa",
             "status": "passed",
             "at": "2026-12-16T11:14:09Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "16fd7119e6a2",
+            "at": "2026-12-16T11:14:11Z"
+          },
+          "redFirst": {
+            "at": "2026-12-16T11:12:16Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: v67 (house FAIL) (v67 a participant without a subtitle has its title vertically centred; figureStartXY picks the densest window on both axes; a fit within 0.02 of the floor counts as fitted: the runner locates it in no declared test file) - SELFTEST FAILED: 66/67 cases passed; --case v67 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF9.9",
           "title": "Fix BUG-78: re-compact sparse seeded views",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "scripts/layout.mjs",
@@ -20138,17 +20151,23 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-16T11:14:13Z",
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-78"
+          "bugId": "BUG-78",
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T11:20:36Z.a8db43",
+            "status": "passed",
+            "at": "2026-12-16T11:20:36Z"
+          }
         },
         {
           "id": "BF9.10",
@@ -23683,7 +23702,7 @@
     {
       "id": "BUG-77",
       "title": "Sequence participant title off-centre, and opening position chosen on the x axis only",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-16T09:35:00Z",
       "reportedBy": null,
@@ -23696,7 +23715,7 @@
         "tests/viewer.test.mjs"
       ],
       "taskId": "BF9.8",
-      "fixedIn": null,
+      "fixedIn": "16fd7119e6a2",
       "notes": null
     },
     {

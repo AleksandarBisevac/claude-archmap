@@ -619,3 +619,57 @@ test('l18 an ER model of 19 entities in unconnected clusters is packed to a draw
   for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) assert.ok(!overlap(rs[i], rs[j]), `entities ${i} and ${j} overlap`);
   for (const r of Object.values(a.er.relations)) for (const s of r.sections) for (const p of [s.startPoint, s.endPoint]) assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y));
 });
+
+// BUG-78: a seed box that still holds its nodes is kept, so a view seeded from a large previous layout stayed as sparse as it was
+// (two unconnected nodes 250 units apart in a zone of 436 x 491). A view whose zone box is mostly empty is laid out compactly again;
+// a pinned node keeps its place, and the output stays deterministic.
+const sparseModel = () => {
+  const m = clone(model);
+  m.zones = m.zones.filter((z) => z.id === 'zb-web');
+  m.nodes = m.nodes.filter((n) => n.id === 'web-app' || n.id === 'local-prefs').map((n) => ({ ...n, parent: undefined }));
+  m.edges = [];
+  m.entities = [];
+  m.relations = [];
+  m.access = [];
+  m.sequences = [];
+  m.views = [{ id: 'pair', title: 'Pair', nodes: ['web-app', 'local-prefs'] }];
+  return m;
+};
+const areaOf = (r) => r.w * r.h;
+test('l19 a two-node view seeded from a large previous layout gets a bounded zone box, keeps a pin and stays deterministic', async () => {
+  const { layoutModel } = await lazy();
+  const m = sparseModel();
+  const fresh = await layoutModel(m);
+  const compact = fresh.views.pair;
+  const compactArea = areaOf(compact.zones['zb-web']);
+  // the previous layout: the second node moved far away, the zone box grown to hold both and then some
+  const big = clone(fresh);
+  const a = big.views.pair.nodes['web-app'];
+  const b = big.views.pair.nodes['local-prefs'];
+  b.x = a.x + a.w + 250; b.y = a.y + 300;
+  big.views.pair.zones['zb-web'] = { x: a.x - 40, y: a.y - 40, w: 436 + 400, h: 491 + 400 };
+  const first = await layoutModel(m, { layout: big });
+  const area = areaOf(first.views.pair.zones['zb-web']);
+  assert.ok(area <= compactArea * 1.5, `the zone box stayed ${Math.round(area)} units^2 against ${Math.round(compactArea)} compact`);
+  const na = first.views.pair.nodes['web-app'];
+  const nb = first.views.pair.nodes['local-prefs'];
+  assert.ok(inside(na, first.views.pair.zones['zb-web']) && inside(nb, first.views.pair.zones['zb-web']), 'the nodes lie inside the zone');
+  assert.ok(!overlap(na, nb), 'the nodes do not overlap');
+  assert.ok(Math.abs(nb.y - na.y) < 250, `the nodes still sit ${Math.round(Math.abs(nb.y - na.y))} apart`);
+  // deterministic: two runs, and its own output as the seed, are byte-identical
+  const second = await layoutModel(clone(m), { layout: clone(big) });
+  assert.equal(JSON.stringify(second), JSON.stringify(first), 'two runs differ');
+  const again = await layoutModel(m, { layout: first });
+  assert.equal(JSON.stringify(again.views), JSON.stringify(first.views), 'seeding with its own output must be a fixed point');
+  // a pin survives the compaction, exactly, and carries its flag
+  const pinned = clone(big);
+  pinned.views.pair.nodes['local-prefs'] = { ...b, x: b.x + 40, y: b.y + 40, pinned: true };
+  const withPin = await layoutModel(m, { layout: pinned });
+  const p = withPin.views.pair.nodes['local-prefs'];
+  assert.deepEqual([p.x, p.y, p.pinned], [b.x + 40, b.y + 40, true], 'the pinned node moved');
+  const q = withPin.views.pair.nodes['web-app'];
+  assert.ok(!overlap(p, q) && inside(p, withPin.views.pair.zones['zb-web']) && inside(q, withPin.views.pair.zones['zb-web']), 'the pin and its neighbour fit the zone');
+  const withPin2 = await layoutModel(m, { layout: clone(pinned) });
+  assert.equal(JSON.stringify(withPin2), JSON.stringify(withPin), 'two pinned runs differ');
+  assert.equal(JSON.stringify((await layoutModel(m, { layout: withPin })).views), JSON.stringify(withPin.views), 'the pinned output is not a fixed point');
+});

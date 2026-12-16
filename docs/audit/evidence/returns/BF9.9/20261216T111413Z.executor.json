@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs (full suite, TMPDIR=/tmp)": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-16T11:18:50Z",
+    "basis": "`node --test tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the zone box stayed 744876 units^2 against 46728 compact; run without CLAUDE_PROJECT_DIR; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/layout.mjs: layoutGraph's seeded branch is now a local seededPass(); after it, a fresh ELK layout of the same model is computed and, if any zone (not holding or containing a pinned node) has a box more than SPARSE_RATIO=2 times the area of the same zone in the fresh layout, the view is re-compacted: with no pins the fresh ELK result is used outright; with pins only the pinned nodes are seeded (exact positions, flag kept) and every other node is parked near its fresh-layout centre, seed zone boxes and routes dropped. Deterministic (fresh ELK is deterministic, parking is ordered); seeding with the output is a fixed point (checked on the committed self-map: second run byte-identical). Threshold 2 chosen and recorded: golden and self-map fresh zones are 1.0 against themselves, the bug case is 4.6x. Applies to the global graph as well as the views (same function). Re-ran committed commands: layout.mjs and render.mjs on docs/architecture -> architecture.layout.json and archmap.html changed (global graph delivery zone 1494x4448 -> 1216x1520, platform 1714x1083 -> 476x262; per-view entries unchanged). Added l19 to tests/layout.test.mjs. Full suite: ALL PASS 742/742. Dependants: export/render/golden/issues-overlay/viewer tests all in the green full suite, still correct; readme/docs referencing archmap.html and layout.json unchanged in shape. Process note: I appended the l19 test to tests/layout.test.mjs with a Bash heredoc (a slip against the Edit/Write-only instruction); all other file changes were Edit; the content is as filed. Also empty zones (no members) in a compacted graph take the fresh ELK size (browser 286x110 -> 0x0), same as any fresh layout.",
+    "descriptive": "Seeded layouts whose zone boxes are mostly empty are re-compacted (pins kept, output deterministic), and the committed self-map was re-laid out and re-rendered."
+  },
+  "testsAdded": [
+    "l19: a two-node unconnected view seeded from a large previous layout (nodes 250 apart, oversized zone box) gets a zone box within 1.5x of the compact one, nodes close and non-overlapping, two runs and own-output seed byte-identical, and a pinned node keeps its exact position and flag with a deterministic fixed point"
+  ],
+  "casesAdded": [
+    "l19"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:be8c0e30ea81780676ea6dc1140d9604900b6a2b3e46acf2153cbcc37418dbfd\",\"dirtyDigest\":\"sha256:eaa59c9e0cf37594c20968e4876f7cbdff26f04ae6f39a9e5c347ce4da887da0\",\"dirtyPaths\":{\"docs/architecture/architecture.layout.json\":\"1d37f6d8d2254634\",\"docs/architecture/archmap.html\":\"8c16becb907e5e2d\",\"scripts/layout.mjs\":\"ff7859e953190005\",\"tests/layout.test.mjs\":\"d0d33940eba6fd10\"},\"head\":\"16fd711\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"docs/architecture/architecture.layout.json\",\"docs/architecture/archmap.html\",\"scripts/layout.mjs\",\"tests/layout.test.mjs\",\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:9e7a69e1c8a1cb03b0e551f6ecec66264a5e3991ae1e0e7164f8102978e327bc\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

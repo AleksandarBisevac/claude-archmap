@@ -63,6 +63,11 @@ const EPS = 0.01;
 const ZONE_PAD = { top: 36, left: 18, right: 18, bottom: 18 };
 const NODE_GAP = 14; // clear space kept around a parked node
 const GRID = 20;
+// BUG-78: a seeded layout keeps a seed box that still holds its nodes, so a zone never shrinks; a zone whose box is more than
+// SPARSE_RATIO times the area of the same zone in a fresh layout of the view is mostly empty, and the view is laid out compactly
+// again (a pinned node keeps its place). The zones of the golden and the self model are 1.0 against their own fresh layout; 2 leaves
+// room for the ordinary growth of a parked node and still catches a 436 x 491 box around two nodes a fresh layout fits in 46,000.
+const SPARSE_RATIO = 2;
 const ENTITY_HEAD = 30;
 const ENTITY_ROW = 22;
 
@@ -391,33 +396,58 @@ async function layoutGraph(model, seed) {
     zoneRects = new Map((model.zones ?? []).map((z) => [z.id, abs.get(`z:${z.id}`)]));
     routes = new Map((model.edges ?? []).map((e) => [e.id, elkRoutes.get(`e:${e.id}`) ?? []]));
   } else {
-    const placed = new Map();
-    const pending = [];
-    for (const n of nodes) {
-      const s = seedRect(seed.nodes[n.id]);
-      const size = sizes.nodes.get(n.id);
-      if (s && pinned.has(n.id)) placed.set(n.id, { x: s.x, y: s.y, w: size.w, h: size.h });
-      else if (s && s.w === size.w && s.h === size.h) placed.set(n.id, s);
-      else pending.push({ n, size, prefer: s ? centre(s) : null });
-    }
-    const ctx = { zones, placed, nodeZone, seedZones: seed.zones };
-    for (const { n, size, prefer } of pending) placed.set(n.id, parkNode(n.id, size, prefer, ctx));
-    nodeRects = placed;
-    zoneRects = zones.boxes(placed, nodeZone, seed.zones);
-    // zones without members and without a seed box: a small box below the drawing
-    for (const id of zones.ids) {
-      if (zoneRects.has(id)) continue;
-      const all = union([...nodeRects.values(), ...zoneRects.values()].concat([{ x: 0, y: 0, w: 1, h: 1 }]));
-      zoneRects.set(id, { x: all.x, y: all.y + all.h + 2 * GRID, w: 200, h: 80 });
-    }
-    routes = new Map();
-    for (const e of model.edges ?? []) {
-      const a = nodeRects.get(e.from);
-      const b = nodeRects.get(e.to);
-      const prev = seed.edges[e.id]?.sections;
-      const keep = Array.isArray(prev) && prev.length > 0 && isObj(prev[0]?.startPoint) && isObj(prev.at(-1)?.endPoint) &&
-        onBorder(prev[0].startPoint, a) && onBorder(prev.at(-1).endPoint, b);
-      routes.set(e.id, keep ? prev : routeBetween(a, b));
+    // one seeded pass: kept nodes stay, pinned nodes stay exactly, new or resized nodes are parked (near `preferOf`, when given)
+    const seededPass = (sn, sz, se, preferOf) => {
+      const placed = new Map();
+      const pending = [];
+      for (const n of nodes) {
+        const s = seedRect(sn[n.id]);
+        const size = sizes.nodes.get(n.id);
+        if (s && pinned.has(n.id)) placed.set(n.id, { x: s.x, y: s.y, w: size.w, h: size.h });
+        else if (s && s.w === size.w && s.h === size.h) placed.set(n.id, s);
+        else pending.push({ n, size, prefer: s ? centre(s) : preferOf?.(n.id) ?? null });
+      }
+      const ctx = { zones, placed, nodeZone, seedZones: sz };
+      for (const { n, size, prefer } of pending) placed.set(n.id, parkNode(n.id, size, prefer, ctx));
+      const zr = zones.boxes(placed, nodeZone, sz);
+      // zones without members and without a seed box: a small box below the drawing
+      for (const id of zones.ids) {
+        if (zr.has(id)) continue;
+        const all = union([...placed.values(), ...zr.values()].concat([{ x: 0, y: 0, w: 1, h: 1 }]));
+        zr.set(id, { x: all.x, y: all.y + all.h + 2 * GRID, w: 200, h: 80 });
+      }
+      const rt = new Map();
+      for (const e of model.edges ?? []) {
+        const a = placed.get(e.from);
+        const b = placed.get(e.to);
+        const prev = se[e.id]?.sections;
+        const keep = Array.isArray(prev) && prev.length > 0 && isObj(prev[0]?.startPoint) && isObj(prev.at(-1)?.endPoint) &&
+          onBorder(prev[0].startPoint, a) && onBorder(prev.at(-1).endPoint, b);
+        rt.set(e.id, keep ? prev : routeBetween(a, b));
+      }
+      return { nodeRects: placed, zoneRects: zr, routes: rt };
+    };
+    ({ nodeRects, zoneRects, routes } = seededPass(seed.nodes, seed.zones, seed.edges, null));
+
+    // BUG-78: a zone far larger than a fresh layout of the view needs is mostly empty; lay the view out compactly again. A zone that
+    // holds a pinned node (or contains one) is the user's doing and is left out of the comparison.
+    const fresh = await elkGraphLayout(model, sizes);
+    const pinnedZones = new Set([...pinned].flatMap((id) => zones.chain(nodeZone.get(id))));
+    const sparse = zones.ids.some((id) => {
+      const f = fresh.abs.get(`z:${id}`);
+      const r = zoneRects.get(id);
+      return f && r && !pinnedZones.has(id) && r.w * r.h > SPARSE_RATIO * f.w * f.h;
+    });
+    if (sparse) {
+      if (pinned.size === 0) {
+        nodeRects = new Map(nodes.map((n) => [n.id, fresh.abs.get(`n:${n.id}`)]));
+        zoneRects = new Map((model.zones ?? []).map((z) => [z.id, fresh.abs.get(`z:${z.id}`)]));
+        routes = new Map((model.edges ?? []).map((e) => [e.id, fresh.routes.get(`e:${e.id}`) ?? []]));
+      } else {
+        // only the pins are seeded; every other node is parked at the place a fresh layout gave it
+        const onlyPins = Object.fromEntries([...pinned].map((id) => [id, seed.nodes[id]]));
+        ({ nodeRects, zoneRects, routes } = seededPass(onlyPins, {}, {}, (id) => centre(fresh.abs.get(`n:${id}`))));
+      }
     }
   }
 
