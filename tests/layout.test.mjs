@@ -808,3 +808,83 @@ test('l22 in every view of the golden fixture each zone box is at least its labe
   assert.ok(frames.length > 1, 'the golden fixture has views');
   assert.deepEqual(bad, []);
 });
+
+// BUG-95-7q7: Zones.boxes widens a seeded zone box to its label width but never checked the neighbouring zones, so a narrow zone with a
+// long label, seeded right beside another zone, grew into it. A seeded re-layout keeps every zone box clear of every other and wide
+// enough for its label, in the whole-system graph and in each view.
+const twoZoneModel = () => {
+  const m = clone(model);
+  m.zones = m.zones.filter((z) => z.id === 'zb-web' || z.id === 'zg-ingress');
+  m.nodes = m.nodes.filter((n) => n.id === 'web-app' || n.id === 'ingress-gw').map((n) => ({ ...n, parent: undefined }));
+  m.edges = [];
+  m.entities = [];
+  m.relations = [];
+  m.access = [];
+  m.sequences = [];
+  m.views = [{ id: 'pair', title: 'Pair', nodes: ['web-app', 'ingress-gw'] }];
+  return m;
+};
+test('l24 a seeded layout with a narrow zone of a long label beside another zone re-lays with no zone box overlap and the label fitting', async () => {
+  const { layoutModel } = await lazy();
+  const m = twoZoneModel();
+  const fresh = await layoutModel(m);
+  const need = (id) => String(m.zones.find((z) => z.id === id).label ?? id).length * 8.2 + 24;
+  // the seed: each zone box hugs its node (narrower than the label of zb-web) and the two sit side by side, 60px between the nodes, left to right
+  const seed = clone(fresh);
+  for (const frame of [seed.graph, seed.views.pair]) {
+    const a = frame.nodes['web-app'], b = frame.nodes['ingress-gw'];
+    a.x = 100; a.y = 100; b.x = a.x + a.w + 60; b.y = 100;
+    frame.zones['zb-web'] = { x: a.x - 12, y: a.y - 36, w: a.w + 24, h: a.h + 48 };
+    frame.zones['zg-ingress'] = { x: b.x - 12, y: b.y - 36, w: b.w + 24, h: b.h + 48 };
+  }
+  assert.ok(seed.graph.zones['zb-web'].w < need('zb-web'), 'the seeded zone is narrower than its label');
+  const next = await layoutModel(m, { layout: seed });
+  const bad = [];
+  for (const [name, frame] of [['whole system', next.graph], ['view pair', next.views.pair]]) {
+    const ids = Object.keys(frame.zones);
+    assert.equal(ids.length, 2, `${name}: both zones have a box`);
+    for (const id of ids) {
+      if (frame.zones[id].w + 0.01 < need(id)) bad.push(`${name}: zone ${id} is ${frame.zones[id].w}px wide, its label needs ${need(id).toFixed(1)}px`);
+    }
+    if (overlap(frame.zones[ids[0]], frame.zones[ids[1]])) bad.push(`${name}: zone boxes ${ids[0]} and ${ids[1]} overlap`);
+    for (const n of Object.values(m.nodes)) if (frame.nodes[n.id] && !inside(frame.nodes[n.id], frame.zones[n.zone])) bad.push(`${name}: ${n.id} lies outside zone ${n.zone}`);
+  }
+  assert.deepEqual(bad, []);
+  const again = await layoutModel(clone(m), { layout: clone(seed) });
+  assert.equal(JSON.stringify(again), JSON.stringify(next), 'two runs differ');
+});
+
+// the same, with a zone on each side of the narrow long-labelled one: neither side has room, so the neighbouring members shift
+test('l25 a narrow long-labelled zone boxed in by a zone on each side re-lays with no zone box overlap, the label fitting and the nodes inside their zones', async () => {
+  const { layoutModel } = await lazy();
+  const m = twoZoneModel();
+  m.zones = clone(model).zones.filter((z) => ['zx-partners', 'zb-web', 'zg-ingress'].includes(z.id));
+  m.nodes = clone(model).nodes.filter((n) => ['carrier-api', 'web-app', 'ingress-gw'].includes(n.id)).map((n) => ({ ...n, parent: undefined }));
+  m.views = [{ id: 'trio', title: 'Trio', nodes: ['carrier-api', 'web-app', 'ingress-gw'] }];
+  const fresh = await layoutModel(m);
+  const need = (id) => String(m.zones.find((z) => z.id === id).label ?? id).length * 8.2 + 24;
+  const seed = clone(fresh);
+  for (const frame of [seed.graph, seed.views.trio]) {
+    let x = 100;
+    for (const [id, zone] of [['carrier-api', 'zx-partners'], ['web-app', 'zb-web'], ['ingress-gw', 'zg-ingress']]) {
+      const n = frame.nodes[id];
+      n.x = x; n.y = 100;
+      frame.zones[zone] = { x: n.x - 12, y: n.y - 36, w: n.w + 24, h: n.h + 48 };
+      x += n.w + 60;
+    }
+  }
+  assert.ok(seed.graph.zones['zb-web'].w < need('zb-web'), 'the seeded zone is narrower than its label');
+  const next = await layoutModel(m, { layout: seed });
+  const bad = [];
+  for (const [name, frame] of [['whole system', next.graph], ['view trio', next.views.trio]]) {
+    const ids = Object.keys(frame.zones);
+    assert.equal(ids.length, 3, `${name}: every zone has a box`);
+    for (const id of ids) if (frame.zones[id].w + 0.01 < need(id)) bad.push(`${name}: zone ${id} is ${frame.zones[id].w}px wide, its label needs ${need(id).toFixed(1)}px`);
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) if (overlap(frame.zones[ids[i]], frame.zones[ids[j]])) bad.push(`${name}: zone boxes ${ids[i]} and ${ids[j]} overlap`);
+    for (const n of m.nodes) if (!inside(frame.nodes[n.id], frame.zones[n.zone])) bad.push(`${name}: ${n.id} lies outside zone ${n.zone}`);
+  }
+  assert.deepEqual(bad, []);
+  const again = await layoutModel(clone(m), { layout: clone(seed) });
+  assert.equal(JSON.stringify(again), JSON.stringify(next), 'two runs differ');
+  assert.equal(JSON.stringify((await layoutModel(m, { layout: next })).graph), JSON.stringify(next.graph), 'the output is not a fixed point');
+});

@@ -340,24 +340,77 @@ class Zones {
     return out;
   }
   related(a, b) { return this.chain(a).includes(b) || this.chain(b).includes(a); }
-  // zone boxes: required box = members' union + padding; a seed box that still holds it is kept
-  boxes(placed, nodeZone, seedZones) {
-    const out = new Map();
+  // zone boxes: required box = members' union + padding; a seed box that still holds it is kept. A box narrower than its label is
+  // widened to the label (BF9.20); BUG-95-7q7: the widening grows to the right unless that runs into another zone's box, then to the
+  // left, so it never reaches into a neighbour (when both sides are taken, separate() moves the neighbour's members).
+  boxes(placed, nodeZone, seedZones, labelFit = true) {
     const order = [...this.ids].sort((a, b) => this.chain(b).length - this.chain(a).length || (a < b ? -1 : 1));
-    for (const id of order) {
-      const parts = [];
-      for (const [nid, r] of placed) if (nodeZone.get(nid) === id) parts.push(r);
-      for (const [cid, r] of out) if (this.parent.get(cid) === id) parts.push(r);
-      const seed = seedRect(seedZones[id]);
-      if (parts.length === 0) {
-        if (seed) out.set(id, seed);
-        continue;
+    const build = (labelFit, base) => {
+      const out = new Map();
+      const free = (id, r) => {
+        for (const [zid, b] of base) if (!this.related(zid, id) && !(out.has(zid) && zid !== id) && overlaps(r, b)) return false;
+        for (const [zid, b] of out) if (zid !== id && !this.related(zid, id) && overlaps(r, b)) return false;
+        return true;
+      };
+      for (const id of order) {
+        const parts = [];
+        for (const [nid, r] of placed) if (nodeZone.get(nid) === id) parts.push(r);
+        for (const [cid, r] of out) if (this.parent.get(cid) === id) parts.push(r);
+        const seed = seedRect(seedZones[id]);
+        if (parts.length === 0) {
+          if (seed) out.set(id, seed);
+          continue;
+        }
+        const grown = growZone(union(parts));
+        const minW = labelFit ? this.minW.get(id) ?? 0 : 0;
+        let need = grown;
+        if (minW > grown.w) {
+          const right = { ...grown, w: minW };
+          const left = { ...grown, x: grown.x + grown.w - minW, w: minW };
+          need = free(id, right) || !free(id, left) ? right : left;
+        }
+        out.set(id, seed && contains(seed, need) ? seed : need);
       }
-      const grown = growZone(union(parts));
-      const need = { ...grown, w: Math.max(grown.w, this.minW.get(id) ?? 0) };
-      out.set(id, seed && contains(seed, need) ? seed : need);
+      return out;
+    };
+    return build(labelFit, build(false, new Map()));
+  }
+  // the first pair of unrelated zone boxes that overlap in `boxes` but not in `ref`, or null
+  clash(boxes, ref) {
+    const ids = [...boxes.keys()].sort();
+    for (let i = 0; i < ids.length; i++) {
+      for (let j = i + 1; j < ids.length; j++) {
+        if (this.related(ids[i], ids[j]) || !overlaps(boxes.get(ids[i]), boxes.get(ids[j]))) continue;
+        if (!(ref.has(ids[i]) && ref.has(ids[j]) && overlaps(ref.get(ids[i]), ref.get(ids[j])))) return [ids[i], ids[j]];
+      }
     }
-    return out;
+    return null;
+  }
+  // BUG-95-7q7: zone boxes widened to a label can still meet a neighbour on both sides; move the members of the zone on the right
+  // (or of the left one when the right one holds a pin) clear of it, then rebuild the boxes. Only an overlap the label widening
+  // caused is resolved (boxes that overlap without it are the user's doing and stay as they are). Bounded; pins never move.
+  separate(placed, nodeZone, seedZones, pinned) {
+    let seeds = seedZones;
+    let boxes = this.boxes(placed, nodeZone, seeds);
+    for (let guard = 0; guard < 4 * this.ids.length + 4; guard++) {
+      const pair = this.clash(boxes, this.boxes(placed, nodeZone, seeds, false));
+      if (!pair) break;
+      const [a, b] = boxes.get(pair[0]).x <= boxes.get(pair[1]).x ? pair : [pair[1], pair[0]]; // a is the left one
+      const holds = (z) => [...placed.keys()].filter((nid) => this.chain(nodeZone.get(nid)).includes(z));
+      const pins = (z) => holds(z).some((nid) => pinned.has(nid));
+      const [mover, dir] = !pins(b) ? [b, 1] : !pins(a) ? [a, -1] : [null, 0];
+      if (!mover) break;
+      const ra = boxes.get(a), rb = boxes.get(b);
+      const dx = dir > 0 ? ra.x + ra.w + GRID - rb.x : rb.x - GRID - (ra.x + ra.w);
+      seeds = { ...seeds }; // the seed boxes of the zones that moved no longer fit; the others stay
+      for (const nid of holds(mover)) {
+        const r = placed.get(nid);
+        placed.set(nid, { ...r, x: r.x + dir * dx });
+        for (const z of this.chain(nodeZone.get(nid))) delete seeds[z];
+      }
+      boxes = this.boxes(placed, nodeZone, seeds);
+    }
+    return boxes;
   }
 }
 
@@ -455,7 +508,7 @@ async function layoutGraph(model, seed) {
       }
       const ctx = { zones, placed, nodeZone, seedZones: sz };
       for (const { n, size, prefer } of pending) placed.set(n.id, parkNode(n.id, size, prefer, ctx));
-      const zr = zones.boxes(placed, nodeZone, sz);
+      const zr = zones.separate(placed, nodeZone, sz, pinned);
       // zones without members and without a seed box: a small box below the drawing
       for (const id of zones.ids) {
         if (zr.has(id)) continue;
