@@ -755,3 +755,19 @@ test('l20 in a grouped view with an open group no count badge overlaps a box and
   }
   assert.deepEqual(bad, []);
 });
+
+test('l22 in every view of the golden fixture each zone box is at least its label width at 11px plus padding', async () => {
+  const { layoutModel } = await lazy();
+  const layout = await layoutModel(model);
+  const need = (z) => String(z.label ?? z.id).length * 8.2 + 24; // 11px capitals with letter spacing, plus the box padding
+  const frames = [['whole system', layout.graph], ...Object.entries(layout.views).map(([id, v]) => [`view ${id}`, v])];
+  const bad = [];
+  for (const [name, frame] of frames) {
+    for (const [id, box] of Object.entries(frame.zones)) {
+      const z = model.zones.find((x) => x.id === id);
+      if (box.w + 0.01 < need(z)) bad.push(`${name}: zone ${id} is ${box.w}px wide, its label needs ${need(z).toFixed(1)}px`);
+    }
+  }
+  assert.ok(frames.length > 1, 'the golden fixture has views');
+  assert.deepEqual(bad, []);
+});

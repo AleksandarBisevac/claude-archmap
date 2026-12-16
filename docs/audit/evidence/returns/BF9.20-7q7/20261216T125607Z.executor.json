@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "full suite: TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-16T13:01:04Z",
+    "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: l22 (house FAIL) (l22 in every view of the golden fixture each zone box is at least its label width at 11px plus padding: the runner locates it in no declared test file) - SELFTEST FAILED: 21/22 cases passed; --case l22 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/layout.mjs: added module-level labelW/zoneLabelW (up10(len*LABEL_CHAR + pad.left + 24), the grouped layout's own rule, now shared; grouped layout's local labelW removed). Fresh ELK layout: each zone node gets elk.nodeSize.constraints=MINIMUM_SIZE and elk.nodeSize.minimum=(labelW, 0). Seeded layout: Zones.minW per zone; Zones.boxes widens the required box to the label width (a seed box that holds it is still kept); the memberless fallback zone box is max(200, label width). tests/layout.test.mjs: new case l22 checks every zone box in graph and every view is >= len*8.2+24. Full suite: 761/761 pass (TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs). Golden fixtures: no change needed, none moved. Self-map: re-ran layout.mjs --layout (keeps pins) and render.mjs with the committed commands; both exit 0 and architecture.layout.json and archmap.html came out byte-identical (git shows no diff), since no self-map zone was narrower than its label. Dependants: scripts/layout.mjs importers (export, golden, issues-overlay, render, viewer tests) and the layout.json/archmap.html referencing docs still correct: suite green, fixture outputs and docs files unchanged.",
+    "descriptive": "Zone boxes in non-grouped views are at least as wide as their uppercase label plus padding, so labels no longer overflow."
+  },
+  "testsAdded": [
+    "l22: in the whole-system graph and every view of the golden fixture each zone box is at least label length * 8.2 + 24 px wide"
+  ],
+  "casesAdded": [
+    "l22"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:dab0ef027a7ecc5dfcadb3e9266fda02861cde8aafc2adc5829590a0672d7490\",\"dirtyDigest\":\"sha256:98ed8f29077448e85e12afd810d72b09a279586384742ce9e1fbf6ec68c8d0f5\",\"dirtyPaths\":{\"scripts/layout.mjs\":\"ea3d60421e60dded\",\"tests/layout.test.mjs\":\"1f7424c7ae3f0c72\"},\"head\":\"777eb05\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"docs/architecture/architecture.layout.json\",\"docs/architecture/archmap.html\",\"scripts/layout.mjs\",\"tests/layout.test.mjs\"],\"scopeDigest\":\"sha256:4f6bd49af3a569ec012fb8a62fb8be1eb027bcdd5c716771f6f252ceda6889e7\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

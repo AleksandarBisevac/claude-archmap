@@ -61,6 +61,9 @@ const EPS = 0.01;
 // sizes (deterministic text metrics; no DOM)
 
 const ZONE_PAD = { top: 36, left: 18, right: 18, bottom: 18 };
+// BUG-90: a container (zone or open-group frame) is never narrower than its uppercase label plus padding, in every view
+const labelW = (text, pad) => up10(String(text).length * LABEL_CHAR + pad.left + 24);
+const zoneLabelW = (z) => labelW(z.label ?? z.id, ZONE_PAD);
 const NODE_GAP = 14; // clear space kept around a parked node
 const GRID = 20;
 // BUG-78: a seeded layout keeps a seed box that still holds its nodes, so a zone never shrinks; a zone whose box is more than
@@ -186,7 +189,11 @@ async function elkGraphLayout(model, sizes) {
   const zoneNode = new Map(
     zones.map((z) => [z.id, {
       id: `z:${z.id}`, children: [],
-      layoutOptions: { 'elk.padding': `[top=${ZONE_PAD.top},left=${ZONE_PAD.left},bottom=${ZONE_PAD.bottom},right=${ZONE_PAD.right}]` },
+      layoutOptions: {
+        'elk.padding': `[top=${ZONE_PAD.top},left=${ZONE_PAD.left},bottom=${ZONE_PAD.bottom},right=${ZONE_PAD.right}]`,
+        'elk.nodeSize.constraints': 'MINIMUM_SIZE',
+        'elk.nodeSize.minimum': `(${zoneLabelW(z)}, 0)`,
+      },
     }]),
   );
   const root = { id: 'root', layoutOptions: ELK_ROOT, children: [], edges: [] };
@@ -316,6 +323,7 @@ function park(size, prefer, ok, fallback) {
 class Zones {
   constructor(model) {
     this.ids = (model.zones ?? []).map((z) => z.id).sort();
+    this.minW = new Map((model.zones ?? []).map((z) => [z.id, zoneLabelW(z)]));
     this.parent = new Map();
     const known = new Set(this.ids);
     for (const z of model.zones ?? []) this.parent.set(z.id, z.parent !== undefined && known.has(z.parent) && z.parent !== z.id ? z.parent : null);
@@ -342,7 +350,8 @@ class Zones {
         if (seed) out.set(id, seed);
         continue;
       }
-      const need = growZone(union(parts));
+      const grown = growZone(union(parts));
+      const need = { ...grown, w: Math.max(grown.w, this.minW.get(id) ?? 0) };
       out.set(id, seed && contains(seed, need) ? seed : need);
     }
     return out;
@@ -448,7 +457,7 @@ async function layoutGraph(model, seed) {
       for (const id of zones.ids) {
         if (zr.has(id)) continue;
         const all = union([...placed.values(), ...zr.values()].concat([{ x: 0, y: 0, w: 1, h: 1 }]));
-        zr.set(id, { x: all.x, y: all.y + all.h + 2 * GRID, w: 200, h: 80 });
+        zr.set(id, { x: all.x, y: all.y + all.h + 2 * GRID, w: Math.max(200, zones.minW.get(id) ?? 0), h: 80 });
       }
       const rt = new Map();
       for (const e of model.edges ?? []) {
@@ -1088,7 +1097,6 @@ export async function layoutGroupState(sub, g, open, { route = routeDetour } = {
   const members = new Set(open ? g.list.find((x) => x.id === open).nodes : []);
   const zones = [...sub.zones].sort(byId);
   const known = new Set(zones.map((z) => z.id));
-  const labelW = (text, pad) => up10(String(text).length * LABEL_CHAR + pad.left + 24);
   const root = { id: 'root', pad: { top: 0, left: 0, right: 0, bottom: 0 }, children: [], minW: 0 };
   const zoneNode = new Map(zones.map((z) => [z.id, { id: `z:${z.id}`, zone: z.id, pad: ZONE_PAD, children: [], minW: labelW(z.label ?? z.id, ZONE_PAD) }]));
   for (const z of zones) (z.parent !== undefined && known.has(z.parent) && z.parent !== z.id ? zoneNode.get(z.parent) : root).children.push(zoneNode.get(z.id));

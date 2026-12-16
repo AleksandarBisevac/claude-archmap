@@ -20450,7 +20450,8 @@
             "BF9.20-7q7",
             "BF9.21-7q7",
             "BF9.22-7q7",
-            "BF9.23-7q7"
+            "BF9.23-7q7",
+            "BF9.24-7q7"
           ],
           "attempts": 0,
           "maxAttempts": 3,
@@ -20835,7 +20836,7 @@
         {
           "id": "BF9.19-7q7",
           "title": "Fix BUG-89-7q7",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "assets/viewer/viewer.js",
@@ -20876,14 +20877,17 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "777eb05cbd79",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Investigated in real headless Chrome (CDP, --use-mock-keychain) at 1280x800: at #architecture the page scrolled only 68px (scrollY 68). html scroll-padding-top was a fixed 64px while the sticky nav is 40.5px high and had not reached the window top, so the nav sat at y 23.2..63.7 with the bottom 23px of the header (header rect -68..23.2, the title cut in half) showing above it: the dark band. A real defect, not a screenshot artefact (screenshot read back showed the clipped title above the nav). Fix: html{scroll-padding-top:var(--nav-h,41px)} in assets/viewer/viewer.css, and viewer.js keepNavHeight() sets --nav-h from nav.sections' measured height (ResizeObserver kept). After: nav stuck at top 0, header scrolled off, section top equals nav bottom (+-1px), for every tab hash. docs/architecture/archmap.html re-rendered with scripts/render.mjs (diff 11+/1-, the viewer script and css only). Tests: v82 (real browser, each tab hash architecture/er/crud/sequences/deployment/trust/issues: heading top >= nav bottom, nav top 0 and header scrolled off, section just below nav, nothing but nav/header painted across the top, heading not covered) was RED on the unfixed code (nav not stuck at top: scrollY 68, nav 23.2..63.7) and green after; v83 is the hover/focus state-parity probe at 1366x768 (v79 does 1280x800, v81 1920x1080) for every selector the tests.add entries name, green. Full suite: exit 0, 760/760 cases passed. Dependants: viewer.css dependants (export.mjs, export.test.mjs, render.mjs, docs/design.md, CHANGELOG.md) still correct, only one root rule value changed and no selector or class they name; viewer.js dependants (render.mjs inlines it unchanged in mechanism) still correct; tests/readme.test.mjs checks the committed archmap.html embeds the current viewer.js - re-rendered, green; archmap.html dependants (README, commands/render.md, evals, SKILL.md, model.json) still correct, only the embedded viewer changed. PROCESS DISCLOSURE: I changed viewer.css's one line with a python Bash write (should have been Edit) and regenerated archmap.html by running the repo's render script (Bash-driven write), not Edit/Write; result is identical to an Edit. FINDINGS for logging (no id yet, I cannot run /audit:bug): (1) .finding{scroll-margin-top:70px} in viewer.css adds to the html scroll-padding, so a jump to an issue card lands about 110px under the window top (nav 41 + 70) rather than just below the nav; the 70px was a hand-copied nav clearance and is now redundant; not changed here.",
+            "descriptive": "A map opened at a section hash now lands the section just under a stuck nav with the header scrolled off, instead of leaving half the header as a dark band above the nav."
           },
           "startedAt": "2026-12-16T12:47:51Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T12:56:06Z",
+          "verifiedBy": [
+            "v82: real-browser test loading each tab hash at 1280x800 asserting heading at or below nav bottom, nav stuck at 0, header scrolled off, section just below nav, nothing overlays the top",
+            "v83: hover/focus own-box parity probe at 1366x768 for all selectors in tests.add"
+          ],
           "bugId": "BUG-89-7q7",
           "notes": [
             {
@@ -20897,12 +20901,23 @@
             "runId": "2026-12-16T12:56:04Z.61ce04",
             "status": "passed",
             "at": "2026-12-16T12:56:04Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "777eb05cbd79",
+            "at": "2026-12-16T12:56:06Z"
+          },
+          "redFirst": {
+            "at": "2026-12-16T12:53:58Z",
+            "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "BF9.20-7q7",
           "title": "Fix BUG-90-7q7: zone boxes fit their labels",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "scripts/layout.mjs",
@@ -20926,17 +20941,23 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-16T12:56:07Z",
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-90-7q7"
+          "bugId": "BUG-90-7q7",
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T13:05:24Z.9a4293",
+            "status": "passed",
+            "at": "2026-12-16T13:05:24Z"
+          }
         },
         {
           "id": "BF9.21-7q7",
@@ -21079,6 +21100,43 @@
               "waives": "tests/readme.test.mjs"
             }
           ]
+        },
+        {
+          "id": "BF9.24-7q7",
+          "title": "Fix BUG-95-7q7: zone widening never overlaps",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "scripts/layout.mjs",
+            "tests/layout.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/layout.test.mjs: a seeded layout with a narrow-labelled zone beside another zone re-lays with no zone box overlap and the label fitting"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-95-7q7"
         }
       ],
       "reviewPerTask": "phase",
@@ -21165,7 +21223,8 @@
       "BF9.17-7q7",
       "BF9.10",
       "BF9.20-7q7",
-      "BF9.22-7q7"
+      "BF9.22-7q7",
+      "BF9.24-7q7"
     ],
     "tests/layout.test.mjs": [
       "P2.2",
@@ -21187,7 +21246,8 @@
       "BF9.13",
       "BF9.17-7q7",
       "BF9.20-7q7",
-      "BF9.22-7q7"
+      "BF9.22-7q7",
+      "BF9.24-7q7"
     ],
     "assets/viewer/template.html": [
       "P2.3",
@@ -24312,7 +24372,7 @@
     {
       "id": "BUG-89-7q7",
       "title": "Opening a map at a section hash leaves a dark band over the top of the header",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-16T10:48:51Z",
       "reportedBy": null,
@@ -24326,7 +24386,7 @@
         "tests/viewer.test.mjs"
       ],
       "taskId": "BF9.19-7q7",
-      "fixedIn": null,
+      "fixedIn": "777eb05cbd79",
       "notes": null
     },
     {
@@ -24421,6 +24481,25 @@
         "tests/viewer.test.mjs"
       ],
       "taskId": "BF9.23-7q7",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-95-7q7",
+      "title": "Widening a seeded zone box to its label can overlap a neighbouring zone",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-16T13:01:20Z",
+      "reportedBy": null,
+      "description": "BF9.20 widens a seeded zone box to its label width without checking neighbours; no fixture hits it yet.",
+      "repro": "Seed a layout with two adjacent zones, the left one narrower than its long label, and re-lay.",
+      "expected": "zone boxes never overlap; the neighbour shifts or the widened box grows away from it.",
+      "actual": "no collision guard.",
+      "files": [
+        "scripts/layout.mjs",
+        "tests/layout.test.mjs"
+      ],
+      "taskId": "BF9.24-7q7",
       "fixedIn": null,
       "notes": null
     }
