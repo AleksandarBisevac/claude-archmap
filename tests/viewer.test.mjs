@@ -2855,3 +2855,63 @@ test('v60 a real browser: each graph view keeps its own zoom and scroll offset a
     same(await fig(), camA2, 'view A after the resize and a round trip to the Sequences tab');
   });
 });
+
+// BF9.4 (BUG-73): the print stylesheet. A printed figure is the whole drawing at the page width: not scrolled, not clipped, no
+// controls, no edge shadows, no path finder, and no page break through it. The inline pixel sizes the camera sets are overridden.
+const viewerCss = readFileSync(fileURLToPath(new URL('../assets/viewer/viewer.css', import.meta.url)), 'utf8');
+function printRules(css) {
+  const out = [];
+  for (let at = css.indexOf('@media print'); at >= 0; at = css.indexOf('@media print', at + 1)) {
+    let i = css.indexOf('{', at), depth = 0, j = i;
+    for (; j < css.length; j++) { if (css[j] === '{') depth++; else if (css[j] === '}' && --depth === 0) break; }
+    out.push(css.slice(i + 1, j));
+  }
+  return out.join('\n');
+}
+
+test('v61 the stylesheet carries @media print rules that show each figure whole (canvas unclipped, drawing at the page width, no page break inside) and hide the zoom controls, the hint, the edge shadows and the path finder', () => {
+  const p = printRules(viewerCss);
+  assert.ok(p.length > 0, 'no @media print block');
+  const hidden = ['.fig-scale', '.pathbar', 'figure.cam::after'];
+  for (const sel of hidden) assert.match(p, new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[^{}]*(?:,[^{}]*)*\\{[^}]*display:\\s*none'), `print does not hide ${sel}`);
+  assert.match(p, /\.fig-scroll[^{}]*\{[^}]*overflow:\s*visible\s*!important/, 'the canvas is still a scroller in print');
+  assert.match(p, /\.fig-scroll[^{}]*\{[^}]*height:\s*auto\s*!important/, 'the canvas keeps its screen height in print (the inline height needs !important to be beaten)');
+  assert.match(p, /\.fig-scroll svg[^{}]*\{[^}]*width:\s*100%\s*!important/, 'the drawing is not set to the page width in print');
+  assert.match(p, /\.fig-scroll svg[^{}]*\{[^}]*height:\s*auto\s*!important/, 'the drawing keeps its inline pixel height in print');
+  assert.match(p, /figure[^{}]*\{[^}]*break-inside:\s*avoid/, 'a figure may break across pages');
+});
+
+test('v62 a real browser in print media, a figure zoomed to 300% and scrolled: the canvas has nothing to scroll, the whole drawing is inside it at its own aspect ratio, and the zoom row, hint, edge shadows and path finder are not rendered', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  await withTrustedPage(clean, chrome, { width: 1280, height: 800 }, async (page) => {
+    await page.eval(`(function(){ var b = document.querySelector('#architecture .fig-scale [data-zoom="in"]'); for (var i = 0; i < 10; i++) b.click(); var sc = document.querySelector('#arch').parentNode; sc.scrollLeft = 80; sc.scrollTop = 40; })()`);
+    await page.frames(3);
+    const probe = `(function(){
+      var svg = document.getElementById('arch'), sc = svg.parentNode, fig = sc.closest('figure'), vb = svg.viewBox.baseVal;
+      var s = svg.getBoundingClientRect(), c = sc.getBoundingClientRect();
+      var disp = function(el, p){ return getComputedStyle(el, p).display; };
+      return { sw: sc.scrollWidth, cw: sc.clientWidth, sh: sc.scrollHeight, ch: sc.clientHeight, sl: sc.scrollLeft, st: sc.scrollTop,
+        ox: getComputedStyle(sc).overflowX, oy: getComputedStyle(sc).overflowY,
+        inside: s.left >= c.left - 1 && s.right <= c.right + 1 && s.top >= c.top - 1 && s.bottom <= c.bottom + 1,
+        w: s.width, h: s.height, ratio: vb.width / vb.height, cwidth: c.width,
+        row: disp(document.querySelector('#architecture .fig-scale')), hint: document.querySelector('#architecture .fig-hint').getClientRects().length ? 'rendered' : 'none',
+        after: disp(fig, '::after'), pathbar: disp(document.getElementById('pathbar')), breakInside: getComputedStyle(fig).breakInside };
+    })()`;
+    const screen = await page.eval(probe);
+    assert.ok(screen.sw > screen.cw + 1 || screen.sh > screen.ch + 1, 'the 300% drawing overflows its canvas on screen');
+    assert.notEqual(screen.row, 'none', 'the zoom row is shown on screen');
+    assert.notEqual(screen.pathbar, 'none', 'the path finder is shown on screen');
+    await page.send('Emulation.setEmulatedMedia', { media: 'print' });
+    await page.frames(3);
+    const p = await page.eval(probe);
+    assert.ok(p.sw <= p.cw + 1 && p.sh <= p.ch + 1, `in print the canvas still overflows (${p.sw}x${p.sh} in ${p.cw}x${p.ch})`);
+    assert.equal(p.ox, 'visible'); assert.equal(p.oy, 'visible');
+    assert.equal(p.sl, 0, 'in print the canvas is scrolled sideways'); assert.equal(p.st, 0, 'in print the canvas is scrolled down');
+    assert.ok(p.inside, 'in print the drawing is clipped by its canvas');
+    assert.ok(p.w <= p.cwidth + 1, `in print the drawing (${p.w}px) is wider than the page column (${p.cwidth}px)`);
+    near(p.w / p.h, p.ratio, 0.02, 'in print the drawing keeps its aspect ratio');
+    for (const k of ['row', 'hint', 'after', 'pathbar']) assert.equal(p[k], 'none', `in print ${k} is rendered`);
+    assert.equal(p.breakInside, 'avoid', 'a figure may break across pages');
+  });
+});

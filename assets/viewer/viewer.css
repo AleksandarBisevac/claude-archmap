@@ -132,7 +132,15 @@ figure.cam.edge-b{--sh-b:inset 0 -14px 12px -12px var(--edge-shade)}
 .fig-scale .fig-hint{font-size:12px;color:var(--muted);opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
 .fig-scale .fig-hint.show{opacity:1}
 @media (max-width:639px){.fig-scale .fig-hint{display:none}}
-@media print{figure.cam::after{display:none}}
+/* print (BUG-73): each figure whole, at the page width: the canvas is not a scroller and has no fixed height, the drawing drops the pixel
+   size the camera gave it (the inline style, hence !important) and follows its viewBox; no zoom row, hint, edge shadow or path
+   finder; a page break does not go through a figure */
+@media print{
+  figure.cam::after,.fig-scale,.pathbar{display:none!important}
+  figure{break-inside:avoid;page-break-inside:avoid}
+  .fig-scroll{display:block;overflow:visible!important;height:auto!important}
+  .fig-scroll svg{width:100%!important;height:auto!important;max-width:100%;max-height:90vh;margin:0}
+}
 figure{margin:0}
 figcaption{padding:10px 14px 14px;font-size:13px;color:var(--muted);border-top:1px solid var(--line)}
 figcaption:empty{display:none}
