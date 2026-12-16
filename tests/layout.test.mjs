@@ -783,3 +783,109 @@ test('l19 in a grouped view with 4 groups over 3 zones and 8 aggregated relation
   for (let i = 0; i < pills.length; i++) for (let j = i + 1; j < pills.length; j++) if (overlap(grow(pills[i]), grow(pills[j]))) clash.push(`${pills[i].label} / ${pills[j].label}`);
   assert.deepEqual(clash, [], `${clash.length} pairs of count badges are closer than ${BADGE_GAP}px`);
 });
+
+// BUG-77: after BUG-74 gave every aggregated line its own lane, the channels next to a hub group were still packed at a fixed width,
+// narrower than the lanes they carried, so on a real map about 30 pairs of lines still ran on one track beside the hub and badges sat
+// on other lines. The spoke fixture is shaped like that case: one hub group in the web zone linked both ways, by more than one type,
+// to six groups over three zones (two in each), a few loose components in each zone, and a thin web between the spokes.
+const spokeModel = () => {
+  const m = clone(model);
+  m.zones = m.zones.filter((z) => ['zx-partners', 'zd-stores', 'zb-web'].includes(z.id));
+  const node = (id, zone, path) => ({ id, zone, kind: 'module', level: 3, title: id, sub: [], role: `the ${id} module`, facts: [],
+    evidence: [{ path: path.replace('**', 'index.ts'), lines: '1' }], paths: [path] });
+  const folder = (f, zone, n) => Array.from({ length: n }, (_, j) => node(`${f}-${j}`, zone, `${f}/p${j}/**`));
+  const hub = folder('hub', 'zb-web', 8);
+  const spokes = [['alpha', 'zb-web'], ['bravo', 'zb-web'], ['carbon', 'zd-stores'], ['delta', 'zd-stores'], ['ember', 'zx-partners'], ['flint', 'zx-partners']]
+    .map(([f, zone]) => folder(f, zone, 4));
+  const loose = [node('vendor-a', 'zx-partners', 'vendor/**'), node('vendor-b', 'zx-partners', 'partner/**'),
+    ...['cache', 'queue', 'blob'].map((s) => node(`st-${s}`, 'zd-stores', `${s}/**`)),
+    ...['boot', 'config', 'health'].map((s) => node(`web-${s}`, 'zb-web', `${s}/**`))];
+  m.nodes = [...hub, ...spokes.flat(), ...loose];
+  const edges = [];
+  const add = (from, to, type) => edges.push({ id: `s${edges.length + 1}`, from, to, type, desc: type,
+    evidence: [{ path: `src/x/${edges.length + 1}.ts`, lines: '1' }], confidence: 'verified', foundBy: 'static' });
+  const many = (as, bs, type, n) => { for (let i = 0; i < n; i++) add(as[i % as.length].id, bs[(i * 3 + 1) % bs.length].id, type); };
+  // every spoke leans on the hub by two types, and the hub calls back into it
+  spokes.forEach((s, i) => { many(s, hub, 'call', 3 + (i % 3)); many(s, hub, 'sql', 2); many(hub, s, 'call', 2 + (i % 2)); });
+  // a thin web between spokes, across zones
+  many(spokes[0], spokes[2], 'sql', 2); many(spokes[1], spokes[4], 'call', 2); many(spokes[3], spokes[5], 'call', 2);
+  // the loose components' lines
+  add('web-boot', 'hub-0', 'call'); add('web-config', 'hub-1', 'call'); add('hub-2', 'st-cache', 'sql'); add('hub-3', 'st-queue', 'sql');
+  add('vendor-a', 'hub-4', 'call'); add('vendor-b', 'alpha-0', 'call'); add('carbon-1', 'st-blob', 'sql'); add('web-health', 'ember-2', 'call');
+  m.edges = edges;
+  m.entities = []; m.relations = []; m.access = []; m.sequences = [];
+  m.views = [{ id: 'trust', title: 'Trust', zones: ['zx-partners', 'zd-stores', 'zb-web'] }];
+  return m;
+};
+// the aggregated line pairs that share a segment, and the count badges that sit over a line not their own, in one group state
+const crowding = (m, g, state, open) => {
+  const drawn = (id) => (g.of[id] && g.of[id] !== open ? g.of[id] : id);
+  const isGroup = (id) => g.list.some((x) => x.id === id);
+  const lines = new Map();
+  for (const e of m.edges) {
+    const a = drawn(e.from), b = drawn(e.to);
+    if (a === b) continue;
+    const k = `${a}>${b}`;
+    if (!lines.has(k)) lines.set(k, new Map());
+    lines.get(k).set(e.type, (lines.get(k).get(e.type) ?? 0) + 1);
+  }
+  const pts = new Map([...lines.keys()].map((k) => [k, state.edges[k] ? routePts(state.edges[k]) : null]));
+  const missing = [...pts].filter(([, p]) => !p).map(([k]) => k);
+  const agg = [...lines.keys()].filter((k) => k.split('>').some(isGroup)).sort();
+  const shared = [];
+  for (let i = 0; i < agg.length; i++) {
+    for (let j = i + 1; j < agg.length; j++) {
+      const a = pts.get(agg[i]), b = pts.get(agg[j]);
+      if (!a || !b) continue;
+      const s = Math.max(sharedLength(a, b), sharedLength(b, a));
+      if (s > 12) shared.push(`${agg[i]} / ${agg[j]} (${s.toFixed(0)}px)`);
+    }
+  }
+  const under = [];
+  for (const [k, types] of lines) {
+    const [a, b] = k.split('>');
+    if (!pts.get(k)) continue;
+    for (const [type, count] of types) {
+      if (count === 1 && !isGroup(a) && !isGroup(b)) continue; // one relation between two nodes is drawn as itself, with no badge
+      const p = state.edges[k].badges && state.edges[k].badges[type];
+      if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) { missing.push(`${k} ${type} badge`); continue; }
+      const w = badgeW(count), pill = { x: p.x - w / 2, y: p.y - BADGE_H / 2, w, h: BADGE_H };
+      for (const [o, q] of pts) if (o !== k && q && q.slice(1).some((r, i) => segInside(q[i], r, pill))) under.push(`${k} ${type} over ${o}`);
+    }
+  }
+  return { missing, shared, under };
+};
+
+// The open-group states of the spoke fixture drew 172 crowdings (a shared segment or a badge over another line) before BUG-77; the
+// widened channels leave 21, most in the state with the hub itself open (every line of the view ends in it). OPEN_CROWD_MAX locks
+// that remainder in, so it can only fall; the overview holds none.
+const OPEN_CROWD_MAX = 24;
+const STATE_H_MAX = 1200; // px: the tallest state of the spoke fixture (968 with BUG-77's widened gaps, 728 before)
+
+test('l20 a grouped view with a hub group linked to 6 groups over 3 zones: the overview has no aggregated line pair sharing a segment and no count badge over another line, the open-group states keep under OPEN_CROWD_MAX such crowdings, and every state is deterministic and stays within PACK_W wide and STATE_H_MAX tall', async () => {
+  const { viewProjection, folderGroups, layoutGroupState, PACK_W } = await lazy();
+  const m = spokeModel();
+  const sub = viewProjection(m, m.views[0]);
+  const g = folderGroups(sub.nodes);
+  assert.equal(g.list.length, 7, `the fixture has seven groups: ${g.list.map((x) => x.id).join(', ')}`);
+  assert.equal(new Set(g.list.map((x) => x.zone)).size, 3, 'over three zones');
+  const hub = g.list.find((x) => x.nodes.includes('hub-0')).id;
+  const spokes = new Set(m.edges.filter((e) => g.of[e.from] === hub || g.of[e.to] === hub).map((e) => (g.of[e.from] === hub ? g.of[e.to] : g.of[e.from])));
+  assert.equal([...spokes].filter((id) => id && id !== hub).length, 6, 'the hub group is linked to six groups');
+  const overview = [], open = [];
+  for (const id of [null, ...g.list.map((x) => x.id)]) {
+    const name = id ? `open ${id}` : 'overview';
+    const st = await layoutGroupState(sub, g, id);
+    assert.equal(JSON.stringify(await layoutGroupState(sub, folderGroups(sub.nodes), id)), JSON.stringify(st), `${name}: the routing is deterministic`);
+    // bounded: the widened gaps keep the width the viewer fits, and the rows grow apart by a bounded margin
+    const box = boxOf(Object.values(st.zones));
+    assert.ok(box.x + box.w <= PACK_W + 0.5, `${name}: ${Math.round(box.x + box.w)}px wide, over PACK_W ${PACK_W}`);
+    assert.ok(box.y + box.h <= STATE_H_MAX, `${name}: ${Math.round(box.y + box.h)}px tall, over ${STATE_H_MAX}`);
+    const { missing, shared, under } = crowding(m, g, st, id);
+    assert.deepEqual(missing, [], `${name}: lines or badges without a route`);
+    const bad = [...shared.map((s) => `${name}: shared ${s}`), ...under.map((u) => `${name}: badge ${u}`)];
+    (id ? open : overview).push(...bad);
+  }
+  assert.deepEqual(overview, [], `${overview.length} crowded lines or badges in the overview`);
+  assert.ok(open.length <= OPEN_CROWD_MAX, `${open.length} crowded lines or badges over the open-group states (at most ${OPEN_CROWD_MAX}):\n${open.join('\n')}`);
+});

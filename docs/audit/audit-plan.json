@@ -20441,7 +20441,7 @@
         {
           "id": "P20.13-ng0",
           "title": "Fix BUG-75-ng0",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "scripts/lib/prescan/fileindex.mjs",
@@ -20468,14 +20468,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "658cc865cc1d",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Added exported keepForModel(model) (with citedPaths and the nodeResolver import) to scripts/lib/prescan/fileindex.mjs. scripts/fileindex.mjs keeper() now returns keepForModel(model); its citedPaths copy and nodeResolver import are deleted. scripts/pipeline.mjs imports keepForModel, passes it to capFileIndex, and its citedPaths/keeperOf copies and the now-unused nodeResolver import are deleted. The shared rule is the pipeline's stricter isObj form (arrays are not nodes or evidence entries); the CLI copy accepted arrays there, which no valid model has. New test fi7c: helper semantics (mapped, cited, uncited, null/empty model), source check that neither caller defines its own citedPaths/keeperOf and both use keepForModel, and CLI --model --cap 14 stdout byte-equal to capFileIndex with keepForModel (the pipeline path). Full suite: TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs -> ALL PASS 787/787. Dependants: schema/archmap-files.schema.json, scripts/render.mjs, tests/commands.test.mjs, CHANGELOG.md, commands/render.md, docs/roadmap.md, model-schema.md, usage.mjs, evals/merge/readme tests, docs/architecture/*: still correct, output bytes unchanged (full suite green, fi11 and p53 included); no export removed, one added.",
+            "descriptive": "The CLI and the pipeline now cap a model through one shared keepForModel helper instead of two copies of the rule."
           },
           "startedAt": "2026-12-16T10:58:18Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T11:03:38Z",
+          "verifiedBy": [
+            "fi7c: keepForModel semantics, no duplicate keep rule in the CLI or pipeline, and CLI output byte-equal to the library cap with the shared helper"
+          ],
           "bugId": "BUG-75-ng0",
           "notes": [
             {
@@ -20495,12 +20497,23 @@
             "runId": "2026-12-16T11:03:36Z.5181a2",
             "status": "passed",
             "at": "2026-12-16T11:03:36Z"
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "658cc865cc1d",
+            "at": "2026-12-16T11:03:38Z"
+          },
+          "redFirst": {
+            "at": "2026-12-16T11:01:40Z",
+            "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/fileindex.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: fi7c (house FAIL) (fi7c the CLI and the pipeline cap one model identically through the shared exported keep helper keepForModel: the runner locates it in no declared test file) - SELFTEST FAILED: 12/13 cases passed; --case fi7c names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "P20.14-ng0",
           "title": "Fix BUG-77-ng0: size channels to their load",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "scripts/layout.mjs",
@@ -20524,17 +20537,23 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-16T11:03:39Z",
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-77-ng0"
+          "bugId": "BUG-77-ng0",
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T11:41:14Z.4513cf",
+            "status": "passed",
+            "at": "2026-12-16T11:41:14Z"
+          }
         }
       ],
       "area": "viewer",
@@ -23522,7 +23541,7 @@
     {
       "id": "BUG-75-ng0",
       "title": "File-index keep rule and cited-path collection are duplicated between the pipeline and the fileindex CLI",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-16T08:28:08Z",
       "reportedBy": null,
@@ -23537,7 +23556,7 @@
         "tests/fileindex.test.mjs"
       ],
       "taskId": "P20.13-ng0",
-      "fixedIn": null,
+      "fixedIn": "658cc865cc1d",
       "notes": null
     },
     {
