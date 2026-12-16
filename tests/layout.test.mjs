@@ -948,3 +948,47 @@ test('l20 a grouped view with a hub group linked to 6 groups over 3 zones: in th
   assert.deepEqual(overview, [], `${overview.length} crowded lines or badges in the overview`);
   assert.deepEqual(open, [], `${open.length} crowded lines or badges over the open-group states`);
 });
+
+// P20-R6: P20.14 widened the channels in a loop of up to 1 + WIDEN_PASSES pack-and-route passes for every group state, so a real
+// 72-node map took 12.3s to lay out instead of 2.3s, and nothing bounded it. The budget is counted in work, not in seconds, so it does
+// not flake on a loaded machine: a group state packs again only after a pass that left lane demand, never more than 1 + WIDEN_PASSES
+// times, and the hub fixture's 16 states stay within HUB_PASS_BUDGET passes and HUB_ROUTE_BUDGET routings (P20.20 measured 61 and
+// 4382; the in-process CPU time of layoutModel on the fixture went from about 4.4s to 3.2s with the same output). Stopping once the
+// demand stopped shrinking was tried and dropped: it saved 4 passes and put crowdings back into l20. The stats record is a parameter
+// of one call and changes nothing in what the call draws.
+const STATE_PASSES_MAX = 4; // 1 + WIDEN_PASSES
+const HUB_PASS_BUDGET = 61;
+const HUB_ROUTE_BUDGET = 4400;
+
+test('l22 laying out the hub fixture stays within a recorded budget of passes and routings: a group state packs again only while lane demand remains, and the stats record changes nothing in the output', async () => {
+  const { viewProjection, folderGroups, layoutGroupState, layoutModel } = await lazy();
+  const m = hubModel();
+  const sub = viewProjection(m, m.views[0]);
+  const g = folderGroups(sub.nodes);
+  const ids = [null, ...g.list.map((x) => x.id)];
+  assert.ok(m.nodes.length >= 70 && ids.length >= 14, `the hub fixture is a real-sized grouped map (${m.nodes.length} nodes, ${ids.length} states)`);
+  const lay = await layoutModel(hubModel());
+  const groups = lay.views.system.groups;
+  let total = 0, routes = 0;
+  const bad = [];
+  for (const id of ids) {
+    const name = id ? `open ${id}` : 'overview';
+    const stats = {};
+    const st = await layoutGroupState(sub, g, id, { stats });
+    assert.ok(Number.isInteger(stats.passes) && stats.passes >= 1, `${name}: the stats record counts the passes (${JSON.stringify(stats)})`);
+    assert.ok(Array.isArray(stats.demand) && stats.demand.length === stats.passes, `${name}: one lane demand per pass (${JSON.stringify(stats)})`);
+    assert.ok(Number.isInteger(stats.routes) && stats.routes > 0, `${name}: the stats record counts the routings (${JSON.stringify(stats)})`);
+    total += stats.passes;
+    routes += stats.routes;
+    if (stats.passes > STATE_PASSES_MAX) bad.push(`${name}: ${stats.passes} passes, over ${STATE_PASSES_MAX}`);
+    // a pass follows only one that left lane demand
+    for (let i = 0; i + 1 < stats.passes; i++) if (!(stats.demand[i] > 0)) bad.push(`${name}: pass ${i + 2} packs again after pass ${i + 1} left no lane demand`);
+    // the record is an observer: the state is the one drawn without it, and the one layoutModel wrote
+    const plain = await layoutGroupState(sub, folderGroups(sub.nodes), id);
+    assert.equal(JSON.stringify(st), JSON.stringify(plain), `${name}: the stats record changes the output`);
+    assert.equal(JSON.stringify(st), JSON.stringify(id ? groups.open[id] : groups.collapsed), `${name}: layoutModel wrote another state`);
+  }
+  assert.deepEqual(bad, [], `${bad.length} passes packed again with nothing to gain`);
+  assert.ok(total <= HUB_PASS_BUDGET, `${total} pack-and-route passes over ${ids.length} states, over the budget of ${HUB_PASS_BUDGET}`);
+  assert.ok(routes <= HUB_ROUTE_BUDGET, `${routes} routings over ${ids.length} states, over the budget of ${HUB_ROUTE_BUDGET}`);
+});

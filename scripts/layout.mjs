@@ -848,8 +848,11 @@ function segEnters(p, q, r, g) {
   }
   return t1 - t0 > 1e-9;
 }
-function polyEnters(pts, r, g) {
+// (P20-R6: `bb`, the bounding box of pts when the caller has it, turns away a rectangle the whole polyline lies to one side of,
+// which the test of each segment would turn away too)
+function polyEnters(pts, r, g, bb = null) {
   const x0 = r.x - g, y0 = r.y - g, x1 = r.x + r.w + g, y1 = r.y + r.h + g;
+  if (bb && (bb.x1 <= x0 || bb.x0 >= x1 || bb.y1 <= y0 || bb.y0 >= y1)) return false;
   for (let i = 1; i < pts.length; i++) {
     const p = pts[i - 1], q = pts[i];
     if ((p.x <= x0 && q.x <= x0) || (p.x >= x1 && q.x >= x1) || (p.y <= y0 && q.y <= y0) || (p.y >= y1 && q.y >= y1)) continue;
@@ -876,7 +879,10 @@ const LINE_CLEAR = 3;
 const OWN_INSET = 1.5;
 // keep.grow is LINE_CLEAR, plus room for the viewer to set the lines of a pair's several relation types PEER_GAP apart
 const PEER_GAP = 9; // the viewer's PEER_GAP
-const hitsOf = (pts, keep) => keep.others.filter((r) => polyEnters(pts, r, keep.grow)).length + keep.own.filter((r) => polyEnters(pts, r, -OWN_INSET)).length;
+const hitsOf = (pts, keep) => {
+  const bb = bboxOf(pts);
+  return keep.others.filter((r) => polyEnters(pts, r, keep.grow, bb)).length + keep.own.filter((r) => polyEnters(pts, r, -OWN_INSET, bb)).length;
+};
 // Which sides a direct line from box a to box b joins: the facing sides when the line (straight, or bowed by one of BOWS) clears
 // every box there, else the two top sides or the two bottom sides (two boxes in one row, a third between them); `hits` is the
 // fewest boxes any of them enters (0: a direct line is clear, else the line takes a detour, routeDetour).
@@ -903,8 +909,9 @@ function bboxOf(pts) {
   return { x0, y0, x1, y1 };
 }
 const bboxNear = (a, b, g) => a.x0 <= b.x1 + g && b.x0 <= a.x1 + g && a.y0 <= b.y1 + g && b.y0 <= a.y1 + g;
-function runAlong(a, b) {
-  if (!bboxNear(bboxOf(a), bboxOf(b), TRACK_GAP)) return 0;
+// (P20-R6: `ba` and `bb`, the bounding boxes of a and b when the caller has them)
+function runAlong(a, b, ba = bboxOf(a), bb = bboxOf(b)) {
+  if (!bboxNear(ba, bb, TRACK_GAP)) return 0;
   let len = 0;
   for (let i = 1; i < a.length; i++) {
     const p = a[i - 1], q = a[i], dx = q.x - p.x, dy = q.y - p.y, L = Math.hypot(dx, dy);
@@ -935,7 +942,11 @@ function runAlong(a, b) {
   return len;
 }
 // how many of the lines `along` (point lists) polyline pts shares a track with
-const tracksOf = (pts, along) => (along ? along.filter((o) => runAlong(pts, o) > TRACK_SHARE || runAlong(o, pts) > TRACK_SHARE).length : 0);
+const tracksOf = (pts, along) => {
+  if (!along) return 0;
+  const bp = bboxOf(pts);
+  return along.filter((o) => { const bo = bboxOf(o); return runAlong(pts, o, bp, bo) > TRACK_SHARE || runAlong(o, pts, bo, bp) > TRACK_SHARE; }).length;
+};
 // the bow of a line from p to q: to the left of its direction, or (up = -1 / down = 1) away from the top or bottom sides it joins;
 // the smallest of BOWS that keeps the drawn curve clear of the boxes and off the track of every line in `along` (BUG-74), else
 // the smallest clear of the boxes, else the one entering the fewest boxes. `hits` counts boxes only.
@@ -1008,6 +1019,20 @@ function routeDetour(starts, goals, boxes, labels, used, avoid = null) {
   // a step between two clear grid points never enters a box; only a step from or to a stub end is tested
   const stepCost = new Float64Array(nx * ny * 4).fill(-1);
   const avoidBox = avoid ? avoid.map(bboxOf) : null;
+  // (P20-R6: the channel stretches earlier detours took, read once into the steps of this grid they are - a stretch between two
+  // neighbouring grid points, either way - instead of a key built for every step)
+  const usedAt = used.size ? new Float64Array(nx * ny * 4) : null;
+  if (usedAt) {
+    const xi = new Map(xs.map((v, i) => [v, i])), yi = new Map(ys.map((v, j) => [v, j]));
+    for (const [key, x1, y1, x2, y2] of usedSegs(used)) {
+      const n = used.get(key);
+      const i1 = xi.get(x1), j1 = yi.get(y1), i2 = xi.get(x2), j2 = yi.get(y2);
+      if (i1 === undefined || j1 === undefined || i2 === undefined || j2 === undefined || Math.abs(i2 - i1) + Math.abs(j2 - j1) !== 1) continue;
+      const d = dirIndex({ x: i2 - i1, y: j2 - j1 });
+      usedAt[(i1 * ny + j1) * 4 + d] = n;
+      usedAt[(i2 * ny + j2) * 4 + (d ^ 1)] = n;
+    }
+  }
   const step = (k, d) => {
     const key = k * 4 + d;
     if (stepCost[key] >= 0) return stepCost[key];
@@ -1017,7 +1042,7 @@ function routeDetour(starts, goals, boxes, labels, used, avoid = null) {
       const p = at(i, j), q = at(i2, j2);
       if ((clear[k] && clear[k2]) || !boxes.some((r) => segEnters(p, q, r, DETOUR_CLEAR - 0.5))) {
         c = Math.abs(q.x - p.x) + Math.abs(q.y - p.y);
-        const n = used.size ? used.get(segKey(p, q)) ?? 0 : 0;
+        const n = usedAt ? usedAt[key] : 0;
         if (n) {
           c += DETOUR_REUSE * n;
           const cap = laneRoom(p, q);
@@ -1027,7 +1052,7 @@ function routeDetour(starts, goals, boxes, labels, used, avoid = null) {
         if (avoid) {
           // (runAlong's own first test, on the bounding boxes, made once per line instead of once per step and line)
           const sb = { x0: Math.min(p.x, q.x), y0: Math.min(p.y, q.y), x1: Math.max(p.x, q.x), y1: Math.max(p.y, q.y) };
-          for (let j = 0; j < avoid.length; j++) if (bboxNear(sb, avoidBox[j], TRACK_GAP)) c += DETOUR_TRACK * runAlong([p, q], avoid[j]);
+          for (let j = 0; j < avoid.length; j++) if (bboxNear(sb, avoidBox[j], TRACK_GAP)) c += DETOUR_TRACK * runAlong([p, q], avoid[j], sb, avoidBox[j]);
         }
       }
     }
@@ -1049,36 +1074,40 @@ function routeDetour(starts, goals, boxes, labels, used, avoid = null) {
   };
   // Dijkstra over (grid point, direction of travel) on a binary heap ordered by cost, then state index
   const N = nx * ny * 4, dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1);
-  const heap = [];
-  const less = (u, v) => u[0] < v[0] || (u[0] === v[0] && u[1] < v[1]);
-  const push = (item) => {
-    heap.push(item);
-    let i = heap.length - 1;
-    while (i > 0) { const pi = (i - 1) >> 1; if (!less(heap[i], heap[pi])) break; [heap[i], heap[pi]] = [heap[pi], heap[i]]; i = pi; }
+  // (P20-R6: the heap's costs and states in two arrays side by side, not a pair allocated for every push)
+  const hc = [], hs = [];
+  const less = (i, j) => hc[i] < hc[j] || (hc[i] === hc[j] && hs[i] < hs[j]);
+  const swap = (i, j) => { const c = hc[i], s = hs[i]; hc[i] = hc[j]; hs[i] = hs[j]; hc[j] = c; hs[j] = s; };
+  const push = (c, s) => {
+    hc.push(c); hs.push(s);
+    let i = hc.length - 1;
+    while (i > 0) { const pi = (i - 1) >> 1; if (!less(i, pi)) break; swap(i, pi); i = pi; }
   };
+  let topC = 0, topS = 0;
   const pop = () => {
-    const top = heap[0], last = heap.pop();
-    if (heap.length) {
-      heap[0] = last;
+    topC = hc[0]; topS = hs[0];
+    const lc = hc.pop(), ls = hs.pop();
+    if (hc.length) {
+      hc[0] = lc; hs[0] = ls;
       let i = 0;
       for (;;) {
         const l = 2 * i + 1, r = l + 1;
         let m = i;
-        if (l < heap.length && less(heap[l], heap[m])) m = l;
-        if (r < heap.length && less(heap[r], heap[m])) m = r;
+        if (l < hc.length && less(l, m)) m = l;
+        if (r < hc.length && less(r, m)) m = r;
         if (m === i) break;
-        [heap[i], heap[m]] = [heap[m], heap[i]]; i = m;
+        swap(i, m); i = m;
       }
     }
-    return top;
   };
   for (const [k, e] of [...startNodes.entries()].sort((u, v) => u[0] - v[0])) {
     const s = k * 4 + dirIndex(OUT[e.side]);
-    if (dist[s] > 0) { dist[s] = 0; push([0, s]); }
+    if (dist[s] > 0) { dist[s] = 0; push(0, s); }
   }
   let best = null;
-  while (heap.length) {
-    const [c, s] = pop();
+  while (hc.length) {
+    pop();
+    const c = topC, s = topS;
     if (c > dist[s]) continue;
     if (best && c >= best.cost) break;
     const k = s >> 2, d = s & 3;
@@ -1093,7 +1122,7 @@ function routeDetour(starts, goals, boxes, labels, used, avoid = null) {
       const sc = step(k, d2);
       if (sc === Infinity) continue;
       const k2 = k + DIRS[d2].x * ny + DIRS[d2].y, s2 = k2 * 4 + d2, c2 = c + sc + (d2 === d ? 0 : DETOUR_BEND);
-      if (c2 < dist[s2]) { dist[s2] = c2; prev[s2] = s; push([c2, s2]); }
+      if (c2 < dist[s2]) { dist[s2] = c2; prev[s2] = s; push(c2, s2); }
     }
   }
   if (!best) return null;
@@ -1107,6 +1136,18 @@ function routeDetour(starts, goals, boxes, labels, used, avoid = null) {
   return { start, goal: best.goal, pts: [start.p, ...corners, best.goal.p] };
 }
 const segKey = (p, q) => (p.x < q.x || (p.x === q.x && p.y < q.y) ? `${p.x},${p.y},${q.x},${q.y}` : `${q.x},${q.y},${p.x},${p.y}`);
+// (P20-R6) the stretches of a `used` map, [key, x1, y1, x2, y2] in insertion order, each key read into numbers once: a key is
+// never removed, so the stretches added since the last read are the keys past the ones already read
+const usedRead = new WeakMap();
+function usedSegs(used) {
+  let list = usedRead.get(used);
+  if (!list) usedRead.set(used, (list = []));
+  if (list.length < used.size) {
+    let i = 0;
+    for (const key of used.keys()) if (i++ >= list.length) list.push([key, ...key.split(',').map(Number)]);
+  }
+  return list;
+}
 // BUG-67: detours that share a channel would draw one on top of the other (the band the hubs drew). The stretches of the detours of
 // a state that run on one channel line and overlap are set apart in lanes DETOUR_LANE apart, centred on the line and squeezed into
 // the free width the boxes beside them leave (keeping keep.grow + 1 off them), in the order of their keys; a detour's first and
@@ -1326,8 +1367,11 @@ function flowOrder(children, ends, holds) {
 // members, packed in balanced rows per container; one direct line per ordered pair of drawn ends.
 // Internal: exported for tests only (layoutModel is the public entry). `route` (BF8.29) is the detour router of this one call, the
 // shipped routeDetour unless a test hands in a stand-in that finds no route (a real layout keeps its channels open, so no line is
-// boxed in there); nothing is shared between calls.
-export async function layoutGroupState(sub, g, open, { route = routeDetour } = {}) {
+// boxed in there); nothing is shared between calls. `stats` (P20-R6), when given, is an object of the caller's that the call fills
+// with the work it did - `passes`, `demand` (the lane demand each pass left) and `routes` (the detour routings) - and draws nothing
+// differently for.
+export async function layoutGroupState(sub, g, open, { route = routeDetour, stats = null } = {}) {
+  if (stats) { const r = route; stats.routes = 0; route = (...a) => { stats.routes++; return r(...a); }; }
   const of = g.of;
   const shownAs = (id) => (of[id] && of[id] !== open ? of[id] : id);
   const members = new Set(open ? g.list.find((x) => x.id === open).nodes : []);
@@ -1375,19 +1419,24 @@ export async function layoutGroupState(sub, g, open, { route = routeDetour } = {
   // placement by weight
   const holder = new Map(); // container child -> the drawn ends inside it
   const joined = new Map();
+  // (P20-R6: the ends of each pair split once, not once a pair for every two children weighed)
+  const edgeEnds = [...edgeN].map(([k, c]) => [...k.split('>'), c]);
+  // (a child's count against each other child, both ways, kept by the children themselves rather than by a key built a call)
   const joins = (x, y) => {
-    const key = x.id < y.id ? `${x.id}\0${y.id}` : `${y.id}\0${x.id}`;
-    if (joined.has(key)) return joined.get(key);
+    const known = joined.get(x)?.get(y);
+    if (known !== undefined) return known;
     let n = 0;
-    for (const [k, c] of edgeN) { const [a, b] = k.split('>'); if ((holder.get(x).has(a) && holder.get(y).has(b)) || (holder.get(y).has(a) && holder.get(x).has(b))) n += c; }
-    joined.set(key, n);
+    const hx = holder.get(x), hy = holder.get(y);
+    for (const [a, b, c] of edgeEnds) if ((hx.has(a) && hy.has(b)) || (hy.has(a) && hx.has(b))) n += c;
+    for (const [u, v] of [[x, y], [y, x]]) { if (!joined.has(u)) joined.set(u, new Map()); joined.get(u).set(v, n); }
     return n;
   };
   const weighed = new Map(); // (a child's drawn ends do not change between the packings of one state, nor its weight)
   const weight = (x) => {
     if (weighed.has(x)) return weighed.get(x);
     let n = 0;
-    for (const [k, c] of edgeN) { const [a, b] = k.split('>'); if (holder.get(x).has(a) !== holder.get(x).has(b)) n += c; }
+    const hx = holder.get(x);
+    for (const [a, b, c] of edgeEnds) if (hx.has(a) !== hx.has(b)) n += c;
     weighed.set(x, n);
     return n;
   };
@@ -1593,21 +1642,22 @@ export async function layoutGroupState(sub, g, open, { route = routeDetour } = {
       for (const d of detours) d.pts = d.orig;
       demands = laneDetours(detours, obstacles);
     }
-    // BUG-77: the lanes set out again moved detours under direct lines bowed off where they ran before: a direct line on the
-    // track of a final detour or of another direct line takes the bow that shares the fewest, in key order
-    pending.forEach(({ l, p, q }) => {
-      const i = drawnAt.get(l.key);
-      if (i === undefined) return;
-      const others = [...detours.map((d) => d.pts), ...directs.filter((_, j) => j !== i)], now = tracksOf(directs[i], others);
-      if (!now) return;
-      const c = bowLine(p, q, keepOff(l.a, l.b), bowSense(l.how), others);
-      if (c.hits || c.tracks >= now) return;
-      out.edges[l.key] = { sections: [{ startPoint: p, endPoint: q, ...(c.mid ? { bendPoints: [pt(c.mid)] } : {}) }] };
-      directs[i] = curvePoints(p, q, c.mid && pt(c.mid));
-    });
-    // the drawing of the packing the widening settles on (run once, on the last packing): the track repair, the detours written
-    // out, the count badges
+    // the drawing of the packing the widening settles on (run once, on the last packing): the bows set again, the track repair,
+    // the detours written out, the count badges. (P20-R6: none of it feeds the lane demand a widening pass reads, so a packing the
+    // widening goes on from does none of it)
     const finish = () => {
+      // BUG-77: the lanes set out again moved detours under direct lines bowed off where they ran before: a direct line on the
+      // track of a final detour or of another direct line takes the bow that shares the fewest, in key order
+      pending.forEach(({ l, p, q }) => {
+        const i = drawnAt.get(l.key);
+        if (i === undefined) return;
+        const others = [...detours.map((d) => d.pts), ...directs.filter((_, j) => j !== i)], now = tracksOf(directs[i], others);
+        if (!now) return;
+        const c = bowLine(p, q, keepOff(l.a, l.b), bowSense(l.how), others);
+        if (c.hits || c.tracks >= now) return;
+        out.edges[l.key] = { sections: [{ startPoint: p, endPoint: q, ...(c.mid ? { bendPoints: [pt(c.mid)] } : {}) }] };
+        directs[i] = curvePoints(p, q, c.mid && pt(c.mid));
+      });
       // BUG-77 (P20-R5): the lanes keep the detours of one set apart, but a stretch whose corner a neighbouring set's lanes moved
       // can still end on another set's lane, and a direct line no bow keeps off a lane stays on it. Each line still sharing a
       // track with another (in key order) is routed again from its own two ports around the tracks of every other line as drawn
@@ -1640,13 +1690,20 @@ export async function layoutGroupState(sub, g, open, { route = routeDetour } = {
     };
     return { out, unrouted, demands, obstacles, finish };
   };
+  // P20-R6: a state packs again only while lane demand remains and the widening grows a gap; `stats`, an object of the caller's,
+  // is given the passes made and the lane demand (the channels short of their lanes) each left. A rule that stopped once the
+  // demand did not shrink, keeping the last or the least-demand packing, saved 4 of the hub fixture's 61 passes but put 3 or 6
+  // crowdings back into l20's spoke fixture: a pass whose count of short channels grows still widens the gaps a later one needs
   let wide = new Map(), drawn = draw(wide);
+  const demand = [drawn.demands.length];
   for (let pass = 0; pass < WIDEN_PASSES && drawn.demands.length; pass++) {
     const next = widen(wide, drawn.demands, bandsOf(), drawn.obstacles, heldOf());
     if (!next) break;
     wide = next;
     drawn = draw(wide);
+    demand.push(drawn.demands.length);
   }
+  if (stats) Object.assign(stats, { passes: demand.length, demand });
   drawn.finish();
   const { out, unrouted } = drawn;
   return { nodes: sorted(out.nodes), zones: sorted(out.zones), edges: sorted(out.edges), ...(unrouted.length ? { unrouted: unrouted.sort() } : {}) };
@@ -1703,11 +1760,11 @@ function placeBadges(edges, typeN, groupIds, obstacles) {
   const onBox = (r) => obstacles.some((o) => pillOverlap(r, o, 0) > 0);
   const clash = (r, skip) => placed.reduce((s, o) => s + (o === skip ? 0 : pillOverlap(r, o.c.r, BADGE_GAP)), 0);
   // every line of the state as drawn, and how far the viewer spreads its types across it
-  const drawn = Object.keys(edges).sort().map((key) => ({ key, pts: routeDrawn(edges[key]), spread: (PEER_GAP * (typeN.get(key).size - 1)) / 2 }));
+  const drawn = Object.keys(edges).sort().map((key) => { const pts = routeDrawn(edges[key]); return { key, pts, bb: bboxOf(pts), spread: (PEER_GAP * (typeN.get(key).size - 1)) / 2 }; });
   // how many other lines a pill sits on, counted with their spread, and how many of their middle lines run inside it (a pill on
   // no line's spread is on no middle line)
-  const onLines = (r, key) => drawn.filter((d) => d.key !== key && polyEnters(d.pts, r, d.spread)).length;
-  const onMiddles = (r, key) => drawn.filter((d) => d.key !== key && polyEnters(d.pts, r, -1)).length;
+  const onLines = (r, key) => drawn.filter((d) => d.key !== key && polyEnters(d.pts, r, d.spread, d.bb)).length;
+  const onMiddles = (r, key) => drawn.filter((d) => d.key !== key && polyEnters(d.pts, r, -1, d.bb)).length;
   // the best of the points that pass `ok`, in the order above (the points come from the middle out), or null
   const best = (cands, ok) => {
     let b = null;

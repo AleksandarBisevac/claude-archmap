@@ -19568,8 +19568,10 @@
             "severity": "med",
             "file": "tests/layout.test.mjs:862-865",
             "issue": "contradicts task clause: BUG-77 expects no two lines sharing a segment and no badge over another line in the overview and in each open-group state; l20 asserts zero only for the overview and caps open-group states at OPEN_CROWD_MAX = 24. The executor's own note puts the real trust map at 217 shared segments and 107 badges over lines in open-group states, deployment 367/123. The test locks in most of the filed defect.",
-            "resolution": "File a follow-up fix task for open-group crowding (mostly the state with the hub open) and ratchet OPEN_CROWD_MAX to 0, or amend BUG-77 to overview-only with the open-group residue logged as its own bug.",
-            "fixTask": "P20.19-ng0"
+            "resolution": "fixed in P20.19-ng0 (308069b833e5): File a follow-up fix task for open-group crowding (mostly the state with the hub open) and ratchet OPEN_CROWD_MAX to 0, or amend BUG-77 to overview-only with the open-group residue logged as its own bug.",
+            "fixTask": "P20.19-ng0",
+            "commit": "308069b833e5",
+            "status": "fixed"
           },
           {
             "id": "P20-R6",
@@ -19603,7 +19605,7 @@
             "resolution": "Give fix tasks a description copied from the bug's expected text and trim files to what the work touched."
           }
         ],
-        "outcome": "[findings: 9 - 0 high, 4 med, 5 low; 4 with a recorded fix commit]"
+        "outcome": "[findings: 9 - 0 high, 4 med, 5 low; 5 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -20961,7 +20963,7 @@
         {
           "id": "P20.19-ng0",
           "title": "fix P20-R5: contradicts task clause: BUG-77 expects no two lines sharing a se...",
-          "status": "in_progress",
+          "status": "done",
           "description": "contradicts task clause: BUG-77 expects no two lines sharing a segment and no badge over another line in the overview and in each open-group state; l20 asserts zero only for the overview and caps open-group states at OPEN_CROWD_MAX = 24. The executor's own note puts the real trust map at 217 shared segments and 107 badges over lines in open-group states, deployment 367/123. The test locks in most of the filed defect.\n\nResolution asked: File a follow-up fix task for open-group crowding (mostly the state with the hub open) and ratchet OPEN_CROWD_MAX to 0, or amend BUG-77 to overview-only with the open-group residue logged as its own bug.",
           "files": [
             "tests/layout.test.mjs",
@@ -20987,14 +20989,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "308069b833e5",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "scripts/layout.mjs: (1) layoutGroupState's draw() now returns a finish() step, run once on the packing the widening settles on rather than on every widening pass. finish() does a track repair, writes the detours out and places the badges. Track repair: each line still sharing a track with another line (tracksOf, in key order) is routed again by routeDetour from its own two ports, with avoid = every other line as drawn. The new route is kept only when it enters no box and shares fewer tracks. A direct line that is rerouted this way becomes a detour. This fixes two cases the lanes leave: a stretch whose corner a neighbouring lane set moved, so that it ends on another set's lane, and a direct curve that no bow keeps off a lane. (2) placeBadges: candidate points now run from the middle out to BADGE_STEP from each end (they used to stop at a tenth). The choice is now graded: among the points clear of other pills, take the fewest other lines counted with their PEER spread, then the fewest middle lines, then off boxes and labels, then nearest the middle. The pill-swap fallback uses the same order. Before, the tiers were binary, so a fallback could land on any line. The comment block is rewritten to match. (3) Speed: routeDetour's avoid loop computes each avoid line's bounding box once per call, which is the same test runAlong applies first, so results are identical. weight() is memoised per state. tests/layout.test.mjs: OPEN_CROWD_MAX removed; l20 now asserts deepEqual(open, []), with its title and comment rewritten. Measured on the spoke fixture with a scratch copy of the l20 crowding check: open-group crowdings went from 21 to 0. Hub-open state: 1 shared segment and 10 badges over lines, now 0. The alpha state had 4 shared, carbon 1 badge, delta 3 badges, ember 1 badge, all now 0. The overview stays at 0, and state sizes are unchanged (hub state 1222x968). Gates: TMPDIR=<outside-repo> node --test --test-reporter=./tests/audit-reporter.mjs (full suite) exit 0, ALL PASS: 793/793. The own case command (--test-name-pattern=l20 tests/layout.test.mjs) exit 0, PASS l20, 1/1. Timings: load averages were 14 to 46 from sibling work, so wall-clock test times are noise. l11 wall: HEAD 6.7s, 23.6s, 8.7s vs fix 10.4s, 13.9s, 7.1s. l16 wall: HEAD 17.9s, 42.8s, 11.4s vs fix 12.7s, 24.6s, 10.7s. l20 wall: HEAD 1.8s, 4.2s, 1.5s vs fix 2.0s, 2.1s, 1.4s. CPU time from process.cpuUsage, measured in-process. layoutModel(hubModel()), the l11/l16 fixture: HEAD 4255/4420/4444 ms vs fix 4388/4345/4474 ms in round 1, and HEAD 4401/4463/4450 ms vs fix 4419/4760/4550 ms in round 2, so between +0.7% and +3%, within noise. The spoke states, the l20 fixture: HEAD about 632 to 673 ms vs fix about 581 to 656 ms, roughly 7% faster. The unoptimised repair cost about 15% on the hub fixture; the bbox prefilter and weight memo brought it back to near parity. Dependants: scripts/layout.mjs importers (export.mjs, tests/*): still correct, no exported signature or output shape changed, full suite green. docs/architecture/architecture.layout.json: still correct, unchanged. Re-running layout.mjs on the committed model with its seed gives a file byte-identical to the committed one under both HEAD and the fix (cmp), because the self map has 51 nodes and no grouped view. docs/architecture/archmap.html: unchanged for the same reason. tests/layout.test.mjs dependants (architecture.files.json and archmap.html reference it by basename only): still correct. Design note for a follow-up, not a defect in the result: laneDetours decides lengthwise overlap from stretch extents taken before the lane offsets. Two collinear stretches that touch end to end in different lane sets can therefore overlap by a lane width once the perpendicular lanes move their corners. finish()'s repair corrects the drawn result. Fixing it inside laneDetours (turn-aware lane order or corner-aware extents) was tried in scratch and was chaotic on this fixture (5 to 8 crowdings), so it was not shipped. docs/design.md line 191 is still accurate; no CHANGELOG entry was written because CHANGELOG.md is outside the task's files.",
+            "descriptive": "Every open-group state of the hub/spoke fixture now draws no shared segment and no badge over another line (21 -> 0), OPEN_CROWD_MAX is gone (ratcheted to 0), at about equal layout CPU time."
           },
           "startedAt": "2026-12-16T12:24:12Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T12:53:30Z",
+          "verifiedBy": [
+            "l20 tightened: in the overview and in every open-group state of the spoke (hub) fixture, no aggregated line pair shares a segment and no count badge sits over another line (the OPEN_CROWD_MAX = 24 allowance removed)"
+          ],
           "notes": [
             {
               "at": "2026-12-16T11:49:41Z",
@@ -21013,12 +21017,24 @@
             "runId": "2026-12-16T12:53:28Z.9f2072",
             "status": "passed",
             "at": "2026-12-16T12:53:28Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "308069b833e5",
+            "at": "2026-12-16T12:53:30Z",
+            "basis": "a fix task for P20-R5: the phase review raised the finding; the fix's own diff is unreviewed unless sign-off re-reviews it"
+          },
+          "redFirst": {
+            "at": "2026-12-16T12:51:00Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=l20 tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: l20 (house FAIL) (l20 a grouped view with a hub group linked to 6 groups over 3 zones: in the overview and in every open-group state no aggregated line pair shares a segment and no count badge sits over another line, and every state is deterministic and stays within PACK_W wide and STATE_H_MAX tall: the runner locates it in no declared test file) - SELFTEST FAILED: 0/1 cases passed; --case l20 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "P20.20-ng0",
           "title": "fix P20-R6: Layout cost regression: layout of a real 72-node map went from 2....",
-          "status": "pending",
+          "status": "in_progress",
           "description": "Layout cost regression: layout of a real 72-node map went from 2.3s to 12.3s because each of 25 group states runs up to 1 + WIDEN_PASSES (3) pack-and-route passes; l11 and l16 now take about 7-9s each. Nothing bounds or measures it.\n\nResolution asked: Cache or skip the repack when no lane demand remains, reuse routing across passes, or add a time-budget assertion; record the measured runtime.",
           "files": [
             "scripts/layout.mjs",
@@ -21040,14 +21056,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-16T12:53:31Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -21062,7 +21078,13 @@
           ],
           "fixes": [
             "P20-R6"
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T13:18:48Z.29437e",
+            "status": "passed",
+            "at": "2026-12-16T13:18:48Z"
+          }
         },
         {
           "id": "P20.21-ng0",
@@ -21198,6 +21220,43 @@
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-80-ng0"
+        },
+        {
+          "id": "P20.24-ng0",
+          "title": "Fix BUG-81-ng0: grouped layout cost",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "scripts/layout.mjs",
+            "tests/layout.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/layout.test.mjs: the hub fixture lays out in at most a bounded number of route calls (work counter) with zero open-group crowding"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-81-ng0"
         }
       ],
       "area": "viewer",
@@ -21291,7 +21350,8 @@
       "P20.22-ng0",
       "P20.19-ng0",
       "P20.21-ng0",
-      "P20.23-ng0"
+      "P20.23-ng0",
+      "P20.24-ng0"
     ],
     "tests/layout.test.mjs": [
       "P2.2",
@@ -21315,7 +21375,8 @@
       "P20.20-ng0",
       "P20.21-ng0",
       "P20.22-ng0",
-      "P20.23-ng0"
+      "P20.23-ng0",
+      "P20.24-ng0"
     ],
     "assets/viewer/template.html": [
       "P2.3",
@@ -24321,6 +24382,25 @@
         "tests/layout.test.mjs"
       ],
       "taskId": "P20.23-ng0",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-81-ng0",
+      "title": "Grouped layout of a large map is still several times slower than before load-sized channels",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-16T13:14:53Z",
+      "reportedBy": null,
+      "description": "P20.20 cut layout CPU about 20% with identical output and bounded the pass count, but a 72-node grouped map that took about 2.3s before P20.14 still takes several times that; early stop on stalled lane demand reintroduced crowding, and route memoization never hits because each widening moves a box.",
+      "repro": "Time layoutModel on the hub fixture (or a 72-node grouped map) at the commit before P20.14 and at HEAD.",
+      "expected": "grouped layout within about 2x of the pre-P20.14 time with zero crowding kept.",
+      "actual": "about 4x.",
+      "files": [
+        "scripts/layout.mjs",
+        "tests/layout.test.mjs"
+      ],
+      "taskId": "P20.24-ng0",
       "fixedIn": null,
       "notes": null
     }
