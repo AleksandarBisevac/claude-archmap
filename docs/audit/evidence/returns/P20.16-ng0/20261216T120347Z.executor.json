@@ -1,0 +1,25 @@
+{
+  "gates": {
+    "full suite: TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-16T12:07:30Z",
+    "basis": "`node --test --test-name-pattern=^p61 tests/pipeline.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the unlocked sequence the update did not rewrite is kept; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "merge() gains keepSynthContent (CLI --keep-synth-content, in USAGE and header comment); the P20.9 drop rule now reads `updateMode || keepSynthContent || userAuthored(item)`. pipeline.mjs mergeArgs adds --keep-synth-content when state.mode==='update' and no --areas is passed (the partition-changed case), which covers all three call sites (finish, finish-error command, render) since finish's model.json is render's --previous. Added p61 (pipeline: partition-changed update keeps unlocked stale-flow, stale-view and locked-flow, reports dropped 0/0; a plain build over the same model drops the stale ones and keeps the locked one) and m54d (merge: keepSynthContent keeps all, flag off still drops, --help names the flag). Full suite: ALL PASS 791/791 (p49, p59, m54* green). Process note: one `sed -i` on tests/merge.test.mjs (a quote-style tweak of my own new line) was done through Bash against the Edit-only instruction; the line was then re-edited with Edit. Dependants: pipeline.test.mjs/merge.test.mjs/golden.test.mjs/other path dependants still correct, the model schema, output and default CLI behaviour are unchanged unless the new flag is passed.",
+    "descriptive": "A partition-changed update no longer silently drops unlocked sequences and views the synthesizer was told not to rewrite; only a true build drops them."
+  },
+  "testsAdded": [
+    "p61 pipeline: partition-changed update keeps unrewritten unlocked sequence and view (plus locked), plain build drops them",
+    "m54d merge: keepSynthContent keeps, off drops, flag in --help"
+  ],
+  "casesAdded": [
+    "p61"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:ba97120db78cb69e60686344fa3fe633b9d806c9958622d53eda9ab4d3409905\",\"dirtyDigest\":\"sha256:34c5e8cbb1a479d9f173db53417942c242f684330c5cfb5ba1eaee61b84e2a70\",\"dirtyPaths\":{\"scripts/merge.mjs\":\"47c141856fb9e5fa\",\"scripts/pipeline.mjs\":\"11682d653cb2aa0c\",\"tests/merge.test.mjs\":\"f690ce8ad0f971d1\",\"tests/pipeline.test.mjs\":\"03ed0ebfa02cf1c8\"},\"head\":\"0f7708b\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/merge.mjs\",\"scripts/pipeline.mjs\",\"tests/merge.test.mjs\",\"tests/pipeline.test.mjs\"],\"scopeDigest\":\"sha256:d1a857d07cc096e3407d2e1c8e1df85a16a8d1857b4aa8e7237cd528048aecb9\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

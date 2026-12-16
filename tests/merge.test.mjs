@@ -3256,6 +3256,19 @@ test('m54b a build with no synthesizer object drops the unlocked sequences and v
   assert.deepEqual(upd.dropped, { sequences: 0, views: 0 });
 });
 
+test('m54d keepSynthContent makes a run with --previous and no --areas keep every sequence and view the synthesis did not write, as an update does, and the CLI flag --keep-synth-content does the same', () => {
+  const prev = withUserSequences();
+  const synth = readJson(join(FIX, 'synth.json'));
+  const r = merge({ fragments: buildFrags(), previous: prev, synth, meta: META, keepSynthContent: true });
+  assert.ok(ids(r.model.sequences).includes('stale-flow'), 'the unlocked sequence is kept');
+  assert.ok(ids(r.model.views).includes('stale-view'), 'the unlocked view is kept');
+  assert.deepEqual(r.dropped, { sequences: 0, views: 0 });
+  assert.deepEqual(r.carried, { sequences: 3, views: 3 });
+  const off = merge({ fragments: buildFrags(), previous: prev, synth, meta: META, keepSynthContent: false });
+  assert.deepEqual(off.dropped, { sequences: 1, views: 1 }, 'without the flag a build still drops them');
+  assert.match(spawnSync(process.execPath, [CLI, '--help'], { encoding: 'utf8' }).stdout, /--keep-synth-content/);
+});
+
 test('m54c a locked sequence or view the synthesizer rewrites keeps its content and yields a conflict', () => {
   const prev = withUserSequences();
   const synth = { sequences: [{ id: 'locked-flow', title: 'Rewritten', participants: [], steps: [] }], views: [{ id: 'locked-view', title: 'Rewritten', nodes: ['ui'] }] };

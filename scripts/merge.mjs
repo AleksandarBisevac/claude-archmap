@@ -105,6 +105,8 @@
 // non-empty `notes`) and drops the rest: an update keeps what it did not touch, a build never carries synthesizer content
 // it did not produce. The result (and --json) reports `carried` and `dropped` as {sequences, views} counts; a locked
 // sequence or view the synthesizer rewrites keeps its authored content and is named in one conflict.
+// --keep-synth-content (keepSynthContent) makes such a run keep them all, as an update does: a partition-changed
+// update merges every area without --areas, yet its synthesizer is told to write only what it touched.
 // --areas and the fragment directory must name the same areas: an --areas entry with no fragment, and a fragment
 // whose area is not in --areas, are each reported as a conflict (exit 1 under --strict). An area whose fragment file
 // is unreadable keeps its previous elements (a conflict, and its explorer row marked skipped), and `area:<id>` of an
@@ -1833,7 +1835,7 @@ function monolithRows({ nodes, sources, prevSources, replaced, placed, coverage,
  * @returns {{model: object, digest: object, conflicts: {ids: string[], reason: string}[], renames: object[], notes: string[], zonesCreated: string[], evidenceChecked: boolean}}
  *   `evidenceChecked`: evidence was read at meta.commit in `repo` (so the caller validates with --repo)
  */
-export function merge({ fragments = [], previous, synth, areas, meta = {}, extracts, repo, changed, toolCalls = {} } = {}) {
+export function merge({ fragments = [], previous, synth, areas, meta = {}, extracts, repo, changed, toolCalls = {}, keepSynthContent = false } = {}) {
   const conflicts = [];
   const renames = [];
   const notes = [];
@@ -2673,6 +2675,8 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
   // --- what --previous brought in that this run's synthesis did not write. An update keeps every sequence and view it
   // did not touch. A build (--previous without --areas) is a full rebuild: it keeps only what is the user's (locked,
   // notes, pinned) and drops the rest, so the model never carries synthesizer content this build did not produce.
+  // A partition-changed update also merges without --areas (every area is rebuilt over --previous) but briefs the
+  // synthesizer for the touched content only, so it passes keepSynthContent (--keep-synth-content) and keeps them all.
   const synthCarried = { sequences: 0, views: 0 };
   const synthDropped = { sequences: 0, views: 0 };
   const droppedIds = { sequences: [], views: [] }; // which ones, so a later step can tell a drop the synthesizer then rewrote
@@ -2680,7 +2684,7 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
     for (const id of [...prevIds]) {
       const item = map.get(id);
       if (item === undefined || written.has(id)) continue; // the synthesis wrote it
-      if (updateMode || userAuthored(item)) synthCarried[kind]++;
+      if (updateMode || keepSynthContent || userAuthored(item)) synthCarried[kind]++;
       else { map.delete(id); synthDropped[kind]++; droppedIds[kind].push(id); }
     }
   }
@@ -2820,7 +2824,7 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
 const USAGE =
   'usage: node scripts/merge.mjs <fragmentsDir> --out <model.json> [--previous <model.json>] [--synth <synth.json>] ' +
   '[--extracts <dir>] [--repo <dir>] [--digest <digest.json>] ' +
-  '[--areas a,b [--changed <diffmap.json>]] [--commit sha] [--project name] [--profile p] [--generated-at iso] [--repo-url url] [--tool-calls a=n,b=n] [--strict] [--json]';
+  '[--areas a,b [--changed <diffmap.json>]] [--commit sha] [--project name] [--profile p] [--generated-at iso] [--repo-url url] [--tool-calls a=n,b=n] [--keep-synth-content] [--strict] [--json]';
 
 class UsageError extends Error {}
 
@@ -2830,10 +2834,11 @@ const VALUE_FLAGS = new Set([
 ]);
 
 function parseArgs(argv) {
-  const o = { dir: undefined, strict: false, json: false, help: false };
+  const o = { dir: undefined, strict: false, json: false, help: false, keepSynthContent: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--strict') o.strict = true;
+    else if (a === '--keep-synth-content') o.keepSynthContent = true;
     else if (a === '--json') o.json = true;
     else if (a === '-h' || a === '--help') o.help = true;
     else if (VALUE_FLAGS.has(a)) {
@@ -2955,6 +2960,7 @@ function main(argv) {
       changed,
       extracts,
       toolCalls: parseToolCalls(o.toolCalls),
+      keepSynthContent: o.keepSynthContent,
       repo: o.repo,
       meta: {
         project: o.project, commit: o.commit, profile: o.profile, generatedAt: o.generatedAt, repoUrl: o.repoUrl,

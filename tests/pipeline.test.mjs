@@ -2095,3 +2095,51 @@ test('p60 finish flags a fragment below the explorer tool-call minimum or with i
     assert.match(e.json.error, /--usage/);
   }
 });
+
+// P20.16 (P20-R2): a partition-changed update briefs every area but still tells the synthesizer to write only what it
+// touched, and merges without --areas. That is an update, not a build: the unlocked sequences and views it did not
+// rewrite stay. A plain build over the same model still drops them (p59).
+test('p61 a partition-changed update keeps the unlocked sequences and views the synthesizer did not rewrite, while a plain build over the same model still drops them', () => {
+  const r = fixtureRepo('node-api-keepupd');
+  const first = chain(r, 'keepupd');
+  const modelPath = join(first.o, 'architecture.model.json');
+  const model = readJson(modelPath);
+  const base = model.sequences[0];
+  model.sequences.push({ ...structuredClone(base), id: 'stale-flow', title: 'Stale' }, { ...structuredClone(base), id: 'locked-flow', title: 'Locked', locked: true });
+  model.views = [...(model.views ?? []), { id: 'stale-view', title: 'Stale', nodes: [model.nodes[0].id] }];
+  // an older partition built it: the area ids under meta.coverage are not the current ones
+  model.meta.coverage = Object.fromEntries(Object.entries(model.meta.coverage).map(([k, v]) => [`old-${k}`, v]));
+  writeFileSync(modelPath, JSON.stringify(model, null, 2) + '\n');
+  writeFileSync(join(r, 'src/books/reviews.controller.ts'), "import { Controller, Get } from '@nestjs/common';\n\n@Controller('reviews')\nexport class ReviewsController {\n  @Get()\n  list() {\n    return [];\n  }\n}\n");
+  git(r, 'add', '-A');
+  git(r, 'commit', '-q', '-m', 'reviews');
+  const w = join(tmp, 'work-keepupd-2');
+  const plan = step(['plan', r, '--work', w, '--out', first.o, '--update', '--generated-at', GENERATED_AT]);
+  assert.equal(plan.status, 0, plan.stdout);
+  assert.ok(plan.json.partitionChanged, 'the plan says the partition changed');
+  cannedInto(w);
+  const finish = step(['finish', '--work', w]);
+  assert.equal(finish.status, 0, finish.stdout);
+  assert.ok(!finish.json.runs.find((x) => x.script === 'merge.mjs').args.includes('--areas'), 'merge has no --areas, as on a build');
+  cpSync(SYNTH, join(w, 'synth.json'));
+  const render = step(['render', '--work', w]);
+  assert.equal(render.status, 0, render.stdout);
+  const kept = readJson(modelPath);
+  assert.ok(kept.sequences.some((s) => s.id === 'stale-flow'), 'the unlocked sequence the update did not rewrite is kept');
+  assert.ok(kept.sequences.some((s) => s.id === 'locked-flow'), 'the locked sequence is kept');
+  assert.ok((kept.views ?? []).some((v) => v.id === 'stale-view'), 'the unlocked view the update did not rewrite is kept');
+  assert.deepEqual(render.json.dropped, { sequences: 0, views: 0 }, 'nothing is reported as dropped');
+
+  // the same model through a plain build: the unrewritten ones go
+  const w2 = join(tmp, 'work-keepupd-3');
+  assert.equal(step(['plan', r, '--work', w2, '--out', first.o, '--project', 'node-api', '--generated-at', GENERATED_AT]).status, 0);
+  cannedInto(w2);
+  assert.equal(step(['finish', '--work', w2]).status, 0);
+  cpSync(SYNTH, join(w2, 'synth.json'));
+  const build = step(['render', '--work', w2]);
+  assert.equal(build.status, 0, build.stdout);
+  const rebuilt = readJson(modelPath);
+  assert.ok(!rebuilt.sequences.some((s) => s.id === 'stale-flow'), 'a plain build drops the unlocked sequence');
+  assert.ok(!(rebuilt.views ?? []).some((v) => v.id === 'stale-view'), 'a plain build drops the unlocked view');
+  assert.ok(rebuilt.sequences.some((s) => s.id === 'locked-flow'), 'a plain build keeps the locked one');
+});

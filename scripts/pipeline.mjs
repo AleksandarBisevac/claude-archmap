@@ -1206,6 +1206,9 @@ function mergeArgs(state, { out, previous, synth, digest, areas, toolCalls }) {
   // update mode: the diffmap report plan kept, so merge carries what the commit did not touch (absent from a work dir
   // an older plan made: merge then replaces the affected areas wholesale, as before)
   const changed = areas && state.mode === 'update' && existsSync(join(w, 'diffmap.json')) ? join(w, 'diffmap.json') : null;
+  // an update with no --areas (the partition changed, so every area is rebuilt) is still an update: the synthesizer was
+  // told to write only what it touched, so merge must not drop the previous sequences and views it did not rewrite
+  const keepSynthContent = state.mode === 'update' && !areas;
   return [
     join(w, 'fragments'), '--out', out,
     ...(previous ? ['--previous', previous] : []),
@@ -1214,6 +1217,7 @@ function mergeArgs(state, { out, previous, synth, digest, areas, toolCalls }) {
     ...(digest ? ['--digest', digest] : []),
     ...(areas ? ['--areas', areas.join(',')] : []),
     ...(changed ? ['--changed', changed] : []),
+    ...(keepSynthContent ? ['--keep-synth-content'] : []),
     ...(toolCalls && Object.keys(toolCalls).length ? ['--tool-calls', Object.keys(toolCalls).sort(cmp).map((a) => `${a}=${toolCalls[a]}`).join(',')] : []),
     '--commit', state.commit ?? 'unknown', '--project', state.project, '--profile', state.profile,
     '--generated-at', state.generatedAt, '--json',

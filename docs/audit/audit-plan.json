@@ -19528,8 +19528,10 @@
             "severity": "med",
             "file": "assets/viewer/viewer.js:918",
             "issue": "treeFromIndex puts a collapsed summary row under dirAt(parentOf(c.dir)) with key c.dir, while a retained sub-directory of that same directory (capFileIndex collapses one directory's own rows, not its subtree) makes dirAt create a real dir node with the same key. Reproduced against the rendered viewer: an index with collapsed a/b plus kept dirs a/b/c and a/b/e gives two siblings under a, a dir named b (key a/b, 2 files) and a collapsed row named b (key a/b, 3 files). The header says key is unique within one tree. Duplicate keys corrupt the Explorer state (expanded, selected, focus, roving stop, xRowAt map and data-key all key on it), and the collapsed row's own files appear beside the folder instead of in it. Only trees from a repo above the 5000-row cap reach this, which is the case the cap exists for. v53 (tests/viewer.test.mjs) only collapses vendor/blob, a directory with no retained sub-directory, so it cannot see this.",
-            "resolution": "Attach the collapsed row to the folder it summarises, dirAt(c.dir).children, with a key that cannot equal a path (for example c.dir + '/\\u0000collapsed'), and have tally count it there so the folder's file, line and byte totals still equal the index counts. Add a v53 case with a collapsed directory that still has a kept sub-directory, asserting every key in the tree is unique and the rollups add up.",
-            "fixTask": "P20.15-ng0"
+            "resolution": "fixed in P20.15-ng0 (0f7708b6fe03): Attach the collapsed row to the folder it summarises, dirAt(c.dir).children, with a key that cannot equal a path (for example c.dir + '/\\u0000collapsed'), and have tally count it there so the folder's file, line and byte totals still equal the index counts. Add a v53 case with a collapsed directory that still has a kept sub-directory, asserting every key in the tree is unique and the rollups add up.",
+            "fixTask": "P20.15-ng0",
+            "commit": "0f7708b6fe03",
+            "status": "fixed"
           },
           {
             "id": "P20-R2",
@@ -19595,7 +19597,7 @@
             "resolution": "Give fix tasks a description copied from the bug's expected text and trim files to what the work touched."
           }
         ],
-        "outcome": "[findings: 9 - 0 high, 4 med, 5 low; 0 with a recorded fix commit]"
+        "outcome": "[findings: 9 - 0 high, 4 med, 5 low; 1 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -20644,7 +20646,7 @@
         {
           "id": "P20.15-ng0",
           "title": "fix P20-R1: treeFromIndex puts a collapsed summary row under dirAt(parentOf(c...",
-          "status": "in_progress",
+          "status": "done",
           "description": "treeFromIndex puts a collapsed summary row under dirAt(parentOf(c.dir)) with key c.dir, while a retained sub-directory of that same directory (capFileIndex collapses one directory's own rows, not its subtree) makes dirAt create a real dir node with the same key. Reproduced against the rendered viewer: an index with collapsed a/b plus kept dirs a/b/c and a/b/e gives two siblings under a, a dir named b (key a/b, 2 files) and a collapsed row named b (key a/b, 3 files). The header says key is unique within one tree. Duplicate keys corrupt the Explorer state (expanded, selected, focus, roving stop, xRowAt map and data-key all key on it), and the collapsed row's own files appear beside the folder instead of in it. Only trees from a repo above the 5000-row cap reach this, which is the case the cap exists for. v53 (tests/viewer.test.mjs) only collapses vendor/blob, a directory with no retained sub-directory, so it cannot see this.\n\nResolution asked: Attach the collapsed row to the folder it summarises, dirAt(c.dir).children, with a key that cannot equal a path (for example c.dir + '/\\u0000collapsed'), and have tally count it there so the folder's file, line and byte totals still equal the index counts. Add a v53 case with a collapsed directory that still has a kept sub-directory, asserting every key in the tree is unique and the rollups add up.",
           "files": [
             "assets/viewer/viewer.js",
@@ -20669,14 +20671,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "0f7708b6fe03",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "assets/viewer/viewer.js: treeFromIndex now builds every folder first (dirAt of each skipped and collapsed row's parent). dirMaker's dirAt gained a has(path) check. A skipped or collapsed row whose own directory is also a folder in the tree is pushed into that folder with key dir + '/\\u0000' + type, a key no path can equal and the same style as the existing '\\u0000more' row key. Otherwise it stays in the parent under key dir, so v53's vendor/blob stays one summary row. I also applied the same rule to skipped rows. The row keeps path = c.dir. finishTree and tally are unchanged; the folder's files, lines and bytes come from the row through the normal tally. Deviation from the suggested wording: the row is not always put under dirAt(c.dir), because that would add a folder level to every collapsed directory and break v53 (nodeAt('vendor/blob') must be type collapsed). tests/viewer.test.mjs: added v53b. Its index has a collapsed a/b plus kept a/b/c and a/b/e. It asserts all keys are unique, exactly one a/b node and it is a dir, c, e and the summary row are inside it, no collapsed row sits beside it, a/b rolls up to 6 files, 420 bytes and 42 lines, root totals equal the index counts, and every dir's files and lines equal its children's sum. docs/architecture/archmap.html: re-rendered with `node scripts/render.mjs docs/architecture/architecture.model.json --layout docs/architecture/architecture.layout.json --files docs/architecture/architecture.files.json` (exit 0, 324217 bytes). Full suite `TMPDIR=<outside-repo> node --test --test-reporter=./tests/audit-reporter.mjs`: ALL PASS 789/789. Explorer state: every state key (expanded, selected, focus, roving stop, xRowAt, data-key) now sees unique keys. Summary rows are not openable (canOpen is dir or group only), and data-key is set with setAttribute, so the NUL character in the key is safe. Dependants: tests/viewer.test.mjs dependants (architecture.files.json, archmap.html, glob.test.mjs) are still correct, since the full suite passes with them. viewer.js dependants (architecture.model.json, archmap.html, readme.test.mjs, viewer.test.mjs, viewer.css, architecture.files.json, export.mjs, render.mjs) are still correct: the model, index and CSS formats are untouched, and render embeds the viewer, so archmap.html changed only by re-render (14 insertions, 7 deletions, all viewer.js text). archmap.html dependants (evals.json, readme.test.mjs, CHANGELOG.md, README.md, commands/render.md, SKILL.md, evals README) are still correct. No documented behaviour changed, the render command is unchanged, and readme.test.mjs passes in the full run. Not run here: a real-browser check of an index above the cap, since no committed index reaches it. The unit case covers the tree shape.",
+            "descriptive": "The Explorer tree for an index above the file cap now shows one a/b folder holding its kept sub-directories and the collapsed summary, with unique row keys and correct rollups."
           },
           "startedAt": "2026-12-16T11:50:10Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-16T12:03:45Z",
+          "verifiedBy": [
+            "v53b: treeFromIndex with collapsed a/b plus kept a/b/c and a/b/e yields a single a/b folder holding the sub-directories and the summary row, all keys unique, rollups equal to the index counts"
+          ],
           "notes": [
             {
               "at": "2026-12-16T11:49:41Z",
@@ -20700,12 +20704,24 @@
             "runId": "2026-12-16T12:03:43Z.a288e5",
             "status": "passed",
             "at": "2026-12-16T12:03:43Z"
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "0f7708b6fe03",
+            "at": "2026-12-16T12:03:45Z",
+            "basis": "a fix task for P20-R1: the phase review raised the finding; the fix's own diff is unreviewed unless sign-off re-reviews it"
+          },
+          "redFirst": {
+            "at": "2026-12-16T12:01:50Z",
+            "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: v53b (house FAIL) (v53b treeFromIndex with a collapsed a/b and kept sub-directories a/b/c and a/b/e yields one a/b folder holding them and the summary row, every key unique, rollups adding up: the runner locates it in no declared test file) - SELFTEST FAILED: 72/73 cases passed; --case v53b names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+            "status": "could-not-prove",
+            "source": "red-first-helper"
           }
         },
         {
           "id": "P20.16-ng0",
           "title": "fix P20-R2: A partition-changed update passes areas=null (scripts/pipeline.mj...",
-          "status": "pending",
+          "status": "in_progress",
           "description": "A partition-changed update passes areas=null (scripts/pipeline.mjs:1304,1319,1384 gate on state.update.partitionChanged), so merge() has --previous and no areas and treats it as a build. P20.9's rule `if (updateMode || userAuthored(item)) synthCarried++ else map.delete(id)` then drops every unlocked previous sequence and view the synthesizer did not rewrite. The synthesizer brief for an update (pipeline.mjs:590) still says 'Write only the touched or new sequences and views', so they vanish silently. Before P20.9 they were carried. p49 (tests/pipeline.test.mjs:1708) asserts only nodes on this path; p59 covers only a plain build.\n\nResolution asked: Give merge an explicit full-rebuild-over-update signal. Either pass the real area list with a rebuild flag, or have finish and render send a keep-synth-content flag when partitionChanged. Then the drop rule applies only to a true build, as BUG-71 intended. Add a pipeline case: a partition-changed update over a model with an unlocked sequence and view the synthesizer does not rewrite keeps both. Alternatively, brief the synthesizer for the full set when partitionChanged. Log it as a bug and fix it.",
           "files": [
             "scripts/merge.mjs",
@@ -20729,14 +20745,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-16T12:03:47Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -20756,7 +20772,13 @@
           ],
           "fixes": [
             "P20-R2"
-          ]
+          ],
+          "reviewPerTask": "phase",
+          "testEvidence": {
+            "runId": "2026-12-16T12:09:31Z.509951",
+            "status": "passed",
+            "at": "2026-12-16T12:09:31Z"
+          }
         },
         {
           "id": "P20.17-ng0",
