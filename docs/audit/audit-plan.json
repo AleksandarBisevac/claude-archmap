@@ -19764,9 +19764,37 @@
             "file": "tests/layout.test.mjs:1262",
             "issue": "The declared test has no case id bound (`casesAdded[0]` is absent).",
             "resolution": "The drive binds a case id to the tests.add entry."
+          },
+          {
+            "id": "P20-R32",
+            "severity": "low",
+            "file": "tests/layout.test.mjs:1143",
+            "issue": "The comment above HUB_CAP_STATES still says the other states are held by BUG-91's height-only pass 'three caps'. The pass now runs two caps.",
+            "resolution": "Update the comment to match HUB_CAP_ALL_CAPS."
+          },
+          {
+            "id": "P20-R33",
+            "severity": "low",
+            "file": "tests/layout.test.mjs:1146",
+            "issue": "The writerClaim says it 'recorded the three measurements in the constant's comment'. The comment records only the failing figures, about 10500ms for [0.5, 0.3, 0.25] and about 11000ms for [0.5, 0.25]. It does not record the CPU time of the kept [0.5, 0.3] pass, so the headroom under the 10000ms bound cannot be read from the file. A CPU-time assertion with unknown headroom may be flaky. Earlier reviews flagged the same risk (audit-plan.json:19667, 19681).",
+            "resolution": "Record the measured CPU time of the kept configuration in the comment, and state the headroom."
+          },
+          {
+            "id": "P20-R34",
+            "severity": "med",
+            "file": "tests/layout.test.mjs:1193",
+            "issue": "contradicts task clause: the bug's Expected reads 'every open state checked from 0.5 down, under the CPU bound', and the tests.add entry reads 'within HUB_CAP_CPU_MAX_MS'. The diff adds a second bound, HUB_CAP_ALL_CPU_MAX_MS = 12000, which is looser than HUB_CAP_CPU_MAX_MS = 10000. The all-state pass is held to 12000ms, not the existing 10000ms bound. The executor's writerClaim admits this deviation. Its stated reason is that the measured 8.8-9.3s left too thin a margin under 10000. The 12000 bound is also bigger than the measured ~9000ms, so a CPU regression of up to about 30% would pass unnoticed.",
+            "resolution": "Hold l27b to HUB_CAP_CPU_MAX_MS as the task says, or record the owner-visible decision to loosen the bound. A cheaper option is to cut the cost of the pass and keep the 10000 bound. If the separate 12000 bound stays, change the task's tests.add wording to match, so the clause and the code agree."
+          },
+          {
+            "id": "P20-R35",
+            "severity": "low",
+            "file": "tests/layout.test.mjs:1143-1147",
+            "issue": "The comment on HUB_CAP_CPU_MAX_MS (BUG-91, 'height-only pass over the other 13 states at three caps added about 13000') and the paragraph above it still describe a single combined CPU budget. The all-states pass now has its own bound in l27b, so the history in these comments is stale. The comment on HUB_CAP_ALL_CAPS is also a very long run-on line.",
+            "resolution": "Rewrite these comments so HUB_CAP_CPU_MAX_MS is described as l27's bound only, and the two-bound split is stated once."
           }
         ],
-        "outcome": "[findings: 31 - 0 high, 6 med, 25 low; 8 with a recorded fix commit]"
+        "outcome": "[findings: 35 - 0 high, 7 med, 28 low; 8 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -24928,7 +24956,7 @@
         {
           "id": "P20.36-ng0",
           "title": "Fix BUG-100-ng0: kept-drawing repairs assertion",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "scripts/layout.mjs",
@@ -24952,14 +24980,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "1a40ab7331d5",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches scripts/layout.mjs, tests/layout.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P20.36-ng0 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-17T09:42:29Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-17T09:49:51Z",
+          "verifiedBy": [
+            "tests/layout.test.mjs: l29 asserts stats.repairs equals the repairs of the drawing whose output is the returned layout"
+          ],
           "bugId": "BUG-100-ng0",
           "timing": {
             "stages": [
@@ -25002,17 +25032,17 @@
                 "ms": 108151,
                 "round": 1,
                 "startedAt": "2026-12-17T09:47:56Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit 1a40ab7331d5",
+                "kind": "commit",
+                "ms": 615,
+                "startedAt": "2026-12-17T09:49:50Z"
               }
             ],
             "firstStartedAt": "2026-12-17T09:42:29Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-17T09:42:29Z",
-            "dirtyPaths": 2,
-            "record": "84a4e2ce319ad6c517e24676bf828872"
-          },
           "notes": [
             {
               "at": "2026-12-17T09:42:31Z",
@@ -25220,12 +25250,23 @@
                 "returnDigest": "sha256:f447c38067419cbb3cb7766100d72a1ae6909b64b9e52b17b71d4489add836e4"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "1a40ab7331d5",
+            "at": "2026-12-17T09:49:51Z"
+          },
+          "redFirst": {
+            "at": "2026-12-17T09:47:52Z",
+            "basis": "tests/layout.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+            "head": "1c99ae7a0749c5c2d7cb0a55e78999d95c3a87ba",
+            "status": "could-not-prove"
           }
         },
         {
           "id": "P20.37-ng0",
           "title": "Fix BUG-102-ng0: restore 0.5 cap in the height pass",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "tests/layout.test.mjs"
@@ -25246,14 +25287,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-17T09:49:53Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-102-ng0",
@@ -25261,8 +25302,342 @@
             {
               "at": "2026-12-17T09:29:35Z",
               "text": "regression, not tdd: every file BUG-102-ng0 names is a test file (tests/layout.test.mjs), so the defect is in the test itself and a red-first run at HEAD would pass with the fixed test; the gate proves it by the suite running"
+            },
+            {
+              "at": "2026-12-17T09:49:54Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-17T09:49:53Z over scope d35badc76675"
+            },
+            {
+              "at": "2026-12-17T09:51:43Z",
+              "text": "writer session 5c0a904e-8e5c-4e92-993b-ec635cedb2d4 round 0: total_cost_usd=0.18973199999999998 (from its own result; stream P20.37-ng0.writer.20261217T094956Z.34233.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-17T09:54:56Z",
+              "text": "drive mark: measured for the start of 2026-12-17T09:49:53Z: \"2026-12-17T09:54:55Z.755445:sha256-4287e7b3ca73d57f2b89cdc9f1d7dfa5\""
+            },
+            {
+              "at": "2026-12-17T09:55:01Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-17T09:49:53Z over round {\"at\":\"2026-12-17T09:54:59Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-17T09:55:33Z",
+              "text": "reviewer session 9ac0ffa1-74a2-4cc9-925f-5bebb26dd94a round 0: total_cost_usd=0.1196265 (from its own result; stream P20.37-ng0.reviewer.20261217T095503Z.29815.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-17T09:55:37Z",
+              "text": "drive mark: reviewSentBack for the start of 2026-12-17T09:49:53Z: {\"findings\":2,\"intent\":\"intent diverges\",\"resumed\":\"5c0a904e-8e5c-4e92-993b-ec635cedb2d4\",\"said\":\"P20.37-ng0's task review (med tests/layout.test.mjs:1146; med tests/layout.test.mjs:1146; intent diverges) go to a resume of session 5c0a904e-8e5c-4e92-993b-ec635cedb2d4 (session 5c0a904e was last active 3 min ago; the cache lives 60 min)\"}"
+            },
+            {
+              "at": "2026-12-17T09:57:00Z",
+              "text": "writer session 5c0a904e-8e5c-4e92-993b-ec635cedb2d4 round 0: total_cost_usd=0.289004 (from its own result; stream P20.37-ng0.writer.20261217T095539Z.42347.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-17T09:57:02Z",
+              "text": "drive mark: spent for the start of 2026-12-17T09:49:53Z: \"2026-12-17T09:54:55Z.755445\""
+            },
+            {
+              "at": "2026-12-17T10:00:40Z",
+              "text": "drive mark: measured for the start of 2026-12-17T09:49:53Z: \"2026-12-17T10:00:38Z.c06795:sha256-d64d188ef8cc5efacfaae992db8c9dea\""
+            },
+            {
+              "at": "2026-12-17T10:00:44Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-17T09:49:53Z over round {\"at\":\"2026-12-17T10:00:42Z\",\"round\":2}"
+            },
+            {
+              "at": "2026-12-17T10:01:20Z",
+              "text": "reviewer session b1a4f618-dc8c-4cfd-bd42-3b322472ae9a round 0: total_cost_usd=0.0891142 (from its own result; stream P20.37-ng0.reviewer.20261217T100046Z.43873.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
             }
-          ]
+          ],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P20.37-ng0.20261217T094953Z.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-17T09:49:55Z"
+              },
+              {
+                "basis": "durationMs in session record P20.37-ng0.20261217T094953Z.0.jsonl",
+                "kind": "writer",
+                "ms": 104081,
+                "round": 1,
+                "startedAt": "2026-12-17T09:49:56Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-17T09:51:44Z",
+                "ms": 359,
+                "basis": "selectionMs in run 2026-12-17T09:54:55Z.755445's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-17T09:54:55Z.755445"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-17T09:51:45Z",
+                "ms": 189880,
+                "basis": "durationMs in run 2026-12-17T09:54:55Z.755445's record (run-test-gate --record)",
+                "runId": "2026-12-17T09:54:55Z.755445"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P20.37-ng0.20261217T094953Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-17T09:55:02Z"
+              },
+              {
+                "basis": "durationMs in session record P20.37-ng0.20261217T094953Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 26936,
+                "round": 1,
+                "startedAt": "2026-12-17T09:55:03Z"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P20.37-ng0.20261217T094953Z.1.jsonl",
+                "kind": "wait",
+                "ms": 2000,
+                "startedAt": "2026-12-17T09:55:37Z"
+              },
+              {
+                "basis": "durationMs in session record P20.37-ng0.20261217T094953Z.1.jsonl",
+                "kind": "writer",
+                "ms": 77554,
+                "round": 1,
+                "startedAt": "2026-12-17T09:55:39Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-17T09:57:03Z",
+                "ms": 378,
+                "basis": "selectionMs in run 2026-12-17T10:00:38Z.c06795's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-17T10:00:38Z.c06795"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-17T09:57:04Z",
+                "ms": 214277,
+                "basis": "durationMs in run 2026-12-17T10:00:38Z.c06795's record (run-test-gate --record)",
+                "runId": "2026-12-17T10:00:38Z.c06795"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P20.37-ng0.20261217T094953Z.reviewer.1.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-17T10:00:45Z"
+              },
+              {
+                "basis": "durationMs in session record P20.37-ng0.20261217T094953Z.reviewer.1.jsonl",
+                "kind": "reviewer",
+                "ms": 29117,
+                "round": 2,
+                "startedAt": "2026-12-17T10:00:46Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-17T09:49:53Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-17T09:49:53Z",
+            "dirtyPaths": 2,
+            "record": "258603dae5ba9d76b7f203f2d2c7e706"
+          },
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261217T094953Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "5c0a904e-8e5c-4e92-993b-ec635cedb2d4",
+              "record": ".claude/state/sessions/drive/P20.37-ng0.20261217T094953Z.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.18973199999999998,
+              "stream": ".claude/state/sessions/P20.37-ng0.writer.20261217T094956Z.34233.jsonl",
+              "head": "1a40ab7331d5f171dc6a9b81f2cf00c6857d7fd5",
+              "startedAt": "2026-12-17T09:49:56Z",
+              "ms": 104081
+            },
+            {
+              "role": "reviewer",
+              "start": "20261217T094953Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "9ac0ffa1-74a2-4cc9-925f-5bebb26dd94a",
+              "record": ".claude/state/sessions/drive/P20.37-ng0.20261217T094953Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.1196265,
+              "stream": ".claude/state/sessions/P20.37-ng0.reviewer.20261217T095503Z.29815.jsonl",
+              "head": "1a40ab7331d5f171dc6a9b81f2cf00c6857d7fd5",
+              "startedAt": "2026-12-17T09:55:03Z",
+              "ms": 26936
+            },
+            {
+              "role": "writer",
+              "start": "20261217T094953Z",
+              "seq": 1,
+              "round": 0,
+              "sessionId": "5c0a904e-8e5c-4e92-993b-ec635cedb2d4",
+              "record": ".claude/state/sessions/drive/P20.37-ng0.20261217T094953Z.1.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.289004,
+              "stream": ".claude/state/sessions/P20.37-ng0.writer.20261217T095539Z.42347.jsonl",
+              "head": "1a40ab7331d5f171dc6a9b81f2cf00c6857d7fd5",
+              "startedAt": "2026-12-17T09:55:39Z",
+              "ms": 77554
+            },
+            {
+              "role": "reviewer",
+              "start": "20261217T094953Z",
+              "seq": 1,
+              "round": 0,
+              "sessionId": "b1a4f618-dc8c-4cfd-bd42-3b322472ae9a",
+              "record": ".claude/state/sessions/drive/P20.37-ng0.20261217T094953Z.reviewer.1.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.0891142,
+              "stream": ".claude/state/sessions/P20.37-ng0.reviewer.20261217T100046Z.43873.jsonl",
+              "head": "1a40ab7331d5f171dc6a9b81f2cf00c6857d7fd5",
+              "startedAt": "2026-12-17T10:00:46Z",
+              "ms": 29117
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-17T10:00:38Z.c06795",
+            "status": "passed",
+            "durationMs": 214277,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+              "treeMutated": [],
+              "treeBasis": "git described the tree before and after",
+              "coverage": [],
+              "coverageBasis": "the runner named 137 path(s); the work under test declares 1 file(s); 1 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 127 more; declared but not named by the run: tests/layout.test.mjs; breadth: the run named 5 suite path(s) and this task declares 1 file(s), and 5 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json, tests/manifest.test.mjs) - this gate asks more than the task changed; that is reported, not refused"
+            },
+            "banners": [
+              "NO OVERLAP WITH THIS WORK"
+            ],
+            "recorderHeld": true,
+            "gateReach": {
+              "gaps": [
+                {
+                  "path": "tests/layout.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/layout.test.mjs - no related listing answered for it, and it is not Python, [truncated]"
+                }
+              ]
+            },
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:d5f4bb3b53aa9aa70a68cb2c9f54b538ec401718c6632a5837ea101574602ae3",
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "c98681cc-0766-404b-8f47-f87041136b51",
+            "startedAt": "2026-12-17T09:57:04Z",
+            "selectionMs": 378,
+            "at": "2026-12-17T10:00:38Z",
+            "testedState": {
+              "head": "1a40ab7",
+              "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+              "scopeDigest": "sha256:897ae12f497106868db7a3cfd1add8dd2712c3389ee6d2824f75e1f5091289c2",
+              "scopeBasis": "1 declared file(s); 1 read, 0 missing",
+              "scopeListDigest": "sha256:4bc6dec2e4216f104527da2e5359830d06acc34b3de81840c7c27685752c949b",
+              "dirtyDigest": "sha256:8422334cd61de499f1e4a01e4f5e5fd81224e5ca0e262ac0922f68059ddee4d3",
+              "dirtyBasis": "git described the tree before the run; 3 dirty path(s)"
+            },
+            "steps": [
+              {
+                "name": "test",
+                "exit": 0,
+                "ran": null,
+                "measured": "not-knowable",
+                "durationMs": 214221,
+                "suiteReader": "none",
+                "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+              }
+            ],
+            "machine": "this run had the machine to itself"
+          },
+          "testEvidence": {
+            "runId": "2026-12-17T10:00:38Z.c06795",
+            "status": "passed",
+            "at": "2026-12-17T10:00:38Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-17T09:49:53Z",
+            "round": 2,
+            "at": "2026-12-17T10:00:42Z",
+            "scopeDigest": "sha256:897ae12f497106868db7a3cfd1add8dd2712c3389ee6d2824f75e1f5091289c2",
+            "scope": [
+              "tests/layout.test.mjs"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches tests/layout.test.mjs; red-first not-attempted. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P20.37-ng0 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [
+                "tests/layout.test.mjs: l27 height pass covers caps from 0.5 down for every open state within HUB_CAP_CPU_MAX_MS"
+              ],
+              "redFirst": {
+                "at": "2026-12-17T09:51:44Z",
+                "basis": "tests.mode regression: only a tdd task owes a red-first proof",
+                "head": "1a40ab7331d5f171dc6a9b81f2cf00c6857d7fd5",
+                "status": "not-attempted"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:e4472b3bf77fdb0e763a42fc3817a4135fd30b90111b3f0618222b467197bf7b\",\"dirtyDigest\":\"sha256:2d67ea47f5bba17b101c9723dd29be0ac4cd145fee6e92f05cc0b589c28324d3\",\"dirtyPaths\":{\"tests/layout.test.mjs\":\"e75d6a68f02b39fe\"},\"head\":\"1a40ab7\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"tests/layout.test.mjs\"],\"scopeDigest\":\"sha256:897ae12f497106868db7a3cfd1add8dd2712c3389ee6d2824f75e1f5091289c2\",\"v\":2}",
+              "writerClaim": "The height pass now covers every open state at all four caps (0.5, 0.35, 0.3 and 0.25) in a new test, `l27b`. Both `l27` and `l27b` pass (`l27` took 3.0–3.1s and `l27b` 8.8–9.3s in three runs). I ran only those two tests, not the full suite.\n\n- **Finding 1 (coverage swapped, not restored):** I moved the height-only pass out of `l27` into `l27b`, in `tests/layout.test.mjs`. It covers all open states at 0.5, 0.35, 0.3 and 0.25, with adjacent pairs checked, so 0.5 against 0.35 and the shipped cap are both covered again. `l27` now covers only the two states the cap binds in (`core` and `administration`). It keeps its five-cap check at 0.25, 0.29, 0.3, 0.35 and 0.5, its crowding bound and the `core` check.\n- **CPU bound:** `l27b` has its own bound, `HUB_CAP_ALL_CPU_MAX_MS`, set to 12000. I did not raise `HUB_CAP_CPU_MAX_MS`, which stays at 10000 for `l27`. The new bound is the one deviation from the original wording (\"within HUB_CAP_CPU_MAX_MS\"). Four caps over all states measured about 9s, which left too thin a margin under 10000.\n- **Finding 2 (dropped coverage not logged):** that coverage was dropped only by my earlier attempt, and this round restores it in full. The task's end state loses nothing, so I have not filed a separate bug. Finding 1 is fixed under BUG-102-ng0, which reads `fixed` once the drive commits.\n- **Dependants:** `docs/architecture/architecture.files.json` and `docs/architecture/archmap.html` list `tests/layout.test.mjs` by basename only. Both are still correct, since the change adds a test, a constant and comments, and neither file reads them.\n\n{\"1\": {\"delivered\": true, \"file\": \"tests/layout.test.mjs\", \"line\": 1194}}",
+              "diffPaths": [
+                "tests/layout.test.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [
+                "tests/layout.test.mjs: l27 height pass covers caps from 0.5 down for every open state within HUB_CAP_CPU_MAX_MS - no case id bound (`casesAdded[0]` is absent or not an id)"
+              ],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-17T09:49:53Z",
+            "at": "2026-12-17T10:01:21Z",
+            "return": {
+              "findings": [
+                {
+                  "id": 1,
+                  "severity": "med",
+                  "file": "tests/layout.test.mjs:1193",
+                  "issue": "contradicts task clause: the bug's Expected reads 'every open state checked from 0.5 down, under the CPU bound', and the tests.add entry reads 'within HUB_CAP_CPU_MAX_MS'. The diff adds a second bound, HUB_CAP_ALL_CPU_MAX_MS = 12000, which is looser than HUB_CAP_CPU_MAX_MS = 10000. The all-state pass is held to 12000ms, not the existing 10000ms bound. The executor's writerClaim admits this deviation. Its stated reason is that the measured 8.8-9.3s left too thin a margin under 10000. The 12000 bound is also bigger than the measured ~9000ms, so a CPU regression of up to about 30% would pass unnoticed.",
+                  "resolution": "Hold l27b to HUB_CAP_CPU_MAX_MS as the task says, or record the owner-visible decision to loosen the bound. A cheaper option is to cut the cost of the pass and keep the 10000 bound. If the separate 12000 bound stays, change the task's tests.add wording to match, so the clause and the code agree."
+                },
+                {
+                  "id": 2,
+                  "severity": "low",
+                  "file": "tests/layout.test.mjs:1143-1147",
+                  "issue": "The comment on HUB_CAP_CPU_MAX_MS (BUG-91, 'height-only pass over the other 13 states at three caps added about 13000') and the paragraph above it still describe a single combined CPU budget. The all-states pass now has its own bound in l27b, so the history in these comments is stale. The comment on HUB_CAP_ALL_CAPS is also a very long run-on line.",
+                  "resolution": "Rewrite these comments so HUB_CAP_CPU_MAX_MS is described as l27's bound only, and the two-bound split is stated once."
+                }
+              ],
+              "preExisting": [],
+              "intent": {
+                "answer": "diverges",
+                "note": "The task asks for the height pass to cover every open state from 0.5 down, under the CPU bound. The diff does the coverage part: HUB_CAP_ALL_CAPS is [0.5, 0.35, 0.3, 0.25], and the all-states pass moves into the new test l27b without the reuse shortcut. l27 keeps the two states the cap binds in, at five caps, with the crowding bound, the cap-honoured check and the core check. I ran l27b once and it passed (8.8s CPU). The clause 'under the CPU bound' is not kept as written, because l27b uses HUB_CAP_ALL_CPU_MAX_MS = 12000 and not HUB_CAP_CPU_MAX_MS = 10000. The executor's claim is accurate about the diff: it names the l27 and l27b split, the new bound and the deviation. The filed 'outcome' is only a generic drive-written line. Dependants: architecture.files.json and archmap.html list tests/layout.test.mjs by basename only, and the diff changes only a test, a constant and comments, so both are still correct. The tests.add case id is unbound, which the drive already names as a gap.",
+                "missing": [],
+                "redFirst": "not-attempted",
+                "redFirstBasis": "The filed redFirst is 'not-attempted': 'tests.mode regression: only a tdd task owes a red-first proof'. That basis holds, because the task is a regression task and its defect is in the test itself.",
+                "inheritedTests": "none-found",
+                "inheritedTestsBasis": "The task's tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project, so under the brief's rule the question is not-asked. I did read the neighbouring tests the gate selects in tests/layout.test.mjs (l26 and l27). Neither one stays green with the behaviour deleted. l27 asserts that the cap changes at least one state's height (`Math.abs(heights[0.5][id] - heights[0.25][id]) > 0.5`) and asserts the core-state check. l27b's assertions run on real laid-out heights. Nothing found to flag."
+              },
+              "verdict": "findings",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-17T09:49:53Z",
+                "round": 2,
+                "tag": "2026-12-17T09:49:53Z round 2 sha256:25596651a8039e1db87f9b7aa749b46dd2f61eaf61edbca5419843318a0dc36e",
+                "returnDigest": "sha256:259af143e48d297c5cddaeb89e09b5b4f8dc53b287f7cdf5a254e86fa0d82bd8"
+              }
+            }
+          }
         },
         {
           "id": "P20.38-ng0",
@@ -28918,7 +29293,7 @@
     {
       "id": "BUG-100-ng0",
       "title": "l29 does not prove stats.repairs comes from the kept drawing",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-17T09:29:15Z",
       "reportedBy": null,
@@ -28931,7 +29306,7 @@
         "tests/layout.test.mjs"
       ],
       "taskId": "P20.36-ng0",
-      "fixedIn": null,
+      "fixedIn": "1a40ab7331d5",
       "notes": null
     },
     {

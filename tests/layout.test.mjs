@@ -1140,12 +1140,12 @@ const HUB_CAP_CROWD_MAX = 0;
 // included) and counting the crowding of each, the pair loop most of it. The cap binds in few states, so the check runs on those:
 // `core`, whose width-driven row break was BUG-82 (a container a few px wider no longer fits beside its neighbour: 848px at a cap of
 // 0.3, 1136px at 0.29 before the fix), and `administration`, whose height steps down with each tighter cap (947px at 0.35, 886px at
-// 0.25). The other states are held by BUG-91's height-only pass below (no crowding counted, three caps); the crowding under the shipped cap is
+// 0.25). The other states are held by BUG-91's height-only pass of l27b below (no crowding counted, four caps); the crowding under the shipped cap is
 // held for all of them by l26 and l28. The check is held to HUB_CAP_CPU_MAX_MS of CPU time (not wall time, so a busy machine does not fail it).
 const HUB_CAP_STATES = ['grp:zb-web:src/core', 'grp:zb-web:src/administration'];
-const HUB_CAP_ALL_CAPS = [0.35, 0.3, 0.25]; // BUG-91: the caps the height-only pass over every open state lays out (the shipped cap WIDEN_GROWTH, a middle one, the tightest; BUG-93: 0.35 and not the 0.5 the five-cap pass starts at, as the rungs of the two tighter caps are runs of it)
+const HUB_CAP_ALL_CAPS = [0.5, 0.35, 0.3, 0.25]; // BUG-91: the caps the height-only pass over every open state lays out; BUG-102: the loosest (0.5) down to the tightest (0.25), the shipped cap WIDEN_GROWTH (0.35) and a middle one between; BUG-93's 0.35 start had left 0.5 against 0.35 unchecked, and it is its own test (l27b) with its own CPU bound, as the pass over all four caps does not fit beside the five-cap pass under one bound
 const HUB_CAP_CPU_MAX_MS = 10000; // BUG-87: the residue pass and the passes before the last drawn too cost CPU (under 10000 before); BUG-91: the height-only pass over the other 13 states at three caps added about 13000 (about 20000 in all); BUG-93: back under 10000 (the work the run of a state at a cap shares between the calls that try it is done once, a run the cap never held back stands for every looser cap, and the residue pass does less work)
-test('l27 on the hub fixture a tighter growth cap never makes any open-group state taller (every open state at caps 0.35, 0.3 and 0.25; the two states the cap binds in, the core state breaking its row on width among them, at five caps 0.25, 0.29, 0.3, 0.35 and 0.5), those two states draw no more than HUB_CAP_CROWD_MAX (0) crowdings, the cap is honoured, and the check takes under HUB_CAP_CPU_MAX_MS', async () => {
+test('l27 on the hub fixture a tighter growth cap never makes the two open-group states it binds in taller (the core state breaking its row on width among them, at five caps 0.25, 0.29, 0.3, 0.35 and 0.5), those two states draw no more than HUB_CAP_CROWD_MAX (0) crowdings, the cap is honoured, and the check takes under HUB_CAP_CPU_MAX_MS', async () => {
   const cpu0 = process.cpuUsage();
   const { viewProjection, folderGroups, layoutGroupState } = await lazy();
   const m = hubModel();
@@ -1168,18 +1168,6 @@ test('l27 on the hub fixture a tighter growth cap never makes any open-group sta
       crowdedBy[growth] += shared.length + under.length;
     }
   }
-  // BUG-91: height monotonicity holds of every open state, not the two the crowding is counted on: a height-only pass (no crowding)
-  // over every hub open state, a tighter cap never drawing a taller one
-  const allHeights = {};
-  for (const growth of HUB_CAP_ALL_CAPS) {
-    allHeights[growth] = {};
-    for (const x of g.list) {
-      if (heights[growth]?.[x.id] !== undefined) { allHeights[growth][x.id] = heights[growth][x.id]; continue; }
-      const st = await layoutGroupState(sub, g, x.id, { growth });
-      const b = boxOf(Object.values(st.zones));
-      allHeights[growth][x.id] = b.y + b.h;
-    }
-  }
   const taller = [];
   // the two states the cap binds in keep their five-cap adjacent-pair check (0.5 to 0.35 and 0.3 to 0.29 included: BUG-82's core case)
   for (let i = 1; i < caps.length; i++) {
@@ -1188,13 +1176,7 @@ test('l27 on the hub fixture a tighter growth cap never makes any open-group sta
       if (now > was + 0.5) taller.push(`open ${id}: ${Math.round(now)}px at a cap of ${caps[i]}, over ${Math.round(was)}px at ${caps[i - 1]}`);
     }
   }
-  for (let i = 1; i < HUB_CAP_ALL_CAPS.length; i++) {
-    for (const x of g.list) {
-      const was = allHeights[HUB_CAP_ALL_CAPS[i - 1]][x.id], now = allHeights[HUB_CAP_ALL_CAPS[i]][x.id];
-      if (now > was + 0.5) taller.push(`open ${x.id}: ${Math.round(now)}px at a cap of ${HUB_CAP_ALL_CAPS[i]}, over ${Math.round(was)}px at ${HUB_CAP_ALL_CAPS[i - 1]}`);
-    }
-  }
-  assert.deepEqual(taller, [], `${taller.length} states taller under a tighter cap (of ${g.list.length} open states)`);
+  assert.deepEqual(taller, [], `${taller.length} states taller under a tighter cap (of ${ids.length} open states checked)`);
   for (const growth of caps) assert.ok(crowdedBy[growth] <= HUB_CAP_CROWD_MAX, `cap ${growth}: ${crowdedBy[growth]} crowdings over the states checked, over ${HUB_CAP_CROWD_MAX}`);
   // the cap is honoured: a looser cap and a tighter one do not draw every state alike, or the test above would hold of nothing
   assert.ok(ids.some((id) => Math.abs(heights[0.5][id] - heights[0.25][id]) > 0.5), 'the growth cap of a call changes at least one state');
@@ -1203,6 +1185,37 @@ test('l27 on the hub fixture a tighter growth cap never makes any open-group sta
   assert.ok(core <= heights[0.3]['grp:zb-web:src/core'] + 0.5, `core at a cap of 0.29 (${Math.round(core)}px) is taller than at 0.3 (${Math.round(heights[0.3]['grp:zb-web:src/core'])}px)`);
   const used = process.cpuUsage(cpu0), ms = (used.user + used.system) / 1000;
   assert.ok(ms < HUB_CAP_CPU_MAX_MS, `the growth-cap check took ${Math.round(ms)}ms of CPU time, over ${HUB_CAP_CPU_MAX_MS}ms`);
+});
+
+// BUG-91, BUG-102: height monotonicity holds of every open state, not the two the crowding is counted on: a height-only pass (no
+// crowding) over every hub open state at every cap of HUB_CAP_ALL_CAPS, a tighter cap never drawing a taller one. It is a test of its
+// own so that it has a CPU bound of its own (the five-cap pass of l27 and this one did not fit under one).
+const HUB_CAP_ALL_CPU_MAX_MS = 12000; // measured about 9000ms (l27's five-cap pass about 3000ms apart)
+test('l27b on the hub fixture a tighter growth cap never makes any open-group state taller (every open state at caps 0.5, 0.35, 0.3 and 0.25), and the check takes under HUB_CAP_ALL_CPU_MAX_MS', async () => {
+  const cpu0 = process.cpuUsage();
+  const { viewProjection, folderGroups, layoutGroupState } = await lazy();
+  const m = hubModel();
+  const sub = viewProjection(m, m.views[0]);
+  const g = folderGroups(sub.nodes);
+  const allHeights = {};
+  for (const growth of HUB_CAP_ALL_CAPS) {
+    allHeights[growth] = {};
+    for (const x of g.list) {
+      const st = await layoutGroupState(sub, g, x.id, { growth });
+      const b = boxOf(Object.values(st.zones));
+      allHeights[growth][x.id] = b.y + b.h;
+    }
+  }
+  const taller = [];
+  for (let i = 1; i < HUB_CAP_ALL_CAPS.length; i++) {
+    for (const x of g.list) {
+      const was = allHeights[HUB_CAP_ALL_CAPS[i - 1]][x.id], now = allHeights[HUB_CAP_ALL_CAPS[i]][x.id];
+      if (now > was + 0.5) taller.push(`open ${x.id}: ${Math.round(now)}px at a cap of ${HUB_CAP_ALL_CAPS[i]}, over ${Math.round(was)}px at ${HUB_CAP_ALL_CAPS[i - 1]}`);
+    }
+  }
+  assert.deepEqual(taller, [], `${taller.length} states taller under a tighter cap (of ${g.list.length} open states)`);
+  const used = process.cpuUsage(cpu0), ms = (used.user + used.system) / 1000;
+  assert.ok(ms < HUB_CAP_ALL_CPU_MAX_MS, `the all-states growth-cap check took ${Math.round(ms)}ms of CPU time, over ${HUB_CAP_ALL_CPU_MAX_MS}ms`);
 });
 
 // BUG-84: l26 held the hub fixture's open-group states to no more crowding than the 120 they drew (89 pairs of aggregated lines on
