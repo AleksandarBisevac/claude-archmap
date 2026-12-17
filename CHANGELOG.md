@@ -6,12 +6,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-17
+
 ### Added
 
-- A file index, `docs/architecture/architecture.files.json` (schema `schema/archmap-files.schema.json`): the tracked files of the model's `meta.commit` with sizes and line counts, written deterministically by `scripts/fileindex.mjs` from git, never by an agent, and committed beside the model. It is a sidecar: the model schema, the agents and the token cost do not change. Above 5000 listed rows, directories that no node owns and no evidence cites collapse first into summary rows that record their counts.
+- A file index, `docs/architecture/architecture.files.json` (schema `schema/archmap-files.schema.json`): the tracked files of the model's `meta.commit` with sizes and line counts, written deterministically by `scripts/fileindex.mjs` from git, never by an agent, and committed beside the model. It is a sidecar: the model schema does not change for it and no agent writes it. Above 5000 listed rows, directories that no node owns and no evidence cites collapse first into summary rows that record their counts.
 - `pipeline.mjs` builds and updates write the index; `validate.mjs --files` and `render.mjs` check it (schema, ordering, counts and a commit equal to `meta.commit`) and render embeds it; `/archmap:render` writes it for a map built before it existed.
 - The viewer's Explorer: a docked panel left of the graph, open by default, with an ARIA folding tree and Folder, Component and Flow lenses, coverage marks (read by an explorer, owned but not read, not mapped), cross-highlighting with the graph, file and folder detail, a Show files action on a component, file search and `#file=<path>` deep links. A map without an index still renders, with a tree derived from the model.
-- The committed map of this repository carries its file index, and `docs/architecture/archmap.html` is re-rendered with it.
+- The committed map of this repository carries its file index, and `docs/architecture/archmap.html` is re-rendered with it; the map itself is unchanged: 51 nodes, 41 edges, 1 entity, 4 sequences and 6 views.
+
+### Changed
+
+- The explorer agent brief (`agents/archmap-explorer.md`) states the evidence lines format (BUG-70-ng0) and spells out its tool-call budget and what counts as a tool call, and the merge records an explorer fragment below that budget, or with a node no edge touches, as a `thin-fragment` row in `meta.sources` (an additive row type, listed in the model-schema reference; older models stay valid) (BUG-72-ng0).
+
+### Fixed
+
+- An explorer evidence entry with a comma list of lines no longer fails the whole build at merge: it is split into separate entries, or that evidence alone is dropped with a recorded reason (BUG-70-ng0).
+- A build over an untracked earlier map no longer carries forward sequences and views the new synthesis did not produce (BUG-71-ng0), and a locked sequence or view is never overwritten by the synthesizer (BUG-76-ng0).
+- Folder groups are labelled by the path that sets them apart, not all by their first segment (BUG-73-ng0).
+- Grouped views: aggregated group lines get their own tracks and their count badges no longer overlap (BUG-74-ng0, BUG-77-ng0, BUG-80-ng0); open-group states of a hub-shaped map draw no crowded lines or badges (BUG-84-ng0, BUG-87-ng0, BUG-112-ng0); a tighter row-gap growth cap never makes a state taller (BUG-82-ng0, BUG-131-ng0); the drawing choice uses one crowding measure (BUG-94-ng0, BUG-99-ng0); grouped layout of a large map is fast again (BUG-81-ng0, BUG-93-ng0, BUG-113-ng0).
+- The viewer's group-reveal zoom fits the available canvas, with the Explorer docked (BUG-121-ng0, BUG-128-ng0, BUG-133-ng0), and the folded figure keeps its margin (BUG-114-ng0, BUG-122-ng0, BUG-134-ng0).
+- The file-index keep rule and cited-path collection have one implementation shared by the pipeline and the CLI (BUG-75-ng0).
+- Test suite: layout and viewer tests made deterministic and cheaper, their bounds and titles corrected, and a check that the committed layout is current (BUG-86-ng0, BUG-90-ng0, BUG-91-ng0, BUG-96-ng0, BUG-98-ng0, BUG-100-ng0 to BUG-108-ng0, BUG-115-ng0 to BUG-118-ng0, BUG-120-ng0, BUG-124-ng0 to BUG-126-ng0, BUG-129-ng0, BUG-130-ng0, BUG-132-ng0, BUG-135-ng0, BUG-136-ng0).
 
 ## [1.3.3] - 2026-12-16
 
