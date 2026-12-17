@@ -925,6 +925,18 @@ const bboxNear = (a, b, g) => a.x0 <= b.x1 + g && b.x0 <= a.x1 + g && a.y0 <= b.
 // (P20-R6: `ba` and `bb`, the bounding boxes of a and b when the caller has them)
 function runAlong(a, b, ba = bboxOf(a), bb = bboxOf(b)) {
   if (!bboxNear(ba, bb, TRACK_GAP)) return 0;
+  // (BUG-93: of a long list b (a curve), the stretches that come within TRACK_GAP of the box of a: no other can be near a stretch of a)
+  let near = null;
+  if (b.length > 4) {
+    const gx0 = ba.x0 - TRACK_GAP, gx1 = ba.x1 + TRACK_GAP, gy0 = ba.y0 - TRACK_GAP, gy1 = ba.y1 + TRACK_GAP;
+    near = [];
+    for (let j = 1; j < b.length; j++) {
+      const r = b[j - 1], s = b[j];
+      if (Math.max(r.x, s.x) < gx0 || Math.min(r.x, s.x) > gx1 || Math.max(r.y, s.y) < gy0 || Math.min(r.y, s.y) > gy1) continue;
+      near.push(j);
+    }
+    if (!near.length) return 0;
+  }
   let len = 0;
   for (let i = 1; i < a.length; i++) {
     const p = a[i - 1], q = a[i], dx = q.x - p.x, dy = q.y - p.y, L = Math.hypot(dx, dy);
@@ -934,7 +946,8 @@ function runAlong(a, b, ba = bboxOf(a), bb = bboxOf(b)) {
     // (BUG-81: a stretch of a clear of the whole of b's box is clear of each of its stretches, as the test below would find one by one)
     if (bb.x1 < sx0 || bb.x0 > sx1 || bb.y1 < sy0 || bb.y0 > sy1) continue;
     let best = 0;
-    for (let j = 1; j < b.length; j++) {
+    for (let n = 0, J = near ? near.length : b.length - 1; n < J; n++) {
+      const j = near ? near[n] : n + 1;
       const r = b[j - 1], s = b[j];
       if (Math.max(r.x, s.x) < sx0 || Math.min(r.x, s.x) > sx1 || Math.max(r.y, s.y) < sy0 || Math.min(r.y, s.y) > sy1) continue;
       const ex = s.x - r.x, ey = s.y - r.y, M = Math.hypot(ex, ey);
@@ -1538,7 +1551,7 @@ function flowOrder(children, ends, holds) {
 // members, packed in balanced rows per container; one direct line per ordered pair of drawn ends.
 // Internal: exported for tests only (layoutModel is the public entry). `route` (BF8.29) is the detour router of this one call, the
 // shipped routeDetour unless a test hands in a stand-in that finds no route (a real layout keeps its channels open, so no line is
-// boxed in there); nothing is shared between calls (BUG-81: the router's working lists are kept from one search to the next and
+// boxed in there); nothing is shared between calls but the runs kept for the same groups (BUG-93, at layoutGroupState) (BUG-81: the router's working lists are kept from one search to the next and
 // reset for each, and the grid a list of boxes gives is kept with that list, which a call makes for itself). `stats` (P20-R6), when
 // given, is an object of the caller's that the call fills with the work it did - `passes`, `demand` (the lane demand each pass
 // left), `routes` (the detour routings), `searched` (BUG-81: the states those routings' searches settled) and `baseHeight`
@@ -1550,25 +1563,53 @@ function flowOrder(children, ends, holds) {
 // tried at each GROWTH_STEPS rung between it and WIDEN_GROWTH, and the lowest state is the one drawn (the cap given first on a tie).
 // The shipped cap is the top of the rungs, so the shipped layout lays each state out once, as before; the extra runs are the cost
 // of a tighter cap, and they are in the stats record (`routes`, `searched`, `runs`).
+// BUG-93: a run of one state at one cap is kept with the folder groups it was laid out for (the shipped router, no stats record: a
+// call that asks for the work counted, or brings its own router, is laid out afresh), so a later call that tries the same cap -
+// each tighter cap tries the rungs above it, and the shipped cap is the top rung of every one - takes the run from there, as a copy.
+// A run the cap never held back (`capped` false) is the run of every cap that leaves the row gaps the room they grew to (`used`
+// px of the first packing's `baseH`): a run is kept as that too.
+const runsKept = new WeakMap();
+const runsOf = (sub, g) => {
+  let k = runsKept.get(g);
+  if (!k || k.sub !== sub) runsKept.set(g, (k = { sub, runs: new Map() }));
+  return k.runs;
+};
 export async function layoutGroupState(sub, g, open, { route = routeDetour, stats = null, growth = WIDEN_GROWTH } = {}) {
   const caps = [growth, ...GROWTH_STEPS.filter((r) => r > growth && r <= WIDEN_GROWTH)];
-  if (caps.length === 1) return layoutGroupStateAt(sub, g, open, { route, stats, growth });
-  let best = null;
+  const kept = !stats && route === routeDetour ? runsOf(sub, g) : null;
+  // `capped`: whether the cap held a row gap back in the run
+  const runAt = async (cap, own) => {
+    const mine = kept?.get(open ?? '') ?? [];
+    const hit = mine.find((e) => (e.cap === cap && e.capped) || (!e.capped && Math.floor(cap * e.baseH) >= e.used));
+    if (hit) return { st: structuredClone(hit.st), capped: hit.capped && hit.cap === cap };
+    const flag = { capped: false, used: 0, baseH: 0 };
+    const st = await layoutGroupStateAt(sub, g, open, { route, stats: own, growth: cap, capFlag: flag });
+    if (kept) kept.set(open ?? '', [...mine, { cap, st: structuredClone(st), ...flag }]);
+    return { st, capped: flag.capped };
+  };
+  if (caps.length === 1) return (await runAt(growth, stats)).st;
+  let best = null, runs = 0;
   const work = { routes: 0, searched: 0, repairsTried: 0 };
   for (const cap of caps) {
-    const own = {};
-    const st = await layoutGroupStateAt(sub, g, open, { route, stats: own, growth: cap });
-    work.routes += own.routes;
-    work.searched += own.searched;
-    work.repairsTried += own.repairsTried;
+    const own = stats ? {} : null;
+    const { st, capped } = await runAt(cap, own);
+    runs++;
+    if (own) {
+      work.routes += own.routes;
+      work.searched += own.searched;
+      work.repairsTried += own.repairsTried;
+    }
     const h = Math.max(0, ...Object.values(st.zones).map((z) => z.y + z.h));
     if (!best || h < best.h) best = { st, h, own };
+    // a run the cap never held back would be drawn just the same under any looser cap (the cap enters the widening nowhere else,
+    // and the first packing does not know it): the rungs left cannot beat it, and a tie is the first one's
+    if (!capped) break;
   }
-  if (stats) Object.assign(stats, best.own, work, { runs: caps.length });
+  if (stats) Object.assign(stats, best.own, work, { runs });
   return best.st;
 }
 
-async function layoutGroupStateAt(sub, g, open, { route, stats, growth }) {
+async function layoutGroupStateAt(sub, g, open, { route, stats, growth, capFlag = null }) {
   // (`stats.routes` counts the routings; BUG-81: `stats.searched`, the states their searches settled)
   if (stats) {
     const r = route;
@@ -1739,10 +1780,14 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth }) {
         if (!(short > 0.5)) continue;
         const was = next.get(b.key) ?? 0;
         let to = Math.min(WIDEN_MAX, Math.max(was, (wide.get(b.key) ?? 0) + Math.ceil(short)));
-        if (isRowGap(b.key)) to = Math.min(to, was + Math.max(0, rowRoom - rows));
+        if (isRowGap(b.key)) {
+          const room = was + Math.max(0, rowRoom - rows);
+          if (room < to) { to = room; if (capFlag) capFlag.capped = true; } // (BUG-93: the cap held this gap back)
+        }
         if (to > was) { next.set(b.key, to); grew = true; if (isRowGap(b.key)) rows += to - was; }
       }
     }
+    if (capFlag) capFlag.used = Math.max(capFlag.used, rows);
     return grew ? next : null;
   };
   const sorted = (o) => Object.fromEntries(Object.keys(o).sort().map((k) => [k, o[k]]));
@@ -2034,29 +2079,46 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth }) {
       // is taken line by line: each line involved (in key order) has each stretch moved across itself a pixel at a time, the
       // nearest first, and the first move that keeps it off every box and lowers the crowding of the drawing (the badges placed
       // again for it) is drawn; a move that lowers nothing is undone. At most RESIDUE_ROUNDS rounds.
-      const isAgg = (k) => { const [a, b] = k.split('>'); return groupIds.has(a) || groupIds.has(b); };
-      const sharedWith = (k, pts, keys, all, bbs = null) => {
+      const aggOf = new Map(); // (BUG-93: kept per key: the pair loops below ask for each key again and again)
+      const isAgg = (k) => {
+        let v = aggOf.get(k);
+        if (v === undefined) { const [a, b] = k.split('>'); v = groupIds.has(a) || groupIds.has(b); aggOf.set(k, v); }
+        return v;
+      };
+      // (BUG-93: `most`, when a caller only compares the count with a number, stops the search at one over it)
+      const sharedWith = (k, pts, keys, all, bbs = null, most = Infinity) => {
         if (!isAgg(k)) return [];
         const bb = boxOfPts(pts), out2 = [];
-        keys.forEach((o, j) => { if (o !== k && isAgg(o) && bboxNear(bb, bbs ? bbs[j] : boxOfPts(all[j]), TRACK_GAP) && tracksOf(pts, [all[j]])) out2.push(o); });
+        for (let j = 0; j < keys.length && out2.length <= most; j++) {
+          const o = keys[j];
+          if (o !== k && isAgg(o) && bboxNear(bb, bbs ? bbs[j] : boxOfPts(all[j]), TRACK_GAP) && tracksOf(pts, [all[j]])) out2.push(o);
+        }
         return out2;
       };
-      const crowdNow = () => {
-        const ks = Object.keys(out.edges).sort(), al = ks.map((o) => routeDrawn(out.edges[o]));
-        return pills.reduce((n, b) => n + b.lines, 0) + ks.reduce((n, k, i) => n + sharedWith(k, al[i], ks, al).length, 0) / 2;
+      // (BUG-93: the pairs on one track of the whole drawing, worked out again only when a line was drawn another way since the last
+      // sweep: the crowding check, each round's movers and the count at the end all ask for it of the same drawing)
+      let sweep = null;
+      const sweepNow = () => {
+        const ks = Object.keys(out.edges).sort(), secs = ks.map((o) => out.edges[o].sections[0]);
+        if (sweep && sweep.ks.length === ks.length && ks.every((o, i) => o === sweep.ks[i] && secs[i] === sweep.secs[i])) return sweep;
+        const al = ks.map((o) => routeDrawn(out.edges[o])), bbs = al.map(boxOfPts);
+        sweep = { ks, secs, al, bbs, shared: ks.map((k, i) => sharedWith(k, al[i], ks, al, bbs).length) };
+        return sweep;
       };
-      if (crowdNow() > beat + RESIDUE_SLACK) return crowdNow();
+      const crowdNow = () => pills.reduce((n, b) => n + b.lines, 0) + sweepNow().shared.reduce((n, c) => n + c, 0) / 2;
+      const crowd0 = crowdNow();
+      if (crowd0 > beat + RESIDUE_SLACK) return crowd0;
       let evals = 0; // the badge placements the residue pass makes, at most RESIDUE_EVALS
       const total0 = (ps) => ps.reduce((n, b) => n + b.lines, 0);
       for (let round = 0; round < RESIDUE_ROUNDS; round++) {
-        const keys = Object.keys(out.edges).sort(), all = keys.map((o) => routeDrawn(out.edges[o]));
+        const { ks: keys, al: all, shared } = sweepNow();
         const movers = new Set();
         for (const b of pills) {
           if (!b.lines) continue;
           movers.add(b.key);
           keys.forEach((o, j) => { if (o !== b.key && polyEnters(all[j], b.r, (PEER_GAP * (typeN.get(o).size - 1)) / 2)) movers.add(o); });
         }
-        keys.forEach((k, i) => { if (sharedWith(k, all[i], keys, all).length) movers.add(k); });
+        keys.forEach((k, i) => { if (shared[i]) movers.add(k); });
         if (!movers.size) break;
         const total = (ps) => ps.reduce((n, b) => n + b.lines, 0);
         let better = 0;
@@ -2079,7 +2141,7 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth }) {
             const np = routeDrawn(out.edges[k]), nb = bboxOf(np), nl = stretchLens(np), sp = (PEER_GAP * (typeN.get(k).size - 1)) / 2;
             let ok = false, fresh = null;
             if (hitsOf(np, keep) <= hits) {
-              const near = sharedWith(k, np, cur.ks, cur.al, cur.bbs).length;
+              const near = sharedWith(k, np, cur.ks, cur.al, cur.bbs, cur.mine).length; // (held to cur.mine + 1: it is only set against cur.mine)
               // cheap first: the move has to clear a crowded badge (of its own line: a point along it clear of the others) or
               // lower the pairs on one track, before the badges are placed again
               const clears = near < cur.mine || pills.some((b) => {
@@ -2136,13 +2198,12 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth }) {
         if (!better) break;
       }
       // the crowding left: the badges over another line and the pairs of aggregated lines on one track
-      const ks = Object.keys(out.edges).sort(), al = ks.map((o) => routeDrawn(out.edges[o]));
+      const { ks, al, bbs, shared } = sweepNow();
       // the whole crowding first (as the viewer's spread of the types draws it is stricter than the drawing's lines: the lines
       // themselves count in whole numbers, the spread's in hundredths)
-      const bbs = al.map(boxOfPts);
       let plain = 0; // (a pill shrunk by a pixel: a line touching it is not under it)
       for (const b of pills) ks.forEach((o, j) => { if (o !== b.key && polyEnters(al[j], b.r, -1, bbs[j])) plain++; });
-      const pairs = ks.reduce((n, k, i) => n + sharedWith(k, al[i], ks, al).length, 0) / 2;
+      const pairs = shared.reduce((n, c) => n + c, 0) / 2;
       return plain + pairs + Math.max(0, total0(pills) - plain) / 100;
     };
     return { out, unrouted, demands, obstacles, finish, made };
@@ -2156,6 +2217,7 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth }) {
   const demand = [drawn.demands.length];
   const baseH = Math.max(0, ...Object.values(drawn.out.zones).map((z) => z.y + z.h));
   const rowRoom = Math.floor(growth * baseH);
+  if (capFlag) capFlag.baseH = baseH;
   for (let pass = 0; pass < WIDEN_PASSES && drawn.demands.length; pass++) {
     const next = widen(wide, drawn.demands, bandsOf(), drawn.obstacles, heldOf(), rowRoom);
     if (!next) break;
@@ -2213,6 +2275,13 @@ function alongPoly(pts, f, lens = stretchLens(pts)) {
   return { x: pts[0].x, y: pts[0].y, nx: 0, ny: 0 };
 }
 const pillOverlap = (a, b, g) => Math.max(0, Math.min(a.x + a.w + g, b.x + b.w) - Math.max(a.x - g, b.x)) * Math.max(0, Math.min(a.y + a.h + g, b.y + b.h) - Math.max(a.y - g, b.y));
+// BUG-93: a point a badge may take, what it costs (the lines it sits on, their middle lines, the boxes) worked out when first read
+class Point {
+  constructor(x, y, r, key, tests) { this.x = x; this.y = y; this.r = r; this.key = key; this.tests = tests; this.l = -1; this.m = -1; this.b = -1; }
+  get lines() { return this.l < 0 ? (this.l = this.tests.onLines(this.r, this.key)) : this.l; }
+  get middles() { return this.m < 0 ? (this.m = this.lines ? this.tests.onMiddles(this.r, this.key) : 0) : this.m; }
+  get boxes() { return this.b < 0 ? (this.b = this.tests.onBox(this.r) ? 1 : 0) : this.b; }
+}
 function placeBadges(edges, typeN, groupIds, obstacles) {
   const want = [];
   for (const key of Object.keys(edges).sort()) {
@@ -2241,10 +2310,14 @@ function placeBadges(edges, typeN, groupIds, obstacles) {
   };
   const onLines = (r, key) => count(r, key, (d) => d.spread);
   const onMiddles = (r, key) => count(r, key, () => -1);
+  const tests = { onLines, onMiddles, onBox };
   // the best of the points that pass `ok`, in the order above (the points come from the middle out), or null
   const best = (cands, ok) => {
     let b = null;
-    for (const c of cands) if (ok(c) && (!b || (c.lines - b.lines || c.middles - b.middles || c.boxes - b.boxes) < 0)) b = c;
+    for (const c of cands) {
+      if (ok(c) && (!b || (c.lines - b.lines || c.middles - b.middles || c.boxes - b.boxes) < 0)) b = c;
+      if (b && !b.lines && !b.boxes) break; // (BUG-93: none is cheaper than this one, and an equal one comes later)
+    }
     return b;
   };
   for (const w of want) {
@@ -2252,8 +2325,9 @@ function placeBadges(edges, typeN, groupIds, obstacles) {
     w.cands = shares.map((f) => {
       const p = alongPoly(pts, f, lens), x = p.x + p.nx * w.off, y = p.y + p.ny * w.off;
       const r = { x: x - bw / 2, y: y - BADGE_H / 2, w: bw, h: BADGE_H };
-      const lines = onLines(r, w.key);
-      return { x, y, r, boxes: onBox(r) ? 1 : 0, lines, middles: lines ? onMiddles(r, w.key) : 0 };
+      // (BUG-93: what a point costs - the lines it sits on, their middle lines, the boxes - is worked out when first read, and `best`
+      // stops at a point that costs nothing: no later point can beat it, a tie going to the earlier. The pick is the same)
+      return new Point(x, y, r, w.key, tests);
     });
     let pick = best(w.cands, (c) => !clash(c.r));
     // no free point: a point whose only clash is one pill placed before, when that pill has another point clear of the rest and of

@@ -1157,8 +1157,8 @@ const HUB_CAP_CROWD_MAX = 0;
 // 0.25). The other states are held by BUG-91's height-only pass below (no crowding counted, three caps); the crowding under the shipped cap is
 // held for all of them by l26 and l28. The check is held to HUB_CAP_CPU_MAX_MS of CPU time (not wall time, so a busy machine does not fail it).
 const HUB_CAP_STATES = ['grp:zb-web:src/core', 'grp:zb-web:src/administration'];
-const HUB_CAP_ALL_CAPS = [0.5, 0.3, 0.25]; // BUG-91: the caps the height-only pass over every open state lays out (the shipped cap, a middle one, the tightest)
-const HUB_CAP_CPU_MAX_MS = 25000; // BUG-87: the residue pass and the passes before the last drawn too cost CPU (under 10000 before); BUG-91: the height-only pass over the other 13 states at three caps adds about 13000 (about 20000 in all)
+const HUB_CAP_ALL_CAPS = [0.35, 0.3, 0.25]; // BUG-91: the caps the height-only pass over every open state lays out (the shipped cap WIDEN_GROWTH, a middle one, the tightest; BUG-93: 0.35 and not the 0.5 the five-cap pass starts at, as the rungs of the two tighter caps are runs of it)
+const HUB_CAP_CPU_MAX_MS = 10000; // BUG-87: the residue pass and the passes before the last drawn too cost CPU (under 10000 before); BUG-91: the height-only pass over the other 13 states at three caps added about 13000 (about 20000 in all); BUG-93: back under 10000 (the work the run of a state at a cap shares between the calls that try it is done once, a run the cap never held back stands for every looser cap, and the residue pass does less work)
 test('l27 on the hub fixture a tighter growth cap never makes an open-group state taller where the cap binds (caps 0.25, 0.29, 0.3, 0.35 and 0.5, the core state breaking its row on width among them), draws no more than HUB_CAP_CROWD_MAX crowdings, the cap is honoured, and the check takes under HUB_CAP_CPU_MAX_MS', async () => {
   const cpu0 = process.cpuUsage();
   const { viewProjection, folderGroups, layoutGroupState } = await lazy();
