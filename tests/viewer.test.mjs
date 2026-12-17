@@ -4011,7 +4011,7 @@ test('v99 a real browser: after zooming in and scrolling away, a search hit, a p
     allInside(frame, 'opened group');
     const fits = frame[0].box.w * (2 / s.k) <= s.cw - 48 && frame[0].box.h * (2 / s.k) <= s.ch - 48;
     if (fits) near(s.k, 2, 0.005, 'an opened group that fits the canvas keeps the zoom');
-    else assert.ok(s.k < 2 && s.k >= fitAvail(s) - 0.005, `a group too big for the canvas lowers k, never below Fit of the final canvas, whatever scrollbars the system draws (${s.k})`);
+    else assert.ok(s.k < 2 && s.k >= fitAvail(s) - 0.005, `a group too big for the canvas lowers k, never below Fit of the available canvas (clientHeight less the zoom-row inset), whatever scrollbars the system draws (${s.k})`);
   });
 });
 
@@ -4228,7 +4228,7 @@ const FOLD_MARGIN_MIN = 24;
 // BUG-122-ng0: why 24. The floor is one body text line (15px at line-height 1.55 = 23.25px, rounded up to 24): the largest step a font
 // change or one more wrapped line above the figure (the title, the eyebrow, the search) adds, so the figure stays under the bound after
 // one such step. BUG-129-ng0: the check is relative - the margin to the fold bound (floor plus spare) - and pins no absolute figure-top
-// pixel value, which a font or Chrome version would move. The spare keeps room over the floor so that a small drift does not fail it.
+// pixel value, which a font or Chrome version would move. The spare is asserted too: the figure top must stay the floor plus the spare under the bound, so the spare is part of the limit, not slack beside it.
 const FOLD_MARGIN_SPARE = 8;
 const SPACE = ['Space', 32];
 const pressSpace = (page) => page.key(' ', { code: SPACE[0], keyCode: SPACE[1] });
