@@ -1157,8 +1157,13 @@ const HUB_CAP_CROWD_MAX = 0;
 // 0.25). The other states are held by BUG-91's height-only pass of l27b below (no crowding counted, four caps); the crowding under the shipped cap is
 // held for all of them by l26 and l28. The check is held to HUB_CAP_CPU_MAX_MS of CPU time (not wall time, so a busy machine does not fail it).
 const HUB_CAP_STATES = ['grp:zb-web:src/core', 'grp:zb-web:src/administration'];
-const HUB_CAP_ALL_CAPS = [0.5, 0.35, 0.3, 0.25]; // BUG-91: the caps the height-only pass over every open state lays out; BUG-102: the loosest (0.5) down to the tightest (0.25), the shipped cap WIDEN_GROWTH (0.35) and a middle one between; BUG-93's 0.35 start had left 0.5 against 0.35 unchecked, and it is its own test (l27b) with its own CPU bound, as the pass over all four caps does not fit beside the five-cap pass under one bound
-const HUB_CAP_CPU_MAX_MS = 10000; // BUG-87: the residue pass and the passes before the last drawn too cost CPU (under 10000 before); BUG-91: the height-only pass over the other 13 states at three caps added about 13000 (about 20000 in all); BUG-93: back under 10000 (the work the run of a state at a cap shares between the calls that try it is done once, a run the cap never held back stands for every looser cap, and the residue pass does less work)
+// BUG-91, BUG-102: the caps the height-only pass of l27b lays out over every open state, loosest (0.5) to tightest (0.25), with the
+// shipped cap WIDEN_GROWTH (0.35) and a middle one between. l27b is its own test because the four-cap pass over every state does not
+// fit beside l27's five-cap pass under one CPU bound.
+const HUB_CAP_ALL_CAPS = [0.5, 0.35, 0.3, 0.25];
+// CPU bound of l27 (the two states the cap binds in, at five caps), in CPU time and not wall time. It was under 10000 before BUG-87, and
+// BUG-91's height-only pass over the other 13 states moved to l27b, which has the bound HUB_CAP_ALL_CPU_MAX_MS below.
+const HUB_CAP_CPU_MAX_MS = 10000;
 test('l27 on the hub fixture a tighter growth cap never makes the two open-group states it binds in taller (the core state breaking its row on width among them, at five caps 0.25, 0.29, 0.3, 0.35 and 0.5), those two states draw no more than HUB_CAP_CROWD_MAX (0) crowdings, the cap is honoured, and the check takes under HUB_CAP_CPU_MAX_MS', async () => {
   const cpu0 = process.cpuUsage();
   const { viewProjection, folderGroups, layoutGroupState } = await lazy();
@@ -1204,7 +1209,8 @@ test('l27 on the hub fixture a tighter growth cap never makes the two open-group
 // BUG-91, BUG-102: height monotonicity holds of every open state, not the two the crowding is counted on: a height-only pass (no
 // crowding) over every hub open state at every cap of HUB_CAP_ALL_CAPS, a tighter cap never drawing a taller one. It is a test of its
 // own so that it has a CPU bound of its own (the five-cap pass of l27 and this one did not fit under one).
-const HUB_CAP_ALL_CPU_MAX_MS = 12000; // measured about 9000ms (l27's five-cap pass about 3000ms apart)
+// CPU bound of l27b (every open state at the four caps of HUB_CAP_ALL_CAPS); it measured about 9000ms, l27 about 3000ms.
+const HUB_CAP_ALL_CPU_MAX_MS = 12000;
 test('l27b on the hub fixture a tighter growth cap never makes any open-group state taller (every open state at caps 0.5, 0.35, 0.3 and 0.25), and the check takes under HUB_CAP_ALL_CPU_MAX_MS', async () => {
   const cpu0 = process.cpuUsage();
   const { viewProjection, folderGroups, layoutGroupState } = await lazy();
