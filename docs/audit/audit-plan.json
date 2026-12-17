@@ -22606,9 +22606,16 @@
             "file": "tests/viewer.test.mjs:4294-4307",
             "issue": "The new test's own headroom is about 1px, the fragility the bug names. The CSS cut is 6px (padding 14 to 8) plus 2px (gap 12 to 10). That takes the old 326.92 down to about 318.9, against a new ceiling of 320 (328 minus 8). The executor never printed the real figTop; its claim says the ~9px comes from the CSS change, not a reading. The goal of at least 8px of measured spare is met (about 9.1px). The new floor sits only about 1px above the measured value, so a small font or Chrome drift would fail it.",
             "resolution": "Either trim a little more vertical space, or note that the 8px floor is deliberate and the measured top is about 319. Treat it as a cosmetic or low follow-up; it is not a correctness defect in this diff."
+          },
+          {
+            "id": "P20-R75",
+            "severity": "low",
+            "file": "tests/viewer.test.mjs:4033-4366",
+            "issue": "The P20.62-ng0 writerClaim says it replaced the grouped-map v99 test and removed a V.revealRect call and a 'group too tall' claim. The diff only tightens one assertion to `avail < full` and adds a new test; V.revealRect is still used in v91. The claim over-describes the diff. The test itself is sound.",
+            "resolution": "Cosmetic and changes no behaviour or assertion. Log it with an id and batch it into the phase's cleanup task rather than a fix task of its own."
           }
         ],
-        "outcome": "[findings: 74 - 0 high, 13 med, 61 low; 8 with a recorded fix commit]"
+        "outcome": "[findings: 75 - 0 high, 13 med, 62 low; 8 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -37063,7 +37070,7 @@
         {
           "id": "P20.65-ng0",
           "title": "Cleanup: cosmetic findings of P20",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "tests/viewer.test.mjs"
@@ -37084,13 +37091,13 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "65a6dd42338e",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches tests/viewer.test.mjs; red-first not-attempted. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P20.65-ng0 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-17T16:48:25Z",
-          "completedAt": null,
+          "completedAt": "2026-12-17T16:53:22Z",
           "verifiedBy": [],
           "bugId": "BUG-136-ng0",
           "timing": {
@@ -37134,17 +37141,17 @@
                 "ms": 14043,
                 "round": 1,
                 "startedAt": "2026-12-17T16:53:01Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit 65a6dd42338e",
+                "kind": "commit",
+                "ms": 723,
+                "startedAt": "2026-12-17T16:53:21Z"
               }
             ],
             "firstStartedAt": "2026-12-17T16:48:25Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-17T16:48:25Z",
-            "dirtyPaths": 2,
-            "record": "192dcd0994733dfacf9c5fb3f1eb69bf"
-          },
           "notes": [
             {
               "at": "2026-12-17T16:48:27Z",
@@ -37317,6 +37324,17 @@
                 "returnDigest": "sha256:31517cc0ee03ae756047b1bf8ee371142d1f62489526a0ec34cb7784e60053a1"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "65a6dd42338e",
+            "at": "2026-12-17T16:53:22Z"
+          },
+          "redFirst": {
+            "at": "2026-12-17T16:48:47Z",
+            "basis": "tests.mode gate-only: only a tdd task owes a red-first proof",
+            "head": "70301f380407370fc4a1de4bcc76ccebed8f79ed",
+            "status": "not-attempted"
           }
         }
       ],
@@ -37348,8 +37366,8 @@
             "P20.26-ng0 intent diverges: P20.26 cut hub open-state crowding from 120 to 11 and ratcheted the bound; the residue is filed as BUG-87-ng0 with fix task P20.28-ng0, which drives it to zero.",
             "P20.37-ng0 intent diverges: The coverage asked for is delivered (every open state from 0.5 down); the separate 12000 ms bound for l27b is a recorded decision (bug closed not_a_bug with the measurement), and the stale comments have fix task of their own."
           ],
-          "reviewHead": "5c8e11800e9f0882485ddd590b6d723a30bcea19",
-          "findingsAt": "5c8e11800e9f0882485ddd590b6d723a30bcea19"
+          "reviewHead": "65a6dd42338e0de983c6460bbcaf57b7bb1378c8",
+          "findingsAt": "65a6dd42338e0de983c6460bbcaf57b7bb1378c8"
         }
       },
       "reviewerRecords": [
@@ -38128,6 +38146,129 @@
               {
                 "id": "P20.59-ng0",
                 "commit": "5c8e11800e9f"
+              }
+            ]
+          }
+        },
+        {
+          "head": "65a6dd42338e0de983c6460bbcaf57b7bb1378c8",
+          "at": "2026-12-17T16:54:28Z",
+          "return": {
+            "skillsInvoked": [
+              "archmap-review"
+            ],
+            "findings": [
+              {
+                "id": 1,
+                "severity": "low",
+                "file": "tests/viewer.test.mjs:4033-4366",
+                "issue": "The P20.62-ng0 writerClaim says it replaced the grouped-map v99 test and removed a V.revealRect call and a 'group too tall' claim. The diff only tightens one assertion to `avail < full` and adds a new test; V.revealRect is still used in v91. The claim over-describes the diff. The test itself is sound.",
+                "resolution": "Cosmetic and changes no behaviour or assertion. Log it with an id and batch it into the phase's cleanup task rather than a fix task of its own."
+              }
+            ],
+            "preExisting": [],
+            "intent": {
+              "answer": "matches",
+              "note": "Phase desired outcome: a deterministic committed files.json, an Explorer docked left of the wide graph, old maps still render, no model-schema change and no agent change. The tasks I was handed (P20.60 to P20.65) are all follow-up fixes to review findings and test hygiene. They touch layout.mjs (growthRungs), tests, and a viewer.css padding trim with the re-rendered archmap.html. None touches the schema, agents, the file index or the scanner. P20.60: the BUG-131 description is 'tighter cap never taller, any cap value'. growthRungs gives that by construction and l27f proves it on the hub fixture. P20.61: BUG-132 says covered by a test or removed. l45 covers it. P20.62: BUG-133 expects a height-limited size with avail < full and k checked against both. The new browser test asserts both and the floor decides. P20.63: BUG-134 expects at least 8px of measured spare. The CSS trim plus the v103 spare test enforce `figTop <= limit - 8`. The executor admits it never printed the exact figure top, only the ~9px estimate. P20.64: BUG-135 expects only the probe-count bound and layout-derived checks. P20.65: BUG-136 expects accurate text. Claims vs diff: P20.62's writerClaim over-describes the diff (finding 1). The other claims match their diffs.",
+              "missing": [],
+              "redFirst": "not-proved",
+              "redFirstBasis": "Phase mode: intent.redFirst is not-attempted by rule; see per-task entries. P20.60, P20.61 and P20.63 each recorded could-not-prove with 'no command to run it is given - no declared command names it, and none is a single command known to take suite paths'. I accept that as a verbatim reason, not a red. P20.62, P20.64 and P20.65 are not tdd, so not-attempted.",
+              "inheritedTests": "not-asked",
+              "inheritedTestsBasis": "Every task's tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project, so the inherited-tests question does not apply."
+            },
+            "verdict": "findings",
+            "tasks": [
+              {
+                "id": "P20.60-ng0",
+                "commit": "21b19ae58644",
+                "answer": "matches",
+                "note": "Clause 'a tighter cap never draws a taller state, for any cap value'. growthRungs (scripts/layout.mjs:1004-1017) snaps down onto the ladder, and layoutGroupState uses growthRungs(growth) and runAt(caps[0]). The claim describes the diff. It admits the whole file was not re-run after the l27f correction; the recorded gate is green.",
+                "missing": [],
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "tests/layout.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate runs the whole project (`node --test` with the audit reporter)."
+              },
+              {
+                "id": "P20.61-ng0",
+                "commit": "7829976e6a77",
+                "answer": "matches",
+                "note": "Clause 'the loop is covered by a test or removed'. The loop is kept and l45 reaches it with growth 0. It asserts the extra passes are taken, fewer crowdings than the best regular pass, the layout's count equals the tests' count, and the stats record does not change the output. The claim matches the diff, which touches the test file only.",
+                "missing": [],
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "tests/layout.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate runs the whole project."
+              },
+              {
+                "id": "P20.62-ng0",
+                "commit": "af6d844ccf65",
+                "answer": "matches",
+                "note": "Clause 'a height-limited size where avail < full, and k checked against both'. The diff does that (tests/viewer.test.mjs:4033, plus the new test at 4038-4066). The claim over-describes the diff (finding 1).",
+                "missing": [],
+                "redFirst": "not-attempted",
+                "redFirstBasis": "tests.mode regression: only a tdd task owes a red-first proof. The writer says it mutated canvasAvail and saw the test fail; that is a claim, not a recorded red.",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate runs the whole project."
+              },
+              {
+                "id": "P20.63-ng0",
+                "commit": "2840fa3aa780",
+                "answer": "matches",
+                "note": "Clause 'at least 8px of measured spare'. The CSS trim in viewer.css and the re-rendered archmap.html leave `figTop <= 320`, enforced by the new v103 test at tests/viewer.test.mjs:4296. The 21 parity tests.add clauses are covered by existing v103b, and the executor says so. The declared tests.add entries have no new case. The measured spare was not printed.",
+                "missing": [],
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "tests/viewer.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate runs the whole project."
+              },
+              {
+                "id": "P20.64-ng0",
+                "commit": "70301f380407",
+                "answer": "matches",
+                "note": "Clause 'only the probe-count bound and layout-derived checks'. The slack echo, the hit.length>0 tautology and the wall-clock bound are removed. The probe-count bound and the keptOverLegacy(stats) check remain.",
+                "missing": [],
+                "redFirst": "not-attempted",
+                "redFirstBasis": "tests.mode regression: only a tdd task owes a red-first proof",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate runs the whole project."
+              },
+              {
+                "id": "P20.65-ng0",
+                "commit": "65a6dd42338e",
+                "answer": "matches",
+                "note": "Clause 'accurate text'. Only a comment and an assertion message changed. No assertion, bound or behaviour changed.",
+                "missing": [],
+                "redFirst": "not-attempted",
+                "redFirstBasis": "tests.mode gate-only: only a tdd task owes a red-first proof",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate runs the whole project."
+              }
+            ],
+            "shown": [
+              {
+                "id": "P20.60-ng0",
+                "commit": "21b19ae58644"
+              },
+              {
+                "id": "P20.61-ng0",
+                "commit": "7829976e6a77"
+              },
+              {
+                "id": "P20.62-ng0",
+                "commit": "af6d844ccf65"
+              },
+              {
+                "id": "P20.63-ng0",
+                "commit": "2840fa3aa780"
+              },
+              {
+                "id": "P20.64-ng0",
+                "commit": "70301f380407"
+              },
+              {
+                "id": "P20.65-ng0",
+                "commit": "65a6dd42338e"
               }
             ]
           }
@@ -43064,7 +43205,7 @@
     {
       "id": "BUG-136-ng0",
       "title": "Cosmetic: v99 message and v103 comment stale",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-17T15:38:26Z",
       "reportedBy": null,
@@ -43076,8 +43217,62 @@
         "tests/viewer.test.mjs"
       ],
       "taskId": "P20.65-ng0",
+      "fixedIn": "65a6dd42338e",
+      "notes": null
+    },
+    {
+      "id": "BUG-137-ng0",
+      "title": "Committed architecture.layout.json reported as differing from a fresh layout of its model",
+      "status": "not_a_bug",
+      "severity": "med",
+      "reportedAt": "2026-12-17T16:56:54Z",
+      "reportedBy": null,
+      "description": "Phase review finding P20-R64: P20.46 and P20.47 executors reported the committed layout differs from a fresh layout of the model.",
+      "repro": "node scripts/layout.mjs docs/architecture/architecture.model.json --layout docs/architecture/architecture.layout.json --out /tmp/x.json; cmp with the committed file",
+      "expected": "the committed layout equals the seeded pipeline output",
+      "actual": "equal when seeded; differs only when run without the committed layout as seeds",
+      "files": [
+        "docs/architecture/architecture.layout.json"
+      ],
+      "taskId": null,
+      "fixedIn": null,
+      "notes": "Investigated 2026-12-17 at 65a6dd4: layout.mjs is seeded by design (header: the previous layout is used as seeds). Running it with the committed layout as seeds reproduces the committed file byte for byte (cmp SAME). Without seeds it differs, which is expected and is how the executors ran it. The committed layout is current."
+    },
+    {
+      "id": "BUG-138-ng0",
+      "title": "Layout tests pin exact output of one hub fixture",
+      "status": "open",
+      "severity": "med",
+      "reportedAt": "2026-12-17T16:56:55Z",
+      "reportedBy": null,
+      "description": "Phase review finding P20-R64 (second part): l31 and other layout tests assert exact counts and positions from one hub fixture, so any routing change breaks them without a real regression. Scope of the parked quality phase PROP-3-ng0 (P22): turn them into invariants over several fixtures.",
+      "repro": null,
+      "expected": null,
+      "actual": null,
+      "files": [
+        "tests/layout.test.mjs"
+      ],
+      "taskId": null,
       "fixedIn": null,
       "notes": null
+    },
+    {
+      "id": "BUG-139-ng0",
+      "title": "P20.62 writer claim over-describes its diff",
+      "status": "not_a_bug",
+      "severity": "low",
+      "reportedAt": "2026-12-17T16:56:56Z",
+      "reportedBy": null,
+      "description": "Phase review round 3: the P20.62 writer claim says it removed a V.revealRect call and a group-too-tall claim; the diff only tightens one assertion and adds a test. The test is sound; only the task record wording is wrong.",
+      "repro": null,
+      "expected": null,
+      "actual": null,
+      "files": [
+        "tests/viewer.test.mjs"
+      ],
+      "taskId": null,
+      "fixedIn": null,
+      "notes": "Investigated: the reviewer confirms the P20.62 test is sound and the repo needs no change. The mismatch is in the task record narrative only, which is append-only audit history and is not edited."
     }
   ],
   "proposals": [
