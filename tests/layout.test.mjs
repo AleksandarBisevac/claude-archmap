@@ -926,21 +926,35 @@ test('l30 the layout chooses drawings with the same crowding measure the tests a
 // the second drawing reads 3 by crowdingOf and 4 by the old count with 2 to beat, finishing at 0, the least of all its passes. At a
 // slack of 1 the old count would drop it (4 > 2 + 1) and leave the state at 2 crowdings; crowdingOf (3, not over 2 + 1) keeps it.
 // BUG-105-ng0: the test asserts what the code guarantees (the choice holds the crowding of the best pass; some drawing the old count would
-// have dropped is kept), not that the old count reads above the shared measure at every prune, which no code guarantees. It runs the two
-// light states (about 5s); the `shared` state needs every pass finished and cost about 20s of the gate, and adds no prune the others lack.
+// have dropped is kept), not that the old count reads above the shared measure at every prune, which no code guarantees. It runs the lightest
+// pruned states (BUG-120-ng0: found by a scan of every group at slack 3, then 1); the `shared` state needs every pass finished and cost about 20s of the gate, and adds no prune the others lack.
 // (merge of release 1.3.3: its wider labels repacked billing-invoices, which no longer prunes at 0.25; user-onboarding prunes twice and
 // holds the drawing the old count would have dropped)
 // (BUG-113-ng0: a line keeps the sides an earlier packing found for it, which repacks the states again: user-onboarding no longer prunes
 // at 0.25, order-management does, four times, and at a slack of 3 holds the drawing the old count would have dropped)
-const PRUNE_STATES = ['grp:zb-web:src/notifications-inbox', 'grp:zb-web:src/order-management'];
+// BUG-120-ng0: the states are not named: any routing change repacks the fixture and moves the prunes (BUG-113-ng0 and merge of release
+// 1.3.3 each did). The test scans the hub fixture's groups at 0.25 for those with a pruned-and-kept drawing (the old count over the slack, crowdingOf not) and asserts one is found.
 test('l31 the prune of a drawing before its residue pass counts it with crowdingOf: the drawing chosen has the crowding of the best pass, where the old count would have dropped a better one', async () => {
   const { viewProjection, folderGroups, layoutGroupState } = await lazy();
   const m = hubModel();
   const sub = viewProjection(m, m.views[0]);
   const g = folderGroups(sub.nodes);
+  // a pruned-and-kept state: some prune weighed a drawing the old count would have dropped (it reads over the slack) that crowdingOf kept
+  const keptOverLegacy = (stats) => (stats.prunes || []).some((p) => p.legacy > p.beat + p.slack && p.crowd <= p.beat + p.slack);
+  const kept = [];
+  for (const { id, nodes } of g.list) {
+    for (const slack of [3, 1]) {
+      const probe = { slack };
+      await layoutGroupState(sub, g, id, { growth: 0.25, stats: probe });
+      if (keptOverLegacy(probe)) { kept.push({ id, size: nodes.length }); break; }
+    }
+  }
+  assert.ok(kept.length > 0, `the hub fixture holds at least one group state with a pruned-and-kept drawing at 0.25 (${g.list.length} groups scanned)`);
+  // the checks below finish every pass of a state; the lightest of the states found are checked (the largest group costs about 20s of the gate)
+  const lightest = Math.min(...kept.map((p) => p.size));
+  const pruneStates = kept.filter((p) => p.size === lightest).map((p) => p.id);
   let beaten = 0;
-  for (const id of PRUNE_STATES) {
-    assert.ok(g.list.some((x) => x.id === id), `${id} is a group of the hub fixture`);
+  for (const id of pruneStates) {
     const all = { exhaustive: true };
     await layoutGroupState(sub, g, id, { growth: 0.25, stats: all });
     const best = Math.min(...all.passCrowding);
