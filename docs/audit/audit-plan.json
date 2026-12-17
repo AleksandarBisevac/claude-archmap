@@ -22535,7 +22535,8 @@
             "severity": "med",
             "file": "docs/architecture/architecture.layout.json:1",
             "issue": "P20.46-ng0 and P20.47-ng0 each reported that the committed architecture.layout.json differs from a fresh layout of its model (P20.47: not regenerated for its change, which alters which sides detoured lines take in group states). Neither task logged it, and the diff shows no id for it. The file is in the phase diff and last changed at BF9.9, before P20's layout work. P20.47 also named l31 and other layout tests pinned to the exact hub output as a risk, again with no id.",
-            "resolution": "Log both under /audit:bug and regenerate the layout with the pipeline. Add a freshness check if the repo expects the committed layout to match."
+            "resolution": "Log both under /audit:bug and regenerate the layout with the pipeline. Add a freshness check if the repo expects the committed layout to match.",
+            "fixTask": "P20.66-ng0"
           },
           {
             "id": "P20-R65",
@@ -37336,6 +37337,66 @@
             "head": "70301f380407370fc4a1de4bcc76ccebed8f79ed",
             "status": "not-attempted"
           }
+        },
+        {
+          "id": "P20.66-ng0",
+          "title": "Fix P20-R64: the committed layout is a fixed point of the seeded layout",
+          "status": "in_progress",
+          "description": "Phase review P20-R64 asked for a freshness check of docs/architecture/architecture.layout.json. Investigation (BUG-137-ng0): layout.mjs is seeded by design, so the seeded rerun is the freshness definition. Add a test that holds it.",
+          "files": [
+            "tests/readme.test.mjs",
+            "docs/architecture/architecture.layout.json"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [
+              "tests/readme.test.mjs: r13 laying out the committed model seeded with the committed layout reproduces architecture.layout.json byte for byte; a moved node fails the check"
+            ],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 1,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": "2026-12-17T17:03:25Z",
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-17T17:03:21Z",
+              "text": "scope: docs/architecture/architecture.layout.json, every path the finding(s) P20-R64 name"
+            },
+            {
+              "at": "2026-12-17T17:03:21Z",
+              "text": "no suite: docs/architecture/architecture.layout.json - 5 test files name it and none is named for it (tests/commands.test.mjs, tests/e2e.test.mjs, tests/export.test.mjs, tests/pipeline.test.mjs, tests/render.test.mjs); name the one that tests it with `scope --files`, none was guessed"
+            }
+          ],
+          "fixes": [
+            "P20-R64"
+          ],
+          "timing": {
+            "stages": [],
+            "firstStartedAt": "2026-12-17T17:03:25Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-17T17:03:25Z",
+            "dirtyPaths": 2,
+            "record": "3fc1f0ccd81cd48d934cd5399b494533"
+          }
         }
       ],
       "area": "viewer",
@@ -39737,7 +39798,8 @@
       "P20.53-ng0",
       "P20.49-ng0",
       "P20.57-ng0",
-      "P20.63-ng0"
+      "P20.63-ng0",
+      "P20.66-ng0"
     ],
     "docs/architecture": [
       "P11.6",
@@ -39875,7 +39937,8 @@
       "P20.14-ng0",
       "P20.17-ng0",
       "P20.19-ng0",
-      "P20.60-ng0"
+      "P20.60-ng0",
+      "P20.66-ng0"
     ],
     "docs/architecture/archmap.html": [
       "BF2.2-8q4",

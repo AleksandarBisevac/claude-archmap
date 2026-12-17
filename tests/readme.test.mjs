@@ -688,3 +688,22 @@ test('r11 the README has a section on running the pipeline without /plugin insta
   assert.throws(() => checkNoInstallSection(text.replace(/pipeline\.mjs finish/g, 'pipeline.mjs end')), /pipeline\.mjs finish/);
   assert.throws(() => checkNoInstallSection(text.replace(/agents\/archmap-synthesizer\.md/g, 'agents/x.md')), /archmap-synthesizer/);
 });
+
+// --- r13: the committed layout is current (P20-R64) ------------------------------------------------------------------
+// layout.mjs is seeded by design: the previous layout is its seed. So the committed layout is current exactly when
+// laying out the committed model, seeded with it, reproduces it byte for byte.
+const checkCommittedLayoutIsCurrent = async (layoutText) => {
+  const { layoutModel } = await import('../scripts/layout.mjs');
+  const model = JSON.parse(readFileSync(join(ROOT, 'docs', 'architecture', 'architecture.model.json'), 'utf8'));
+  const fresh = `${JSON.stringify(await layoutModel(model, { layout: JSON.parse(layoutText) }), null, 2)}\n`;
+  assert.ok(fresh === layoutText, 'docs/architecture/architecture.layout.json is what scripts/layout.mjs writes for the committed model seeded with it; re-run it and commit the result');
+};
+
+test('r13 laying out the committed model seeded with the committed layout reproduces architecture.layout.json byte for byte; a moved node fails the check', async () => {
+  const text = readFileSync(join(ROOT, 'docs', 'architecture', 'architecture.layout.json'), 'utf8');
+  await checkCommittedLayoutIsCurrent(text);
+  const moved = JSON.parse(text);
+  const [first] = Object.keys(moved.graph.nodes);
+  moved.graph.nodes[first].x += 1000;
+  await assert.rejects(() => checkCommittedLayoutIsCurrent(`${JSON.stringify(moved, null, 2)}\n`), /re-run it and commit/);
+});
