@@ -30085,7 +30085,7 @@
         {
           "id": "P20.45-ng0",
           "title": "Fix BUG-115-ng0: unique l29",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "tests/layout.test.mjs"
@@ -30104,17 +30104,242 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-17T11:28:47Z",
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-115-ng0"
+          "bugId": "BUG-115-ng0",
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P20.45-ng0.20261217T112847Z.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-17T11:28:49Z"
+              },
+              {
+                "basis": "durationMs in session record P20.45-ng0.20261217T112847Z.0.jsonl",
+                "kind": "writer",
+                "ms": 139607,
+                "round": 1,
+                "startedAt": "2026-12-17T11:28:50Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-17T11:31:14Z",
+                "ms": 285,
+                "basis": "selectionMs in run 2026-12-17T11:34:39Z.c1d6c4's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-17T11:34:39Z.c1d6c4"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-17T11:31:15Z",
+                "ms": 204429,
+                "basis": "durationMs in run 2026-12-17T11:34:39Z.c1d6c4's record (run-test-gate --record)",
+                "runId": "2026-12-17T11:34:39Z.c1d6c4"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P20.45-ng0.20261217T112847Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-17T11:34:45Z"
+              },
+              {
+                "basis": "durationMs in session record P20.45-ng0.20261217T112847Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 13934,
+                "round": 1,
+                "startedAt": "2026-12-17T11:34:46Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-17T11:28:47Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-17T11:28:47Z",
+            "dirtyPaths": 0,
+            "record": "4e89e647973805129cc308e7e07704bd"
+          },
+          "notes": [
+            {
+              "at": "2026-12-17T11:28:49Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-17T11:28:47Z over scope 504e89242b56"
+            },
+            {
+              "at": "2026-12-17T11:31:13Z",
+              "text": "writer session 75578638-5831-4687-aaab-be90813b4d70 round 0: total_cost_usd=0.12368210000000002 (from its own result; stream P20.45-ng0.writer.20261217T112850Z.69106.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-17T11:34:40Z",
+              "text": "drive mark: measured for the start of 2026-12-17T11:28:47Z: \"2026-12-17T11:34:39Z.c1d6c4:sha256-f5ac8ba6b6b3e6a5196551523ecfd1b0\""
+            },
+            {
+              "at": "2026-12-17T11:34:44Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-17T11:28:47Z over round {\"at\":\"2026-12-17T11:34:43Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-17T11:35:03Z",
+              "text": "reviewer session 1d02a118-2598-4243-89e5-0a7be12a0278 round 0: total_cost_usd=0.058914499999999995 (from its own result; stream P20.45-ng0.reviewer.20261217T113446Z.99157.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            }
+          ],
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261217T112847Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "75578638-5831-4687-aaab-be90813b4d70",
+              "record": ".claude/state/sessions/drive/P20.45-ng0.20261217T112847Z.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.12368210000000002,
+              "stream": ".claude/state/sessions/P20.45-ng0.writer.20261217T112850Z.69106.jsonl",
+              "head": "2ce1c6ca0a6dbec5ac5f3d420c1f60a1fd041b7d",
+              "startedAt": "2026-12-17T11:28:50Z",
+              "ms": 139607
+            },
+            {
+              "role": "reviewer",
+              "start": "20261217T112847Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "1d02a118-2598-4243-89e5-0a7be12a0278",
+              "record": ".claude/state/sessions/drive/P20.45-ng0.20261217T112847Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.058914499999999995,
+              "stream": ".claude/state/sessions/P20.45-ng0.reviewer.20261217T113446Z.99157.jsonl",
+              "head": "2ce1c6ca0a6dbec5ac5f3d420c1f60a1fd041b7d",
+              "startedAt": "2026-12-17T11:34:46Z",
+              "ms": 13934
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-17T11:34:39Z.c1d6c4",
+            "status": "passed",
+            "durationMs": 204429,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+              "treeMutated": [],
+              "treeBasis": "git described the tree before and after",
+              "coverage": [],
+              "coverageBasis": "the runner named 142 path(s); the work under test declares 1 file(s); 1 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 132 more; declared but not named by the run: tests/layout.test.mjs; breadth: the run named 5 suite path(s) and this task declares 1 file(s), and 5 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json, tests/manifest.test.mjs) - this gate asks more than the task changed; that is reported, not refused"
+            },
+            "banners": [
+              "NO OVERLAP WITH THIS WORK"
+            ],
+            "recorderHeld": true,
+            "gateReach": {
+              "gaps": [
+                {
+                  "path": "tests/layout.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/layout.test.mjs - no related listing answered for it, and it is not Python, [truncated]"
+                }
+              ]
+            },
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:63e0c40030602e421c9d3bd21fce4fed612dacfbbb681f17f31fb11718777089",
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "c98681cc-0766-404b-8f47-f87041136b51",
+            "startedAt": "2026-12-17T11:31:15Z",
+            "selectionMs": 285,
+            "at": "2026-12-17T11:34:39Z",
+            "testedState": {
+              "head": "2ce1c6c",
+              "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+              "scopeDigest": "sha256:3ae3015bc3aee11c18c938cd8eb7298ca016b36e3090b958186b6da21f3478c0",
+              "scopeBasis": "1 declared file(s); 1 read, 0 missing",
+              "scopeListDigest": "sha256:4bc6dec2e4216f104527da2e5359830d06acc34b3de81840c7c27685752c949b",
+              "dirtyDigest": "sha256:8422334cd61de499f1e4a01e4f5e5fd81224e5ca0e262ac0922f68059ddee4d3",
+              "dirtyBasis": "git described the tree before the run; 3 dirty path(s)"
+            },
+            "steps": [
+              {
+                "name": "test",
+                "exit": 0,
+                "ran": null,
+                "measured": "not-knowable",
+                "durationMs": 204377,
+                "suiteReader": "none",
+                "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+              }
+            ],
+            "machine": "this run had the machine to itself"
+          },
+          "testEvidence": {
+            "runId": "2026-12-17T11:34:39Z.c1d6c4",
+            "status": "passed",
+            "at": "2026-12-17T11:34:39Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-17T11:28:47Z",
+            "round": 1,
+            "at": "2026-12-17T11:34:43Z",
+            "scopeDigest": "sha256:3ae3015bc3aee11c18c938cd8eb7298ca016b36e3090b958186b6da21f3478c0",
+            "scope": [
+              "tests/layout.test.mjs"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches tests/layout.test.mjs; red-first not-attempted. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P20.45-ng0 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [],
+              "redFirst": {
+                "at": "2026-12-17T11:31:14Z",
+                "basis": "tests.mode gate-only: only a tdd task owes a red-first proof",
+                "head": "2ce1c6ca0a6dbec5ac5f3d420c1f60a1fd041b7d",
+                "status": "not-attempted"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:44150a0be6c7e5ecea988ec3577a027b9e72574533b74db07973ec765c211719\",\"dirtyDigest\":\"sha256:2d67ea47f5bba17b101c9723dd29be0ac4cd145fee6e92f05cc0b589c28324d3\",\"dirtyPaths\":{\"tests/layout.test.mjs\":\"d5351f369bfba497\"},\"head\":\"2ce1c6c\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"tests/layout.test.mjs\"],\"scopeDigest\":\"sha256:3ae3015bc3aee11c18c938cd8eb7298ca016b36e3090b958186b6da21f3478c0\",\"v\":2}",
+              "writerClaim": "I renamed the second `l29` test in `tests/layout.test.mjs` (line 1332) to `l44`. `l43` was the highest id in use, so `l44` is free. The duplicate check I ran after the edit printed nothing, so every test title in the file is now unique. I did not complete a run of the test file. It timed out in the foreground, so I stopped it and left the gate to the drive.\n\nOnly the title string changed. The test body and the comment that mentions `l29` (the BUG-100-ng0 note, which refers to the first test) are untouched.\n\n- `docs/architecture/architecture.files.json` (basename): still correct. It only lists `tests/layout.test.mjs` as a file, and the path is unchanged. It has no reference to `l29` or `l44`.\n- `docs/architecture/archmap.html` (basename): still correct, for the same reason. It has no reference to `l29` or `l44`.\n\nI did not log the bug in the audit manifest or close it. BUG-115-ng0 already exists, and the drive commits the change.\n\n{}",
+              "diffPaths": [
+                "tests/layout.test.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-17T11:28:47Z",
+            "at": "2026-12-17T11:35:04Z",
+            "return": {
+              "findings": [],
+              "preExisting": [],
+              "intent": {
+                "answer": "matches",
+                "note": "Task: 'tests/layout.test.mjs holds two tests titled l29' / Expected 'unique test ids'. The diff changes only the title string at line 1332 from 'l29 ...' to 'l44 ...'; the body is untouched. A grep of the file's test titles shows no duplicates, and l44 is unused (highest prior id l43 at line 1761). The executor's outcome and writerClaim (rename only, comment at 1328 still refers to the first l29) match the diff. Dependants architecture.files.json and archmap.html contain no l29/l44 reference, so they are unaffected; no other source or test references the old id.",
+                "missing": [],
+                "redFirst": "not-attempted",
+                "redFirstBasis": "Filed status not-attempted, basis verbatim: 'tests.mode gate-only: only a tdd task owes a red-first proof'.",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project, so the question is not asked."
+              },
+              "verdict": "clean",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-17T11:28:47Z",
+                "round": 1,
+                "tag": "2026-12-17T11:28:47Z round 1 sha256:d6c2aa1584b670c3b09cc5ec5b39aac32d90d37894855ea584041a2890951f0e",
+                "returnDigest": "sha256:eec82a330a7088a1849eb12a7ed875b0ffc44b60cf58f1a3a83334f0b2beff68"
+              }
+            }
+          }
         },
         {
           "id": "P20.46-ng0",

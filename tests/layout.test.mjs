@@ -1329,7 +1329,7 @@ test('l29 stats.repairs is the repairs of the drawing each state keeps, and the 
 // `stats.exhaustive` every drawing is finished and reported by pass (`passRepairs`, `passOut`); the drawing kept is the pass whose output is
 // the layout the call returned, and `stats.repairs` is that pass's repairs. Over the states where the passes differ in repairs, a repairs
 // taken from another pass would not equal it.
-test('l29 stats.repairs equals the repairs of the drawing whose output is the returned layout', async () => {
+test('l44 stats.repairs equals the repairs of the drawing whose output is the returned layout', async () => {
   const { viewProjection, folderGroups, layoutGroupState } = await lazy();
   let states = 0, told = 0, notFirst = 0, notLast = 0;
   for (const [label, build] of [['spoke', spokeModel], ['hub', hubModel]]) {
