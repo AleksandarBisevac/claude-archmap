@@ -12,6 +12,8 @@ const CLI = fileURLToPath(new URL('../scripts/layout.mjs', import.meta.url));
 const MODEL = fileURLToPath(new URL('./fixtures/golden/architecture.model.json', import.meta.url));
 const model = JSON.parse(readFileSync(MODEL, 'utf8'));
 const lazy = () => import('../scripts/layout.mjs');
+// BUG-94: the crowding helpers are the layout's own: the layout chooses drawings by the same measure the tests assert
+const { routePts, segInside, sharedLength, crowdingOf } = await lazy();
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const TOL = 2; // px: "a small tolerance" for unaffected nodes after a seeded re-layout
@@ -340,25 +342,6 @@ const hubModel = () => {
   m.entities = []; m.relations = []; m.access = []; m.sequences = [];
   m.views = [{ id: 'system', title: 'System', zones: ['zb-web', 'zs-backend', 'zd-stores', 'zx-partners'] }];
   return m;
-};
-// the points a group-state route is drawn through: one bend point is the quadratic through that midpoint, sampled finely; any other
-// section is the polyline through its points
-const routePts = (route) => route.sections.flatMap((s) => {
-  const b = s.bendPoints ?? [], p = s.startPoint, q = s.endPoint;
-  if (b.length !== 1) return [p, ...b, q];
-  const c = { x: 2 * b[0].x - (p.x + q.x) / 2, y: 2 * b[0].y - (p.y + q.y) / 2 };
-  return Array.from({ length: 65 }, (_, i) => { const t = i / 64, u = 1 - t; return { x: u * u * p.x + 2 * u * t * c.x + t * t * q.x, y: u * u * p.y + 2 * u * t * c.y + t * t * q.y }; });
-});
-// whether segment p-q runs inside rectangle r shrunk by 1px (touching or running along a side is not)
-const segInside = (p, q, r) => {
-  const x0 = r.x + 1, y0 = r.y + 1, x1 = r.x + r.w - 1, y1 = r.y + r.h - 1, dx = q.x - p.x, dy = q.y - p.y;
-  let t0 = 0, t1 = 1;
-  for (const [pp, qq] of [[-dx, p.x - x0], [dx, x1 - p.x], [-dy, p.y - y0], [dy, y1 - p.y]]) {
-    if (pp === 0) { if (qq < 0) return false; continue; }
-    const t = qq / pp;
-    if (pp < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; }
-  }
-  return t1 - t0 > 1e-9;
 };
 const distToPoly = (pt, pts) => Math.min(...pts.slice(1).map((q, i) => {
   const p = pts[i], dx = q.x - p.x, dy = q.y - p.y, L2 = dx * dx + dy * dy;
@@ -749,39 +732,6 @@ const corridorModel = () => {
   m.views = [{ id: 'trust', title: 'Trust', zones: ['zx-partners', 'zd-stores', 'zb-web'] }];
   return m;
 };
-// the length of line `a` that runs along line `b`: within `near` px of it and heading the same way or the opposite way (within
-// about 15 degrees), sampled every 1px along `a` - a crossing is not a shared stretch, however shallow its angle
-const nearestDir = (pt, segs) => {
-  let best = Infinity, dir = null;
-  for (const [p, q] of segs) {
-    const dx = q.x - p.x, dy = q.y - p.y, L2 = dx * dx + dy * dy;
-    if (!L2) continue;
-    const t = Math.max(0, Math.min(1, ((pt.x - p.x) * dx + (pt.y - p.y) * dy) / L2));
-    const d = Math.hypot(pt.x - (p.x + t * dx), pt.y - (p.y + t * dy));
-    if (d < best) { best = d; dir = { x: dx / Math.sqrt(L2), y: dy / Math.sqrt(L2) }; }
-  }
-  return { d: best, dir };
-};
-const sharedLength = (a, b, near = 3) => {
-  let len = 0;
-  // BUG-86: a sample is a hit only within `near` of b, so only the segments of b whose box, grown by `near`, meets the box of the
-  // segment of a being sampled can be the nearest one that counts: the same length for a fraction of the work (the pair loop of
-  // crowding took most of the time of l27)
-  const bsegs = b.slice(1).map((q, i) => [b[i], q]);
-  for (let i = 1; i < a.length; i++) {
-    const p = a[i - 1], q = a[i], L = Math.hypot(q.x - p.x, q.y - p.y), n = Math.max(1, Math.ceil(L));
-    if (!L) continue;
-    const x0 = Math.min(p.x, q.x) - near, x1 = Math.max(p.x, q.x) + near, y0 = Math.min(p.y, q.y) - near, y1 = Math.max(p.y, q.y) + near;
-    const segs = bsegs.filter(([r, t]) => Math.max(r.x, t.x) >= x0 && Math.min(r.x, t.x) <= x1 && Math.max(r.y, t.y) >= y0 && Math.min(r.y, t.y) <= y1);
-    if (!segs.length) continue;
-    const ux = (q.x - p.x) / L, uy = (q.y - p.y) / L;
-    for (let s = 0; s < n; s++) {
-      const t = (s + 0.5) / n, hit = nearestDir({ x: p.x + t * (q.x - p.x), y: p.y + t * (q.y - p.y) }, segs);
-      if (hit.d < near && Math.abs(ux * hit.dir.x + uy * hit.dir.y) > 0.966) len += L / n;
-    }
-  }
-  return len;
-};
 const BADGE_GAP = 4; // px: the least clear space between two count badges
 
 test('l19 in a grouped view with 4 groups over 3 zones and 8 aggregated relations, no two aggregated lines share a segment, no line crosses a box that is not its end, and count badges keep a minimum gap and sit on their own line', async () => {
@@ -885,9 +835,9 @@ const spokeModel = () => {
   return m;
 };
 // the aggregated line pairs that share a segment, and the count badges that sit over a line not their own, in one group state
+// (BUG-94: counted by the layout's own crowdingOf, the measure it chooses its drawings by)
 const crowding = (m, g, state, open) => {
   const drawn = (id) => (g.of[id] && g.of[id] !== open ? g.of[id] : id);
-  const isGroup = (id) => g.list.some((x) => x.id === id);
   const lines = new Map();
   for (const e of m.edges) {
     const a = drawn(e.from), b = drawn(e.to);
@@ -896,33 +846,8 @@ const crowding = (m, g, state, open) => {
     if (!lines.has(k)) lines.set(k, new Map());
     lines.get(k).set(e.type, (lines.get(k).get(e.type) ?? 0) + 1);
   }
-  const pts = new Map([...lines.keys()].map((k) => [k, state.edges[k] ? routePts(state.edges[k]) : null]));
-  const missing = [...pts].filter(([, p]) => !p).map(([k]) => k);
-  const agg = [...lines.keys()].filter((k) => k.split('>').some(isGroup)).sort();
-  const shared = [];
-  for (let i = 0; i < agg.length; i++) {
-    for (let j = i + 1; j < agg.length; j++) {
-      const a = pts.get(agg[i]), b = pts.get(agg[j]);
-      if (!a || !b) continue;
-      const s = Math.max(sharedLength(a, b), sharedLength(b, a));
-      if (s > 12) shared.push(`${agg[i]} / ${agg[j]} (${s.toFixed(0)}px)`);
-    }
-  }
-  const under = [];
-  for (const [k, types] of lines) {
-    const [a, b] = k.split('>');
-    if (!pts.get(k)) continue;
-    for (const [type, count] of types) {
-      if (count === 1 && !isGroup(a) && !isGroup(b)) continue; // one relation between two nodes is drawn as itself, with no badge
-      const p = state.edges[k].badges && state.edges[k].badges[type];
-      if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) { missing.push(`${k} ${type} badge`); continue; }
-      const w = badgeW(count), pill = { x: p.x - w / 2, y: p.y - BADGE_H / 2, w, h: BADGE_H };
-      for (const [o, q] of pts) if (o !== k && q && q.slice(1).some((r, i) => segInside(q[i], r, pill))) under.push(`${k} ${type} over ${o}`);
-    }
-  }
-  return { missing, shared, under };
+  return crowdingOf(state.edges, lines, (id) => g.list.some((x) => x.id === id));
 };
-
 // The open-group states of the spoke fixture drew 172 crowdings (a shared segment or a badge over another line) before BUG-77; the
 // widened channels left 21, most in the state with the hub itself open (every line of the view ends in it), which the test once let
 // stand as OPEN_CROWD_MAX = 24. P20-R5 ratchets that to 0: no state, the overview or any open group, holds a crowding.
@@ -954,6 +879,67 @@ test('l20 a grouped view with a hub group linked to 6 groups over 3 zones: in th
   }
   assert.deepEqual(overview, [], `${overview.length} crowded lines or badges in the overview`);
   assert.deepEqual(open, [], `${open.length} crowded lines or badges over the open-group states`);
+});
+
+// BUG-94: the layout chose between its widening passes by a measure that only approximated the tests' (a badge counted over a line
+// with the viewer's type spread, a shared track at 10px; whole crowdings first, the spread in hundredths), so a drawing it scored
+// lower could read higher here. One exported function, crowdingOf, is the definition: the layout scores each drawing with it, and
+// these tests assert with it. The crowding the layout reports for the drawing it chose (stats.crowding) is the crowding the tests
+// count of the state it returns, in the overview and with each group open (the hub group beside alpha and bravo among them).
+test('l30 the layout chooses drawings with the same crowding measure the tests assert (one exported function used by both)', async () => {
+  const { viewProjection, folderGroups, layoutGroupState, crowdingOf: exported } = await lazy();
+  assert.equal(typeof exported, 'function', 'layout.mjs exports crowdingOf');
+  assert.equal(exported, crowdingOf, 'the tests use the layout\'s own function');
+  const m = spokeModel();
+  const sub = viewProjection(m, m.views[0]);
+  const g = folderGroups(sub.nodes);
+  const hub = g.list.find((x) => x.nodes.includes('hub-0')).id;
+  const ids = [null, ...g.list.map((x) => x.id)];
+  assert.ok(ids.includes(hub), 'the hub group is open in one of the states');
+  for (const id of ids) {
+    const name = id ? `open ${id}` : 'overview';
+    const stats = {};
+    const st = await layoutGroupState(sub, g, id, { stats });
+    const { shared, under } = crowding(m, g, st, id);
+    assert.ok(Number.isInteger(stats.crowding), `${name}: the layout reports the crowding of the drawing it chose (${stats.crowding})`);
+    assert.equal(stats.crowding, shared.length + under.length, `${name}: the layout counts ${stats.crowding} crowdings, the tests ${shared.length + under.length}`);
+  }
+});
+
+// BUG-99 (BUG-99-ng0): finish drops a drawing before its residue pass when it holds more than RESIDUE_SLACK crowdings over the best drawing so
+// far. That count is crowdingOf's too (it was the residue pass's own, the badges' lines with the viewer's spread and the tracks
+// at 10px, which reads above the final measure at the margins and could drop a drawing the final measure prefers). A caller's
+// `stats.exhaustive` takes every pass through the residue pass whatever it holds and reports `stats.passCrowding`; `stats.slack`
+// sets the slack of the prune and `stats.prunes` lists each prune decided: the drawing's crowding, the residue pass's own count of
+// it (`legacy`), the best so far and the slack. The hub fixture at the cap 0.25 holds the states that are pruned on: in billing-invoices
+// the second drawing reads 3 by crowdingOf and 4 by the old count with 2 to beat, finishing at 0, the least of all its passes. At a
+// slack of 1 the old count would drop it (4 > 2 + 1) and leave the state at 2 crowdings; crowdingOf (3, not over 2 + 1) keeps it.
+const PRUNE_STATES = ['grp:zb-web:src/billing-invoices', 'grp:zb-web:src/notifications-inbox', 'grp:zb-web:src/shared'];
+test('l31 the prune of a drawing before its residue pass counts it with crowdingOf: the drawing chosen has the crowding of the best pass, where the old count would have dropped a better one', async () => {
+  const { viewProjection, folderGroups, layoutGroupState } = await lazy();
+  const m = hubModel();
+  const sub = viewProjection(m, m.views[0]);
+  const g = folderGroups(sub.nodes);
+  let beaten = 0;
+  for (const id of PRUNE_STATES) {
+    assert.ok(g.list.some((x) => x.id === id), `${id} is a group of the hub fixture`);
+    const all = { exhaustive: true };
+    await layoutGroupState(sub, g, id, { growth: 0.25, stats: all });
+    const best = Math.min(...all.passCrowding);
+    for (const slack of [undefined, 1]) {
+      const stats = slack === undefined ? {} : { slack };
+      const st = await layoutGroupState(sub, g, id, { growth: 0.25, stats });
+      const { shared, under } = crowding(m, g, st, id);
+      const name = `${id}, slack ${slack ?? 'shipped'}`;
+      assert.equal(stats.crowding, shared.length + under.length, `${name}: the layout counts what the tests count of the state it returns`);
+      assert.ok(stats.prunes && stats.prunes.length, `${name}: a drawing is weighed for the prune`);
+      for (const p of stats.prunes) assert.ok(p.crowd <= p.legacy, `${name}: the old count reads at least the shared measure at the prune (${p.legacy} against ${p.crowd})`);
+      assert.equal(stats.crowding, best, `${name}: the pruned choice holds ${stats.crowding} crowdings, the best of the passes ${best} (${all.passCrowding.join(', ')})`);
+      // a drawing the old count would have dropped (it reads over the slack) that the shared measure kept
+      if (stats.prunes.some((p) => p.legacy > p.beat + p.slack && p.crowd <= p.beat + p.slack)) beaten++;
+    }
+  }
+  assert.ok(beaten > 0, 'a drawing the old count would have dropped was kept by the shared measure');
 });
 
 // P20-R6: P20.14 widened the channels in a loop of up to 1 + WIDEN_PASSES pack-and-route passes for every group state, so a real
