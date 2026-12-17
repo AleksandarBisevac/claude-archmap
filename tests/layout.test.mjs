@@ -1262,3 +1262,30 @@ test('l29 stats.repairs is the repairs of the drawing each state keeps, and the 
   }
   assert.ok(split > 0, `some state finishes drawings it does not keep, so the two counters differ (${kept} kept of ${tried} tried)`);
 });
+
+// BUG-100-ng0: l29's bounds (repairs within repairsTried) would pass code that took `repairs` from a drawing other than the kept one. With
+// `stats.exhaustive` every drawing is finished and reported by pass (`passRepairs`, `passOut`); the drawing kept is the pass whose output is
+// the layout the call returned, and `stats.repairs` is that pass's repairs. Over the states where the passes differ in repairs, a repairs
+// taken from another pass would not equal it.
+test('l29 stats.repairs equals the repairs of the drawing whose output is the returned layout', async () => {
+  const { viewProjection, folderGroups, layoutGroupState } = await lazy();
+  let states = 0, told = 0;
+  for (const [label, build] of [['spoke', spokeModel], ['hub', hubModel]]) {
+    const m = build();
+    const sub = viewProjection(m, m.views[0]);
+    const g = folderGroups(sub.nodes);
+    for (const id of [null, ...g.list.map((x) => x.id)]) {
+      const name = `${label} ${id ? `open ${id}` : 'overview'}`;
+      const stats = { exhaustive: true };
+      const layout = await layoutGroupState(sub, g, id, { stats });
+      const same = stats.passOut.map((_, i) => i).filter((i) => {
+        try { for (const k of ['nodes', 'zones', 'edges']) assert.deepStrictEqual(layout[k], stats.passOut[i][k]); return true; } catch { return false; }
+      });
+      assert.ok(same.length > 0, `${name}: the returned layout is the output of one of the ${stats.passOut.length} drawings`);
+      for (const i of same) assert.equal(stats.repairs, stats.passRepairs[i], `${name}: stats.repairs is the repairs of drawing ${i}, whose output is the layout (${JSON.stringify(stats.passRepairs)})`);
+      states++;
+      if (new Set(stats.passRepairs).size > 1) told++;
+    }
+  }
+  assert.ok(states > 0 && told > 0, `some state has drawings that differ in repairs, so the pick is told apart (${told} of ${states})`);
+});

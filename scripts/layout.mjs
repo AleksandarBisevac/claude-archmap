@@ -2251,6 +2251,9 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth, capFlag 
     if (c < crowd) { drawn = drawnAll[i]; crowd = c; }
   }
   if (all) stats.passCrowding = passCrowding;
+  // BUG-100-ng0: with `exhaustive`, every drawing is finished, so each pass's drawn output and its repairs are reported by pass: the
+  // check that `stats.repairs` is the repairs of the drawing whose output is the layout returned
+  if (all) { stats.passRepairs = drawnAll.map((d) => d.made.repairs); stats.passOut = drawnAll.map((d) => d.out); }
   const { out, unrouted } = drawn;
   if (stats) stats.crowding = crowd; // BUG-94: the crowding of the chosen drawing, counted by crowdingOf
   if (stats) stats.repairs = drawn.made.repairs; // BUG-96: the chosen drawing's repairs; `repairsTried` counts every drawing finished
