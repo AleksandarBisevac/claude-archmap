@@ -930,7 +930,9 @@ test('l30 the layout chooses drawings with the same crowding measure the tests a
 // light states (about 5s); the `shared` state needs every pass finished and cost about 20s of the gate, and adds no prune the others lack.
 // (merge of release 1.3.3: its wider labels repacked billing-invoices, which no longer prunes at 0.25; user-onboarding prunes twice and
 // holds the drawing the old count would have dropped)
-const PRUNE_STATES = ['grp:zb-web:src/notifications-inbox', 'grp:zb-web:src/user-onboarding'];
+// (BUG-113-ng0: a line keeps the sides an earlier packing found for it, which repacks the states again: user-onboarding no longer prunes
+// at 0.25, order-management does, four times, and at a slack of 3 holds the drawing the old count would have dropped)
+const PRUNE_STATES = ['grp:zb-web:src/notifications-inbox', 'grp:zb-web:src/order-management'];
 test('l31 the prune of a drawing before its residue pass counts it with crowdingOf: the drawing chosen has the crowding of the best pass, where the old count would have dropped a better one', async () => {
   const { viewProjection, folderGroups, layoutGroupState } = await lazy();
   const m = hubModel();
@@ -942,7 +944,7 @@ test('l31 the prune of a drawing before its residue pass counts it with crowding
     const all = { exhaustive: true };
     await layoutGroupState(sub, g, id, { growth: 0.25, stats: all });
     const best = Math.min(...all.passCrowding);
-    for (const slack of [undefined, 1]) {
+    for (const slack of [undefined, 1, 3]) {
       const stats = slack === undefined ? {} : { slack };
       const st = await layoutGroupState(sub, g, id, { growth: 0.25, stats });
       const { shared, under } = crowding(m, g, st, id);
@@ -966,8 +968,8 @@ test('l31 the prune of a drawing before its residue pass counts it with crowding
 // demand stopped shrinking was tried and dropped: it saved 4 passes and put crowdings back into l20. The stats record is a parameter
 // of one call and changes nothing in what the call draws.
 const STATE_PASSES_MAX = 6; // 1 + WIDEN_PASSES + WIDEN_EXTRA (BUG-112-ng0: a state whose chosen drawing holds a crowding takes up to two passes more)
-const HUB_PASS_BUDGET = 65; // BUG-112-ng0: 65 measured (the shared and user-onboarding states take 2 and 3 passes more, the extra passes of a state that still holds a crowding); merge of release 1.3.3: 62 measured (61 before; BUG-79/BUG-90's wider zone and frame labels and BUG-81's frame title repack the states)
-const HUB_ROUTE_BUDGET = 4896; // BUG-112-ng0: 4896 measured, the budget set to it (the extra passes of the two states that held a crowding; 4602 before); P20-R7: 4424 measured with the row-gap cap (4382 before: the passes stay within 61, a capped state routes on); BUG-80: 4415; BUG-81: 4415, the budget set to it; BUG-87: 4302; merge of release 1.3.3 (its BUG-79/BUG-90 label widths, BUG-81 frame title and badges clear of boxes): 4602, the budget set to it
+const HUB_PASS_BUDGET = 62; // BUG-113-ng0: 62 measured (no state still holds a crowding after its four passes, so none takes the extra ones); BUG-112-ng0: 65 measured with the extra passes of 65 measured (the shared and user-onboarding states take 2 and 3 passes more, the extra passes of a state that still holds a crowding); merge of release 1.3.3: 62 measured (61 before; BUG-79/BUG-90's wider zone and frame labels and BUG-81's frame title repack the states)
+const HUB_ROUTE_BUDGET = 3294; // BUG-113-ng0: 3294 measured, the budget set to it (a line keeps the sides an earlier packing found for it, so the search over all sixteen pairs of sides is not run again in each pass; 4896 before); BUG-112-ng0: 4896 measured, the budget set to it 4896 measured, the budget set to it (the extra passes of the two states that held a crowding; 4602 before); P20-R7: 4424 measured with the row-gap cap (4382 before: the passes stay within 61, a capped state routes on); BUG-80: 4415; BUG-81: 4415, the budget set to it; BUG-87: 4302; merge of release 1.3.3 (its BUG-79/BUG-90 label widths, BUG-81 frame title and badges clear of boxes): 4602, the budget set to it
 
 test('l22 laying out the hub fixture stays within a recorded budget of passes and routings: a group state packs again only while lane demand remains, and the stats record changes nothing in the output', async () => {
   const { viewProjection, folderGroups, layoutGroupState, layoutModel } = await lazy();
@@ -1118,7 +1120,7 @@ test('l25 on the spoke fixture the lanes keep aggregated lines apart before the 
 // work bought nothing back in crowding: the hub fixture's open-group states draw no more crowdings (shared segments, badges over
 // another line) than the 120 they drew before (1236 before P20.14); BUG-84 brought them to 11 and BUG-87 to zero, as l20 holds the
 // spoke fixture (see l28).
-const HUB_SEARCH_MAX = 1240000; // states settled over the 16 states (1232094 with BUG-112-ng0: the extra widening passes of the two states that held a crowding; 921920 measured; 3887384 with the Dijkstra search; 859217 with BUG-84; 862174 with BUG-87; 1155268 with release 1.3.3's BUG-81: the frame title's grid columns and the re-routes that clear a badge off a box)
+const HUB_SEARCH_MAX = 760000; // states settled over the 16 states (757276 measured with BUG-113-ng0, the budget set to it: a line keeps the sides an earlier packing found for it; 1232094 with BUG-112-ng0: the extra widening passes of the two states that held a crowding; 921920 measured; 3887384 with the Dijkstra search; 859217 with BUG-84; 862174 with BUG-87; 1155268 with release 1.3.3's BUG-81: the frame title's grid columns and the re-routes that clear a badge off a box)
 const HUB_OPEN_CROWD_MAX = 0; // crowdings over the hub fixture's open-group states (120 measured, before and after BUG-81; 12 after BUG-84; 0 after BUG-87; 2 with release 1.3.3's BUG-81 badges clear of boxes, two badges with no point clear of both a box and another line; 0 after BUG-112-ng0's extra widening passes)
 test('l26 the hub fixture lays out within a budget of routings and of states their searches settle (the work counter), with no more open-group crowding than before', async () => {
   const { viewProjection, folderGroups, layoutGroupState } = await lazy();
@@ -1138,6 +1140,10 @@ test('l26 the hub fixture lays out within a budget of routings and of states the
     assert.deepEqual(missing, [], `${name}: lines or badges without a route`);
     if (id) crowded.push(...shared.map((s) => `${name}: shared ${s}`), ...under.map((u) => `${name}: badge ${u}`));
   }
+  // BUG-113-ng0: the merge with release 1.3.3 raised the budgets to 4602 routings and 1155268 states settled, BUG-112-ng0 to 4896 and
+  // 1232094; they are held at or under the P20 figures (4415 routings, 930000 states settled), not raised again
+  assert.ok(HUB_ROUTE_BUDGET <= 4415, `the routing budget ${HUB_ROUTE_BUDGET} is over the P20 figure of 4415`);
+  assert.ok(HUB_SEARCH_MAX <= 930000, `the search budget ${HUB_SEARCH_MAX} is over the P20 figure of 930000`);
   assert.ok(routes <= HUB_ROUTE_BUDGET, `${routes} routings over the hub fixture's states, over ${HUB_ROUTE_BUDGET}`);
   assert.ok(Number.isInteger(searched) && searched <= HUB_SEARCH_MAX, `${searched} states settled by the router's searches over the hub fixture's states, over ${HUB_SEARCH_MAX}`);
   assert.ok(crowded.length <= HUB_OPEN_CROWD_MAX, `${crowded.length} crowded lines or badges over the hub fixture's open-group states, over ${HUB_OPEN_CROWD_MAX}: ${crowded.slice(0, 8).join('; ')}`);

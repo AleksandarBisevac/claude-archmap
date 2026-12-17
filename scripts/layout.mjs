@@ -2037,6 +2037,7 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth, capFlag 
   const box = (c) => ({ x: r2(c.ax), y: r2(c.ay), w: r2(c.w), h: r2(c.h) });
   const pt = (v) => ({ x: r2(v.x), y: r2(v.y) });
   const SIDES = ['l', 'r', 't', 'b'];
+  const sideMemo = new Map();
   const draw = (wide) => {
     measure(root, PACK_W, wide);
     place(root, 0, 0);
@@ -2063,8 +2064,14 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth, capFlag 
     const lines = ends.map(([a, b], i) => {
       const l = { key: keys[i], a, b, ...lineSides(out.nodes[a], out.nodes[b], keepOff(a, b)), t: [0, 0], detour: false };
       if (l.hits) {
-        const d = route(SIDES.map((side) => ({ p: sidePoint(out.nodes[a], side), side })), SIDES.map((side) => ({ p: sidePoint(out.nodes[b], side), side })), boxes, labels, new Map());
-        if (d) { l.s = [d.start.side, d.goal.side]; l.how = 'detour'; l.detour = true; }
+        // BUG-113-ng0: a line an earlier packing found its sides for keeps them (the widening moves the boxes and rarely the cheapest
+        // sides), so the search over all sixteen pairs of sides is not run again for it in each pass
+        const was = sideMemo.get(l.key);
+        if (was) { l.s = [...was]; l.how = 'detour'; l.detour = true; }
+        else {
+          const d = route(SIDES.map((side) => ({ p: sidePoint(out.nodes[a], side), side })), SIDES.map((side) => ({ p: sidePoint(out.nodes[b], side), side })), boxes, labels, new Map());
+          if (d) { l.s = [d.start.side, d.goal.side]; l.how = 'detour'; l.detour = true; sideMemo.set(l.key, [...l.s]); }
+        }
       }
       return l;
     });
