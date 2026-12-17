@@ -934,25 +934,47 @@ test('l30 the layout chooses drawings with the same crowding measure the tests a
 // at 0.25, order-management does, four times, and at a slack of 3 holds the drawing the old count would have dropped)
 // BUG-120-ng0: the states are not named: any routing change repacks the fixture and moves the prunes (BUG-113-ng0 and merge of release
 // 1.3.3 each did). The test scans the hub fixture's groups at 0.25 for those with a pruned-and-kept drawing (the old count over the slack, crowdingOf not) and asserts one is found.
-test('l31 the prune of a drawing before its residue pass counts it with crowdingOf: the drawing chosen has the crowding of the best pass, where the old count would have dropped a better one', async () => {
+// BUG-126-ng0: the scan took about 21s of the gate (every group twice, slack 3 then 1, before any check). It now visits the groups
+// smallest first and stops at the first with a pruned-and-kept drawing; it is run once and shared by the two tests below.
+let l31Found = null;
+const l31Scan = async () => {
+  if (l31Found) return l31Found;
   const { viewProjection, folderGroups, layoutGroupState } = await lazy();
   const m = hubModel();
   const sub = viewProjection(m, m.views[0]);
   const g = folderGroups(sub.nodes);
   // a pruned-and-kept state: some prune weighed a drawing the old count would have dropped (it reads over the slack) that crowdingOf kept
   const keptOverLegacy = (stats) => (stats.prunes || []).some((p) => p.legacy > p.beat + p.slack && p.crowd <= p.beat + p.slack);
-  const kept = [];
-  for (const { id, nodes } of g.list) {
+  const order = [...g.list].sort((a, b) => a.nodes.length - b.nodes.length);
+  const probed = [];
+  let kept = null;
+  for (const { id, nodes } of order) {
+    probed.push({ id, size: nodes.length });
     for (const slack of [3, 1]) {
       const probe = { slack };
       await layoutGroupState(sub, g, id, { growth: 0.25, stats: probe });
-      if (keptOverLegacy(probe)) { kept.push({ id, size: nodes.length }); break; }
+      if (keptOverLegacy(probe)) { kept = { id, size: nodes.length }; break; }
     }
+    if (kept) break;
   }
-  assert.ok(kept.length > 0, `the hub fixture holds at least one group state with a pruned-and-kept drawing at 0.25 (${g.list.length} groups scanned)`);
-  // the checks below finish every pass of a state; the lightest of the states found are checked (the largest group costs about 20s of the gate)
-  const lightest = Math.min(...kept.map((p) => p.size));
-  const pruneStates = kept.filter((p) => p.size === lightest).map((p) => p.id);
+  return (l31Found = { m, sub, g, groups: g.list.length, probed, kept, keptOverLegacy });
+};
+
+test('l31 scans groups smallest first, stops at the first qualifying one, and still finds a pruned-and-kept state', async () => {
+  const { groups, probed, kept } = await l31Scan();
+  assert.ok(kept, `the hub fixture holds a group state with a pruned-and-kept drawing at 0.25 (${groups} groups scanned)`);
+  for (let i = 1; i < probed.length; i++) assert.ok(probed[i - 1].size <= probed[i].size, `the scan goes smallest first (${probed.map((p) => p.size).join(', ')})`);
+  assert.equal(probed[probed.length - 1].id, kept.id, 'the scan stops at the qualifying group: it is the last one probed');
+  assert.ok(probed.length <= groups, 'no more groups probed than exist');
+  assert.equal(new Set(probed.map((p) => p.id)).size, probed.length, 'no group is probed twice');
+});
+
+test('l31 the prune of a drawing before its residue pass counts it with crowdingOf: the drawing chosen has the crowding of the best pass, where the old count would have dropped a better one', async () => {
+  const { layoutGroupState } = await lazy();
+  const { m, sub, g, groups, kept } = await l31Scan();
+  assert.ok(kept, `the hub fixture holds at least one group state with a pruned-and-kept drawing at 0.25 (${groups} groups scanned)`);
+  // the checks below finish every pass of a state; the scan found the lightest group that has one
+  const pruneStates = [kept.id];
   let beaten = 0;
   for (const id of pruneStates) {
     const all = { exhaustive: true };
