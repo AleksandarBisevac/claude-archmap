@@ -1894,3 +1894,40 @@ test('l43 the wide-ER wrap search sweeps the factors the bisection skipped when 
   assert.equal(d.index, -1);
   assert.equal(d.factor, undefined);
 });
+
+// BUG-132-ng0: the extra widening passes of BUG-112-ng0 (WIDEN_EXTRA) run only while the chosen drawing still holds a crowding after the
+// regular passes (1 + WIDEN_PASSES). At the shipped growth cap no hub state reaches them any more (P20.47), so this case reaches them
+// with a growth cap of 0 (no row gap grows, only the gaps beside boxes in a row): the hub fixture's administration state takes one
+// extra pass and its shared state two, each ending with fewer crowdings than the best of its regular passes. `exhaustive` finishes
+// every pass, so the crowding of each pass is read by pass and the regular best is the best of the first four.
+const L44_STATES = [
+  ['grp:zb-web:src/administration', 5], // regular best 3 crowdings, one extra pass leaves 0
+  ['grp:zb-web:src/shared', 6], // regular best 2, two extra passes leave 1
+];
+for (const [id, passes] of L44_STATES) {
+  test(`l45 a state that still crowds after the regular widening passes takes the extra passes and ends with less crowding (${id.replace('grp:zb-web:src/', '')})`, async () => {
+    const { viewProjection, folderGroups, layoutGroupState } = await lazy();
+    const m = hubModel();
+    const sub = viewProjection(m, m.views[0]);
+    const g = folderGroups(sub.nodes);
+    const REGULAR = 4; // 1 + WIDEN_PASSES
+    const all = { exhaustive: true };
+    const st = await layoutGroupState(sub, g, id, { growth: 0, stats: all });
+    assert.equal(all.passes, passes, `${id}: ${all.passes} passes, the regular ${REGULAR} and the extra ones (${JSON.stringify(all.demand)})`);
+    assert.ok(all.passes > REGULAR, `${id}: the extra passes are taken`);
+    assert.ok(all.passes <= REGULAR + 2, `${id}: at most two extra passes`);
+    assert.equal(all.passCrowding.length, all.passes, `${id}: a crowding is read for every pass`);
+    const regular = Math.min(...all.passCrowding.slice(0, REGULAR));
+    assert.ok(regular > 0, `${id}: the regular passes leave a crowding (${all.passCrowding.join(', ')})`);
+    const extra = Math.min(...all.passCrowding.slice(REGULAR));
+    assert.ok(extra < regular, `${id}: an extra pass leaves less crowding (${extra}) than the best regular pass (${regular})`);
+    // the drawing returned is the extra one: the layout's count and the tests' count of it agree and are the least of all passes
+    const { shared, under } = crowding(m, g, st, id);
+    assert.equal(all.crowding, shared.length + under.length, `${id}: the layout counts what the tests count`);
+    assert.equal(all.crowding, Math.min(...all.passCrowding), `${id}: the least crowded pass is the state`);
+    assert.ok(all.crowding < regular, `${id}: the state holds ${all.crowding} crowdings, fewer than the regular passes' ${regular}`);
+    // the stats record is an observer: the state is the one drawn without it
+    const plain = await layoutGroupState(sub, folderGroups(sub.nodes), id, { growth: 0 });
+    assert.equal(JSON.stringify(st), JSON.stringify(plain), `${id}: the exhaustive record changes the output`);
+  });
+}

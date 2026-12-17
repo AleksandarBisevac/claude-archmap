@@ -22578,9 +22578,23 @@
             "file": "scripts/layout.mjs:1817-1818",
             "issue": "The BUG-82-ng0 comment still says a tighter cap is also tried 'at each GROWTH_STEPS rung between it and WIDEN_GROWTH', with 'the cap given first on a tie'. layoutGroupState now runs growthRungs(growth), so the given cap is snapped down to a rung and is not run itself. A cap of 0.29 is laid out at 0.25. The BUG-131-ng0 comment added below it says this, but the older sentence is now wrong.",
             "resolution": "Cosmetic: batch into the phase cleanup task. Reword the BUG-82 sentence to say the cap snaps down onto the ladder."
+          },
+          {
+            "id": "P20-R71",
+            "severity": "low",
+            "file": "tests/layout.test.mjs:1898-1902",
+            "issue": "The comment says a growth cap of 0 means 'no row gap grows'. In scripts/layout.mjs:1011-1018, growthRungs(0) returns the whole ladder [0, 0.05 … 0.35], not just the 0 rung. layoutGroupState (scripts/layout.mjs:1834-1865) runs each rung until one is not capped, then returns the lowest-height rung's state and its stats. So the 5 and 6 passes asserted come from whichever rung won, which may not be the 0 rung. The test is still valid, because `st`, `all.passes`, `all.passCrowding` and `all.crowding` all come from the same winning rung. The comment misdescribes what is being exercised. The constant is also named L44_STATES while its tests are titled l45, and an unrelated l44 test exists at line 1435.",
+            "resolution": "Cosmetic. Batch it into the phase cleanup task. Reword the comment to say that growth 0 starts the rung ladder at 0 and that the returned state is the lowest rung's. Rename L44_STATES to L45_STATES."
+          },
+          {
+            "id": "P20-R72",
+            "severity": "low",
+            "file": "tests/layout.test.mjs:1914-1916",
+            "issue": "The case pins exact pass counts (5 and 6) and relies on a fixture state that crowds only because the cap is forced to 0. A layout change that moves those counts to 4 or 7 fails the case without breaking the WIDEN_EXTRA loop. The two cases also add about 49 s to the suite: my one run took 14.7 s for administration and 34.1 s for shared.",
+            "resolution": "Accept. The exact pins are what show the extra passes were reached. The structural assertions (passes > 4, passes <= 6, extra < regular) already carry the intent. If the cost matters, drop the exact-count equality or the shared state."
           }
         ],
-        "outcome": "[findings: 70 - 0 high, 13 med, 57 low; 8 with a recorded fix commit]"
+        "outcome": "[findings: 72 - 0 high, 13 med, 59 low; 8 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -35324,7 +35338,7 @@
         {
           "id": "P20.60-ng0",
           "title": "Fix BUG-131-ng0: cap monotonic by construction",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "scripts/layout.mjs",
@@ -35349,14 +35363,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "21b19ae58644",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches scripts/layout.mjs, tests/layout.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P20.60-ng0 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-17T15:38:34Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-17T15:46:47Z",
+          "verifiedBy": [
+            "tests/layout.test.mjs: for off-grid caps (0.29, 0.295, 0.42, 0.5) on the hub fixture a tighter cap is never taller, and the run set of a tighter cap includes every rung the looser cap runs"
+          ],
           "bugId": "BUG-131-ng0",
           "timing": {
             "stages": [
@@ -35399,17 +35415,17 @@
                 "ms": 37230,
                 "round": 1,
                 "startedAt": "2026-12-17T15:46:02Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit 21b19ae58644",
+                "kind": "commit",
+                "ms": 716,
+                "startedAt": "2026-12-17T15:46:46Z"
               }
             ],
             "firstStartedAt": "2026-12-17T15:38:34Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-17T15:38:34Z",
-            "dirtyPaths": 0,
-            "record": "65d7bf6d5f0ccfe009beb6c92d593988"
-          },
           "notes": [
             {
               "at": "2026-12-17T15:38:36Z",
@@ -35632,12 +35648,23 @@
                 "returnDigest": "sha256:9e5d5cb133dafc74be30f7a1233bef993d7a33c9828883793c373d02283f023f"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "21b19ae58644",
+            "at": "2026-12-17T15:46:47Z"
+          },
+          "redFirst": {
+            "at": "2026-12-17T15:45:56Z",
+            "basis": "tests/layout.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+            "head": "cb65ebe5b0e9a04fb477ba11cad7bc1e5d18d9cc",
+            "status": "could-not-prove"
           }
         },
         {
           "id": "P20.61-ng0",
           "title": "Fix BUG-132-ng0: WIDEN_EXTRA covered or removed",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "scripts/layout.mjs",
@@ -35659,17 +35686,276 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-17T15:46:49Z",
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-132-ng0"
+          "bugId": "BUG-132-ng0",
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P20.61-ng0.20261217T154649Z.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-17T15:46:52Z"
+              },
+              {
+                "basis": "durationMs in session record P20.61-ng0.20261217T154649Z.0.jsonl",
+                "kind": "writer",
+                "ms": 704814,
+                "round": 1,
+                "startedAt": "2026-12-17T15:46:53Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-17T15:58:42Z",
+                "ms": 330,
+                "basis": "selectionMs in run 2026-12-17T16:02:46Z.8ba069's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-17T16:02:46Z.8ba069"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-17T15:58:43Z",
+                "ms": 243700,
+                "basis": "durationMs in run 2026-12-17T16:02:46Z.8ba069's record (run-test-gate --record)",
+                "runId": "2026-12-17T16:02:46Z.8ba069"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P20.61-ng0.20261217T154649Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-17T16:02:53Z"
+              },
+              {
+                "basis": "durationMs in session record P20.61-ng0.20261217T154649Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 77481,
+                "round": 1,
+                "startedAt": "2026-12-17T16:02:54Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-17T15:46:49Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-17T15:46:49Z",
+            "dirtyPaths": 2,
+            "record": "4b98a5bed1c8c875844398b91f6aa8b8"
+          },
+          "notes": [
+            {
+              "at": "2026-12-17T15:46:51Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-17T15:46:49Z over scope 7f62525307ec"
+            },
+            {
+              "at": "2026-12-17T15:58:41Z",
+              "text": "writer session dceddf10-e915-4aa6-8b08-6b010ebd3b24 round 0: total_cost_usd=0.37406789999999995 (from its own result; stream P20.61-ng0.writer.20261217T154653Z.67496.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-17T16:02:48Z",
+              "text": "drive mark: measured for the start of 2026-12-17T15:46:49Z: \"2026-12-17T16:02:46Z.8ba069:sha256-d231df9173dbc0c3ed3b43000236f6d8\""
+            },
+            {
+              "at": "2026-12-17T16:02:52Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-17T15:46:49Z over round {\"at\":\"2026-12-17T16:02:50Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-17T16:04:15Z",
+              "text": "reviewer session aa0c0fb1-bcd4-47f8-826a-fd3c4d9e808c round 0: total_cost_usd=0.1008539 (from its own result; stream P20.61-ng0.reviewer.20261217T160254Z.98852.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            }
+          ],
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261217T154649Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "dceddf10-e915-4aa6-8b08-6b010ebd3b24",
+              "record": ".claude/state/sessions/drive/P20.61-ng0.20261217T154649Z.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.37406789999999995,
+              "stream": ".claude/state/sessions/P20.61-ng0.writer.20261217T154653Z.67496.jsonl",
+              "head": "21b19ae58644b617dabf4f6d457293059436b49d",
+              "startedAt": "2026-12-17T15:46:53Z",
+              "ms": 704814
+            },
+            {
+              "role": "reviewer",
+              "start": "20261217T154649Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "aa0c0fb1-bcd4-47f8-826a-fd3c4d9e808c",
+              "record": ".claude/state/sessions/drive/P20.61-ng0.20261217T154649Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.1008539,
+              "stream": ".claude/state/sessions/P20.61-ng0.reviewer.20261217T160254Z.98852.jsonl",
+              "head": "21b19ae58644b617dabf4f6d457293059436b49d",
+              "startedAt": "2026-12-17T16:02:54Z",
+              "ms": 77481
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-17T16:02:46Z.8ba069",
+            "status": "passed",
+            "durationMs": 243700,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+              "treeMutated": [],
+              "treeBasis": "git described the tree before and after",
+              "coverage": [],
+              "coverageBasis": "the runner named 142 path(s); the work under test declares 2 file(s); 1 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 132 more; declared but not named by the run: scripts/layout.mjs, tests/layout.test.mjs; breadth: the run named 5 suite path(s) and this task declares 2 file(s), and 5 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json, tests/manifest.test.mjs) - this gate asks more than the task changed; that is reported, not refused"
+            },
+            "banners": [
+              "NO OVERLAP WITH THIS WORK"
+            ],
+            "recorderHeld": true,
+            "gateReach": {
+              "gaps": [
+                {
+                  "path": "scripts/layout.mjs",
+                  "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                  "suites": [
+                    "tests/fixtures/e2e/fragments/books.json",
+                    "tests/fixtures/e2e/fragments/express.json",
+                    "tests/fixtures/e2e/fragments/queues.json",
+                    "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                    "tests/fixtures/e2e/pipeline/fragments/root.json",
+                    "tests/fixtures/e2e/pipeline/fragments/src.json",
+                    "tests/fixtures/e2e/synth.json",
+                    "tests/fixtures/e2e/update/books.json"
+                  ]
+                },
+                {
+                  "path": "tests/layout.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/layout.test.mjs - no related listing answered for it, and it is not Python, [truncated]"
+                }
+              ]
+            },
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:9cd3277a9c9454a4238a441feb42b5b18bdf38901e80d16a74f7cc3b9772136d",
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "c98681cc-0766-404b-8f47-f87041136b51",
+            "startedAt": "2026-12-17T15:58:43Z",
+            "selectionMs": 330,
+            "at": "2026-12-17T16:02:46Z",
+            "testedState": {
+              "head": "21b19ae",
+              "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+              "scopeDigest": "sha256:5613a9011d7040b3326a440c0429a5ec3024095b55037e6921fd9aa1dcbbdb25",
+              "scopeBasis": "2 declared file(s); 2 read, 0 missing",
+              "scopeListDigest": "sha256:47ad8429ebe063a2343010108bf317c645fc554b46ec3aee6aba3ce43b201f53",
+              "dirtyDigest": "sha256:8422334cd61de499f1e4a01e4f5e5fd81224e5ca0e262ac0922f68059ddee4d3",
+              "dirtyBasis": "git described the tree before the run; 3 dirty path(s)"
+            },
+            "steps": [
+              {
+                "name": "test",
+                "exit": 0,
+                "ran": null,
+                "measured": "not-knowable",
+                "durationMs": 243646,
+                "suiteReader": "none",
+                "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+              }
+            ],
+            "machine": "this run had the machine to itself"
+          },
+          "testEvidence": {
+            "runId": "2026-12-17T16:02:46Z.8ba069",
+            "status": "passed",
+            "at": "2026-12-17T16:02:46Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-17T15:46:49Z",
+            "round": 1,
+            "at": "2026-12-17T16:02:50Z",
+            "scopeDigest": "sha256:5613a9011d7040b3326a440c0429a5ec3024095b55037e6921fd9aa1dcbbdb25",
+            "scope": [
+              "scripts/layout.mjs",
+              "tests/layout.test.mjs"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches tests/layout.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P20.61-ng0 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [
+                "tests/layout.test.mjs: a fixture state that still crowds after the regular passes takes the extra widening passes and ends with less crowding (or the loop is removed and golden output unchanged)"
+              ],
+              "redFirst": {
+                "at": "2026-12-17T16:02:49Z",
+                "basis": "tests/layout.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+                "head": "21b19ae58644b617dabf4f6d457293059436b49d",
+                "status": "could-not-prove"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:e5a2a1af58fcfa7d7fcce4d322a44a631a373ad0b54a4f21dd786b45ceae469f\",\"dirtyDigest\":\"sha256:2d67ea47f5bba17b101c9723dd29be0ac4cd145fee6e92f05cc0b589c28324d3\",\"dirtyPaths\":{\"tests/layout.test.mjs\":\"9e286000bfd9b5ed\"},\"head\":\"21b19ae\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/layout.mjs\",\"tests/layout.test.mjs\"],\"scopeDigest\":\"sha256:5613a9011d7040b3326a440c0429a5ec3024095b55037e6921fd9aa1dcbbdb25\",\"v\":2}",
+              "writerClaim": "I kept the `WIDEN_EXTRA` loop and added a test that reaches it. The new l45 cases pass, and the filtered run of `tests/layout.test.mjs` finished with 52 passed and 0 failed. I did not run the drive's full gate command, as instructed. Nothing is committed.\n\nAt the shipped growth cap no hub state reaches the loop, so the test passes `growth: 0` to `layoutGroupState`. With that cap, the hub fixture's `administration` state takes 5 passes and its `shared` state takes 6, so both reach the extra passes. Each ends with fewer crowdings than the best of its first four passes.\n\n| State | Best of first four passes | Final crowding |\n|---|---|---|\n| `administration` | 3 | 0 |\n| `shared` | 2 | 1 |\n\nThe test also checks that the layout's crowding count matches the test helper's count, that the least-crowded pass is the one returned, and that the stats record leaves the output unchanged. The two cases add about 50 seconds to the suite. `scripts/layout.mjs` is untouched, so golden output is unchanged.\n\nDependants:\n- `scripts/export.mjs`: still correct, `layout.mjs` is unchanged.\n- `tests/export.test.mjs`: still correct, `layout.mjs` is unchanged.\n- `tests/golden.test.mjs`: still correct, `layout.mjs` is unchanged, so golden output is the same.\n- `tests/issues-overlay.test.mjs`: still correct, `layout.mjs` is unchanged.\n- `tests/layout.test.mjs`: changed, it gains the l45 test.\n- `tests/render.test.mjs`: still correct, `layout.mjs` is unchanged.\n- `tests/viewer.test.mjs`: still correct, `layout.mjs` is unchanged.\n- `docs/architecture/architecture.model.json`: still correct, no path changed or moved.\n- `docs/architecture/architecture.files.json`: still correct, the test file is only extended and no file was added or removed.\n- `docs/architecture/archmap.html`: still correct, the test file is only extended and no file was added or removed.\n\n{\"1\": {\"delivered\": true, \"file\": \"tests/layout.test.mjs\", \"line\": 1908}}",
+              "diffPaths": [
+                "tests/layout.test.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [
+                "tests/layout.test.mjs: a fixture state that still crowds after the regular passes takes the extra widening passes and ends with less crowding (or the loop is removed and golden output unchanged) - no case id bound (`casesAdded[0]` is absent or not an id)"
+              ],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-17T15:46:49Z",
+            "at": "2026-12-17T16:04:16Z",
+            "return": {
+              "findings": [
+                {
+                  "id": 1,
+                  "severity": "low",
+                  "file": "tests/layout.test.mjs:1898-1902",
+                  "issue": "The comment says a growth cap of 0 means 'no row gap grows'. In scripts/layout.mjs:1011-1018, growthRungs(0) returns the whole ladder [0, 0.05 … 0.35], not just the 0 rung. layoutGroupState (scripts/layout.mjs:1834-1865) runs each rung until one is not capped, then returns the lowest-height rung's state and its stats. So the 5 and 6 passes asserted come from whichever rung won, which may not be the 0 rung. The test is still valid, because `st`, `all.passes`, `all.passCrowding` and `all.crowding` all come from the same winning rung. The comment misdescribes what is being exercised. The constant is also named L44_STATES while its tests are titled l45, and an unrelated l44 test exists at line 1435.",
+                  "resolution": "Cosmetic. Batch it into the phase cleanup task. Reword the comment to say that growth 0 starts the rung ladder at 0 and that the returned state is the lowest rung's. Rename L44_STATES to L45_STATES."
+                },
+                {
+                  "id": 2,
+                  "severity": "low",
+                  "file": "tests/layout.test.mjs:1914-1916",
+                  "issue": "The case pins exact pass counts (5 and 6) and relies on a fixture state that crowds only because the cap is forced to 0. A layout change that moves those counts to 4 or 7 fails the case without breaking the WIDEN_EXTRA loop. The two cases also add about 49 s to the suite: my one run took 14.7 s for administration and 34.1 s for shared.",
+                  "resolution": "Accept. The exact pins are what show the extra passes were reached. The structural assertions (passes > 4, passes <= 6, extra < regular) already carry the intent. If the cost matters, drop the exact-count equality or the shared state."
+                }
+              ],
+              "preExisting": [],
+              "intent": {
+                "answer": "matches",
+                "note": "Task clause: 'the loop is covered by a test or removed' (Expected); 'dead in every fixture' (Actual). The diff keeps the WIDEN_EXTRA loop (scripts/layout.mjs:2523, untouched) and adds two l45 cases. Each calls layoutGroupState with `{ growth: 0, stats: { exhaustive: true } }` on the hub fixture. They assert that the pass count is above the 4 regular passes and at most 6, that `passCrowding` holds an entry for every pass, and that the best extra pass is strictly below the best regular pass. They also assert that the returned state's crowding, counted by the test helper, equals `all.crowding` and the minimum over all passes, and that the output is the same without the stats record. I ran the l45 cases once: both passed (2 pass, 0 fail, 48.9 s). If the extra-pass loop were deleted, `all.passes` would be 4 and the pass-count equality would fail, so the test does cover the loop. The executor's claim matches the diff. It says the diff touches only tests/layout.test.mjs, that layout.mjs is unchanged and golden output is unchanged, and that the two states take 5 and 6 passes. Its per-dependant answers all hold, since only the test file changed. Its 'filtered run of 52 passed' is unverified: I ran only the l45 filter. The drive filed the executor's outcome as a generic drive-written description. The real claim is in `writerClaim`, and it is accurate. Contracts on the changed path (the default WIDEN_GROWTH, the shipped growth cap, the stats `exhaustive` hand-over to each rung) are untouched, because the diff is test-only.",
+                "missing": [],
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "The filed basis holds, quoted verbatim: 'tests/layout.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths'. It was never seen red. I read that the case would fail if the loop were removed, because the pass count would be 4 and not 5 or 6, but I did not watch it fail.",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`. It runs the whole project's test suite, so the inherited-tests question does not apply."
+              },
+              "verdict": "findings",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-17T15:46:49Z",
+                "round": 1,
+                "tag": "2026-12-17T15:46:49Z round 1 sha256:2353975497e236313edbe755319db4ff86b19c54a209db664a9a79d432b8bda0",
+                "returnDigest": "sha256:e4ad69649a6d3eafed5e15517a07e7c6f9a2e8dc230645f3795ee4231c122948"
+              }
+            }
+          }
         },
         {
           "id": "P20.62-ng0",
@@ -41501,7 +41787,7 @@
     {
       "id": "BUG-131-ng0",
       "title": "Growth cap monotonicity holds only on the 0.05 grid (P20-R38)",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "med",
       "reportedAt": "2026-12-17T15:38:12Z",
       "reportedBy": null,
@@ -41514,7 +41800,7 @@
         "tests/layout.test.mjs"
       ],
       "taskId": "P20.60-ng0",
-      "fixedIn": null,
+      "fixedIn": "21b19ae58644",
       "notes": null
     },
     {
