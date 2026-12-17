@@ -903,6 +903,17 @@ test('l30 the layout chooses drawings with the same crowding measure the tests a
     const { shared, under } = crowding(m, g, st, id);
     assert.ok(Number.isInteger(stats.crowding), `${name}: the layout reports the crowding of the drawing it chose (${stats.crowding})`);
     assert.equal(stats.crowding, shared.length + under.length, `${name}: the layout counts ${stats.crowding} crowdings, the tests ${shared.length + under.length}`);
+    // BUG-104-ng0: the choice itself is checked, not the measure against itself: every pass is finished (`exhaustive`) and the drawing
+    // returned holds no more crowdings than any pass finished with, by the shared measure; the shipped run chooses the same
+    const all = { exhaustive: true };
+    const stAll = await layoutGroupState(sub, g, id, { stats: all });
+    assert.ok(Array.isArray(all.passCrowding) && all.passCrowding.length > 0, `${name}: every pass reports its crowding`);
+    const counted = crowding(m, g, stAll, id);
+    assert.equal(all.crowding, counted.shared.length + counted.under.length, `${name}: the exhaustive run reports the crowding of the state it returns`);
+    for (const [i, c] of all.passCrowding.entries()) {
+      assert.ok(all.crowding <= c, `${name}: the drawing returned holds ${all.crowding} crowdings, pass ${i} finished with ${c} (${all.passCrowding.join(', ')})`);
+      assert.ok(stats.crowding <= c, `${name}: the shipped choice holds ${stats.crowding} crowdings, pass ${i} finished with ${c} (${all.passCrowding.join(', ')})`);
+    }
   }
 });
 
