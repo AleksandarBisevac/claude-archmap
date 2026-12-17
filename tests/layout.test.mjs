@@ -938,9 +938,7 @@ test('l30 the layout chooses drawings with the same crowding measure the tests a
 // smallest first and stops at the first with a pruned-and-kept drawing; it is run once and shared by the two tests below.
 let l31Found = null;
 const L31_PROBE_MAX = 10; // 8 of the fixture's 15 groups probed when measured; the old scan took all 15, twice, before any check
-// the time bound is loose (6.4s measured, the old scan 21s) so a loaded machine does not flake it; the probe count is the exact bound
-
-const L31_SCAN_MS_MAX = 15000;
+// the probe count is the bound (no wall-clock bound: it flakes under load)
 const l31Scan = async () => {
   if (l31Found) return l31Found;
   const { viewProjection, folderGroups, layoutGroupState } = await lazy();
@@ -952,7 +950,6 @@ const l31Scan = async () => {
   const order = [...g.list].sort((a, b) => a.nodes.length - b.nodes.length);
   const probed = [];
   let kept = null;
-  const t0 = Date.now();
   for (const { id, nodes } of order) {
     probed.push({ id, size: nodes.length });
     for (const slack of [3, 1]) {
@@ -962,22 +959,19 @@ const l31Scan = async () => {
     }
     if (kept) break;
   }
-  return (l31Found = { m, sub, g, groups: g.list.length, probed, kept, keptOverLegacy, ms: Date.now() - t0 });
+  return (l31Found = { m, sub, g, groups: g.list.length, probed, kept, keptOverLegacy });
 };
 
 test('l31 the scan for a pruned-and-kept state stays bounded and the state it finds is pruned-and-kept by the layout\'s own stats', async () => {
-  const { groups, probed, kept, ms, keptOverLegacy } = await l31Scan();
+  const { groups, probed, kept, keptOverLegacy } = await l31Scan();
   assert.ok(kept, `the hub fixture holds a group state with a pruned-and-kept drawing at 0.25 (${groups} groups scanned)`);
-  // the scan cost: groups probed (two layouts each at most) and wall time, both bounded well above what the scan takes now
+  // the scan cost: groups probed (two layouts each at most), bounded well above what the scan takes now
   assert.ok(probed.length <= L31_PROBE_MAX, `the scan probed ${probed.length} groups, over the bound of ${L31_PROBE_MAX} of ${groups}`);
-  assert.ok(ms <= L31_SCAN_MS_MAX, `the scan took ${ms}ms, over the bound of ${L31_SCAN_MS_MAX}ms`);
   // a layout property, read from the stats the layout reported for the found state: some prune weighed a drawing the old count would
   // have dropped (legacy over the best + slack) that crowdingOf kept (crowd within it), and the state's crowding is a finite count
-  const { stats, slack } = kept;
+  const { stats } = kept;
   assert.ok(keptOverLegacy(stats), 'the layout reports a pruned-and-kept drawing for the found state');
-  assert.equal(stats.slack, slack, 'the layout pruned at the slack the scan set');
   const hit = stats.prunes.filter((p) => p.legacy > p.beat + p.slack && p.crowd <= p.beat + p.slack);
-  assert.ok(hit.length > 0, 'at least one prune of the state is pruned-and-kept');
   for (const p of hit) assert.ok(Number.isFinite(p.crowd) && Number.isFinite(p.legacy) && Number.isFinite(p.beat), `the prune records its counts (${JSON.stringify(p)})`);
   assert.ok(Number.isInteger(stats.crowding) && stats.crowding >= 0, `the layout reports the crowding of the state it chose (${stats.crowding})`);
 });
