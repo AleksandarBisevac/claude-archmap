@@ -994,6 +994,9 @@ function setRows(rows, gap, centre = false, wide = null, maxW = Infinity) {
 // BUG-77: how many times a group state is packed and routed again with its gaps widened to their channels' lanes, and the most a
 // single gap grows (ten lanes and their margin)
 const WIDEN_PASSES = 3;
+// BUG-112-ng0: the most passes beyond WIDEN_PASSES a state takes while its chosen drawing still holds a crowding (a badge over another
+// line, a pair of lines on one track) and its last pass still lacks lanes; a state with none takes none
+const WIDEN_EXTRA = 2;
 const WIDEN_MAX = 132;
 // P20-R7: the most the gaps between rows (and the top and bottom padding) of a state grow in all, as a share of the height of its
 // first packing, so the widening cannot make an open group a multiple of its overview in height (a real map's open states grew to
@@ -2492,6 +2495,23 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth, capFlag 
     passCrowding[i] = c;
     if (c < crowd) { drawn = drawnAll[i]; crowd = c; }
   }
+  // BUG-112-ng0: a chosen drawing that still holds a crowding is widened further (WIDEN_EXTRA more passes, from the last pass drawn):
+  // the channels the last pass left short of lanes are what the crowding is made of (the hub fixture's shared and user-onboarding
+  // states, a channel of five lines within 18px), and a later pass can leave none. Each is finished against the best so far and
+  // taken only when it holds fewer crowdings; a state with none does not come here, so its drawing and its work are as before
+  let last = drawnAll[drawnAll.length - 1];
+  for (let extra = 0; crowd && extra < WIDEN_EXTRA && last.demands.length; extra++) {
+    const next = widen(wide, last.demands, bandsOf(), last.obstacles.filter((r) => !r.id.startsWith('f:')), heldOf(), rowRoom);
+    if (!next) break;
+    wide = next;
+    last = draw(wide);
+    drawnAll.push(last);
+    demand.push(last.demands.length);
+    const c = last.finish(all ? Infinity : crowd);
+    passCrowding[drawnAll.length - 1] = c;
+    if (c < crowd) { drawn = last; crowd = c; }
+  }
+  if (stats && demand.length > stats.passes) Object.assign(stats, { passes: demand.length, demand });
   if (all) stats.passCrowding = passCrowding;
   // BUG-100-ng0: with `exhaustive`, every drawing is finished, so each pass's drawn output and its repairs are reported by pass: the
   // check that `stats.repairs` is the repairs of the drawing whose output is the layout returned

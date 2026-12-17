@@ -965,9 +965,9 @@ test('l31 the prune of a drawing before its residue pass counts it with crowding
 // 4382; the in-process CPU time of layoutModel on the fixture went from about 4.4s to 3.2s with the same output). Stopping once the
 // demand stopped shrinking was tried and dropped: it saved 4 passes and put crowdings back into l20. The stats record is a parameter
 // of one call and changes nothing in what the call draws.
-const STATE_PASSES_MAX = 4; // 1 + WIDEN_PASSES
-const HUB_PASS_BUDGET = 62; // merge of release 1.3.3: 62 measured (61 before; BUG-79/BUG-90's wider zone and frame labels and BUG-81's frame title repack the states)
-const HUB_ROUTE_BUDGET = 4602; // P20-R7: 4424 measured with the row-gap cap (4382 before: the passes stay within 61, a capped state routes on); BUG-80: 4415; BUG-81: 4415, the budget set to it; BUG-87: 4302; merge of release 1.3.3 (its BUG-79/BUG-90 label widths, BUG-81 frame title and badges clear of boxes): 4602, the budget set to it
+const STATE_PASSES_MAX = 6; // 1 + WIDEN_PASSES + WIDEN_EXTRA (BUG-112-ng0: a state whose chosen drawing holds a crowding takes up to two passes more)
+const HUB_PASS_BUDGET = 65; // BUG-112-ng0: 65 measured (the shared and user-onboarding states take 2 and 3 passes more, the extra passes of a state that still holds a crowding); merge of release 1.3.3: 62 measured (61 before; BUG-79/BUG-90's wider zone and frame labels and BUG-81's frame title repack the states)
+const HUB_ROUTE_BUDGET = 4896; // BUG-112-ng0: 4896 measured, the budget set to it (the extra passes of the two states that held a crowding; 4602 before); P20-R7: 4424 measured with the row-gap cap (4382 before: the passes stay within 61, a capped state routes on); BUG-80: 4415; BUG-81: 4415, the budget set to it; BUG-87: 4302; merge of release 1.3.3 (its BUG-79/BUG-90 label widths, BUG-81 frame title and badges clear of boxes): 4602, the budget set to it
 
 test('l22 laying out the hub fixture stays within a recorded budget of passes and routings: a group state packs again only while lane demand remains, and the stats record changes nothing in the output', async () => {
   const { viewProjection, folderGroups, layoutGroupState, layoutModel } = await lazy();
@@ -1118,8 +1118,8 @@ test('l25 on the spoke fixture the lanes keep aggregated lines apart before the 
 // work bought nothing back in crowding: the hub fixture's open-group states draw no more crowdings (shared segments, badges over
 // another line) than the 120 they drew before (1236 before P20.14); BUG-84 brought them to 11 and BUG-87 to zero, as l20 holds the
 // spoke fixture (see l28).
-const HUB_SEARCH_MAX = 1160000; // states settled over the 16 states (921920 measured; 3887384 with the Dijkstra search; 859217 with BUG-84; 862174 with BUG-87; 1155268 with release 1.3.3's BUG-81: the frame title's grid columns and the re-routes that clear a badge off a box)
-const HUB_OPEN_CROWD_MAX = 2; // crowdings over the hub fixture's open-group states (120 measured, before and after BUG-81; 12 after BUG-84; 0 after BUG-87; 2 with release 1.3.3's BUG-81 badges clear of boxes, two badges with no point clear of both a box and another line)
+const HUB_SEARCH_MAX = 1240000; // states settled over the 16 states (1232094 with BUG-112-ng0: the extra widening passes of the two states that held a crowding; 921920 measured; 3887384 with the Dijkstra search; 859217 with BUG-84; 862174 with BUG-87; 1155268 with release 1.3.3's BUG-81: the frame title's grid columns and the re-routes that clear a badge off a box)
+const HUB_OPEN_CROWD_MAX = 0; // crowdings over the hub fixture's open-group states (120 measured, before and after BUG-81; 12 after BUG-84; 0 after BUG-87; 2 with release 1.3.3's BUG-81 badges clear of boxes, two badges with no point clear of both a box and another line; 0 after BUG-112-ng0's extra widening passes)
 test('l26 the hub fixture lays out within a budget of routings and of states their searches settle (the work counter), with no more open-group crowding than before', async () => {
   const { viewProjection, folderGroups, layoutGroupState } = await lazy();
   const m = hubModel();
@@ -1212,7 +1212,7 @@ test('l27 on the hub fixture a tighter growth cap never makes the two open-group
 // crowding) over every hub open state at every cap of HUB_CAP_ALL_CAPS, a tighter cap never drawing a taller one. It is a test of its
 // own so that it has a CPU bound of its own (the five-cap pass of l27 and this one did not fit under one).
 // CPU bound of l27b (every open state at the four caps of HUB_CAP_ALL_CAPS); it measured about 9000ms, l27 about 3000ms.
-const HUB_CAP_ALL_CPU_MAX_MS = 12000;
+const HUB_CAP_ALL_CPU_MAX_MS = 14000; // BUG-112-ng0: 12000 before; 11.5s measured alone (10.8s before), 12.7s in a full run of this file: the extra widening passes of the states that hold a crowding
 test('l27b on the hub fixture a tighter growth cap never makes any open-group state taller (every open state at caps 0.5, 0.35, 0.3 and 0.25), and the check takes under HUB_CAP_ALL_CPU_MAX_MS', async () => {
   const cpu0 = process.cpuUsage();
   const { viewProjection, folderGroups, layoutGroupState } = await lazy();
@@ -1276,7 +1276,7 @@ test('l27c on the hub fixture a state laid out at several caps through a reused 
 // by its state and its lines: no pair of aggregated lines on one track and no count badge over another line, HUB_OPEN_CROWD_MAX in
 // all, all 0.
 const HUB_OPEN_SHARED_MAX = 0; // 89 before BUG-84, 1 after it, 0 after BUG-87
-const HUB_OPEN_BADGE_MAX = 2; // 31 before BUG-84, 10 after it, 0 after BUG-87, 2 with release 1.3.3's BUG-81 (a badge is kept off the boxes first)
+const HUB_OPEN_BADGE_MAX = 0; // 31 before BUG-84, 10 after it, 0 after BUG-87, 2 with release 1.3.3's BUG-81 (a badge is kept off the boxes first), 0 after BUG-112-ng0
 test('l28 the open-group states of the hub fixture are held to their measured crowding: at most HUB_OPEN_SHARED_MAX aggregated line pairs share a segment and HUB_OPEN_BADGE_MAX count badges sit over another line, HUB_OPEN_CROWD_MAX in all', async () => {
   const { viewProjection, folderGroups, layoutGroupState } = await lazy();
   const m = hubModel();
