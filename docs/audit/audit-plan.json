@@ -43979,6 +43979,24 @@
       "taskId": null,
       "fixedIn": null,
       "notes": null
+    },
+    {
+      "id": "BUG-141",
+      "title": "CPU-time bounds of the layout tests fail on a shared CI runner",
+      "status": "open",
+      "severity": "med",
+      "reportedAt": "2026-12-17T22:17:22Z",
+      "reportedBy": null,
+      "description": "CI on main at the 1.4.0 release commit failed on Node 22: l27e measured 10893 ms of CPU time against 70% of HUB_CAP_ALL_CPU_MAX_MS (9800 ms). The same tree passes locally. CPU time depends on the machine, so a gate bound on it fails a correct change on a slower runner.",
+      "repro": "gh run view 50169597798 (job test (22))",
+      "expected": "the gate fails only on behaviour; CPU budgets do not decide CI",
+      "actual": "l27e fails on CPU time alone; the release CI is red",
+      "files": [
+        "tests/layout.test.mjs"
+      ],
+      "taskId": null,
+      "fixedIn": null,
+      "notes": null
     }
   ],
   "proposals": [
