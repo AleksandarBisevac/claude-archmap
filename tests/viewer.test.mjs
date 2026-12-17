@@ -4191,13 +4191,10 @@ const FOLD_HELPERS = `(function(){
 const FOLD_TOP_MAX = 360;
 // BUG-114-ng0: the bound is met with room to spare, so a font change does not tip the figure past the fold (it stood 3px under it)
 const FOLD_MARGIN_MIN = 24;
-// BUG-122-ng0: why 24 and where the figure stands. The floor is one body text line (15px at line-height 1.55 = 23.25px, rounded up to
-// 24): the largest step a font change or one more wrapped line above the figure (the title, the eyebrow, the search) adds, so the
-// figure stays under the bound after one such step. P20.48-ng0 chose it without recording the measurement; measured now with the Explorer
-// docked (Chrome, 1280x800), the figure then stood 332.92px down (clean and issues build; 266.92px grouped), 27.08px under the 360px
-// bound, 3px over the floor. BUG-122-ng0 took 6px off the header padding: 326.92px (grouped 260.92px), 33.08px under the bound,
-// 9.08px over the floor. The test keeps 8px spare over the floor and fails when the figure moves 2px off the recorded top.
-const FOLD_FIG_TOP_MEASURED = { clean: 326.92, 'issues build': 326.92, grouped: 260.92 };
+// BUG-122-ng0: why 24. The floor is one body text line (15px at line-height 1.55 = 23.25px, rounded up to 24): the largest step a font
+// change or one more wrapped line above the figure (the title, the eyebrow, the search) adds, so the figure stays under the bound after
+// one such step. BUG-129-ng0: the check is relative - the margin to the fold bound (floor plus spare) - and pins no absolute figure-top
+// pixel value, which a font or Chrome version would move. The spare keeps room over the floor so that a small drift does not fail it.
 const FOLD_MARGIN_SPARE = 8;
 const SPACE = ['Space', 32];
 const pressSpace = (page) => page.key(' ', { code: SPACE[0], keyCode: SPACE[1] });
@@ -4216,7 +4213,6 @@ test('v103 a real browser at 1280x800: the Graph figure starts within 360px of t
       assert.ok(f.figTop <= FOLD_TOP_MAX, `${name}: the figure starts ${Math.round(f.figTop)}px down the 800px window (want at most ${FOLD_TOP_MAX})`);
       assert.ok(f.figTop <= FOLD_TOP_MAX - FOLD_MARGIN_MIN, `${name}: with the Explorer docked the figure starts ${Math.round(f.figTop)}px down the window, ${Math.round(FOLD_TOP_MAX - f.figTop)}px under the ${FOLD_TOP_MAX}px bound (want at least ${FOLD_MARGIN_MIN})`);
       assert.ok(f.figTop <= FOLD_TOP_MAX - FOLD_MARGIN_MIN - FOLD_MARGIN_SPARE, `${name}: the figure starts ${f.figTop.toFixed(2)}px down, ${(FOLD_TOP_MAX - f.figTop).toFixed(2)}px under the bound; want at least ${FOLD_MARGIN_MIN + FOLD_MARGIN_SPARE} (the floor ${FOLD_MARGIN_MIN} and ${FOLD_MARGIN_SPARE}px spare)`);
-      assert.ok(Math.abs(f.figTop - FOLD_FIG_TOP_MEASURED[name]) < 2, `${name}: the figure top ${f.figTop.toFixed(2)}px has moved from the recorded measurement ${FOLD_FIG_TOP_MEASURED[name]}px: re-measure and update the record above`);
       assert.ok(f.canvasTop <= FOLD_TOP_MAX, `${name}: the canvas starts ${Math.round(f.canvasTop)}px down the 800px window (want at most ${FOLD_TOP_MAX})`);
       assert.ok(f.row && f.row.shown && f.row.bottom <= f.vh, `${name}: the zoom controls are shown above the fold: ${JSON.stringify(f.row)}`);
       // the path finder: folded on load, opened and closed by a button from the keyboard

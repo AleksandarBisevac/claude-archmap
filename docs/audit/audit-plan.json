@@ -22480,9 +22480,16 @@
             "file": "tests/viewer.test.mjs:4018-4036",
             "issue": "The new v99 test does not pin the height-limited case it names. `avail <= full + 1e-9` is a tautology (inset >= 0, fitScale monotonic) and there is no assertion that avail < full at 1280x520. The final bound `k >= avail - 0.005 && k <= 3.005` passes whenever the pair fits and k stays at 3, so it never exercises k between Fit of the available canvas and Fit of the full canvas, the case that distinguishes the old bound from the new one.",
             "resolution": "Assert `avail < full - eps` so the height-limited premise is checked. Make the reveal produce a k in the zone between avail and full, for example a pair or group too large to keep 300% in the 520px window, and assert k >= avail - 0.005 there."
+          },
+          {
+            "id": "P20-R57",
+            "severity": "low",
+            "file": "tests/viewer.test.mjs:4194-4198",
+            "issue": "The new comment says the spare 'keeps room over the floor so that a small drift does not fail it'. That is misleading: the spare is itself asserted (line 4215, figTop <= 328). The figure stood at 326.92px in the earlier measurement recorded in the removed comment, so about 1.08px of headroom remains and a larger font or Chrome drift still fails the check.",
+            "resolution": "Cosmetic: reword the comment to say the spare is a required margin (floor plus spare) and name the real headroom, or record that it is tight. Batch it into the phase's cosmetic cleanup task."
           }
         ],
-        "outcome": "[findings: 56 - 0 high, 10 med, 46 low; 8 with a recorded fix commit]"
+        "outcome": "[findings: 57 - 0 high, 10 med, 47 low; 8 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -34279,7 +34286,7 @@
         {
           "id": "P20.57-ng0",
           "title": "Fix BUG-128-ng0: v99 bound on the available canvas",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "tests/viewer.test.mjs",
@@ -34305,14 +34312,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "aa113218ea7f",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches tests/viewer.test.mjs; red-first not-attempted. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P20.57-ng0 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-17T15:00:03Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-17T15:09:14Z",
+          "verifiedBy": [
+            "tests/viewer.test.mjs: v99 bounds the reveal zoom by Fit of the available canvas (clientHeight less the zoom-row inset), read from the viewer"
+          ],
           "bugId": "BUG-128-ng0",
           "notes": [
             {
@@ -34387,17 +34396,17 @@
                 "ms": 24442,
                 "round": 1,
                 "startedAt": "2026-12-17T15:08:41Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit aa113218ea7f",
+                "kind": "commit",
+                "ms": 700,
+                "startedAt": "2026-12-17T15:09:12Z"
               }
             ],
             "firstStartedAt": "2026-12-17T15:00:03Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-17T15:00:03Z",
-            "dirtyPaths": 2,
-            "record": "800ee21ddb99873b24d40a5af41e2aa5"
-          },
           "sessions": [
             {
               "role": "writer",
@@ -34597,12 +34606,23 @@
                 "returnDigest": "sha256:2a729ca3d2825d2034a4cd231c62597be2504755174f70272267dc6b60e703d2"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "aa113218ea7f",
+            "at": "2026-12-17T15:09:14Z"
+          },
+          "redFirst": {
+            "at": "2026-12-17T15:04:38Z",
+            "basis": "tests.mode regression: only a tdd task owes a red-first proof",
+            "head": "56c5f5e2aaef81f5c61e104275ba6291cb369f13",
+            "status": "not-attempted"
           }
         },
         {
           "id": "P20.58-ng0",
           "title": "Fix BUG-129-ng0: relative fold drift check",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "tests/viewer.test.mjs"
@@ -34623,14 +34643,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-17T15:09:15Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-129-ng0",
@@ -34638,8 +34658,251 @@
             {
               "at": "2026-12-17T14:45:52Z",
               "text": "regression, not tdd: every file BUG-129-ng0 names is a test file (tests/viewer.test.mjs), so the defect is in the test itself and a red-first run at HEAD would pass with the fixed test; the gate proves it by the suite running"
+            },
+            {
+              "at": "2026-12-17T15:09:17Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-17T15:09:15Z over scope cc2cf6609759"
+            },
+            {
+              "at": "2026-12-17T15:22:01Z",
+              "text": "writer session 0bcaff12-969f-47f1-8806-8153de1ae477 round 0: total_cost_usd=0.2774643 (from its own result; stream P20.58-ng0.writer.20261217T150919Z.68456.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-17T15:25:58Z",
+              "text": "drive mark: measured for the start of 2026-12-17T15:09:15Z: \"2026-12-17T15:25:57Z.530a3b:sha256-108a62ee7db9b0a6287247cc5c96dfc5\""
+            },
+            {
+              "at": "2026-12-17T15:26:02Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-17T15:09:15Z over round {\"at\":\"2026-12-17T15:26:01Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-17T15:26:32Z",
+              "text": "reviewer session 0f0fb5a0-9f0e-47d1-87cf-14b9394dd956 round 0: total_cost_usd=0.0823498 (from its own result; stream P20.58-ng0.reviewer.20261217T152604Z.2798.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
             }
-          ]
+          ],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P20.58-ng0.20261217T150915Z.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-17T15:09:18Z"
+              },
+              {
+                "basis": "durationMs in session record P20.58-ng0.20261217T150915Z.0.jsonl",
+                "kind": "writer",
+                "ms": 177134,
+                "round": 1,
+                "startedAt": "2026-12-17T15:09:19Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-17T15:22:02Z",
+                "ms": 309,
+                "basis": "selectionMs in run 2026-12-17T15:25:57Z.530a3b's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-17T15:25:57Z.530a3b"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-17T15:22:03Z",
+                "ms": 234420,
+                "basis": "durationMs in run 2026-12-17T15:25:57Z.530a3b's record (run-test-gate --record)",
+                "runId": "2026-12-17T15:25:57Z.530a3b"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P20.58-ng0.20261217T150915Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-17T15:26:03Z"
+              },
+              {
+                "basis": "durationMs in session record P20.58-ng0.20261217T150915Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 24271,
+                "round": 1,
+                "startedAt": "2026-12-17T15:26:04Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-17T15:09:15Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-17T15:09:15Z",
+            "dirtyPaths": 2,
+            "record": "547b292c9ba9a0677e0520ef5bd8749c"
+          },
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261217T150915Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "0bcaff12-969f-47f1-8806-8153de1ae477",
+              "record": ".claude/state/sessions/drive/P20.58-ng0.20261217T150915Z.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.2774643,
+              "stream": ".claude/state/sessions/P20.58-ng0.writer.20261217T150919Z.68456.jsonl",
+              "head": "aa113218ea7f38ea5d7c68f8f3403e6afabe9f43",
+              "startedAt": "2026-12-17T15:09:19Z",
+              "ms": 177134
+            },
+            {
+              "role": "reviewer",
+              "start": "20261217T150915Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "0f0fb5a0-9f0e-47d1-87cf-14b9394dd956",
+              "record": ".claude/state/sessions/drive/P20.58-ng0.20261217T150915Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.0823498,
+              "stream": ".claude/state/sessions/P20.58-ng0.reviewer.20261217T152604Z.2798.jsonl",
+              "head": "aa113218ea7f38ea5d7c68f8f3403e6afabe9f43",
+              "startedAt": "2026-12-17T15:26:04Z",
+              "ms": 24271
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-17T15:25:57Z.530a3b",
+            "status": "passed",
+            "durationMs": 234420,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+              "treeMutated": [],
+              "treeBasis": "git described the tree before and after",
+              "coverage": [],
+              "coverageBasis": "the runner named 142 path(s); the work under test declares 1 file(s); 1 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 132 more; declared but not named by the run: tests/viewer.test.mjs; breadth: the run named 5 suite path(s) and this task declares 1 file(s), and 5 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json, tests/manifest.test.mjs) - this gate asks more than the task changed; that is reported, not refused"
+            },
+            "banners": [
+              "NO OVERLAP WITH THIS WORK"
+            ],
+            "recorderHeld": true,
+            "gateReach": {
+              "gaps": [
+                {
+                  "path": "tests/viewer.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/viewer.test.mjs - no related listing answered for it, and it is not Python, [truncated]"
+                }
+              ]
+            },
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:ba98d0d47b9bfcb0fde074ef5166da8c9d757a8685688ee628a2db198086f27d",
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "c98681cc-0766-404b-8f47-f87041136b51",
+            "startedAt": "2026-12-17T15:22:03Z",
+            "selectionMs": 309,
+            "at": "2026-12-17T15:25:57Z",
+            "testedState": {
+              "head": "aa11321",
+              "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+              "scopeDigest": "sha256:52c0b3c3547b659e593785d4c5e8bc6467ca221ca548038ea52b7b556532f6ac",
+              "scopeBasis": "1 declared file(s); 1 read, 0 missing",
+              "scopeListDigest": "sha256:d534af6e794caeb04944057788b96ce3c5a6c0c5f2f3a4f547e451448352dde2",
+              "dirtyDigest": "sha256:b645a79753511f5855d5200cdb8faa2a7758e889edda6975133b2dca128078cd",
+              "dirtyBasis": "git described the tree before the run; 3 dirty path(s)"
+            },
+            "steps": [
+              {
+                "name": "test",
+                "exit": 0,
+                "ran": null,
+                "measured": "not-knowable",
+                "durationMs": 234363,
+                "suiteReader": "none",
+                "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+              }
+            ],
+            "machine": "this run had the machine to itself"
+          },
+          "testEvidence": {
+            "runId": "2026-12-17T15:25:57Z.530a3b",
+            "status": "passed",
+            "at": "2026-12-17T15:25:57Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-17T15:09:15Z",
+            "round": 1,
+            "at": "2026-12-17T15:26:01Z",
+            "scopeDigest": "sha256:52c0b3c3547b659e593785d4c5e8bc6467ca221ca548038ea52b7b556532f6ac",
+            "scope": [
+              "tests/viewer.test.mjs"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches tests/viewer.test.mjs; red-first not-attempted. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P20.58-ng0 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [
+                "tests/viewer.test.mjs: v103 asserts the margin under the fold bound and no absolute figure-top pixel values"
+              ],
+              "redFirst": {
+                "at": "2026-12-17T15:22:02Z",
+                "basis": "tests.mode regression: only a tdd task owes a red-first proof",
+                "head": "aa113218ea7f38ea5d7c68f8f3403e6afabe9f43",
+                "status": "not-attempted"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:e7626eb7223ef261e9a76ef70f845515e1225896e302884024442cb4ad1b3979\",\"dirtyDigest\":\"sha256:f80cf7d63f1503b9671cca4b716012d55137a7d3fcafd3ee97dac18779e7fe53\",\"dirtyPaths\":{\"tests/viewer.test.mjs\":\"c390996737126be0\"},\"head\":\"aa11321\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:52c0b3c3547b659e593785d4c5e8bc6467ca221ca548038ea52b7b556532f6ac\",\"v\":2}",
+              "writerClaim": "This is the last monitor to expire, and it changes nothing. The `tests/viewer.test.mjs` run finished earlier with 115 passing, 0 failing and 0 skipped. I didn't read v103's own result line, since the filter didn't narrow the run and I kept only the tail of the output.\n\nThe change removed the absolute figure-top pixel values (326.92 and 260.92) and the assertion that pinned them. v103 now checks only the margin under the fold bound.\n\nDependants:\n- `docs/architecture/architecture.files.json`: still correct. No file was added, removed or renamed.\n- `docs/architecture/archmap.html`: still correct. Nothing the viewer renders or the scanner reads changed.\n- `tests/glob.test.mjs`: still correct. It doesn't use the fold constants or the v103 test.\n\n```json\n{\"1\": {\"delivered\": true, \"file\": \"tests/viewer.test.mjs\", \"line\": 4215}}\n```",
+              "diffPaths": [
+                "tests/viewer.test.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [
+                "tests/viewer.test.mjs: v103 asserts the margin under the fold bound and no absolute figure-top pixel values - no case id bound (`casesAdded[0]` is absent or not an id)"
+              ],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-17T15:09:15Z",
+            "at": "2026-12-17T15:26:33Z",
+            "return": {
+              "findings": [
+                {
+                  "id": 1,
+                  "severity": "low",
+                  "file": "tests/viewer.test.mjs:4194-4198",
+                  "issue": "The new comment says the spare 'keeps room over the floor so that a small drift does not fail it'. That is misleading: the spare is itself asserted (line 4215, figTop <= 328). The figure stood at 326.92px in the earlier measurement recorded in the removed comment, so about 1.08px of headroom remains and a larger font or Chrome drift still fails the check.",
+                  "resolution": "Cosmetic: reword the comment to say the spare is a required margin (floor plus spare) and name the real headroom, or record that it is tight. Batch it into the phase's cosmetic cleanup task."
+                }
+              ],
+              "preExisting": [
+                {
+                  "id": 1,
+                  "severity": "low",
+                  "file": "tests/viewer.test.mjs:4198,4215",
+                  "issue": "The 8px spare assertion leaves only about 1px over the measured figure top (326.92 against 328), so it can still flake on a font or Chrome change. It was not introduced by this diff.",
+                  "resolution": "Decide separately whether to loosen the spare or measure it per environment."
+                }
+              ],
+              "intent": {
+                "answer": "matches",
+                "note": "Task clause: 'the check is relative (margin to the fold bound), not absolute pixels'; actual: 'absolute pixels' (the 326.92 / 260.92 pins within 2px). The diff removes FOLD_FIG_TOP_MEASURED and the Math.abs(figTop - measured) < 2 assertion and keeps only the bound-relative assertions (figTop <= 360, <= 360-24, <= 360-24-8). The claim says v103 now checks only the margin under the fold bound and that the dependants are unchanged; both hold against the diff. The claim's line reference 4215 matches the spare assertion. The new comment overstates the drift tolerance (finding 1).",
+                "missing": [],
+                "redFirst": "not-attempted",
+                "redFirstBasis": "tests.mode regression: only a tdd task owes a red-first proof; expectRedFirst is false and the plan note says the defect is in the test itself.",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project, so the question does not reach a bounded set."
+              },
+              "verdict": "findings",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-17T15:09:15Z",
+                "round": 1,
+                "tag": "2026-12-17T15:09:15Z round 1 sha256:fab19a9ea7486107a0f0ba64e827efa795b702088e43cd4eb675e107cf9d9726",
+                "returnDigest": "sha256:c1a959328a3c6d61a565216b6f9b14e450b69923dd41aa88296cef6aa98ad7ae"
+              }
+            }
+          }
         },
         {
           "id": "P20.59-ng0",
@@ -39934,7 +40197,7 @@
     {
       "id": "BUG-128-ng0",
       "title": "v99 compares the reveal zoom with Fit of the full canvas, not the available canvas",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-17T14:45:46Z",
       "reportedBy": null,
@@ -39946,7 +40209,7 @@
         "tests/viewer.test.mjs"
       ],
       "taskId": "P20.57-ng0",
-      "fixedIn": null,
+      "fixedIn": "aa113218ea7f",
       "notes": null
     },
     {
