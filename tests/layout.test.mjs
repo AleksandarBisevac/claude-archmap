@@ -1339,6 +1339,37 @@ test('l27c on the hub fixture a state laid out at several caps through a reused 
   }
 });
 
+// BUG-131-ng0: monotonicity in the growth cap holds by construction, not on the 0.05 grid alone: growthRungs snaps a cap onto the ladder
+// and runs that rung and every rung above it, so an off-grid cap (0.29, 0.295, 0.42, 0.5) draws no taller than any looser cap, and the
+// rungs a tighter cap runs include every rung a looser cap runs.
+test('l27f on the hub fixture a tighter off-grid growth cap (0.29, 0.295, 0.42, 0.5) is never taller than a looser one, and the rungs of a tighter cap include every rung the looser cap runs', async () => {
+  const { viewProjection, folderGroups, layoutGroupState, growthRungs } = await lazy();
+  const caps = [0.5, 0.42, 0.35, 0.3, 0.295, 0.29, 0.25, 0.04, 0]; // loosest first
+  for (let i = 1; i < caps.length; i++) {
+    const tight = growthRungs(caps[i]), loose = growthRungs(caps[i - 1]);
+    assert.deepEqual(loose.filter((r) => !tight.includes(r)), [], `the rungs of cap ${caps[i]} lack a rung of cap ${caps[i - 1]}`);
+    assert.ok(tight.length >= loose.length, `cap ${caps[i]} runs fewer rungs than ${caps[i - 1]}`);
+  }
+  assert.deepEqual(growthRungs(0.42), growthRungs(0.5), 'a cap above the shipped one is the shipped cap');
+  assert.deepEqual(growthRungs(0.295), growthRungs(0.25), 'an off-grid cap snaps down onto the ladder');
+  const m = hubModel();
+  const sub = viewProjection(m, m.views[0]);
+  const g = folderGroups(sub.nodes);
+  const ids = HUB_CAP_STATES.filter((id) => g.list.some((x) => x.id === id));
+  assert.deepEqual(ids, HUB_CAP_STATES, 'the hub fixture has the states the check runs on');
+  const taller = [];
+  for (const id of ids) {
+    let was = null;
+    for (const growth of caps.slice(0, -2)) {
+      const b = boxOf(Object.values((await layoutGroupState(sub, g, id, { growth })).zones));
+      const now = b.y + b.h;
+      if (was && now > was.h + 0.5) taller.push(`open ${id}: ${Math.round(now)}px at a cap of ${growth}, over ${Math.round(was.h)}px at ${was.growth}`);
+      was = { h: now, growth };
+    }
+  }
+  assert.deepEqual(taller, [], `${taller.length} states taller under a tighter off-grid cap`);
+});
+
 // BUG-84-ng0: l26 held the hub fixture's open-group states to no more crowding than the 120 they drew (89 pairs of aggregated lines on
 // one track, 31 count badges over another line), a ratchet and not a fix; BUG-84-ng0 brought them to 11. BUG-87-ng0 brings them to zero:
 // the lanes of a channel keep PEER_GAP apart where the free width allows it (the lane sets take the least clearance off the boxes

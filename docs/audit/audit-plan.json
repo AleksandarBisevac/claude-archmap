@@ -22564,9 +22564,23 @@
             "file": "tests/layout.test.mjs:940-943,958-963",
             "issue": "Both new bounds can fail with no layout bug, so the test can flake. L31_SCAN_MS_MAX is a wall-clock limit set at about 2.3 times the 6.4s the writer measured (only the writer's claim, which I did not run), so a loaded CI machine can exceed it. L31_PROBE_MAX = 10 is tied to this fixture's group sizes and its pruning behaviour, and the file's own comments record that routing changes repacked the fixture and moved the prunes at least three times (BUG-113-ng0, BUG-120-ng0, the 1.3.3 merge). The writer measured 8 probes, leaving a margin of 2. A later repack that moves the first qualifying group beyond 10 would fail this test without any real regression.",
             "resolution": "Keep the probe bound as the main check and compare it with the group count rather than a literal 10, for example at most the number of groups or half of them. Either drop the wall-clock assertion or raise it far enough that only a return to the old scan, which took about 21s, trips it."
+          },
+          {
+            "id": "P20-R69",
+            "severity": "low",
+            "file": "tests/layout.test.mjs:1224-1262, 1304-1308",
+            "issue": "The change makes every cap above WIDEN_GROWTH run as the shipped 0.35. l27's 0.5 to 0.35 adjacent-pair check and l27b's 0.5/0.35 pair (HUB_CAP_ALL_CAPS) now compare one run set with itself. They can no longer fail, and l27b does that work twice. The task did not touch these tests, and their titles and comments (`14 at 0.5`, `876px at a cap of 0.5`) still describe 0.5 as a distinct, looser cap.",
+            "resolution": "Fold this into the BUG-131-ng0 fix or a cleanup task. Either drop 0.5 from l27b's pair, or state in the title and comment that 0.5 is the shipped cap, and keep the real looser-than-0.35 coverage in l27f's `growthRungs` equality assertion."
+          },
+          {
+            "id": "P20-R70",
+            "severity": "low",
+            "file": "scripts/layout.mjs:1817-1818",
+            "issue": "The BUG-82-ng0 comment still says a tighter cap is also tried 'at each GROWTH_STEPS rung between it and WIDEN_GROWTH', with 'the cap given first on a tie'. layoutGroupState now runs growthRungs(growth), so the given cap is snapped down to a rung and is not run itself. A cap of 0.29 is laid out at 0.25. The BUG-131-ng0 comment added below it says this, but the older sentence is now wrong.",
+            "resolution": "Cosmetic: batch into the phase cleanup task. Reword the BUG-82 sentence to say the cap snaps down onto the ladder."
           }
         ],
-        "outcome": "[findings: 68 - 0 high, 13 med, 55 low; 8 with a recorded fix commit]"
+        "outcome": "[findings: 70 - 0 high, 13 med, 57 low; 8 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -35310,7 +35324,7 @@
         {
           "id": "P20.60-ng0",
           "title": "Fix BUG-131-ng0: cap monotonic by construction",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "scripts/layout.mjs",
@@ -35333,17 +35347,292 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-17T15:38:34Z",
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-131-ng0"
+          "bugId": "BUG-131-ng0",
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P20.60-ng0.20261217T153834Z.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-17T15:38:37Z"
+              },
+              {
+                "basis": "durationMs in session record P20.60-ng0.20261217T153834Z.0.jsonl",
+                "kind": "writer",
+                "ms": 193249,
+                "round": 1,
+                "startedAt": "2026-12-17T15:38:38Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-17T15:41:55Z",
+                "ms": 327,
+                "basis": "selectionMs in run 2026-12-17T15:45:54Z.b42c32's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-17T15:45:54Z.b42c32"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-17T15:41:56Z",
+                "ms": 237624,
+                "basis": "durationMs in run 2026-12-17T15:45:54Z.b42c32's record (run-test-gate --record)",
+                "runId": "2026-12-17T15:45:54Z.b42c32"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P20.60-ng0.20261217T153834Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-17T15:46:01Z"
+              },
+              {
+                "basis": "durationMs in session record P20.60-ng0.20261217T153834Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 37230,
+                "round": 1,
+                "startedAt": "2026-12-17T15:46:02Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-17T15:38:34Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-17T15:38:34Z",
+            "dirtyPaths": 0,
+            "record": "65d7bf6d5f0ccfe009beb6c92d593988"
+          },
+          "notes": [
+            {
+              "at": "2026-12-17T15:38:36Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-17T15:38:34Z over scope ccc3435ec282"
+            },
+            {
+              "at": "2026-12-17T15:41:54Z",
+              "text": "writer session 3ec7ec41-072f-4937-80ef-1c616d1bcd4b round 0: total_cost_usd=0.28993290000000005 (from its own result; stream P20.60-ng0.writer.20261217T153838Z.36314.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-17T15:45:55Z",
+              "text": "drive mark: measured for the start of 2026-12-17T15:38:34Z: \"2026-12-17T15:45:54Z.b42c32:sha256-b8dbc00d2b45a7698ad5098228249b98\""
+            },
+            {
+              "at": "2026-12-17T15:46:00Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-17T15:38:34Z over round {\"at\":\"2026-12-17T15:45:58Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-17T15:46:42Z",
+              "text": "reviewer session 7556e186-a772-4167-8ea4-c0ab454142c6 round 0: total_cost_usd=0.1353525 (from its own result; stream P20.60-ng0.reviewer.20261217T154602Z.66660.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            }
+          ],
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261217T153834Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "3ec7ec41-072f-4937-80ef-1c616d1bcd4b",
+              "record": ".claude/state/sessions/drive/P20.60-ng0.20261217T153834Z.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.28993290000000005,
+              "stream": ".claude/state/sessions/P20.60-ng0.writer.20261217T153838Z.36314.jsonl",
+              "head": "cb65ebe5b0e9a04fb477ba11cad7bc1e5d18d9cc",
+              "startedAt": "2026-12-17T15:38:38Z",
+              "ms": 193249
+            },
+            {
+              "role": "reviewer",
+              "start": "20261217T153834Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "7556e186-a772-4167-8ea4-c0ab454142c6",
+              "record": ".claude/state/sessions/drive/P20.60-ng0.20261217T153834Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.1353525,
+              "stream": ".claude/state/sessions/P20.60-ng0.reviewer.20261217T154602Z.66660.jsonl",
+              "head": "cb65ebe5b0e9a04fb477ba11cad7bc1e5d18d9cc",
+              "startedAt": "2026-12-17T15:46:02Z",
+              "ms": 37230
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-17T15:45:54Z.b42c32",
+            "status": "passed",
+            "durationMs": 237624,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+              "treeMutated": [],
+              "treeBasis": "git described the tree before and after",
+              "coverage": [],
+              "coverageBasis": "the runner named 142 path(s); the work under test declares 3 file(s); 1 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 132 more; declared but not named by the run: docs/architecture/architecture.layout.json, scripts/layout.mjs, tests/layout.test.mjs; breadth: the run named 5 suite path(s) and this task declares 3 file(s), and 5 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json, tests/manifest.test.mjs) - this gate asks more than the task changed; that is reported, not refused"
+            },
+            "banners": [
+              "NO OVERLAP WITH THIS WORK"
+            ],
+            "recorderHeld": true,
+            "gateReach": {
+              "gaps": [
+                {
+                  "path": "scripts/layout.mjs",
+                  "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                  "suites": [
+                    "tests/fixtures/e2e/fragments/books.json",
+                    "tests/fixtures/e2e/fragments/express.json",
+                    "tests/fixtures/e2e/fragments/queues.json",
+                    "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                    "tests/fixtures/e2e/pipeline/fragments/root.json",
+                    "tests/fixtures/e2e/pipeline/fragments/src.json",
+                    "tests/fixtures/e2e/synth.json",
+                    "tests/fixtures/e2e/update/books.json"
+                  ]
+                },
+                {
+                  "path": "tests/layout.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/layout.test.mjs - no related listing answered for it, and it is not Python, [truncated]"
+                },
+                {
+                  "path": "docs/architecture/architecture.layout.json",
+                  "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                  "suites": [
+                    "tests/fixtures/e2e/fragments/books.json",
+                    "tests/fixtures/e2e/fragments/express.json",
+                    "tests/fixtures/e2e/fragments/queues.json",
+                    "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                    "tests/fixtures/e2e/pipeline/fragments/root.json",
+                    "tests/fixtures/e2e/pipeline/fragments/src.json",
+                    "tests/fixtures/e2e/synth.json",
+                    "tests/fixtures/e2e/update/books.json"
+                  ]
+                }
+              ]
+            },
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:0af55e70e3f1e7775a2b97a01a0d88571db27bcbfaa99a4e2d7dba129f0aaa57",
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "c98681cc-0766-404b-8f47-f87041136b51",
+            "startedAt": "2026-12-17T15:41:56Z",
+            "selectionMs": 327,
+            "at": "2026-12-17T15:45:54Z",
+            "testedState": {
+              "head": "cb65ebe",
+              "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+              "scopeDigest": "sha256:e00b7236f4ac9cebd88b1029494cc2e45da5331dff8172532687f7f01e29161e",
+              "scopeBasis": "3 declared file(s); 3 read, 0 missing",
+              "scopeListDigest": "sha256:9ef13464b130be09eac5699026433c2e5228e901c143b07b840ef08bddce52f6",
+              "dirtyDigest": "sha256:b4ae418fb978a99fb5fd8981629b97c1f774cdb07b793d06a86b7904072896ae",
+              "dirtyBasis": "git described the tree before the run; 4 dirty path(s)"
+            },
+            "steps": [
+              {
+                "name": "test",
+                "exit": 0,
+                "ran": null,
+                "measured": "not-knowable",
+                "durationMs": 237574,
+                "suiteReader": "none",
+                "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+              }
+            ],
+            "machine": "this run had the machine to itself"
+          },
+          "testEvidence": {
+            "runId": "2026-12-17T15:45:54Z.b42c32",
+            "status": "passed",
+            "at": "2026-12-17T15:45:54Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-17T15:38:34Z",
+            "round": 1,
+            "at": "2026-12-17T15:45:58Z",
+            "scopeDigest": "sha256:e00b7236f4ac9cebd88b1029494cc2e45da5331dff8172532687f7f01e29161e",
+            "scope": [
+              "scripts/layout.mjs",
+              "tests/layout.test.mjs",
+              "docs/architecture/architecture.layout.json"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches scripts/layout.mjs, tests/layout.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P20.60-ng0 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [
+                "tests/layout.test.mjs: for off-grid caps (0.29, 0.295, 0.42, 0.5) on the hub fixture a tighter cap is never taller, and the run set of a tighter cap includes every rung the looser cap runs"
+              ],
+              "redFirst": {
+                "at": "2026-12-17T15:45:56Z",
+                "basis": "tests/layout.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+                "head": "cb65ebe5b0e9a04fb477ba11cad7bc1e5d18d9cc",
+                "status": "could-not-prove"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:8c9ae8cab30991ad5fb15de5e3b4b76f4954973a479a341b7dcc254521d49ab7\",\"dirtyDigest\":\"sha256:98ed8f29077448e85e12afd810d72b09a279586384742ce9e1fbf6ec68c8d0f5\",\"dirtyPaths\":{\"scripts/layout.mjs\":\"2d507ed146b556cd\",\"tests/layout.test.mjs\":\"4c69a5a860dec3c4\"},\"head\":\"cb65ebe\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"docs/architecture/architecture.layout.json\",\"scripts/layout.mjs\",\"tests/layout.test.mjs\"],\"scopeDigest\":\"sha256:e00b7236f4ac9cebd88b1029494cc2e45da5331dff8172532687f7f01e29161e\",\"v\":2}",
+              "writerClaim": "Growth-cap monotonicity now holds by construction for any cap value, not just on the 0.05 grid. A full run of `tests/layout.test.mjs` had 49 passing and 1 failing, and the failure was my new test's own assertion. I corrected that assertion and re-ran only `l27`, `l27c` and `l27f`, which pass. I did not re-run the whole file after the correction or run any other suite, so `golden`, `export`, `render` and `viewer` are unchecked.\n\n**What changed**\n- **`scripts/layout.mjs`:** a new exported `growthRungs(cap)` snaps the cap down onto the ladder `[0, 0.05 … 0.35]` and returns that rung and every rung above it. `layoutGroupState` runs those rungs and keeps the lowest state.\n- **Tighter cap:** it snaps to the same rung or a lower one, so its rungs always include every rung the looser cap runs.\n- **Caps above 0.35:** these are the shipped cap, so 0.42 and 0.5 behave as 0.35.\n- **Off-grid caps:** these snap down, so 0.295 and 0.29 both behave as 0.25. That is stricter than the cap asked for, but still within it.\n- **Shipped cap:** 0.35 still lays out each state once, so the shipped layouts are unchanged.\n- **`tests/layout.test.mjs`:** new test `l27f`. It checks the rung supersets for 0.5, 0.42, 0.35, 0.3, 0.295, 0.29, 0.25, 0.04 and 0. On the hub fixture it also checks that no tighter cap among 0.5 … 0.25 is taller, for the two states the cap binds in.\n- **`docs/architecture/architecture.layout.json`:** not edited. The shipped layout is unchanged, and the file never mentions the growth cap.\n\n**Findings:** I raised no new findings beyond BUG-131-ng0.\n\n**Dependants**\n- `scripts/export.mjs`: still correct. It calls the same `layoutGroupState` with the shipped cap, so its output is unchanged.\n- `tests/export.test.mjs`: still correct. It uses the shipped cap, which still lays out each state once, as before.\n- `tests/golden.test.mjs`: still correct. The shipped cap draws the same layouts, so the golden output is unchanged.\n- `tests/issues-overlay.test.mjs`: still correct. Same reason, as it goes through the shipped layout.\n- `tests/layout.test.mjs`: changed. I added `l27f`. The other cap tests (`l27`, `l27b`, `l27c`, `l27d`, `l27e`) are unmodified. `l27` and `l27c` passed in the targeted re-run, and `l27b`, `l27d` and `l27e` passed in the full-file run before the `l27f` correction.\n- `tests/render.test.mjs`: still correct. It renders the shipped layout, which is unchanged.\n- `tests/viewer.test.mjs`: still correct. The shipped layout feeds it unchanged, and I changed no viewer code.\n- `docs/architecture/architecture.model.json`: still correct. It is a path reference, and the model schema and `layout.mjs`'s role are unchanged.\n- `docs/architecture/architecture.files.json`: still correct. It lists `tests/layout.test.mjs` by basename, and the file still exists under the same name.\n- `docs/architecture/archmap.html`: still correct. It is a basename reference, and its content comes from the unchanged shipped layout.\n- `tests/commands.test.mjs`: still correct. It only checks that `export.md` mentions the layout path.\n- `CHANGELOG.md`: still correct. It mentions the layout file by path, and the shipped behaviour did not change.\n- `README.md`: still correct. It names the layout file by path, and nothing it documents changed.\n- `commands/export.md`: still correct. It passes `--layout` with the same path.\n- `commands/render.md`: still correct. It uses the same layout path.\n- `docs/design.md`: still correct. Its description of the layout file holds, since the shipped layout is untouched.\n- `skills/architecture-map/SKILL.md`: still correct. It names the same layout file.\n- `skills/architecture-map/evals/README.md`: still correct. It refers to the layout file by path, and nothing about it changed.\n\n{\"1\": {\"delivered\": true, \"file\": \"tests/layout.test.mjs\", \"line\": 1345}}",
+              "diffPaths": [
+                "scripts/layout.mjs",
+                "tests/layout.test.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [
+                "tests/layout.test.mjs: for off-grid caps (0.29, 0.295, 0.42, 0.5) on the hub fixture a tighter cap is never taller, and the run set of a tighter cap includes every rung the looser cap runs - no case id bound (`casesAdded[0]` is absent or not an id)"
+              ],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-17T15:38:34Z",
+            "at": "2026-12-17T15:46:43Z",
+            "return": {
+              "findings": [
+                {
+                  "id": 1,
+                  "severity": "low",
+                  "file": "tests/layout.test.mjs:1224-1262, 1304-1308",
+                  "issue": "The change makes every cap above WIDEN_GROWTH run as the shipped 0.35. l27's 0.5 to 0.35 adjacent-pair check and l27b's 0.5/0.35 pair (HUB_CAP_ALL_CAPS) now compare one run set with itself. They can no longer fail, and l27b does that work twice. The task did not touch these tests, and their titles and comments (`14 at 0.5`, `876px at a cap of 0.5`) still describe 0.5 as a distinct, looser cap.",
+                  "resolution": "Fold this into the BUG-131-ng0 fix or a cleanup task. Either drop 0.5 from l27b's pair, or state in the title and comment that 0.5 is the shipped cap, and keep the real looser-than-0.35 coverage in l27f's `growthRungs` equality assertion."
+                },
+                {
+                  "id": 2,
+                  "severity": "low",
+                  "file": "scripts/layout.mjs:1817-1818",
+                  "issue": "The BUG-82-ng0 comment still says a tighter cap is also tried 'at each GROWTH_STEPS rung between it and WIDEN_GROWTH', with 'the cap given first on a tie'. layoutGroupState now runs growthRungs(growth), so the given cap is snapped down to a rung and is not run itself. A cap of 0.29 is laid out at 0.25. The BUG-131-ng0 comment added below it says this, but the older sentence is now wrong.",
+                  "resolution": "Cosmetic: batch into the phase cleanup task. Reword the BUG-82 sentence to say the cap snaps down onto the ladder."
+                }
+              ],
+              "preExisting": [],
+              "intent": {
+                "answer": "matches",
+                "note": "Task clause: 'layoutGroupState runs caps = [growth, ...GROWTH_STEPS above it up to WIDEN_GROWTH]; caps above 0.35 get one run and off-grid caps (0.29, 0.295) get unordered sets'. Expected: 'a tighter cap never draws a taller state, for any cap value'. The diff replaces that line with `const caps = growthRungs(growth)` (scripts/layout.mjs:1835). growthRungs snaps the cap down onto the ladder [0, ...GROWTH_STEPS] and returns that rung and every rung above it. Because the ladder is totally ordered, a tighter cap's rung list is a suffix-superset of a looser cap's, and the lowest state of a superset is never taller. A cap above 0.35 now means the shipped cap, and a non-finite cap means WIDEN_GROWTH. The shipped layout is unchanged: the default growth gives one rung, [0.35]. The only caller of layoutGroupState is internal to layout.mjs. The `caps.length === 1` branch now runs `caps[0]` where it ran `growth`, which is the same value for 0.35. The cache and the early break are untouched. I ran l27f once and it passes. The executor's claim matches the diff: growthRungs is added, 0.42 and 0.5 act as 0.35, 0.29 and 0.295 act as 0.25, and layout.json is not edited. The claim's note that the whole file was not re-run after the assertion correction is honest. The recorded gate run (status passed) covers it. The dependants (export, golden, render, viewer, the docs) read only the shipped cap's output, which is unchanged. Residual: the executor's outcome is a drive-generated stub. Its writerClaim holds the actual description of the work.",
+                "missing": [],
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "The filed basis reads 'tests/layout.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths'. Nothing shows l27f failing on the unfixed code. The test destructures `growthRungs`, which does not exist before this task, so it would fail on an import error. The task introduces that symbol, but no red run with the implementation copied in was recorded. The hub-fixture height assertions were never seen red.",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`. It names no paths, so it selects the whole project's tests. The question is not asked for a gate that runs a whole project. I read l27, l27b, l27d, l27e and l27c in tests/layout.test.mjs for the effect on them. That effect is finding 1."
+              },
+              "verdict": "findings",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-17T15:38:34Z",
+                "round": 1,
+                "tag": "2026-12-17T15:38:34Z round 1 sha256:951403495a3afb67ca4bd994de0a452c07a3c370a009e4b5ffa6129a734cbef5",
+                "returnDigest": "sha256:9e5d5cb133dafc74be30f7a1233bef993d7a33c9828883793c373d02283f023f"
+              }
+            }
+          }
         },
         {
           "id": "P20.61-ng0",

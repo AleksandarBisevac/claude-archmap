@@ -1004,6 +1004,17 @@ const WIDEN_MAX = 132;
 const WIDEN_GROWTH = 0.35;
 // BUG-82-ng0: the caps a cap tighter than WIDEN_GROWTH also tries (the rungs between it and WIDEN_GROWTH), so a tighter cap is never taller
 const GROWTH_STEPS = [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35];
+// BUG-131-ng0: the rungs a cap runs, by construction: the cap is snapped down onto the ladder [0, ...GROWTH_STEPS] (a cap above
+// WIDEN_GROWTH is the shipped cap, the loosest there is) and runs that rung and every rung above it. A tighter cap snaps to a rung at or
+// below the looser one's, so its rungs always include every rung the looser cap runs, for any cap value, and the lowest of a superset is
+// never the taller.
+export function growthRungs(growth) {
+  const ladder = [0, ...GROWTH_STEPS];
+  const cap = Number.isFinite(growth) ? growth : WIDEN_GROWTH;
+  let from = 0;
+  ladder.forEach((r, i) => { if (r <= cap + 1e-9) from = i; });
+  return ladder.slice(from);
+}
 const isRowGap = (key) => key.startsWith('y:') || key.endsWith(':top') || key.endsWith(':bottom');
 
 // BUG-69-v3w: the placement of the boxes of a container that holds no zone (a zone's group boxes and nodes, the open group's frame and
@@ -1805,6 +1816,8 @@ function flowOrder(children, ends, holds) {
 // beside the boxes absorb, a container comes out a few px wider and no longer fits beside its neighbour, which goes into a row of
 // its own (the hub fixture's core state: 848px at a cap of 0.3, 1136 at 0.29). A cap tighter than WIDEN_GROWTH is therefore also
 // tried at each GROWTH_STEPS rung between it and WIDEN_GROWTH, and the lowest state is the one drawn (the cap given first on a tie).
+// BUG-131-ng0: that holds for any cap value, not only the 0.05 grid: growthRungs snaps the cap down onto the ladder, so the rungs of a
+// tighter cap are a superset of a looser cap's by construction (a cap above WIDEN_GROWTH, 0.42 or 0.5, is the shipped cap).
 // The shipped cap is the top of the rungs, so the shipped layout lays each state out once, as before; the extra runs are the cost
 // of a tighter cap, and they are in the stats record (`routes`, `searched`, `runs`).
 // BUG-93-ng0: a run of one state at one cap is kept with the folder groups it was laid out for (the shipped router, no stats record: a
@@ -1819,7 +1832,7 @@ const runsOf = (sub, g) => {
   return k.runs;
 };
 export async function layoutGroupState(sub, g, open, { route = routeDetour, stats = null, growth = WIDEN_GROWTH } = {}) {
-  const caps = [growth, ...GROWTH_STEPS.filter((r) => r > growth && r <= WIDEN_GROWTH)];
+  const caps = growthRungs(growth);
   const kept = !stats && route === routeDetour ? runsOf(sub, g) : null;
   // `capped`: whether the cap held a row gap back in the run
   const runAt = async (cap, own) => {
@@ -1831,7 +1844,7 @@ export async function layoutGroupState(sub, g, open, { route = routeDetour, stat
     if (kept) kept.set(open ?? '', [...mine, { cap, st: structuredClone(st), ...flag }]);
     return { st, capped: flag.capped };
   };
-  if (caps.length === 1) return (await runAt(growth, stats)).st;
+  if (caps.length === 1) return (await runAt(caps[0], stats)).st;
   let best = null, runs = 0;
   const work = { routes: 0, searched: 0, repairsTried: 0 };
   for (const cap of caps) {
