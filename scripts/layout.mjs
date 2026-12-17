@@ -1556,7 +1556,9 @@ function flowOrder(children, ends, holds) {
 // `stats` (P20-R6), when given, is an object of the caller's that the call fills with the work it did, and draws nothing
 // differently for:
 // - `passes`, `demand` (the lane demand each pass left) and `baseHeight` (P20-R7: the height of the first packing, before any
-//   gap was widened) describe the drawing the state keeps;
+//   gap was widened) describe the run of the cap the state keeps, not one drawing: `passes` and `demand` cover all the widening
+//   passes of that run (the drawing kept from them may be an earlier pass), and `baseHeight` is that run's first packing;
+//   only `repairs` (and `crowding`) belong to the one drawing the state keeps;
 // - `routes` (the detour routings) and `searched` (BUG-81: the states those routings' searches settled) count the work over
 //   all drawings finished, kept or not, and every cap tried;
 // - `repairsTried` (BUG-96) is the lines the track repair re-routed over all those drawings too, while `repairs` is the lines
