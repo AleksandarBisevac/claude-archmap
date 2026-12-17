@@ -23916,7 +23916,7 @@
         {
           "id": "P20.33-ng0",
           "title": "Fix BUG-94-ng0: one crowding measure",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "scripts/layout.mjs",
@@ -23940,14 +23940,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "c9279fd1608c",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches scripts/layout.mjs, tests/layout.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P20.33-ng0 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-17T09:08:23Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-17T09:33:27Z",
+          "verifiedBy": [
+            "tests/layout.test.mjs: the layout chooses drawings with the same crowding measure the tests assert (one exported function used by both)"
+          ],
           "bugId": "BUG-94-ng0",
           "timing": {
             "stages": [
@@ -24030,17 +24032,17 @@
                 "ms": 37583,
                 "round": 2,
                 "startedAt": "2026-12-17T09:32:42Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit c9279fd1608c",
+                "kind": "commit",
+                "ms": 740,
+                "startedAt": "2026-12-17T09:33:26Z"
               }
             ],
             "firstStartedAt": "2026-12-17T09:08:23Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-17T09:08:23Z",
-            "dirtyPaths": 2,
-            "record": "98943e1303f6b57954379557182e26e2"
-          },
           "notes": [
             {
               "at": "2026-12-17T09:08:25Z",
@@ -24307,12 +24309,23 @@
                 "returnDigest": "sha256:e597f6369feb69bad7aaf69d5db31ba8d8dbb1181c5db306cd647e9940771e4c"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "c9279fd1608c",
+            "at": "2026-12-17T09:33:27Z"
+          },
+          "redFirst": {
+            "at": "2026-12-17T09:29:43Z",
+            "basis": "tests/layout.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+            "head": "f7505aff5b1d4ee721f73e40a0711e9c1ee54d6a",
+            "status": "could-not-prove"
           }
         },
         {
           "id": "P20.34-ng0",
           "title": "Fix BUG-98-ng0: l27 title",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "tests/layout.test.mjs"
@@ -24331,14 +24344,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-17T09:33:29Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-98-ng0",
@@ -24346,8 +24359,239 @@
             {
               "at": "2026-12-17T07:59:21Z",
               "text": "regression, not tdd: every file BUG-98-ng0 names is a test file (tests/layout.test.mjs), so the defect is in the test itself and a red-first run at HEAD would pass with the fixed test; the gate proves it by the suite running"
+            },
+            {
+              "at": "2026-12-17T09:33:30Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-17T09:33:29Z over scope e3ec51bb23e2"
+            },
+            {
+              "at": "2026-12-17T09:33:53Z",
+              "text": "writer session 7d93199e-66bd-4a8f-83d9-6018f67cb030 round 0: total_cost_usd=0.1310804 (from its own result; stream P20.34-ng0.writer.20261217T093332Z.10424.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-17T09:37:18Z",
+              "text": "drive mark: measured for the start of 2026-12-17T09:33:29Z: \"2026-12-17T09:37:16Z.b50661:sha256-6d42fa669ca3d603827392fd9d134e0e\""
+            },
+            {
+              "at": "2026-12-17T09:37:22Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-17T09:33:29Z over round {\"at\":\"2026-12-17T09:37:20Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-17T09:37:45Z",
+              "text": "reviewer session 5ca820ce-b45f-410a-b850-0543ecb96ae8 round 0: total_cost_usd=0.0707038 (from its own result; stream P20.34-ng0.reviewer.20261217T093724Z.97825.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
             }
-          ]
+          ],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P20.34-ng0.20261217T093329Z.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-17T09:33:31Z"
+              },
+              {
+                "basis": "durationMs in session record P20.34-ng0.20261217T093329Z.0.jsonl",
+                "kind": "writer",
+                "ms": 17886,
+                "round": 1,
+                "startedAt": "2026-12-17T09:33:32Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-17T09:33:54Z",
+                "ms": 342,
+                "basis": "selectionMs in run 2026-12-17T09:37:16Z.b50661's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-17T09:37:16Z.b50661"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-17T09:33:55Z",
+                "ms": 201001,
+                "basis": "durationMs in run 2026-12-17T09:37:16Z.b50661's record (run-test-gate --record)",
+                "runId": "2026-12-17T09:37:16Z.b50661"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P20.34-ng0.20261217T093329Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-17T09:37:23Z"
+              },
+              {
+                "basis": "durationMs in session record P20.34-ng0.20261217T093329Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 17758,
+                "round": 1,
+                "startedAt": "2026-12-17T09:37:24Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-17T09:33:29Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-17T09:33:29Z",
+            "dirtyPaths": 2,
+            "record": "15835d34950dee1b33e2108f4771e57b"
+          },
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261217T093329Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "7d93199e-66bd-4a8f-83d9-6018f67cb030",
+              "record": ".claude/state/sessions/drive/P20.34-ng0.20261217T093329Z.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.1310804,
+              "stream": ".claude/state/sessions/P20.34-ng0.writer.20261217T093332Z.10424.jsonl",
+              "head": "c9279fd1608c14e829b4454d454af115632cdaf5",
+              "startedAt": "2026-12-17T09:33:32Z",
+              "ms": 17886
+            },
+            {
+              "role": "reviewer",
+              "start": "20261217T093329Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "5ca820ce-b45f-410a-b850-0543ecb96ae8",
+              "record": ".claude/state/sessions/drive/P20.34-ng0.20261217T093329Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.0707038,
+              "stream": ".claude/state/sessions/P20.34-ng0.reviewer.20261217T093724Z.97825.jsonl",
+              "head": "c9279fd1608c14e829b4454d454af115632cdaf5",
+              "startedAt": "2026-12-17T09:37:24Z",
+              "ms": 17758
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-17T09:37:16Z.b50661",
+            "status": "passed",
+            "durationMs": 201001,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+              "treeMutated": [],
+              "treeBasis": "git described the tree before and after",
+              "coverage": [],
+              "coverageBasis": "the runner named 137 path(s); the work under test declares 1 file(s); 1 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 127 more; declared but not named by the run: tests/layout.test.mjs; breadth: the run named 5 suite path(s) and this task declares 1 file(s), and 5 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json, tests/manifest.test.mjs) - this gate asks more than the task changed; that is reported, not refused"
+            },
+            "banners": [
+              "NO OVERLAP WITH THIS WORK"
+            ],
+            "recorderHeld": true,
+            "gateReach": {
+              "gaps": [
+                {
+                  "path": "tests/layout.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/layout.test.mjs - no related listing answered for it, and it is not Python, [truncated]"
+                }
+              ]
+            },
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:1feeba577b0668427601f67bcd756aa611e912f1c32761c5fb75fa5a73b58658",
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "c98681cc-0766-404b-8f47-f87041136b51",
+            "startedAt": "2026-12-17T09:33:55Z",
+            "selectionMs": 342,
+            "at": "2026-12-17T09:37:16Z",
+            "testedState": {
+              "head": "c9279fd",
+              "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+              "scopeDigest": "sha256:5b2b2d14d58a0452191cc0a1ce20f4c074f2b64656fb78e82b5fe8e3121ccfdb",
+              "scopeBasis": "1 declared file(s); 1 read, 0 missing",
+              "scopeListDigest": "sha256:4bc6dec2e4216f104527da2e5359830d06acc34b3de81840c7c27685752c949b",
+              "dirtyDigest": "sha256:8422334cd61de499f1e4a01e4f5e5fd81224e5ca0e262ac0922f68059ddee4d3",
+              "dirtyBasis": "git described the tree before the run; 3 dirty path(s)"
+            },
+            "steps": [
+              {
+                "name": "test",
+                "exit": 0,
+                "ran": null,
+                "measured": "not-knowable",
+                "durationMs": 200934,
+                "suiteReader": "none",
+                "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+              }
+            ],
+            "machine": "this run had the machine to itself"
+          },
+          "testEvidence": {
+            "runId": "2026-12-17T09:37:16Z.b50661",
+            "status": "passed",
+            "at": "2026-12-17T09:37:16Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-17T09:33:29Z",
+            "round": 1,
+            "at": "2026-12-17T09:37:20Z",
+            "scopeDigest": "sha256:5b2b2d14d58a0452191cc0a1ce20f4c074f2b64656fb78e82b5fe8e3121ccfdb",
+            "scope": [
+              "tests/layout.test.mjs"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches tests/layout.test.mjs; red-first not-attempted. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P20.34-ng0 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [],
+              "redFirst": {
+                "at": "2026-12-17T09:33:54Z",
+                "basis": "tests.mode regression: only a tdd task owes a red-first proof",
+                "head": "c9279fd1608c14e829b4454d454af115632cdaf5",
+                "status": "not-attempted"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:ae2ef065f390e8caaf778189fd1dab0e1889760349f8c14fb3b507bf37b86c8d\",\"dirtyDigest\":\"sha256:2d67ea47f5bba17b101c9723dd29be0ac4cd145fee6e92f05cc0b589c28324d3\",\"dirtyPaths\":{\"tests/layout.test.mjs\":\"b07a23d89f87bb8b\"},\"head\":\"c9279fd\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"tests/layout.test.mjs\"],\"scopeDigest\":\"sha256:5b2b2d14d58a0452191cc0a1ce20f4c074f2b64656fb78e82b5fe8e3121ccfdb\",\"v\":2}",
+              "writerClaim": "I changed the l27 test title in `tests/layout.test.mjs:1148` and checked that the file still parses with `node --check`. I didn't run the test suite, since the drive runs it after this session.\n\nThe title now says what the test asserts: no open state gets taller under a tighter cap, checked over every open state at caps 0.35, 0.3 and 0.25. The two states where the cap binds are checked at five caps. Those two states draw at most `HUB_CAP_CROWD_MAX` (0) crowdings. The test body is unchanged.\n\nThe two dependants:\n- `docs/architecture/architecture.files.json` (basename): still correct. It lists `tests/layout.test.mjs` by name with its byte and line counts, and a title edit leaves the name unchanged. The counts are scan output, so a later scan regenerates them.\n- `docs/architecture/archmap.html` (basename): still correct, for the same reason. Its embedded `archmap-files` JSON lists the file by name, and nothing in it quotes the l27 title.\n\nFindings raised: BUG-98-ng0, the stale title, is fixed by this change and awaits the drive's gate and commit. I noticed no other findings.\n\n{}",
+              "diffPaths": [
+                "tests/layout.test.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-17T09:33:29Z",
+            "at": "2026-12-17T09:37:47Z",
+            "return": {
+              "findings": [],
+              "preExisting": [
+                {
+                  "id": 1,
+                  "severity": "low",
+                  "file": "docs/architecture/architecture.files.json:40",
+                  "issue": "The recorded row for tests/layout.test.mjs reads 9948 bytes and 189 lines. The file now has 1264 lines, so the committed index is already stale. The diff did not cause this: it changes one title line and leaves the file's name unchanged.",
+                  "resolution": "A later scan regenerates the counts. Nothing in this diff needs to change."
+                }
+              ],
+              "intent": {
+                "answer": "matches",
+                "note": "Task clause: 'title names the all-state height pass and the zero crowding bound'. The new title says no open-group state gets taller under a tighter cap, checked over every open state at caps 0.35, 0.3 and 0.25. It says the two states the cap binds in are checked at five caps. It says those two states draw no more than HUB_CAP_CROWD_MAX (0) crowdings. The body matches that. The HUB_CAP_ALL_CAPS loop covers every state in g.list. The five-cap loop and the crowdedBy count cover only HUB_CAP_STATES. HUB_CAP_CROWD_MAX is 0. The claim says the same: a title-only edit with the body unchanged. The outcome text is generic drive boilerplate, and the writerClaim describes the diff correctly. The dependants are answered correctly. architecture.files.json and archmap.html list the file only by name and size. Nothing in them quotes the l27 title. A grep for the old title found it only in audit records (audit-plan.json, the journal, and an earlier executor return under evidence/returns/P20.25-ng0), none of which a test reads.",
+                "missing": [],
+                "redFirst": "not-attempted",
+                "redFirstBasis": "The filed redFirst is not-attempted: 'tests.mode regression: only a tdd task owes a red-first proof'. That holds, since this is a title-only edit.",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole test project, so the question is not asked."
+              },
+              "verdict": "clean",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-17T09:33:29Z",
+                "round": 1,
+                "tag": "2026-12-17T09:33:29Z round 1 sha256:08704a9a85a1956ac309a83bb052ec71c3f7b4de9362358069ab0d7e8b4b6170",
+                "returnDigest": "sha256:2ae0a4f88c39974323f1a04014b8cba218070578d7b940f02cb11ba337063c8b"
+              }
+            }
+          }
         },
         {
           "id": "P20.35-ng0",
@@ -27914,7 +28158,7 @@
     {
       "id": "BUG-94-ng0",
       "title": "Layout crowding measure differs from the test measure at the margins",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-17T01:57:16Z",
       "reportedBy": null,
@@ -27927,7 +28171,7 @@
         "tests/layout.test.mjs"
       ],
       "taskId": "P20.33-ng0",
-      "fixedIn": null,
+      "fixedIn": "c9279fd1608c",
       "notes": null
     },
     {
