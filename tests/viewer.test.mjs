@@ -733,7 +733,7 @@ const SCENARIO_STALE = `
       tabs[1].click(); snap('switched');
       clickBtn('#architecture .fig-scale [data-scale="fit"]'); snap('switchedfit');
       tabs[0].click(); snap('back');`;
-// BF4.15 (BUG-28): the page probe runs to its end inside page load, so --dump-dom never serialises a half-run probe; the flake
+// BF4.15 (BUG-28-p5e): the page probe runs to its end inside page load, so --dump-dom never serialises a half-run probe; the flake
 // was Chromium not starting. Under CPU load macOS Chrome exits 2 with the display-link error below
 // (no flag tried - --use-gl=swiftshader, --disable-gpu-compositing, --headless=new, --use-angle - made it go away). That is an
 // environment launch failure, not a probe result: only exit 2 with that exact error is launched again (a bounded
@@ -744,7 +744,7 @@ function launchChrome(chrome, args) {
   let r;
   for (let launches = 1; ; launches++) {
     // --use-mock-keychain: macOS Chrome otherwise asks for a login keychain (a modal "keychain not found" when HOME is empty) and the
-    // headless run hangs until the timeout (BUG-65)
+    // headless run hangs until the timeout (BUG-65-v3w)
     r = spawnSync(chrome, ['--use-mock-keychain', ...args], { encoding: 'utf8', timeout: CHROME_TIMEOUT_MS, killSignal: 'SIGKILL', maxBuffer: 64 * 1024 * 1024 });
     const launchFailure = r.status === 2 && CHROME_LAUNCH_ERROR.test(r.stderr ?? '');
     if (!launchFailure || launches >= CHROME_LAUNCHES) return Object.assign(r, { launches });
@@ -1177,7 +1177,7 @@ test('v30 a real browser: a section link in the parent\'s list and the link back
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-// BF4.21 (BUG-31): a browser that cannot be spawned (a missing binary, no permission) leaves r.status null, r.stdout and r.stderr null and
+// BF4.21 (BUG-31-p5e): a browser that cannot be spawned (a missing binary, no permission) leaves r.status null, r.stdout and r.stderr null and
 // r.error set; the exit-code assertion used to read r.stderr.slice and died with a TypeError that hid the reason. The BF4.15 relaunch
 // rule is untouched: only exit 2 with the display-link error is launched again, so a failed spawn is reported on the first launch.
 test('v31 a browser that cannot be spawned fails the helper with an assertion naming the error code and the browser path (no TypeError on a null stderr), after one launch', () => {
@@ -1569,7 +1569,7 @@ test('v39 the page shows meta.coverage (area -> globs) and one row per meta.sour
   }
 });
 
-// BF8.11 (BUG-61): a real frontend map (81 nodes, 71 of them in one browser zone, about 250 edges, most of them static imports)
+// BF8.11 (BUG-61-v3w): a real frontend map (81 nodes, 71 of them in one browser zone, about 250 edges, most of them static imports)
 // still drew every edge group on a canvas far wider than the panel after BF8.4. A dense view with many nodes is grouped by the
 // common folder of its nodes' paths (falling back to zone, then node), opens collapsed - one box per group, inside its zone, the
 // edges between groups aggregated - and expands one group at a time. layout.mjs lays out the collapsed state and every
@@ -1810,7 +1810,7 @@ test('v41 a dense single-zone view opens collapsed to one box per folder inside 
   assert.equal(renderHtml({ model: m, layout: await layoutModel(folderModel()), mode: 'clean' }), html);
 });
 
-// BF8.15 (BUG-66): measured after BF8.11 on the real frontend map: 15 folder groups, 74 aggregate lines (most of them a single
+// BF8.15 (BUG-66-v3w): measured after BF8.11 on the real frontend map: 15 folder groups, 74 aggregate lines (most of them a single
 // import), routed as orthogonal buses across the whole figure, a 2832px canvas that opened at the floor with sideways scroll
 // and the leftmost group label cut ("uild config"). The spread fixture is shaped like that: twelve web folders with long names,
 // the API folder and two store folders (fifteen folder keys), every feature folder leaning on shared and core, and a thin web of
@@ -1898,7 +1898,7 @@ test('v42 a spread grouped map (15 folder keys, most relations a single import):
         assert.ok(fs.fitted && fs.scale >= V.FIG_MIN_SCALE, `cross ${cross} ${vid} ${state}: the canvas ${Math.round(box.w)}x${Math.round(box.h)} does not fit 1568px at or above the floor`);
       }
       // the lines are not orthogonal buses: one section from a side of one box to a side of the other, either direct (at most one
-      // bend, the midpoint of a bow) or, where no direct line keeps off the boxes between (BUG-67, v46), a detour of square
+      // bend, the midpoint of a bow) or, where no direct line keeps off the boxes between (BUG-67-v3w, v46), a detour of square
       // stretches that leaves and enters its boxes square to their sides; the lines that can be direct are
       const onSide = (p, r) => (Math.abs(p.x - r.x) < 0.02 || Math.abs(p.x - r.x - r.w) < 0.02 || Math.abs(p.y - r.y) < 0.02 || Math.abs(p.y - r.y - r.h) < 0.02) && p.x >= r.x - 0.02 && p.x <= r.x + r.w + 0.02 && p.y >= r.y - 0.02 && p.y <= r.y + r.h + 0.02;
       const square = (p, q) => Math.abs(p.x - q.x) < 0.02 || Math.abs(p.y - q.y) < 0.02;
@@ -1973,7 +1973,7 @@ test('v42 a spread grouped map (15 folder keys, most relations a single import):
   assert.equal(renderHtml({ model: m, layout: await layoutModel(spreadModel()), mode: 'clean' }), html, 'the drawing is deterministic');
 });
 
-// BF8.16 (BUG-67): after BF8.15 the grouped overview of a real 81-node map still drew lines into its hub groups (shared and
+// BF8.16 (BUG-67-v3w): after BF8.15 the grouped overview of a real 81-node map still drew lines into its hub groups (shared and
 // core, eleven nodes each) bunched in one band through the gap between rows, all ending on one point of the hub's side, and a
 // line no side or bow kept clear took the route crossing the fewest boxes - over unrelated boxes. Every route of the collapsed
 // state (each line, shown or behind Show all) must clear every box but its own two, never run through its own boxes, and the
@@ -2079,7 +2079,7 @@ test('v46 in the grouped overview of the dense fixtures no route of a line inter
   }
 });
 
-// BF8.18 (BUG-69): the count badges near a hub group piled on each other. The layout places every badge of a group state
+// BF8.18 (BUG-69-v3w): the count badges near a hub group piled on each other. The layout places every badge of a group state
 // (route.badges, by relation type) clear of the others; the viewer draws each one at that point, so in the drawing too no two
 // count pills of the collapsed overview overlap - shown lines and the ones behind Show all alike.
 test('v47 the grouped overview of the dense fixtures draws each count badge at the point the layout placed it, and no two count badges overlap', async () => {
@@ -4847,7 +4847,7 @@ test('v77 gesturemap: gestureZoom maps the cumulative gesture scale onto the sta
   for (const bad of [undefined, null, 0, -1, NaN, Infinity, '2', {}]) assert.equal(V.gestureZoom(1.5, bad), 1.5, `scale ${String(bad)} leaves the zoom at the start`);
 });
 
-// BF9.15 (BUG-85): Safari reports a trackpad pinch as gesturestart / gesturechange / gestureend with a cumulative `scale` (1 at the
+// BF9.15 (BUG-85-7q7): Safari reports a trackpad pinch as gesturestart / gesturechange / gestureend with a cumulative `scale` (1 at the
 // start) and the client point of the gesture. Chrome has no GestureEvent, so the page is driven with a plain Event that carries
 // scale, clientX and clientY, the properties the handler may read and nothing else (no pageX, no offsetX, no target-relative point).
 const GESTURE_HELPERS = `(function(){
@@ -4927,7 +4927,7 @@ test('v76 gesturezoom: a real browser, synthetic Safari gesture events: gesturec
   });
 });
 
-// BF9.28 (BUG-85, BF9-R3): v76 is a real-browser case and skips without Chrome, and v77 tests only the pure gestureZoom. This case
+// BF9.28 (BUG-85-7q7, BF9-R3): v76 is a real-browser case and skips without Chrome, and v77 tests only the pure gestureZoom. This case
 // runs everywhere: the real viewer script on the minimal DOM stub (flowRig with a canvas), the gesture listeners wireCamera put on
 // the canvas reached through the stub's recorded handlers, fed fake events that carry scale, clientX, clientY and preventDefault.
 test('v88 gesturestub: on a DOM stub with no browser, the canvas gets gesturestart, gesturechange and gestureend listeners; start and end are default-prevented, a change zooms the figure by start k x scale, a bad scale or a change with no gesture zooms nothing', () => {
@@ -4972,7 +4972,7 @@ test('v88 gesturestub: on a DOM stub with no browser, the canvas gets gesturesta
   fire('gestureend', 1.1);
 });
 
-// BF9.16 (BUG-86): the print rules set the drawing to the page width, so a small drawing (3 nodes, a few hundred layout px wide)
+// BF9.16 (BUG-86-7q7): the print rules set the drawing to the page width, so a small drawing (3 nodes, a few hundred layout px wide)
 // was blown up to fill the page. A printed drawing is capped at its own layout width (one layout unit is one CSS pixel) and a
 // wider one is still fitted to the page.
 // (smallModel, defined earlier, opens on a view of four components in one zone)
@@ -5027,7 +5027,7 @@ test('v79 a real browser at 1280x800: every control with a hover rule (#qres li,
   }
 });
 
-// BF9.18 (BUG-88): the zoom row floats over the canvas corner, so the drawing started under it. The canvas reserves a band as high as
+// BF9.18 (BUG-88-7q7): the zoom row floats over the canvas corner, so the drawing started under it. The canvas reserves a band as high as
 // the row (measured from the row, at the top of every figure), the drawing sits outside it at the
 // opening position, and Fit shows the whole drawing outside it too. Measured on every figure the page draws, at two window sizes.
 const TOOLBAR_HELPERS = `(function(){
@@ -5116,7 +5116,7 @@ test('v81 a real browser at 1920x1080: every control with a hover rule (#qres li
   }
 });
 
-// BF9.19 (BUG-89): opening the map at a section hash (file://...archmap.html#architecture) left the header half scrolled away above the
+// BF9.19 (BUG-89-7q7): opening the map at a section hash (file://...archmap.html#architecture) left the header half scrolled away above the
 // sticky nav - a dark band across the top of the window - because the page reserved 64px under the window top for the sticky nav,
 // which is about 41px high and is not stuck yet at that scroll position. The reserve is the nav's own height now, so the section
 // lands just below the nav with the nav stuck at the top of the window and the header scrolled off. Real browser, each tab's hash.
@@ -5174,7 +5174,7 @@ test('v82 a real browser at 1280x800: opening the map at each tab hash lands the
   assert.ok(seen.length >= 5, `the test measured ${seen.length} tab hashes (${seen.join(', ')})`);
 });
 
-// BF9.21 (BUG-91): the ER figure had every entity at tabindex 0 (20-odd tab stops). It takes the model of the graph figures (v112): one
+// BF9.21 (BUG-91-7q7): the ER figure had every entity at tabindex 0 (20-odd tab stops). It takes the model of the graph figures (v112): one
 // roving entity is the tab stop, the canvas is -1, the arrows move to the nearest entity in that direction, Home and End to the first and
 // last, Enter and Space open the detail, Escape goes to the canvas. The sequence figure is one stop already (its svg, messages at -1, arrows
 // step the messages); deployment and trust are graph panes, so v112 and v73 hold for them.
@@ -5288,7 +5288,7 @@ test('v83 a real browser at 1366x768: every control with a hover rule (#qres li,
   }
 });
 
-// BF9.23 (BUG-94): a link to an issue card (an ilink in a detail, or file://...archmap.html#issue-NF-06) landed the card about 70px
+// BF9.23 (BUG-94-7q7): a link to an issue card (an ilink in a detail, or file://...archmap.html#issue-NF-06) landed the card about 70px
 // under the sticky nav: .finding carried scroll-margin-top:70px on top of the page's scroll-padding-top (the nav's own height,
 // BF9.19). The reserve is counted once. Real browser: following each link puts the card's top within 4px below the bottom of the nav.
 const CARD_PROBE = `(function(){
@@ -5334,7 +5334,7 @@ test('v85 a real browser at 1280x800: following a link to an issue card (opening
   assert.ok(measured >= 1, `the test measured ${measured} card landings`);
 });
 
-// BF9.25 (BUG-96): BF9.21 gave the ER figure roving keys, but only the graph panes said so. The ER panel carries a help line of its own,
+// BF9.25 (BUG-96-7q7): BF9.21 gave the ER figure roving keys, but only the graph panes said so. The ER panel carries a help line of its own,
 // in the style and wording of the graph panes' "How to read" help, that names Tab, the arrow keys, Home and End, Enter and Escape.
 test('v87 the ER panel help text names Tab, the arrow keys, Home/End, Enter and Escape, in the wording of the graph panes help', () => {
   const panelOf = (html, id) => { const m = html.match(new RegExp(`<section\\b[^>]*\\bid="${id}"[^>]*>[\\s\\S]*?</section>`)); assert.ok(m, `no panel #${id}`); return m[0]; };

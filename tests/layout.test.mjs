@@ -12,7 +12,7 @@ const CLI = fileURLToPath(new URL('../scripts/layout.mjs', import.meta.url));
 const MODEL = fileURLToPath(new URL('./fixtures/golden/architecture.model.json', import.meta.url));
 const model = JSON.parse(readFileSync(MODEL, 'utf8'));
 const lazy = () => import('../scripts/layout.mjs');
-// BUG-94: the crowding helpers are the layout's own: the layout chooses drawings by the same measure the tests assert
+// BUG-94-ng0: the crowding helpers are the layout's own: the layout chooses drawings by the same measure the tests assert
 const { routePts, segInside, sharedLength, crowdingOf } = await lazy();
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -297,7 +297,7 @@ test('l10 a sub-view gets its own positions and a bounding box sized to its node
   assert.equal(JSON.stringify(await layoutModel(clone(model))), JSON.stringify(layout));
 });
 
-// BUG-69: the grouped overview of a real 81-node frontend (15 groups) packed its folder boxes in the order of their lines, so the two
+// BUG-69-v3w: the grouped overview of a real 81-node frontend (15 groups) packed its folder boxes in the order of their lines, so the two
 // hub groups (shared and core, eleven nodes each, the ends of most relations) landed in the bottom row: their lines took long
 // detours around the zone and the count badges near the hubs piled on each other. The hub fixture is shaped like that case: eleven
 // feature folders that each lean on shared and core, a thin web of imports between features, an API folder and a stores folder.
@@ -551,7 +551,7 @@ test('l17 the module exports no mutable router: the stand-in router is a paramet
   assert.equal(JSON.stringify(await overviewState()), before, 'the stand-in leaves no trace on the next call');
 });
 
-// BUG-73: a dense view whose browser components all sit under src/ (features/<x> and shared/<y> subfolders) next to a release zone of
+// BUG-73-ng0: a dense view whose browser components all sit under src/ (features/<x> and shared/<y> subfolders) next to a release zone of
 // root-level folders was grouped by the first path segment across the whole view, so the browser zone became one box labelled "src"
 // holding every component. The group key is the shortest path prefix that separates the components of a zone: the prefix the zone's
 // components all share is stripped, a group over the size cap is split one level deeper, and labels are unique within a zone.
@@ -698,7 +698,7 @@ test('l16 layoutModel takes no groupOrder option: the placement by relation weig
   assert.ok(!/order === 'weight'|order === 'name'/.test(src), 'layout.mjs keeps no order branch');
 });
 
-// BUG-74: in the grouped trust view of a real backend map, the aggregated lines between four groups over three zones all took one
+// BUG-74-ng0: in the grouped trust view of a real backend map, the aggregated lines between four groups over three zones all took one
 // shared corridor under the zones: the lines ran on top of each other, crossed boxes that were not their ends, and their count badges
 // stacked so a reader could not tell which badge belonged to which line. The corridor fixture is shaped like that case: a tools
 // group in the partner zone, an orders and a catalog group in the stores zone, an api group in the web zone, a few loose components
@@ -801,7 +801,7 @@ test('l19 in a grouped view with 4 groups over 3 zones and 8 aggregated relation
   assert.deepEqual(clash, [], `${clash.length} pairs of count badges are closer than ${BADGE_GAP}px`);
 });
 
-// BUG-77: after BUG-74 gave every aggregated line its own lane, the channels next to a hub group were still packed at a fixed width,
+// BUG-77-ng0: after BUG-74-ng0 gave every aggregated line its own lane, the channels next to a hub group were still packed at a fixed width,
 // narrower than the lanes they carried, so on a real map about 30 pairs of lines still ran on one track beside the hub and badges sat
 // on other lines. The spoke fixture is shaped like that case: one hub group in the web zone linked both ways, by more than one type,
 // to six groups over three zones (two in each), a few loose components in each zone, and a thin web between the spokes.
@@ -835,7 +835,7 @@ const spokeModel = () => {
   return m;
 };
 // the aggregated line pairs that share a segment, and the count badges that sit over a line not their own, in one group state
-// (BUG-94: counted by the layout's own crowdingOf, the measure it chooses its drawings by)
+// (BUG-94-ng0: counted by the layout's own crowdingOf, the measure it chooses its drawings by)
 const crowding = (m, g, state, open) => {
   const drawn = (id) => (g.of[id] && g.of[id] !== open ? g.of[id] : id);
   const lines = new Map();
@@ -848,10 +848,10 @@ const crowding = (m, g, state, open) => {
   }
   return crowdingOf(state.edges, lines, (id) => g.list.some((x) => x.id === id));
 };
-// The open-group states of the spoke fixture drew 172 crowdings (a shared segment or a badge over another line) before BUG-77; the
+// The open-group states of the spoke fixture drew 172 crowdings (a shared segment or a badge over another line) before BUG-77-ng0; the
 // widened channels left 21, most in the state with the hub itself open (every line of the view ends in it), which the test once let
 // stand as OPEN_CROWD_MAX = 24. P20-R5 ratchets that to 0: no state, the overview or any open group, holds a crowding.
-const STATE_H_MAX = 1200; // px: the tallest state of the spoke fixture (968 with BUG-77's widened gaps, 728 before)
+const STATE_H_MAX = 1200; // px: the tallest state of the spoke fixture (968 with BUG-77-ng0's widened gaps, 728 before)
 
 test('l20 a grouped view with a hub group linked to 6 groups over 3 zones: in the overview and in every open-group state no aggregated line pair shares a segment and no count badge sits over another line, and every state is deterministic and stays within PACK_W wide and STATE_H_MAX tall', async () => {
   const { viewProjection, folderGroups, layoutGroupState, PACK_W } = await lazy();
@@ -881,7 +881,7 @@ test('l20 a grouped view with a hub group linked to 6 groups over 3 zones: in th
   assert.deepEqual(open, [], `${open.length} crowded lines or badges over the open-group states`);
 });
 
-// BUG-94: the layout chose between its widening passes by a measure that only approximated the tests' (a badge counted over a line
+// BUG-94-ng0: the layout chose between its widening passes by a measure that only approximated the tests' (a badge counted over a line
 // with the viewer's type spread, a shared track at 10px; whole crowdings first, the spread in hundredths), so a drawing it scored
 // lower could read higher here. One exported function, crowdingOf, is the definition: the layout scores each drawing with it, and
 // these tests assert with it. The crowding the layout reports for the drawing it chose (stats.crowding) is the crowding the tests
@@ -917,7 +917,7 @@ test('l30 the layout chooses drawings with the same crowding measure the tests a
   }
 });
 
-// BUG-99 (BUG-99-ng0): finish drops a drawing before its residue pass when it holds more than RESIDUE_SLACK crowdings over the best drawing so
+// BUG-99-ng0: finish drops a drawing before its residue pass when it holds more than RESIDUE_SLACK crowdings over the best drawing so
 // far. That count is crowdingOf's too (it was the residue pass's own, the badges' lines with the viewer's spread and the tracks
 // at 10px, which reads above the final measure at the margins and could drop a drawing the final measure prefers). A caller's
 // `stats.exhaustive` takes every pass through the residue pass whatever it holds and reports `stats.passCrowding`; `stats.slack`
@@ -968,8 +968,8 @@ test('l31 the prune of a drawing before its residue pass counts it with crowding
 // demand stopped shrinking was tried and dropped: it saved 4 passes and put crowdings back into l20. The stats record is a parameter
 // of one call and changes nothing in what the call draws.
 const STATE_PASSES_MAX = 6; // 1 + WIDEN_PASSES + WIDEN_EXTRA (BUG-112-ng0: a state whose chosen drawing holds a crowding takes up to two passes more)
-const HUB_PASS_BUDGET = 62; // BUG-113-ng0: 62 measured (no state still holds a crowding after its four passes, so none takes the extra ones); BUG-112-ng0: 65 measured with the extra passes of 65 measured (the shared and user-onboarding states take 2 and 3 passes more, the extra passes of a state that still holds a crowding); merge of release 1.3.3: 62 measured (61 before; BUG-79/BUG-90's wider zone and frame labels and BUG-81's frame title repack the states)
-const HUB_ROUTE_BUDGET = 3294; // BUG-113-ng0: 3294 measured, the budget set to it (a line keeps the sides an earlier packing found for it, so the search over all sixteen pairs of sides is not run again in each pass; 4896 before); BUG-112-ng0: 4896 measured, the budget set to it 4896 measured, the budget set to it (the extra passes of the two states that held a crowding; 4602 before); P20-R7: 4424 measured with the row-gap cap (4382 before: the passes stay within 61, a capped state routes on); BUG-80: 4415; BUG-81: 4415, the budget set to it; BUG-87: 4302; merge of release 1.3.3 (its BUG-79/BUG-90 label widths, BUG-81 frame title and badges clear of boxes): 4602, the budget set to it
+const HUB_PASS_BUDGET = 62; // BUG-113-ng0: 62 measured (no state still holds a crowding after its four passes, so none takes the extra ones); BUG-112-ng0: 65 measured with the extra passes of 65 measured (the shared and user-onboarding states take 2 and 3 passes more, the extra passes of a state that still holds a crowding); merge of release 1.3.3: 62 measured (61 before; BUG-79/BUG-90-7q7's wider zone and frame labels and BUG-81's frame title repack the states)
+const HUB_ROUTE_BUDGET = 3294; // BUG-113-ng0: 3294 measured, the budget set to it (a line keeps the sides an earlier packing found for it, so the search over all sixteen pairs of sides is not run again in each pass; 4896 before); BUG-112-ng0: 4896 measured, the budget set to it 4896 measured, the budget set to it (the extra passes of the two states that held a crowding; 4602 before); P20-R7: 4424 measured with the row-gap cap (4382 before: the passes stay within 61, a capped state routes on); BUG-80-ng0: 4415; BUG-81-ng0: 4415, the budget set to it; BUG-87-ng0: 4302; merge of release 1.3.3 (its BUG-79/BUG-90-7q7 label widths, BUG-81 frame title and badges clear of boxes): 4602, the budget set to it
 
 test('l22 laying out the hub fixture stays within a recorded budget of passes and routings: a group state packs again only while lane demand remains, and the stats record changes nothing in the output', async () => {
   const { viewProjection, folderGroups, layoutGroupState, layoutModel } = await lazy();
@@ -1080,7 +1080,7 @@ test('l24 a bowed direct line arriving at a shallow angle keeps clear of its own
   assert.deepEqual(bad, [], `${bad.length} bowed lines graze their own end box`);
 });
 
-// BUG-80: the lane offsets move a line's corners after the lanes are set out, so two stretches on one channel line that met end to end
+// BUG-80-ng0: the lane offsets move a line's corners after the lanes are set out, so two stretches on one channel line that met end to end
 // (one lane, as they never ran side by side) came to overlap by a lane width and share a track. P20.19 added a track-repair pass in
 // finish() that re-routes a line still sharing a track; that mends the drawing, not the cause. The final drawing now settles the lanes
 // on the extents their corners moved to, and turns a direct line the lanes moved a track under into a detour the lanes set out with
@@ -1110,7 +1110,7 @@ test('l25 on the spoke fixture the lanes keep aggregated lines apart before the 
   assert.ok(total <= SPOKE_REPAIRS_MAX, `${total} lines re-routed by the track repair, over ${SPOKE_REPAIRS_MAX}: ${repaired.join('; ')}`);
 });
 
-// BUG-81: the group states of the hub fixture cost about 3x their CPU time before P20.14 (3.4s against 1.2s, process.cpuUsage, runs
+// BUG-81-ng0: the group states of the hub fixture cost about 3x their CPU time before P20.14 (3.4s against 1.2s, process.cpuUsage, runs
 // interleaved), and most of it was the detour router: a Dijkstra search for each of the 4415 routings, which settled every state
 // cheaper than the route it found. The router is now an A* search (the Manhattan distance to the nearest goal as the least cost
 // left), which settles a quarter of the states for the same routes, and the grid, the bounding boxes and the badge counts are
@@ -1118,10 +1118,10 @@ test('l25 on the spoke fixture the lanes keep aggregated lines apart before the 
 // The cost is held in work, not seconds, as in l22: the routings (as many as before: the widening passes route every line again,
 // and a memo of routes never hit, a widening moving the boxes) and the states their searches settle stay within a budget. And the
 // work bought nothing back in crowding: the hub fixture's open-group states draw no more crowdings (shared segments, badges over
-// another line) than the 120 they drew before (1236 before P20.14); BUG-84 brought them to 11 and BUG-87 to zero, as l20 holds the
+// another line) than the 120 they drew before (1236 before P20.14); BUG-84-ng0 brought them to 11 and BUG-87-ng0 to zero, as l20 holds the
 // spoke fixture (see l28).
-const HUB_SEARCH_MAX = 760000; // states settled over the 16 states (757276 measured with BUG-113-ng0, the budget set to it: a line keeps the sides an earlier packing found for it; 1232094 with BUG-112-ng0: the extra widening passes of the two states that held a crowding; 921920 measured; 3887384 with the Dijkstra search; 859217 with BUG-84; 862174 with BUG-87; 1155268 with release 1.3.3's BUG-81: the frame title's grid columns and the re-routes that clear a badge off a box)
-const HUB_OPEN_CROWD_MAX = 0; // crowdings over the hub fixture's open-group states (120 measured, before and after BUG-81; 12 after BUG-84; 0 after BUG-87; 2 with release 1.3.3's BUG-81 badges clear of boxes, two badges with no point clear of both a box and another line; 0 after BUG-112-ng0's extra widening passes)
+const HUB_SEARCH_MAX = 760000; // states settled over the 16 states (757276 measured with BUG-113-ng0, the budget set to it: a line keeps the sides an earlier packing found for it; 1232094 with BUG-112-ng0: the extra widening passes of the two states that held a crowding; 921920 measured; 3887384 with the Dijkstra search; 859217 with BUG-84-ng0; 862174 with BUG-87-ng0; 1155268 with release 1.3.3's BUG-81: the frame title's grid columns and the re-routes that clear a badge off a box)
+const HUB_OPEN_CROWD_MAX = 0; // crowdings over the hub fixture's open-group states (120 measured, before and after BUG-81-ng0; 12 after BUG-84-ng0; 0 after BUG-87-ng0; 2 with release 1.3.3's BUG-81 badges clear of boxes, two badges with no point clear of both a box and another line; 0 after BUG-112-ng0's extra widening passes)
 test('l26 the hub fixture lays out within a budget of routings and of states their searches settle (the work counter), with no more open-group crowding than before', async () => {
   const { viewProjection, folderGroups, layoutGroupState } = await lazy();
   const m = hubModel();
@@ -1149,28 +1149,28 @@ test('l26 the hub fixture lays out within a budget of routings and of states the
   assert.ok(crowded.length <= HUB_OPEN_CROWD_MAX, `${crowded.length} crowded lines or badges over the hub fixture's open-group states, over ${HUB_OPEN_CROWD_MAX}: ${crowded.slice(0, 8).join('; ')}`);
 });
 
-// BUG-82: height was not monotonic in the growth cap. WIDEN_GROWTH caps how much the widening may add to the row gaps, but a capped
+// BUG-82-ng0: height was not monotonic in the growth cap. WIDEN_GROWTH caps how much the widening may add to the row gaps, but a capped
 // row gap leaves demand that the other gaps and the held rows absorb, so a tighter cap could draw a taller state (the hub fixture's
 // core state: 876px at a cap of 0.5, 1136px at 0.35). The cap is a parameter of one call here ({ growth }, as the stats record is),
 // and a tighter cap must never draw a taller state, nor more crowding than the cap before it. The crowding bound was l26's: the hub
 // fixture's open states drew no more than its 120 crowdings under any cap, and no line or badge is ever left without a route.
-// BUG-84: a cap other than the shipped one draws a little more than the shipped cap's 12 (21 at 0.29, 19 at 0.3, 18 at 0.25, 14 at
+// BUG-84-ng0: a cap other than the shipped one draws a little more than the shipped cap's 12 (21 at 0.29, 19 at 0.3, 18 at 0.25, 14 at
 // 0.5; 112, 97, 120 and 101 before), so the bound under any cap is HUB_CAP_CROWD_MAX.
-// BUG-91: the check counts crowding on two states only, which draw none at any of the five caps (measured 0 at each), so the bound is 0.
+// BUG-91-ng0: the check counts crowding on two states only, which draw none at any of the five caps (measured 0 at each), so the bound is 0.
 const HUB_CAP_CROWD_MAX = 0;
-// BUG-86: the check took about 60s, laying out every open state at five caps (75 layouts, the extra rungs of a tighter cap
+// BUG-86-ng0: the check took about 60s, laying out every open state at five caps (75 layouts, the extra rungs of a tighter cap
 // included) and counting the crowding of each, the pair loop most of it. The cap binds in few states, so the check runs on those:
-// `core`, whose width-driven row break was BUG-82 (a container a few px wider no longer fits beside its neighbour: 848px at a cap of
+// `core`, whose width-driven row break was BUG-82-ng0 (a container a few px wider no longer fits beside its neighbour: 848px at a cap of
 // 0.3, 1136px at 0.29 before the fix), and `administration`, whose height steps down with each tighter cap (947px at 0.35, 886px at
-// 0.25). The other states are held by BUG-91's height-only pass of l27b below (no crowding counted, four caps); the crowding under the shipped cap is
+// 0.25). The other states are held by BUG-91-ng0's height-only pass of l27b below (no crowding counted, four caps); the crowding under the shipped cap is
 // held for all of them by l26 and l28. The check is held to HUB_CAP_CPU_MAX_MS of CPU time (not wall time, so a busy machine does not fail it).
 const HUB_CAP_STATES = ['grp:zb-web:src/core', 'grp:zb-web:src/administration'];
-// BUG-91, BUG-102: the caps the height-only pass of l27b lays out over every open state, loosest (0.5) to tightest (0.25), with the
+// BUG-91-ng0, BUG-102-ng0: the caps the height-only pass of l27b lays out over every open state, loosest (0.5) to tightest (0.25), with the
 // shipped cap WIDEN_GROWTH (0.35) and a middle one between. l27b is its own test because the four-cap pass over every state does not
 // fit beside l27's five-cap pass under one CPU bound.
 const HUB_CAP_ALL_CAPS = [0.5, 0.35, 0.3, 0.25];
-// CPU bound of l27 (the two states the cap binds in, at five caps), in CPU time and not wall time. It was under 10000 before BUG-87, and
-// BUG-91's height-only pass over the other 13 states moved to l27b, which has the bound HUB_CAP_ALL_CPU_MAX_MS below.
+// CPU bound of l27 (the two states the cap binds in, at five caps), in CPU time and not wall time. It was under 10000 before BUG-87-ng0, and
+// BUG-91-ng0's height-only pass over the other 13 states moved to l27b, which has the bound HUB_CAP_ALL_CPU_MAX_MS below.
 const HUB_CAP_CPU_MAX_MS = 10000;
 test('l27 on the hub fixture a tighter growth cap never makes the two open-group states it binds in taller (the core state breaking its row on width among them, at five caps 0.25, 0.29, 0.3, 0.35 and 0.5), those two states draw no more than HUB_CAP_CROWD_MAX (0) crowdings, the cap is honoured, and the check takes under HUB_CAP_CPU_MAX_MS', async () => {
   const cpu0 = process.cpuUsage();
@@ -1196,7 +1196,7 @@ test('l27 on the hub fixture a tighter growth cap never makes the two open-group
     }
   }
   const taller = [];
-  // the two states the cap binds in keep their five-cap adjacent-pair check (0.5 to 0.35 and 0.3 to 0.29 included: BUG-82's core case)
+  // the two states the cap binds in keep their five-cap adjacent-pair check (0.5 to 0.35 and 0.3 to 0.29 included: BUG-82-ng0's core case)
   for (let i = 1; i < caps.length; i++) {
     for (const id of ids) {
       const was = heights[caps[i - 1]][id], now = heights[caps[i]][id];
@@ -1214,7 +1214,7 @@ test('l27 on the hub fixture a tighter growth cap never makes the two open-group
   assert.ok(ms < HUB_CAP_CPU_MAX_MS, `the growth-cap check took ${Math.round(ms)}ms of CPU time, over ${HUB_CAP_CPU_MAX_MS}ms`);
 });
 
-// BUG-91, BUG-102: height monotonicity holds of every open state, not the two the crowding is counted on: a height-only pass (no
+// BUG-91-ng0, BUG-102-ng0: height monotonicity holds of every open state, not the two the crowding is counted on: a height-only pass (no
 // crowding) over every hub open state at every cap of HUB_CAP_ALL_CAPS, a tighter cap never drawing a taller one. It is a test of its
 // own so that it has a CPU bound of its own (the five-cap pass of l27 and this one did not fit under one).
 // CPU bound of l27b (every open state at the four caps of HUB_CAP_ALL_CAPS); it measured about 9000ms, l27 about 3000ms.
@@ -1246,7 +1246,7 @@ test('l27b on the hub fixture a tighter growth cap never makes any open-group st
   assert.ok(ms < HUB_CAP_ALL_CPU_MAX_MS, `the all-states growth-cap check took ${Math.round(ms)}ms of CPU time, over ${HUB_CAP_ALL_CPU_MAX_MS}ms`);
 });
 
-// BUG-103: BUG-93's run cache (runsKept: a run kept per state and cap with the folder groups it was laid out for, reused by a later
+// BUG-103-ng0: BUG-93-ng0's run cache (runsKept: a run kept per state and cap with the folder groups it was laid out for, reused by a later
 // call for the same cap, or by any looser cap when the run was never held back, plus the early break) changes no output: a state laid
 // out through one reused group object, at several caps in either order and twice over, equals the state laid out afresh (a group
 // object of its own, so no run kept), and a result a caller mutates does not reach the runs kept.
@@ -1273,16 +1273,16 @@ test('l27c on the hub fixture a state laid out at several caps through a reused 
   }
 });
 
-// BUG-84: l26 held the hub fixture's open-group states to no more crowding than the 120 they drew (89 pairs of aggregated lines on
-// one track, 31 count badges over another line), a ratchet and not a fix; BUG-84 brought them to 11. BUG-87 brings them to zero:
+// BUG-84-ng0: l26 held the hub fixture's open-group states to no more crowding than the 120 they drew (89 pairs of aggregated lines on
+// one track, 31 count badges over another line), a ratchet and not a fix; BUG-84-ng0 brought them to 11. BUG-87-ng0 brings them to zero:
 // the lanes of a channel keep PEER_GAP apart where the free width allows it (the lane sets take the least clearance off the boxes
 // before they shrink), the final drawing runs a residue pass (a stretch moved across itself, a direct line bowed, each kept only
 // when it lowers the crowding of the drawing with its badges placed again), and when the last widening pass still holds a crowding
 // the passes before it are drawn too and the least crowded is the state. The open states are held here by kind, each crowding named
 // by its state and its lines: no pair of aggregated lines on one track and no count badge over another line, HUB_OPEN_CROWD_MAX in
 // all, all 0.
-const HUB_OPEN_SHARED_MAX = 0; // 89 before BUG-84, 1 after it, 0 after BUG-87
-const HUB_OPEN_BADGE_MAX = 0; // 31 before BUG-84, 10 after it, 0 after BUG-87, 2 with release 1.3.3's BUG-81 (a badge is kept off the boxes first), 0 after BUG-112-ng0
+const HUB_OPEN_SHARED_MAX = 0; // 89 before BUG-84-ng0, 1 after it, 0 after BUG-87-ng0
+const HUB_OPEN_BADGE_MAX = 0; // 31 before BUG-84-ng0, 10 after it, 0 after BUG-87-ng0, 2 with release 1.3.3's BUG-81 (a badge is kept off the boxes first), 0 after BUG-112-ng0
 test('l28 the open-group states of the hub fixture are held to their measured crowding: at most HUB_OPEN_SHARED_MAX aggregated line pairs share a segment and HUB_OPEN_BADGE_MAX count badges sit over another line, HUB_OPEN_CROWD_MAX in all', async () => {
   const { viewProjection, folderGroups, layoutGroupState } = await lazy();
   const m = hubModel();
@@ -1303,7 +1303,7 @@ test('l28 the open-group states of the hub fixture are held to their measured cr
   assert.ok(pairs.length + badges.length <= HUB_OPEN_CROWD_MAX, `${pairs.length + badges.length} crowdings over the hub fixture's open-group states, over ${HUB_OPEN_CROWD_MAX} ${all}`);
 });
 
-// BUG-96: finish runs once for each drawn widening pass (BUG-87), and the state keeps one of those drawings. `stats.repairs` was set
+// BUG-96-ng0: finish runs once for each drawn widening pass (BUG-87-ng0), and the state keeps one of those drawings. `stats.repairs` was set
 // inside finish, so it held the repairs of whichever drawing finished last, kept or not, and l25's bound did not measure the shipped
 // drawing. It is now set after the choice, from the drawing kept; the lines every finished drawing re-routed (and every cap tried)
 // are `stats.repairsTried`. Checked against the drawing kept: a stand-in router that records its repair routings (the ones given
@@ -1404,7 +1404,7 @@ test('l32 an ER model of 19 entities in unconnected clusters is packed to a draw
   for (const r of Object.values(a.er.relations)) for (const s of r.sections) for (const p of [s.startPoint, s.endPoint]) assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y));
 });
 
-// BUG-87: one hub entity related to many others is one connected component, so ER_PACK could not separate it and the
+// BUG-87-7q7: one hub entity related to many others is one connected component, so ER_PACK could not separate it and the
 // component laid out very wide or very tall. A generic ER: one hub with 13 related entities plus 5 singletons.
 const erHub = () => {
   const entities = [];
@@ -1447,7 +1447,7 @@ test('l33 an ER with one hub related to 13 entities plus 5 singletons lays out w
   for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) assert.ok(!overlap(rs[i], rs[j]), `entities ${i} and ${j} overlap`);
 });
 
-// BUG-93: the ER retry for a drawing outside ER_ASPECT had a tall branch (Coffman-Graham) but no fixture reached the wide one.
+// BUG-93-7q7: the ER retry for a drawing outside ER_ASPECT had a tall branch (Coffman-Graham) but no fixture reached the wide one.
 // A generic ER: one long chain of 12 related entities, each with a few fields, is one connected component laid out as one wide row.
 const erChain = (n = 12) => {
   const entities = [];
@@ -1509,7 +1509,7 @@ test('l35 the wide-ER retry stops once a try is near 16:9: a 12-, 40- and 100-en
   assert.ok(hubStats.erPasses >= 1 && hubStats.erPasses <= 12, `the hub ER took ${hubStats.erPasses} ER passes`);
 });
 
-// BF9-R2: BUG-87 expects relations to stay routed, but the aspect cases above would pass if every relation lost its sections
+// BF9-R2: BUG-87-7q7 expects relations to stay routed, but the aspect cases above would pass if every relation lost its sections
 // (the aspect would then come from the entities alone). Every relation of the model has a layout entry, every entry has at least one
 // section with finite points, and the line's two ends touch the two entities it relates.
 const assertRelationsRouted = (er, m) => {
@@ -1761,7 +1761,7 @@ test('l42 a dense seeded layout runs no fresh ELK layout, a sparse one still doe
   assert.equal(JSON.stringify(await layoutModel(m, { layout: clone(big) })), JSON.stringify(out), 'stats changed the output');
 });
 
-// BUG-99: the wide-ER search bisects ER_WRAP_FACTORS on the assumption that the aspect grows with the factor. When it does not
+// BUG-99-7q7: the wide-ER search bisects ER_WRAP_FACTORS on the assumption that the aspect grows with the factor. When it does not
 // (a non-monotone input) the bisection can end having visited only out-of-bounds tries while an unvisited factor is in bounds. The
 // search is a pure helper (a factor list and an aspect-of-factor function), so a stubbed sequence tests it deterministically.
 test('l43 the wide-ER wrap search sweeps the factors the bisection skipped when it found no in-bounds try, keeps the nearest to 16:9, and stays at 4 passes when the aspect is monotone', async () => {

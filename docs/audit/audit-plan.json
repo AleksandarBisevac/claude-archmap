@@ -22417,9 +22417,16 @@
             "file": "assets/viewer/viewer.css:81,112,225,228",
             "issue": "The margin comes from four padding cuts: header 6px, section 8px, `.panel-bar` 4px and `.keybar` 4px, about 22px in all. Starting from the reported 3px slack, that leaves about 25px against the new 24px floor (FOLD_MARGIN_MIN). I could not confirm that sum because I did not run the test, and part of it depends on whether `.panel-bar` sits above `fig`. If it is right, the margin is thin again, and a small font change could break it. The 24px floor is the executor's own choice and is not derived from anything.",
             "resolution": "Record how 24px was chosen and the measured figTop in the test comment. Otherwise raise the margin, for example by also trimming the `.shead` gap, if 'comfortable' means more than about 25px."
+          },
+          {
+            "id": "P20-R48",
+            "severity": "low",
+            "file": "docs/architecture/archmap.html:86-233",
+            "issue": "The re-rendered example viewer also carries four CSS lines that have nothing to do with comment ids: `header.top .wrap` padding 16/14 to 12/10, `section.block` 22 to 14, `.panel-bar` 8 to 6 and `.keybar` 5 to 3. The committed HTML was stale against `assets/viewer/viewer.css`, which already holds the new values at HEAD (lines 81, 112, 225 and 228). The re-render pulled that drift in. The writer's note does not mention it, and it says archmap.html was reverted although the diff shows it changed.",
+            "resolution": "Keep it. The change only brings the example into line with the shipped CSS, and `r10` needs the re-render anyway. Record in the task note that the CSS drift was picked up with it."
           }
         ],
-        "outcome": "[findings: 47 - 0 high, 10 med, 37 low; 8 with a recorded fix commit]"
+        "outcome": "[findings: 48 - 0 high, 10 med, 38 low; 8 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -31033,7 +31040,7 @@
         {
           "id": "P20.48-ng0",
           "title": "Fix BUG-114-ng0: figure fold margin with Explorer docked",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "assets/viewer/viewer.css",
@@ -31078,14 +31085,37 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "09cfbe518b0b",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches assets/viewer/viewer.css, tests/viewer.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P20.48-ng0 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-17T12:19:12Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-17T13:11:11Z",
+          "verifiedBy": [
+            "tests/viewer.test.mjs: v103 figure top is at least 24px under the 360px bound at 1280x800 with the Explorer docked",
+            "assets/viewer/viewer.css: #qres li interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+            "assets/viewer/viewer.css: .btn interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+            "assets/viewer/viewer.css: .ent interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+            "assets/viewer/viewer.css: .evchip interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+            "assets/viewer/viewer.css: .fig-scale .btn[data-scale][aria-pressed=\"true\"] interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+            "assets/viewer/viewer.css: .fld interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+            "assets/viewer/viewer.css: .grp interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+            "assets/viewer/viewer.css: .ilink interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+            "assets/viewer/viewer.css: .lnk interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+            "assets/viewer/viewer.css: .node interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+            "assets/viewer/viewer.css: .opb interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+            "assets/viewer/viewer.css: .tab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+            "assets/viewer/viewer.css: .tgl[aria-expanded=\"true\"] interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+            "assets/viewer/viewer.css: .xbtn interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+            "assets/viewer/viewer.css: .xclear interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+            "assets/viewer/viewer.css: .xfilter interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+            "assets/viewer/viewer.css: .xrail interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+            "assets/viewer/viewer.css: .xrow interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+            "assets/viewer/viewer.css: .xtree interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+            "assets/viewer/viewer.css: a interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+            "assets/viewer/viewer.css: nav.sections .navtab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest"
+          ],
           "bugId": "BUG-114-ng0",
           "timing": {
             "stages": [
@@ -31155,17 +31185,30 @@
                 "ms": 29373,
                 "round": 1,
                 "startedAt": "2026-12-17T13:10:33Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit 09cfbe518b0b",
+                "kind": "commit",
+                "ms": 794,
+                "startedAt": "2026-12-17T13:11:09Z"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> start of run 2026-12-17T12:54:47Z.04b868",
+                "kind": "wait",
+                "ms": 2000,
+                "startedAt": "2026-12-17T12:49:18Z"
+              },
+              {
+                "basis": "durationMs in run 2026-12-17T12:54:47Z.04b868",
+                "kind": "base",
+                "ms": 326138,
+                "runId": "2026-12-17T12:54:47Z.04b868",
+                "startedAt": "2026-12-17T12:49:20Z"
               }
             ],
             "firstStartedAt": "2026-12-17T12:19:12Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-17T12:19:12Z",
-            "dirtyPaths": 2,
-            "record": "4ca3989a1d972a60b1ec0b72da0dae93"
-          },
           "notes": [
             {
               "at": "2026-12-17T12:19:13Z",
@@ -31441,18 +31484,31 @@
                 "returnDigest": "sha256:302030687c5de9f068ab8034fdbbbc20d92470924b50071e2c15eae1227193d1"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "09cfbe518b0b",
+            "at": "2026-12-17T13:11:11Z"
+          },
+          "redFirst": {
+            "at": "2026-12-17T13:10:28Z",
+            "basis": "tests/viewer.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+            "head": "1ebcf93e21d561e4f208e861fcbf9bc60e99abb9",
+            "status": "could-not-prove"
           }
         },
         {
           "id": "P20.49-ng0",
           "title": "Fix BUG-116-ng0: full bug ids in comments",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "scripts/layout.mjs",
             "tests/layout.test.mjs",
             "assets/viewer/viewer.js",
-            "tests/viewer.test.mjs"
+            "tests/viewer.test.mjs",
+            "tests/readme.test.mjs",
+            "docs/architecture/archmap.html"
           ],
           "tests": {
             "mode": "gate-only",
@@ -31468,17 +31524,337 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-17T13:11:41Z",
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-116-ng0"
+          "bugId": "BUG-116-ng0",
+          "notes": [
+            {
+              "at": "2026-12-17T13:11:36Z",
+              "reader": "tests/readme.test.mjs",
+              "reads": "assets/viewer/viewer.js",
+              "text": "declared to answer a reading: tests/readme.test.mjs reads assets/viewer/viewer.js - quotes its text beside its path: 'Play on graph'"
+            },
+            {
+              "at": "2026-12-17T13:11:43Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-17T13:11:41Z over scope 8328f8f34987"
+            },
+            {
+              "at": "2026-12-17T13:14:48Z",
+              "text": "writer session 3297ad88-f047-4a04-8861-b7e0e96ac46f round 0: total_cost_usd=0.7423797000000002 (from its own result; stream P20.49-ng0.writer.20261217T131144Z.7156.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-17T13:19:22Z",
+              "text": "drive mark: measured for the start of 2026-12-17T13:11:41Z: \"2026-12-17T13:19:20Z.05d767:sha256-aed43000e9de200cff7780f5f741d722\""
+            },
+            {
+              "at": "2026-12-17T13:33:52Z",
+              "text": "drive mark: measured for the start of 2026-12-17T13:11:41Z: \"2026-12-17T13:33:51Z.862a31:sha256-3ae4204a05370133b5cb98976023e298\""
+            },
+            {
+              "at": "2026-12-17T13:33:56Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-17T13:11:41Z over round {\"at\":\"2026-12-17T13:33:54Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-17T13:34:49Z",
+              "text": "reviewer session ee5e4690-80c4-43a8-afbd-6573a35f2686 round 0: total_cost_usd=0.3227194 (from its own result; stream P20.49-ng0.reviewer.20261217T133358Z.59566.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            }
+          ],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P20.49-ng0.20261217T131141Z.0.jsonl",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-17T13:11:44Z"
+              },
+              {
+                "basis": "durationMs in session record P20.49-ng0.20261217T131141Z.0.jsonl",
+                "kind": "writer",
+                "ms": 180536,
+                "round": 1,
+                "startedAt": "2026-12-17T13:11:44Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-17T13:14:49Z",
+                "ms": 307,
+                "basis": "selectionMs in run 2026-12-17T13:19:20Z.05d767's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-17T13:19:20Z.05d767"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-17T13:14:50Z",
+                "ms": 270465,
+                "basis": "durationMs in run 2026-12-17T13:19:20Z.05d767's record (run-test-gate --record)",
+                "runId": "2026-12-17T13:19:20Z.05d767"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-17T13:30:07Z",
+                "ms": 306,
+                "basis": "selectionMs in run 2026-12-17T13:33:51Z.862a31's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-17T13:33:51Z.862a31"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-17T13:30:08Z",
+                "ms": 222232,
+                "basis": "durationMs in run 2026-12-17T13:33:51Z.862a31's record (run-test-gate --record)",
+                "runId": "2026-12-17T13:33:51Z.862a31"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P20.49-ng0.20261217T131141Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-17T13:33:57Z"
+              },
+              {
+                "basis": "durationMs in session record P20.49-ng0.20261217T131141Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 47968,
+                "round": 1,
+                "startedAt": "2026-12-17T13:33:58Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-17T13:11:41Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-17T13:11:41Z",
+            "dirtyPaths": 2,
+            "record": "9829a6b8c8f78de52677ab0fc26114c2"
+          },
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261217T131141Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "3297ad88-f047-4a04-8861-b7e0e96ac46f",
+              "record": ".claude/state/sessions/drive/P20.49-ng0.20261217T131141Z.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.7423797000000002,
+              "stream": ".claude/state/sessions/P20.49-ng0.writer.20261217T131144Z.7156.jsonl",
+              "head": "09cfbe518b0bf8eff979038305acff4daa6416cf",
+              "startedAt": "2026-12-17T13:11:44Z",
+              "ms": 180536
+            },
+            {
+              "role": "reviewer",
+              "start": "20261217T131141Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "ee5e4690-80c4-43a8-afbd-6573a35f2686",
+              "record": ".claude/state/sessions/drive/P20.49-ng0.20261217T131141Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.3227194,
+              "stream": ".claude/state/sessions/P20.49-ng0.reviewer.20261217T133358Z.59566.jsonl",
+              "head": "09cfbe518b0bf8eff979038305acff4daa6416cf",
+              "startedAt": "2026-12-17T13:33:58Z",
+              "ms": 47968
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-17T13:33:51Z.862a31",
+            "status": "passed",
+            "durationMs": 222232,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+              "treeMutated": [],
+              "treeBasis": "git described the tree before and after",
+              "coverage": [],
+              "coverageBasis": "the runner named 142 path(s); the work under test declares 6 file(s); 1 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 132 more; declared but not named by the run: assets/viewer/viewer.js, docs/architecture/archmap.html, scripts/layout.mjs, tests/layout.test.mjs, tests/readme.test.mjs, tests/viewer.test.mjs; breadth: the run named 5 suite path(s) and this task declares 6 file(s), and 5 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json, tests/manifest.test.mjs) - this gate asks more than the task changed; that is reported, not refused"
+            },
+            "banners": [
+              "NO OVERLAP WITH THIS WORK"
+            ],
+            "recorderHeld": true,
+            "gateReach": {
+              "gaps": [
+                {
+                  "path": "scripts/layout.mjs",
+                  "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                  "suites": [
+                    "tests/fixtures/e2e/fragments/books.json",
+                    "tests/fixtures/e2e/fragments/express.json",
+                    "tests/fixtures/e2e/fragments/queues.json",
+                    "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                    "tests/fixtures/e2e/pipeline/fragments/root.json",
+                    "tests/fixtures/e2e/pipeline/fragments/src.json",
+                    "tests/fixtures/e2e/synth.json",
+                    "tests/fixtures/e2e/update/books.json"
+                  ]
+                },
+                {
+                  "path": "tests/layout.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/layout.test.mjs - no related listing answered for it, and it is not Python, [truncated]"
+                },
+                {
+                  "path": "assets/viewer/viewer.js",
+                  "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                  "suites": [
+                    "tests/fixtures/e2e/fragments/books.json",
+                    "tests/fixtures/e2e/fragments/express.json",
+                    "tests/fixtures/e2e/fragments/queues.json",
+                    "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                    "tests/fixtures/e2e/pipeline/fragments/root.json",
+                    "tests/fixtures/e2e/pipeline/fragments/src.json",
+                    "tests/fixtures/e2e/synth.json",
+                    "tests/fixtures/e2e/update/books.json"
+                  ]
+                },
+                {
+                  "path": "tests/viewer.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/viewer.test.mjs - no related listing answered for it, and it is not Python, [truncated]"
+                },
+                {
+                  "path": "tests/readme.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/readme.test.mjs - no related listing answered for it, and it is not Python, [truncated]"
+                },
+                {
+                  "path": "docs/architecture/archmap.html",
+                  "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                  "suites": [
+                    "tests/fixtures/e2e/fragments/books.json",
+                    "tests/fixtures/e2e/fragments/express.json",
+                    "tests/fixtures/e2e/fragments/queues.json",
+                    "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                    "tests/fixtures/e2e/pipeline/fragments/root.json",
+                    "tests/fixtures/e2e/pipeline/fragments/src.json",
+                    "tests/fixtures/e2e/synth.json",
+                    "tests/fixtures/e2e/update/books.json"
+                  ]
+                }
+              ]
+            },
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:e720a7afa37c97c7c5273625ba74002aeab6143085eb8cc90c244e0aa3d73d96",
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "c98681cc-0766-404b-8f47-f87041136b51",
+            "startedAt": "2026-12-17T13:30:08Z",
+            "selectionMs": 306,
+            "at": "2026-12-17T13:33:51Z",
+            "testedState": {
+              "head": "09cfbe5",
+              "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+              "scopeDigest": "sha256:a7c166bd521392667fae80764aac237d5500375f88f17f534ad4a871e0f71ad0",
+              "scopeBasis": "6 declared file(s); 6 read, 0 missing",
+              "scopeListDigest": "sha256:140587f79bf63aa727e9809f4fcf19a93612c055da2f02ce2c9928c7bfbd3220",
+              "dirtyDigest": "sha256:c5db4ebc3da04c10288b88f1a4d76dd81343542038f571d3c6b604c4f38cf730",
+              "dirtyBasis": "git described the tree before the run; 8 dirty path(s)"
+            },
+            "steps": [
+              {
+                "name": "test",
+                "exit": 0,
+                "ran": null,
+                "measured": "not-knowable",
+                "durationMs": 222183,
+                "suiteReader": "none",
+                "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+              }
+            ],
+            "machine": "this run had the machine to itself"
+          },
+          "testEvidence": {
+            "runId": "2026-12-17T13:33:51Z.862a31",
+            "status": "passed",
+            "at": "2026-12-17T13:33:51Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-17T13:11:41Z",
+            "round": 1,
+            "at": "2026-12-17T13:33:54Z",
+            "scopeDigest": "sha256:a7c166bd521392667fae80764aac237d5500375f88f17f534ad4a871e0f71ad0",
+            "scope": [
+              "scripts/layout.mjs",
+              "tests/layout.test.mjs",
+              "assets/viewer/viewer.js",
+              "tests/viewer.test.mjs",
+              "tests/readme.test.mjs",
+              "docs/architecture/archmap.html"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches assets/viewer/viewer.js, docs/architecture/archmap.html, scripts/layout.mjs, tests/layout.test.mjs, tests/viewer.test.mjs; red-first not-attempted. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P20.49-ng0 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [],
+              "redFirst": {
+                "at": "2026-12-17T13:14:49Z",
+                "basis": "tests.mode gate-only: only a tdd task owes a red-first proof",
+                "head": "09cfbe518b0bf8eff979038305acff4daa6416cf",
+                "status": "not-attempted"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:c90def178440bf88e026e86d99085be6ee91e02a42183684948f3d86c1fb15d6\",\"dirtyDigest\":\"sha256:a2781ea777f9e7d4a5821a584ce4f513890b6e497e7910de61f3698283ce87c4\",\"dirtyPaths\":{\"assets/viewer/viewer.js\":\"d8f1837405f8f367\",\"docs/architecture/archmap.html\":\"39fe2f67f4aa0593\",\"scripts/layout.mjs\":\"36e5c9e99d6c5945\",\"tests/layout.test.mjs\":\"67800073ae2e1399\",\"tests/viewer.test.mjs\":\"7ffa063e7144756f\"},\"head\":\"09cfbe5\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"assets/viewer/viewer.js\",\"docs/architecture/archmap.html\",\"scripts/layout.mjs\",\"tests/layout.test.mjs\",\"tests/readme.test.mjs\",\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:a7c166bd521392667fae80764aac237d5500375f88f17f534ad4a871e0f71ad0\",\"v\":2}",
+              "writerClaim": "The comments in the five declared files now cite full manifest ids, but one test (`r10` in `tests/readme.test.mjs`) will fail the gate until `docs/architecture/archmap.html` is re-rendered. `archmap.html` isn't in this task's declared files, and the write guard blocked my edit to it, so I reverted that edit. I didn't widen the task scope myself. I ran `node --test tests/readme.test.mjs`: 12 pass, and `r10` fails because the committed example viewer embeds the old `viewer.js`. I did not run the other suites.\n\nI changed only comments (about 190 lines) and checked the five files with `node --check`. No test or code behaviour changed.\n\nI mapped each bare id by reading what the comment describes:\n- **`-v3w` and `-p5e`:** BUG-61, 65–67 and 69 became `-v3w`. BUG-22, 28 and 31 became `-p5e`.\n- **`-ng0`:** the grouped-layout bugs, which are the P20 ones, became `-ng0`. These are BUG-73, 74, 77, 80–82, 84, 86, 87, 91, 93, 94, 96 and 99. BUG-100 and 102–113 are `-ng0` too.\n- **`-7q7`:** the main bugs about ER layout, label width, print, the zoom row, the section hash, the Safari pinch and the viewer tab stops became `-7q7`. These include BUG-85 and 86, 88–91, 94 and 96, and the ER cases of BUG-87, 93 and 99.\n- **Left bare:** BUG-70–81 and BUG-100 in the viewer files, and a few layout comments, are the main bugs whose manifest id really is bare. Examples are the seeded layout (BUG-78), small-figure text (BUG-79), and the count badges and frame title (BUG-81). I left those as they are.\n\nThe calls about which bug a comment means are my reading of each comment, so spot-check any you care about.\n\n**Findings**\n- **BUG-123-ng0 (open, medium):** the committed example viewer embeds `viewer.js` byte for byte, but a task that edits `viewer.js` isn't required to declare it. The fix is to add `docs/architecture/archmap.html` to this task's scope and replace the old viewer script in it with the new one. A standalone rendered file would pass `r10`, since I checked the swap locally before reverting. I filed it with `audit-task.py bug-add`, which also changed `docs/audit/audit-plan.json` and the journal.\n- No other findings.\n\n**Dependants**\n- **scripts/layout.mjs** (`scripts/export.mjs`, `tests/export.test.mjs`, `tests/golden.test.mjs`, `tests/issues-overlay.test.mjs`, `tests/layout.test.mjs`, `tests/render.test.mjs`, `tests/viewer.test.mjs`, and `docs/architecture/architecture.model.json`): still correct. Only comment text changed, so exports, the layout output and the model path are untouched.\n- **tests/layout.test.mjs** (`docs/architecture/architecture.files.json`, `docs/architecture/archmap.html`): still correct. Only comments changed, and the basename references are unaffected.\n- **assets/viewer/viewer.js** (`architecture.model.json`, `archmap.html`, `tests/readme.test.mjs`, `tests/viewer.test.mjs`, `assets/viewer/viewer.css`, `architecture.files.json`, `scripts/export.mjs`, `scripts/render.mjs`): changed. The example viewer `archmap.html` and `tests/readme.test.mjs` (`r10`) depend on the script text, so `archmap.html` needs the re-render above. The others are unaffected, since the script's behaviour is the same.\n- **tests/viewer.test.mjs** (`architecture.files.json`, `archmap.html`, `tests/glob.test.mjs`): still correct. Only comments changed.\n- **tests/readme.test.mjs** (`README.md`, `architecture.files.json`, `archmap.html`): still correct. I did not edit it, because it had no bare ids to rewrite. As above, its `r10` check fails until `archmap.html` is re-rendered.\n\n{}",
+              "diffPaths": [
+                "assets/viewer/viewer.js",
+                "docs/architecture/archmap.html",
+                "scripts/layout.mjs",
+                "tests/layout.test.mjs",
+                "tests/viewer.test.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-17T13:11:41Z",
+            "at": "2026-12-17T13:34:50Z",
+            "return": {
+              "findings": [
+                {
+                  "id": 1,
+                  "severity": "low",
+                  "file": "docs/architecture/archmap.html:86-233",
+                  "issue": "The re-rendered example viewer also carries four CSS lines that have nothing to do with comment ids: `header.top .wrap` padding 16/14 to 12/10, `section.block` 22 to 14, `.panel-bar` 8 to 6 and `.keybar` 5 to 3. The committed HTML was stale against `assets/viewer/viewer.css`, which already holds the new values at HEAD (lines 81, 112, 225 and 228). The re-render pulled that drift in. The writer's note does not mention it, and it says archmap.html was reverted although the diff shows it changed.",
+                  "resolution": "Keep it. The change only brings the example into line with the shipped CSS, and `r10` needs the re-render anyway. Record in the task note that the CSS drift was picked up with it."
+                }
+              ],
+              "preExisting": [],
+              "intent": {
+                "answer": "matches",
+                "note": "Task clause: 'comments cite the full manifest id' (actual: 'bare ids'). The diff rewrites bare ids to suffixed ones in comments only. In `scripts/layout.mjs` and `tests/layout.test.mjs` the ng0 ids match their titles in the manifest. Examples: BUG-74-ng0 aggregated lane corridor, BUG-81-ng0 router CPU, BUG-87-ng0 hub crowding, BUG-99-ng0 early prune. The ER ones are -7q7: BUG-87-7q7 hub ER, BUG-93-7q7 wide-ER retry, BUG-99-7q7 ER bisection. In the viewer files, BUG-88, 86, 89, 85 and 94 went to -7q7, BUG-61, 65, 66, 67 and 69 to -v3w, and BUG-22, 28 and 31 to -p5e. Each matches its manifest title. Ids left bare (BUG-70, 72, 75, 78, 79, 80, 81, 100 and others) are the main bugs whose manifest id really is bare, and the bare BUG-74 at `layout.mjs:239` is the ER strip bug, whose id is bare. A scan of the changed lines found no non-comment line changed. Constants such as `HUB_PASS_BUDGET` have only their trailing comments edited. Both scripts pass `node --check`. The writer's claim describes this diff, with one gap. It says archmap.html was reverted, but the diff holds a re-rendered archmap.html that matches the new `viewer.js` (see finding 1). The writer also wrote that `r10` in `tests/readme.test.mjs` would fail until archmap.html was re-rendered, and the diff now supplies that re-render. Dependants: the exports of `layout.mjs` and the viewer behaviour are untouched, so `scripts/export.mjs`, `scripts/render.mjs` and the golden and render tests are unaffected. `tests/readme.test.mjs` is not in the diff. `docs/architecture/archmap.html` now embeds the new `viewer.js`, as `r10` requires. BUG-123-ng0, which the writer filed for the missing declared-file scope, is a separate manifest entry and not part of this review.",
+                "missing": [],
+                "redFirst": "not-attempted",
+                "redFirstBasis": "tests.mode is gate-only, tests.add is `none`, and the filed redFirst says: 'only a tdd task owes a red-first proof'. No test was added.",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, a whole-project run, so the question does not reach a bounded set of tests."
+              },
+              "verdict": "findings",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-17T13:11:41Z",
+                "round": 1,
+                "tag": "2026-12-17T13:11:41Z round 1 sha256:c6b50d2d69bfd4ca00da8497f72b6d074ca4d77c7fbec9b6d2b028c47f14f0b7",
+                "returnDigest": "sha256:e0e09f5c5d1c134f7eea3e0163bca0155238ba870f0ba5f726cb26086065a370"
+              }
+            }
+          }
         },
         {
           "id": "P20.50-ng0",
@@ -31599,6 +31975,108 @@
               "text": "regression, not tdd: every file BUG-120-ng0 names is a test file (tests/layout.test.mjs), so the defect is in the test itself and a red-first run at HEAD would pass with the fixed test; the gate proves it by the suite running"
             }
           ]
+        },
+        {
+          "id": "P20.53-ng0",
+          "title": "Fix BUG-121-ng0: reveal zoom never under Fit once the scrollbar goes",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "assets/viewer/viewer.js",
+            "tests/viewer.test.mjs",
+            "tests/readme.test.mjs"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [
+              "tests/viewer.test.mjs: v99 asserts the zoom after an opened group is revealed is at or above Fit of the final canvas (no scrollbar allowance)"
+            ],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-121-ng0",
+          "notes": [
+            {
+              "at": "2026-12-17T13:11:31Z",
+              "text": "regression, not tdd: every file BUG-121-ng0 names is a test file (tests/viewer.test.mjs), so the defect is in the test itself and a red-first run at HEAD would pass with the fixed test; the gate proves it by the suite running"
+            }
+          ]
+        },
+        {
+          "id": "P20.54-ng0",
+          "title": "Fix BUG-122-ng0: measured fold margin",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "assets/viewer/viewer.css",
+            "tests/viewer.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/viewer.test.mjs: v103 records the measured figure top and keeps it at least FOLD_MARGIN_MIN under the bound with 8px to spare",
+              "assets/viewer/viewer.css: #qres li interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .btn interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .ent interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .evchip interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .fig-scale .btn[data-scale][aria-pressed=\"true\"] interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .fld interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .grp interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .ilink interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .lnk interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .node interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .opb interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .tab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .tgl[aria-expanded=\"true\"] interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .xbtn interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .xclear interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .xfilter interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .xrail interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .xrow interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .xtree interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: a interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: nav.sections .navtab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-122-ng0"
         }
       ],
       "area": "viewer",
@@ -31608,10 +32086,10 @@
       "startedAt": "2026-12-16T08:09:28Z",
       "drive": {
         "stop": {
-          "at": "2026-12-17T12:54:49Z",
+          "at": "2026-12-17T13:25:42Z",
           "decision": "gate-red-writer",
-          "subject": "P20.48-ng0",
-          "basis": "GATE RED: test; session f06b1e41, round 1/2",
+          "subject": "P20.49-ng0",
+          "basis": "GATE RED: test; red the task introduced: test; session 3297ad88, round 1/2",
           "options": [
             "resume",
             "retry",
@@ -32303,7 +32781,8 @@
       "P20.11-ng0",
       "P20.12-ng0",
       "P20.44-ng0",
-      "P20.48-ng0"
+      "P20.48-ng0",
+      "P20.54-ng0"
     ],
     "assets/viewer/viewer.js": [
       "P2.3",
@@ -32355,7 +32834,8 @@
       "P20.12-ng0",
       "P20.15-ng0",
       "P20.44-ng0",
-      "P20.49-ng0"
+      "P20.49-ng0",
+      "P20.53-ng0"
     ],
     "scripts/render.mjs": [
       "P2.3",
@@ -32432,7 +32912,9 @@
       "P20.29-ng0",
       "P20.44-ng0",
       "P20.48-ng0",
-      "P20.49-ng0"
+      "P20.49-ng0",
+      "P20.53-ng0",
+      "P20.54-ng0"
     ],
     "tests/visual/screenshots.py": [
       "P2.5",
@@ -33519,7 +34001,9 @@
       "P21.1",
       "P20.3",
       "P20.7",
-      "P20.44-ng0"
+      "P20.44-ng0",
+      "P20.53-ng0",
+      "P20.49-ng0"
     ],
     "docs/architecture": [
       "P11.6",
@@ -33714,7 +34198,8 @@
       "P20.15-ng0",
       "P20.17-ng0",
       "P20.19-ng0",
-      "P20.44-ng0"
+      "P20.44-ng0",
+      "P20.49-ng0"
     ],
     "scripts/lib/prescan/containers.mjs": [
       "P13.1",
@@ -36576,7 +37061,7 @@
     {
       "id": "BUG-114-ng0",
       "title": "v103 fold check passes with 3px slack while the Explorer is docked",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-17T11:24:22Z",
       "reportedBy": null,
@@ -36589,7 +37074,7 @@
         "tests/viewer.test.mjs"
       ],
       "taskId": "P20.48-ng0",
-      "fixedIn": null,
+      "fixedIn": "09cfbe518b0b",
       "notes": null
     },
     {
@@ -36706,7 +37191,7 @@
     {
       "id": "BUG-121-ng0",
       "title": "v99 group-reveal Fit bound ignores the scrollbar the canvas had when the zoom was lowered",
-      "status": "open",
+      "status": "in_progress",
       "severity": "low",
       "reportedAt": "2026-12-17T13:04:53Z",
       "reportedBy": null,
@@ -36716,6 +37201,44 @@
       "actual": "failed with classic scrollbars (zoom 0.6236, Fit 0.6332)",
       "files": [
         "tests/viewer.test.mjs"
+      ],
+      "taskId": "P20.53-ng0",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-122-ng0",
+      "title": "Fold margin floor rests on an unmeasured sum",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-17T13:11:33Z",
+      "reportedBy": null,
+      "description": "P20.48 cut four paddings (about 22px) for a 24px FOLD_MARGIN_MIN; the measured figure top and how 24px was chosen are not recorded, and the margin may be about 25px.",
+      "repro": null,
+      "expected": "measured figTop and the floor rationale recorded; margin comfortably above the floor",
+      "actual": "unrecorded, about 1px over",
+      "files": [
+        "assets/viewer/viewer.css",
+        "tests/viewer.test.mjs"
+      ],
+      "taskId": "P20.54-ng0",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-123-ng0",
+      "title": "Comment-only viewer.js change leaves the committed example viewer stale",
+      "status": "open",
+      "severity": "med",
+      "reportedAt": "2026-12-17T13:14:35Z",
+      "reportedBy": null,
+      "description": "The committed example viewer embeds assets/viewer/viewer.js byte for byte (readme test r10). A comment-only edit of viewer.js makes r10 red until the example viewer is re-rendered, but a task that edits viewer.js need not declare the example viewer in its files.",
+      "repro": "Edit a comment in assets/viewer/viewer.js, then run node --test tests/readme.test.mjs",
+      "expected": "The task that edits viewer.js also covers the committed example viewer, or the example is re-rendered in the same task",
+      "actual": "r10 fails: the example viewer embeds an older viewer.js",
+      "files": [
+        "docs/architecture/archmap.html",
+        "tests/readme.test.mjs"
       ],
       "taskId": null,
       "fixedIn": null,

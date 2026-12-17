@@ -21,7 +21,7 @@
 // there; a pin in `graph` shapes the global graph. A viewer given a layout without views (or without an entry
 // for a view) draws that view from the global graph, as before.
 //
-// A view entry may also carry `groups` (BUG-61): a view with more than GROUP_NODES_MIN nodes and more than
+// A view entry may also carry `groups` (BUG-61-v3w): a view with more than GROUP_NODES_MIN nodes and more than
 // GROUP_EDGES_MIN edges is grouped by the common folder of its nodes' paths (else by zone) and the entry holds the
 // collapsed state and one state per open group, all laid out here (see "grouped views" below). A viewer without
 // that key, or a layout without it, draws the view ungrouped.
@@ -61,7 +61,7 @@ const EPS = 0.01;
 // sizes (deterministic text metrics; no DOM)
 
 const ZONE_PAD = { top: 36, left: 18, right: 18, bottom: 18 };
-// BUG-90: a container (zone or open-group frame) is never narrower than its uppercase label plus padding, in every view
+// BUG-90-7q7: a container (zone or open-group frame) is never narrower than its uppercase label plus padding, in every view
 const labelW = (text, pad) => up10(String(text).length * LABEL_CHAR + pad.left + 24);
 const zoneLabelW = (z) => labelW(z.label ?? z.id, ZONE_PAD);
 const NODE_GAP = 14; // clear space kept around a parked node
@@ -240,11 +240,11 @@ function portSides(model) {
 const ER_PACK = { 'elk.separateConnectedComponents': 'true', 'elk.aspectRatio': '1.78', 'elk.spacing.componentComponent': '48' };
 
 // A connected component cannot be packed: one hub related to many entities lays out as two layers, the spokes in one tall
-// column (BUG-87). The drawing must stay within ER_ASPECT; when the first layout is outside it, the layout is retried with a
+// column (BUG-87-7q7). The drawing must stay within ER_ASPECT; when the first layout is outside it, the layout is retried with a
 // bound on the nodes per layer (a tall one) or with the layers wrapped (a wide one), and the nearest to 16:9 is kept.
 const ER_ASPECT = { min: 1.0, max: 2.6, target: 1.78 };
 // ELK's MULTI_EDGE wrapping with its default correction factor leaves a long chain in one row (3072 x 1092 for 12 entities);
-// how early it wraps depends on the chain length, so a spread of factors is searched (in ascending order, which ER_NEAR cuts short) and the nearest to 16:9 is kept (BUG-93).
+// how early it wraps depends on the chain length, so a spread of factors is searched (in ascending order, which ER_NEAR cuts short) and the nearest to 16:9 is kept (BUG-93-7q7).
 export const ER_WRAP_FACTORS = [null, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32];
 
 function erExtent(abs, routes, ids) {
@@ -295,7 +295,7 @@ async function elkErLayout(model, sizes, sides, stats) {
   return best;
 }
 
-// The wide-ER search over the wrap correction factors, pure so a stubbed aspect-of-factor function tests it (BUG-99). The aspect
+// The wide-ER search over the wrap correction factors, pure so a stubbed aspect-of-factor function tests it (BUG-99-7q7). The aspect
 // grows with the factor (a plateau between factors), so the factors are first searched by bisection: at most ceil(log2(11)) = 4
 // passes however long the chain. That assumes the aspect is monotone in the factor; when the bisection ends without a try inside
 // ER_ASPECT, the factors it did not visit are swept in order, with the same stop-near-16:9 and keep-nearest rules. `baseAspect` is
@@ -699,7 +699,7 @@ async function layoutViews(drawn, seeds = {}, stats) {
   const views = (Array.isArray(drawn.views) ? drawn.views : []).filter((v) => isObj(v) && typeof v.id === 'string');
   const out = {};
   // views that project to the same zones, nodes and edges (a system, a deployment and a trust view over the same zones) have the
-  // same group states: they are laid out once (the routing of BUG-67 is the costly part) and copied
+  // same group states: they are laid out once (the routing of BUG-67-v3w is the costly part) and copied
   const groupsOf = new Map();
   for (const v of [...views].sort(byId)) {
     const sub = viewProjection(drawn, v);
@@ -713,7 +713,7 @@ async function layoutViews(drawn, seeds = {}, stats) {
 }
 
 // ---------------------------------------------------------------------------
-// grouped views (BUG-61)
+// grouped views (BUG-61-v3w)
 //
 // A view with many nodes and many edges (more than GROUP_NODES_MIN nodes and more than GROUP_EDGES_MIN edges - the
 // viewer's EDGE_DENSE_MIN) is drawn grouped: one box per group, inside its zone, the edges between two groups drawn as
@@ -728,18 +728,18 @@ async function layoutViews(drawn, seeds = {}, stats) {
 // open - its frame (keyed by g) holding its members - and every other group still a box. One group is open at a time,
 // so the viewer reads every state it can show from the file and never runs ELK. Edge routes in a group state are keyed
 // "<from>><to>" by the drawn ends (a group id, or a node id for a node that is shown), one route per ordered pair; a route whose
-// lines carry a count badge also holds badges: {relationType: {x, y}}, the badge centre of the line of that type (BUG-69).
+// lines carry a count badge also holds badges: {relationType: {x, y}}, the badge centre of the line of that type (BUG-69-v3w).
 //
-// BUG-66: a group state is not laid out by ELK layered. On a real frontend (15 groups, 74 lines) layered placement spread the
+// BUG-66-v3w: a group state is not laid out by ELK layered. On a real frontend (15 groups, 74 lines) layered placement spread the
 // boxes over a 2832px canvas and its orthogonal routes ran as long parallel buses across the figure. A group state is packed
 // instead (packGroupState below): every container (the root, a zone, the open group's frame) puts its children in balanced
-// rows no wider than PACK_W, the sources of the container's lines first (net out-degree, then id; since BUG-69 a container of
+// rows no wider than PACK_W, the sources of the container's lines first (net out-degree, then id; since BUG-69-v3w a container of
 // boxes is placed by relation weight instead, below), so the grouped overview
 // fits a ~1568px panel at or above the legibility floor. Its lines are direct: one curve per ordered pair from the side of one
 // box to the side of the other, written as a section whose single bend point is the curve's midpoint; the bow (to the left of
 // the line's direction, so the two directions of a pair never overlap) is the smallest that keeps the line off every other box.
 //
-// BUG-67: on the real map, lines into the hub groups (shared, core) still bunched, and a line no side or bow kept clear took the
+// BUG-67-v3w: on the real map, lines into the hub groups (shared, core) still bunched, and a line no side or bow kept clear took the
 // route crossing the fewest boxes - over unrelated ones. The choice made: placement stays (rows in flow order) and the routing
 // guarantees the clearance. A direct curve is taken only when the drawn curve itself keeps off every other box and zone label and
 // never runs through its own two boxes; any other line is routed around (routeDetour): out of its box square to a side, through
@@ -748,7 +748,7 @@ async function layoutViews(drawn, seeds = {}, stats) {
 // with several relation types reserving room for the viewer to set its lines apart. A detour is a section with two or more bend
 // points; the viewer draws it as a rounded polyline.
 //
-// BUG-69: with the boxes in flow order the hub groups (the sinks of most lines) landed in the bottom row of their zone, so their
+// BUG-69-v3w: with the boxes in flow order the hub groups (the sinks of most lines) landed in the bottom row of their zone, so their
 // lines took long detours around it and the count badges near them overlapped. A container of boxes (a zone holding no zone, the
 // open group's frame) now places its boxes by relation weight (weightedRows): the rows keep the balanced packing's count per row,
 // the heaviest box takes the middle of the grid, each next one (by weight) the free place nearest the boxes it is joined to, then
@@ -778,10 +778,10 @@ function folderSegs(paths) {
   return common;
 }
 
-// BUG-73: a folder group never holds more than this many nodes when its folder splits one level deeper into two real groups
+// BUG-73-ng0: a folder group never holds more than this many nodes when its folder splits one level deeper into two real groups
 export const GROUP_SIZE_MAX = 16;
 
-// BUG-73: the group key of each pathed node, refined per zone from the view-wide depth `level` (in segments) to the shortest
+// BUG-73-ng0: the group key of each pathed node, refined per zone from the view-wide depth `level` (in segments) to the shortest
 // prefix that separates the zone's components:
 // - a key holding every pathed node of its zone (it says no more than the zone does), or more than GROUP_SIZE_MAX nodes, is
 //   split at the first deeper level where its members' folders differ (so a prefix they all share is skipped); the split
@@ -871,7 +871,7 @@ function groupsBy(nodes, keyOf, rule, depth) {
 }
 
 /**
- * Group a view's nodes ({id, zone, paths}) by folder (BUG-61). The rule, documented:
+ * Group a view's nodes ({id, zone, paths}) by folder (BUG-61-v3w). The rule, documented:
  * - a node's folder is the common directory of its paths (globs and a file name dropped); the root is the folder every
  *   pathed node shares (e.g. `src`);
  * - depth d keys each node by the first d folders below the root (a node whose folder is shallower keeps its own
@@ -879,7 +879,7 @@ function groupsBy(nodes, keyOf, rule, depth) {
  * - the depth taken is the shallowest one that gives GROUP_TARGET[0] or more keys, one level less when that gives
  *   more than GROUP_TARGET[1] (and the level above still splits the view); when no depth reaches the minimum, the one
  *   with the most keys;
- * - BUG-73: each zone's keys are then refined to the shortest prefix that separates its components (refineKeys): a key
+ * - BUG-73-ng0: each zone's keys are then refined to the shortest prefix that separates its components (refineKeys): a key
  *   holding the whole zone or more than GROUP_SIZE_MAX nodes is split where its members' folders first differ, and a key
  *   that is the ancestor of another key in its zone is no group, so labels are unique and none is a prefix all share;
  * - P20-R3: the single-node keys that share a parent folder are gathered into one group labelled with that parent path (chunks
@@ -928,7 +928,7 @@ export function folderGroups(nodes) {
 const FRAME_PAD = { top: 40, left: 14, right: 14, bottom: 14 };
 const groupBoxSize = (g) => nodeSize({ title: g.label, sub: [`${g.nodes.length} nodes`] });
 
-// BUG-66: the packing of a group state (see the note above GROUP_NODES_MIN).
+// BUG-66-v3w: the packing of a group state (see the note above GROUP_NODES_MIN).
 // PACK_W is the widest a row may be: the 1568px panel less the drawing's margins (16px a side) and the trust enclosures
 // (14px a side) and some slack for the bows of the lines. The gaps leave room for the lines between rows, and between zones
 // for the trust enclosures too.
@@ -937,12 +937,12 @@ const PACK_GAP = { x: 28, y: 60 };
 const PACK_ZONE_GAP = { x: 44, y: 56 };
 const LABEL_CHAR = 8.2; // a zone or frame label's width per character (11px capitals with letter spacing draw at 7.0-8.1), so a container is never narrower than its label
 const BOWS = [0, 24, 48, 80, 120]; // the bows a direct line tries, smallest first
-const PORT_STEP = 14; // the lines on one side of a box meet it this far apart where the side allows (BUG-67) ...
+const PORT_STEP = 14; // the lines on one side of a box meet it this far apart where the side allows (BUG-67-v3w) ...
 const PORT_MIN = 5; // ... and never closer than this
-const PAIR_GAP = 18; // BUG-74: how far apart the two directions of a pair run when both are direct lines (a count badge is 17px tall)
+const PAIR_GAP = 18; // BUG-74-ng0: how far apart the two directions of a pair run when both are direct lines (a count badge is 17px tall)
 
 // Balanced rows, in the items' order: as many rows as greedy filling to maxW needs, then as even a count per row as the width
-// allows (12 boxes that fill 5 + 5 + 2 become 4 + 4 + 4). `most` (BUG-77) caps the boxes a row holds.
+// allows (12 boxes that fill 5 + 5 + 2 become 4 + 4 + 4). `most` (BUG-77-ng0) caps the boxes a row holds.
 function rowsOf(items, maxW, gap, most = Infinity) {
   const fill = (perRow) => {
     const rows = [];
@@ -960,7 +960,7 @@ function rowsOf(items, maxW, gap, most = Infinity) {
   return even.length === rows.length ? even : rows;
 }
 const rowWidth = (row, gap) => row.reduce((s, it) => s + it.w, 0) + gap.x * (row.length - 1);
-// BUG-77: the keys of the gaps `wide` widens - the room to the right of a box in its row, the room under a row (named by its first
+// BUG-77-ng0: the keys of the gaps `wide` widens - the room to the right of a box in its row, the room under a row (named by its first
 // box) and a side of the padding of a zone or of the open frame - and of the cap on the boxes a row of a container holds
 const gapKey = {
   x: (a) => `x:${a.id}`,
@@ -969,7 +969,7 @@ const gapKey = {
   most: (c) => `n:${c.id}`,
 };
 // Sets each item's x and y (top-aligned in its row; each row centred in the widest when `centre`); returns the size, and the most
-// px a row's gaps were held back by its width (`held`). `wide` (BUG-77, optional) is the extra width of single gaps, by gapKey: a gap
+// px a row's gaps were held back by its width (`held`). `wide` (BUG-77-ng0, optional) is the extra width of single gaps, by gapKey: a gap
 // sized to the lines its channel carries. The gaps of a row grow only as far as `maxW` leaves room (shared out in proportion), so
 // the drawing keeps the width the viewer fits; the rows grow apart up to WIDEN_MAX each.
 function setRows(rows, gap, centre = false, wide = null, maxW = Infinity) {
@@ -991,7 +991,7 @@ function setRows(rows, gap, centre = false, wide = null, maxW = Infinity) {
   });
   return { w: W, h: rows.length ? y - gap.y : 0, held };
 }
-// BUG-77: how many times a group state is packed and routed again with its gaps widened to their channels' lanes, and the most a
+// BUG-77-ng0: how many times a group state is packed and routed again with its gaps widened to their channels' lanes, and the most a
 // single gap grows (ten lanes and their margin)
 const WIDEN_PASSES = 3;
 // BUG-112-ng0: the most passes beyond WIDEN_PASSES a state takes while its chosen drawing still holds a crowding (a badge over another
@@ -1002,11 +1002,11 @@ const WIDEN_MAX = 132;
 // first packing, so the widening cannot make an open group a multiple of its overview in height (a real map's open states grew to
 // about 1.9x, past what the viewer fits on a screen). The gaps beside boxes in a row are held by the width instead (`maxW`).
 const WIDEN_GROWTH = 0.35;
-// BUG-82: the caps a cap tighter than WIDEN_GROWTH also tries (the rungs between it and WIDEN_GROWTH), so a tighter cap is never taller
+// BUG-82-ng0: the caps a cap tighter than WIDEN_GROWTH also tries (the rungs between it and WIDEN_GROWTH), so a tighter cap is never taller
 const GROWTH_STEPS = [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35];
 const isRowGap = (key) => key.startsWith('y:') || key.endsWith(':top') || key.endsWith(':bottom');
 
-// BUG-69: the placement of the boxes of a container that holds no zone (a zone's group boxes and nodes, the open group's frame and
+// BUG-69-v3w: the placement of the boxes of a container that holds no zone (a zone's group boxes and nodes, the open group's frame and
 // members). The rows keep the count per row of the balanced packing; which box takes which place is decided by relation weight, so
 // a hub's lines are short:
 //   1. weight: a child's relations (the view's edges with one end inside it and the other outside it); between two children,
@@ -1060,7 +1060,7 @@ function weightedRows(children, base, maxW, gap, joins, weight, most = Infinity)
 }
 
 // the ends of a direct line on the sides of its boxes: by default the facing sides, or both on the top or both on the bottom
-// sides. Two boxes apart on both axes face each other across the wider of the two gaps (BUG-74: a box in the next zone down and
+// sides. Two boxes apart on both axes face each other across the wider of the two gaps (BUG-74-ng0: a box in the next zone down and
 // a little to the side was joined from its left or right side, so every line to the zone below left the box on one short side,
 // their ports a few pixels apart and the lines on top of each other); apart on one axis only, across that one.
 const sidesOf = (a, b, how) => {
@@ -1100,7 +1100,7 @@ function polyEnters(pts, r, g, bb = null) {
   }
   return false;
 }
-// polyEnters([p, q], r, 0) without the list (BUG-81: routeDetour asks it of every step against every zone label)
+// polyEnters([p, q], r, 0) without the list (BUG-81-ng0: routeDetour asks it of every step against every zone label)
 const segCrosses = (p, q, r) => !((p.x <= r.x && q.x <= r.x) || (p.x >= r.x + r.w && q.x >= r.x + r.w) || (p.y <= r.y && q.y <= r.y) ||
   (p.y >= r.y + r.h && q.y >= r.y + r.h)) && segEnters(p, q, r, 0);
 // the drawn points of a direct line from p to q: straight, or the quadratic whose midpoint is m (the viewer's curveGeom), in
@@ -1142,7 +1142,7 @@ function lineSides(a, b, keep) {
   }
   return best;
 }
-// BUG-74: two lines on one track. TRACK_GAP is the least distance two lines running the same way (or the opposite way, within
+// BUG-74-ng0: two lines on one track. TRACK_GAP is the least distance two lines running the same way (or the opposite way, within
 // about 15 degrees) keep, and TRACK_SHARE the longest stretch two lines may run closer than that before they count as sharing
 // one track (a crossing, however shallow, is not a shared stretch). runAlong(a, b) is the length of polyline a that runs along
 // polyline b: for each pair of near-parallel stretches closer than TRACK_GAP, the length over which their projections overlap.
@@ -1158,7 +1158,7 @@ const bboxNear = (a, b, g) => a.x0 <= b.x1 + g && b.x0 <= a.x1 + g && a.y0 <= b.
 // (P20-R6: `ba` and `bb`, the bounding boxes of a and b when the caller has them)
 function runAlong(a, b, ba = bboxOf(a), bb = bboxOf(b)) {
   if (!bboxNear(ba, bb, TRACK_GAP)) return 0;
-  // (BUG-93: of a long list b (a curve), the stretches that come within TRACK_GAP of the box of a: no other can be near a stretch of a)
+  // (BUG-93-ng0: of a long list b (a curve), the stretches that come within TRACK_GAP of the box of a: no other can be near a stretch of a)
   let near = null;
   if (b.length > 4) {
     const gx0 = ba.x0 - TRACK_GAP, gx1 = ba.x1 + TRACK_GAP, gy0 = ba.y0 - TRACK_GAP, gy1 = ba.y1 + TRACK_GAP;
@@ -1176,7 +1176,7 @@ function runAlong(a, b, ba = bboxOf(a), bb = bboxOf(b)) {
     if (L < 1e-9) continue;
     const ux = dx / L, uy = dy / L;
     const sx0 = Math.min(p.x, q.x) - TRACK_GAP, sx1 = Math.max(p.x, q.x) + TRACK_GAP, sy0 = Math.min(p.y, q.y) - TRACK_GAP, sy1 = Math.max(p.y, q.y) + TRACK_GAP;
-    // (BUG-81: a stretch of a clear of the whole of b's box is clear of each of its stretches, as the test below would find one by one)
+    // (BUG-81-ng0: a stretch of a clear of the whole of b's box is clear of each of its stretches, as the test below would find one by one)
     if (bb.x1 < sx0 || bb.x0 > sx1 || bb.y1 < sy0 || bb.y0 > sy1) continue;
     let best = 0;
     for (let n = 0, J = near ? near.length : b.length - 1; n < J; n++) {
@@ -1202,7 +1202,7 @@ function runAlong(a, b, ba = bboxOf(a), bb = bboxOf(b)) {
   }
   return len;
 }
-// how many of the lines `along` (point lists) polyline pts shares a track with (BUG-84: `share`, the longest stretch that is not
+// how many of the lines `along` (point lists) polyline pts shares a track with (BUG-84-ng0: `share`, the longest stretch that is not
 // a shared track, when a caller holds lines to less than TRACK_SHARE)
 const tracksOf = (pts, along, share = TRACK_SHARE) => {
   if (!along) return 0;
@@ -1214,7 +1214,7 @@ const tracksOf = (pts, along, share = TRACK_SHARE) => {
   }
   return n;
 };
-// BUG-81: the bounding box of a drawn line's points, kept with the line: tracksOf and routeDetour's `avoid` test every line against
+// BUG-81-ng0: the bounding box of a drawn line's points, kept with the line: tracksOf and routeDetour's `avoid` test every line against
 // every other, so a line's box was worked out again for each line it was set against. (A list of points is never changed once a
 // line is drawn with it; the box is worked out again should its length differ)
 const ptsBox = new WeakMap();
@@ -1226,7 +1226,7 @@ function boxOfPts(pts) {
   return bb;
 }
 // the bow of a line from p to q: to the left of its direction, or (up = -1 / down = 1) away from the top or bottom sides it joins;
-// the smallest of BOWS that keeps the drawn curve clear of the boxes and off the track of every line in `along` (BUG-74), else
+// the smallest of BOWS that keeps the drawn curve clear of the boxes and off the track of every line in `along` (BUG-74-ng0), else
 // the smallest clear of the boxes, else the one entering the fewest boxes. `hits` counts boxes only.
 function bowLine(p, q, keep, up, along = null) {
   const dx = q.x - p.x, dy = q.y - p.y, L = Math.hypot(dx, dy) || 1;
@@ -1243,7 +1243,7 @@ function bowLine(p, q, keep, up, along = null) {
   return { p, q, hits: bestHits, tracks: bestTracks, mid: midOf(best) };
 }
 
-// BUG-67: the detour of a line no direct curve keeps clear. It leaves its box square to its side for DETOUR_STUB, runs through the
+// BUG-67-v3w: the detour of a line no direct curve keeps clear. It leaves its box square to its side for DETOUR_STUB, runs through the
 // channels between the boxes (the grid of the midlines between neighbouring box edges, which the packing leaves free: PACK_GAP and
 // PACK_ZONE_GAP are wider than twice DETOUR_CLEAR) and enters the other box square to its side: the cheapest such orthogonal path,
 // length plus DETOUR_BEND a bend, plus DETOUR_REUSE a stretch of channel an earlier detour of the state already runs along (so the
@@ -1254,7 +1254,7 @@ const DETOUR_CLEAR = 8;
 const DETOUR_STUB = 12;
 const DETOUR_BEND = 40;
 const DETOUR_REUSE = 30;
-// BUG-74: what a step costs more for each detour over the lanes its channel holds (laneRoom): a channel narrower than its lines
+// BUG-74-ng0: what a step costs more for each detour over the lanes its channel holds (laneRoom): a channel narrower than its lines
 // need squeezed them together until they ran on one track
 const DETOUR_FULL = 150;
 const DETOUR_LABEL = 400;
@@ -1263,12 +1263,12 @@ const DIRS = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }];
 const dirIndex = (v) => DIRS.findIndex((d) => d.x === v.x && d.y === v.y);
 const stubOf = (p, side) => ({ x: p.x + OUT[side].x * DETOUR_STUB, y: p.y + OUT[side].y * DETOUR_STUB });
 // starts: [{p, side}] on box a; goals: [{p, side}] on box b; boxes: every box (the two ends' own included); labels: zone labels;
-// used: Map of channel stretches already taken; avoid (BUG-74, optional): the drawn points of lines a step costs DETOUR_TRACK a px
+// used: Map of channel stretches already taken; avoid (BUG-74-ng0, optional): the drawn points of lines a step costs DETOUR_TRACK a px
 // more to run along (runAlong: a shared stretch costs as much as a path twenty times its length), so a late detour keeps off the
-// tracks of the direct lines wherever another channel exists; work (BUG-81, optional): an object whose `searched` the states the
+// tracks of the direct lines wherever another channel exists; work (BUG-81-ng0, optional): an object whose `searched` the states the
 // search settled are added to. Returns {start, goal, pts} (pts from the start point to the goal point), or null.
 const DETOUR_TRACK = 20;
-// BUG-81: the grid lines the boxes give (the midlines between neighbouring box edges, and a line DETOUR_CLEAR * 3 past the outermost
+// BUG-81-ng0: the grid lines the boxes give (the midlines between neighbouring box edges, and a line DETOUR_CLEAR * 3 past the outermost
 // edges), worked out once for a list of boxes rather than once a routing: every line of a packing is routed among the same boxes.
 // A routing adds the lines through its own stub ends (`withExtra`). Sorted, each value rounded to 0.01 and held once
 const gridKept = new WeakMap();
@@ -1301,7 +1301,7 @@ function withExtra(base, extra) {
   const add = [...new Set(extra)].filter((v) => { const i = firstAtLeast(base, v); return i === base.length || base[i] !== v; });
   return add.length ? [...base, ...add].sort((u, v) => u - v) : base;
 }
-// BUG-84: lanes (optional), {xs, ys}: grid lines a routing adds to the channels' midlines, so a line re-routed off the track of
+// BUG-84-ng0: lanes (optional), {xs, ys}: grid lines a routing adds to the channels' midlines, so a line re-routed off the track of
 // another can run beside it, a lane apart, where the midline of its channel is taken
 function routeDetour(starts, goals, boxes, labels, used, avoid = null, work = null, lanes = null) {
   const ends = [...starts, ...goals].map((e) => ({ ...e, s: stubOf(e.p, e.side) }));
@@ -1321,7 +1321,7 @@ function routeDetour(starts, goals, boxes, labels, used, avoid = null, work = nu
   // nearer another box than that)
   const clear = new Uint8Array(nx * ny).fill(1), free = new Uint8Array(nx * ny);
   for (const r of boxes) {
-    // (BUG-81: the grid lines within DETOUR_CLEAR of the box found by bisection, not by a walk of every line)
+    // (BUG-81-ng0: the grid lines within DETOUR_CLEAR of the box found by bisection, not by a walk of every line)
     const i0 = firstAbove(xs, r.x - DETOUR_CLEAR), i1 = firstAtLeast(xs, r.x + r.w + DETOUR_CLEAR);
     const j0 = firstAbove(ys, r.y - DETOUR_CLEAR), j1 = firstAtLeast(ys, r.y + r.h + DETOUR_CLEAR);
     for (let i = i0; i < i1; i++) clear.fill(0, i * ny + j0, i * ny + Math.max(j0, j1));
@@ -1372,7 +1372,7 @@ function routeDetour(starts, goals, boxes, labels, used, avoid = null, work = nu
     stepCost[key] = c;
     return c;
   };
-  // BUG-74: how many lanes DETOUR_LANE apart the channel of a step holds: the free width between the nearest boxes either side of
+  // BUG-74-ng0: how many lanes DETOUR_LANE apart the channel of a step holds: the free width between the nearest boxes either side of
   // it that overlap it lengthwise, less the clearance a line keeps off a box (no box on a side: room for any number)
   const laneRoom = (p, q) => {
     const hor = p.y === q.y, c = hor ? p.y : p.x, lo = Math.min(hor ? p.x : p.y, hor ? q.x : q.y), hi = Math.max(hor ? p.x : p.y, hor ? q.x : q.y);
@@ -1386,7 +1386,7 @@ function routeDetour(starts, goals, boxes, labels, used, avoid = null, work = nu
     return Math.max(1, Math.floor((above - below - 2 * (LINE_CLEAR + 1)) / DETOUR_LANE) + 1);
   };
   // A* over (grid point, direction of travel) on a binary heap ordered by cost so far plus the least cost left, then state index.
-  // BUG-81: the search was Dijkstra's, which settles every state cheaper than the route found: a detour round a row of boxes, its
+  // BUG-81-ng0: the search was Dijkstra's, which settles every state cheaper than the route found: a detour round a row of boxes, its
   // bends at DETOUR_BEND each, settled most of the grid. The least cost left is the Manhattan distance to the nearest goal: no
   // step costs less than its length, so the estimate never exceeds the cost left and never falls by more than a step costs, and the
   // route found is a cheapest one, as before. (On the hub fixture it settles a quarter of the states Dijkstra's did, and every
@@ -1476,26 +1476,26 @@ function usedSegs(used) {
   }
   return list;
 }
-// BUG-67: detours that share a channel would draw one on top of the other (the band the hubs drew). The stretches of the detours of
+// BUG-67-v3w: detours that share a channel would draw one on top of the other (the band the hubs drew). The stretches of the detours of
 // a state that run on one channel line and overlap are set apart in lanes DETOUR_LANE apart, centred on the line and squeezed into
 // the free width the boxes beside them leave (keeping keep.grow + 1 off them), in the order of their keys; a detour's first and
 // last stretch (from and to its ports) stay where they are, so its ends keep their ports. A detour the lanes would bring onto a
 // box keeps its channel. routes: [{key, pts, keep}] in key order; their pts are replaced. `boxes` is every rectangle a line keeps
-// off: the boxes and, since BUG-74, the zone labels (a lane squeezed onto a label made its detour fall back onto the channel line,
+// off: the boxes and, since BUG-74-ng0, the zone labels (a lane squeezed onto a label made its detour fall back onto the channel line,
 // on top of the lane left there).
-// BUG-74: 12, up from 6 - a count badge (17px tall, 16px or more wide) on a lane six pixels from the next covered both lanes, so
+// BUG-74-ng0: 12, up from 6 - a count badge (17px tall, 16px or more wide) on a lane six pixels from the next covered both lanes, so
 // a reader could not tell which line it counted; twelve keeps a badge on its own lane where the channel has the room
 const DETOUR_LANE = 12;
-// BUG-77: the room a channel keeps besides its lanes (a count badge on the outer lane is 17px tall), and what laneDetours returns:
+// BUG-77-ng0: the room a channel keeps besides its lanes (a count badge on the outer lane is 17px tall), and what laneDetours returns:
 // the channels narrower than their lanes need, [{hor, c, lo, hi, need, m}] - the direction of the stretches, the middle of their
 // lines across, their extent along, the width their lanes need and the clearance (keep.grow + 1) the lines keep off a box. The
 // packing widens the gaps they run in until the boxes either side leave that width.
 const CHANNEL_MARGIN = 12;
 const DETOUR_JOG = 8; // px from its port: where a first or last stretch turns onto its lane (below TRACK_SHARE and the stub)
 const SHIFT_MAX = 120; // px: the furthest a set of lanes moves off a neighbouring set's lanes
-const LANE_ROUNDS = 4; // BUG-80: the most rounds of moving sets off the lanes their grown extents run on
-const LATE_ROUNDS = 3; // BUG-80: the most times a group state's drawing turns direct lines left on a track into detours
-// BUG-84: what the final drawing does about the crowding the lanes leave (see finish). NUDGE_SHARE: the longest stretch two lines
+const LANE_ROUNDS = 4; // BUG-80-ng0: the most rounds of moving sets off the lanes their grown extents run on
+const LATE_ROUNDS = 3; // BUG-80-ng0: the most times a group state's drawing turns direct lines left on a track into detours
+// BUG-84-ng0: what the final drawing does about the crowding the lanes leave (see finish). NUDGE_SHARE: the longest stretch two lines
 // run within TRACK_GAP of each other before the nudge moves one (a shared stretch is held to TRACK_SHARE elsewhere, but the
 // corners either side of it add to what a reader sees, about TRACK_GAP); NUDGE_STEPS: how far across itself a stretch is moved,
 // a lane first; NUDGE_ROUNDS and REPAIR_ROUNDS: the most passes of the nudge and of the track repair; BADGE_NUDGES: how far a
@@ -1504,12 +1504,12 @@ const NUDGE_SHARE = TRACK_SHARE - TRACK_GAP;
 const NUDGE_STEPS = [DETOUR_LANE, 8, 6, 4];
 const NUDGE_ROUNDS = 2;
 const REPAIR_ROUNDS = 2;
-const RESIDUE_ROUNDS = 3; // BUG-87: the most rounds of the residue pass
-const RESIDUE_SLACK = 6; // BUG-87: how many crowdings over the best drawing so far a drawing may hold and still be taken through the residue pass (counted by crowdingOf, as the choice is; BUG-99-ng0). The residue pass's own moves are scored by its internal count (badge lines with the viewer's spread, tracks at 10px), a stricter heuristic that only steers a move: the drawings are chosen by crowdingOf alone
-const RESIDUE_EVALS = 30; // BUG-87: the most times it places the badges again in one drawing
-const BOW_STEP = 6; // BUG-87: how far (px) the residue pass bows a direct line by each try, out to BOW_REACH
+const RESIDUE_ROUNDS = 3; // BUG-87-ng0: the most rounds of the residue pass
+const RESIDUE_SLACK = 6; // BUG-87-ng0: how many crowdings over the best drawing so far a drawing may hold and still be taken through the residue pass (counted by crowdingOf, as the choice is; BUG-99-ng0). The residue pass's own moves are scored by its internal count (badge lines with the viewer's spread, tracks at 10px), a stricter heuristic that only steers a move: the drawings are chosen by crowdingOf alone
+const RESIDUE_EVALS = 30; // BUG-87-ng0: the most times it places the badges again in one drawing
+const BOW_STEP = 6; // BUG-87-ng0: how far (px) the residue pass bows a direct line by each try, out to BOW_REACH
 const BOW_REACH = 90;
-const RESIDUE_REACH = 60; // BUG-87: the furthest (px) the residue pass moves a stretch
+const RESIDUE_REACH = 60; // BUG-87-ng0: the furthest (px) the residue pass moves a stretch
 const BADGE_NUDGES = Array.from({ length: 47 }, (_, i) => i + 2); // every whole px from 2 to 48 (4, 6, 8, 12, ... left some tracks of the crowded channels out)
 // a detour's points without repeats (a jog's two points) and without the points inside a straight run: its corners, or null when
 // it is not orthogonal throughout
@@ -1549,7 +1549,7 @@ function laneDetours(routes, boxes, settle = false) {
   for (const r of routes) {
     const M = r.keep.grow + 1;
     const pts = r.pts.filter((p, i, a) => i === 0 || i === a.length - 1 || !((a[i - 1].x === p.x && p.x === a[i + 1].x) || (a[i - 1].y === p.y && p.y === a[i + 1].y)));
-    // BUG-77: the lines on a crowded side of a hub meet it at ports a pixel or two apart, and a first or last stretch running
+    // BUG-77-ng0: the lines on a crowded side of a hub meet it at ports a pixel or two apart, and a first or last stretch running
     // along from such a port ran on its neighbour's track. Past DETOUR_JOG from the port (when the stretch is longer than the
     // stub) the stretch may take a lane too: a stretch of no length across it there is the jog from the port's track to the lane
     if (pts.length > 2) {
@@ -1570,7 +1570,7 @@ function laneDetours(routes, boxes, settle = false) {
       if (i === 1 || i === pts.length - 1 || p === q) continue; // a jog stays at its port's stub
       // the free width beside the stretch: the nearest box on either side that overlaps it lengthwise
       s.min = -Infinity; s.max = Infinity; s.minR = -Infinity; s.maxR = Infinity;
-      const MR = M - LINE_CLEAR; // BUG-87: the least clearance, the spread of the pair's types and a pixel
+      const MR = M - LINE_CLEAR; // BUG-87-ng0: the least clearance, the spread of the pair's types and a pixel
       for (const b of boxes) {
         const a0 = hor ? b.x : b.y, a1 = hor ? b.x + b.w : b.y + b.h, c0 = hor ? b.y : b.x, c1 = hor ? b.y + b.h : b.x + b.w;
         if (a1 <= s.lo - M || a0 >= s.hi + M) continue;
@@ -1582,7 +1582,7 @@ function laneDetours(routes, boxes, settle = false) {
       byLine.get(k).push(s);
     }
   }
-  // BUG-74: stretches on channel lines closer than DETOUR_LANE (a channel's midline and the stub column of a port beside it) that
+  // BUG-74-ng0: stretches on channel lines closer than DETOUR_LANE (a channel's midline and the stub column of a port beside it) that
   // overlap lengthwise draw on one track as much as stretches on the same line do, so the stretches set out together are the
   // connected sets of stretches of one direction within DETOUR_LANE of each other across and overlapping along. In a set, each
   // stretch takes the first lane no stretch overlapping it lengthwise has taken (in the order of their lines, then keys: two
@@ -1590,7 +1590,7 @@ function laneDetours(routes, boxes, settle = false) {
   // set's lines as keeps each stretch within its own free width. Where no placement of the lanes does, the spacing shrinks (to
   // three quarters, then a half, a third, a quarter of DETOUR_LANE); failing that, the set falls back to the free width all its
   // stretches share, its stretches spread evenly over it.
-  // BUG-80: two stretches run side by side when their extents along overlap: the extent [a0, a1] starts as the stretch's own
+  // BUG-80-ng0: two stretches run side by side when their extents along overlap: the extent [a0, a1] starts as the stretch's own
   // [lo, hi], and grows to where the lanes of the stretches either side of it move its corners (see the rounds below)
   const side = (u, v) => u.a0 < v.a1 - 0.5 && v.a0 < u.a1 - 0.5;
   const lanesOf = (comp) => {
@@ -1609,7 +1609,7 @@ function laneDetours(routes, boxes, settle = false) {
     const L = Math.max(...lane) + 1, mid = (comp[0].c + comp[n - 1].c) / 2;
     for (const [f, relax] of [[1, false], [0.75, false], [0.75, true], [0.5, false], [1 / 3, false], [0.25, false]]) {
       // lane x lies at base + x * g; the bases that keep every stretch within its own free width, the one nearest centring the
-      // lanes on the middle of the set's lines. BUG-87: a lane under PEER_GAP apart crowds the badge of one onto the other, so
+      // lanes on the middle of the set's lines. BUG-87-ng0: a lane under PEER_GAP apart crowds the badge of one onto the other, so
       // before the lanes shrink past it they take the free width left with the least clearance off the boxes (`relax`)
       const g = DETOUR_LANE * f;
       const lo = Math.max(...comp.map((s, i) => s.c + (relax ? s.minR : s.min) - lane[i] * g)), hi = Math.min(...comp.map((s, i) => s.c + (relax ? s.maxR : s.max) - lane[i] * g));
@@ -1645,7 +1645,7 @@ function laneDetours(routes, boxes, settle = false) {
     }
     // the free width every stretch of a set shares, in absolute coordinates across the lines
     const shared = (comp) => [Math.max(...comp.map((s) => s.c + s.min)), Math.min(...comp.map((s) => s.c + s.max))];
-    // BUG-77: the width a set's lanes need, against the width its channel has: a demand when it falls short (the packing widens
+    // BUG-77-ng0: the width a set's lanes need, against the width its channel has: a demand when it falls short (the packing widens
     // the gap by the difference)
     const ask = (comp) => {
       const [lo, hi] = shared(comp), n = comp.length, need = (Math.max(...lanesOf(comp)) + 1) * DETOUR_LANE + CHANNEL_MARGIN;
@@ -1660,7 +1660,7 @@ function laneDetours(routes, boxes, settle = false) {
       if (pos) { comp.forEach((s, j) => { s.off = pos[j] - s.c; }); return; }
       let [lo, hi] = shared(comp);
       const n = comp.length;
-      // BUG-87: the lanes' spacing stays PEER_GAP at the least where the free width less its margins holds it
+      // BUG-87-ng0: the lanes' spacing stays PEER_GAP at the least where the free width less its margins holds it
       const [loR, hiR] = [Math.max(...comp.map((s) => s.c + s.minR)), Math.min(...comp.map((s) => s.c + s.maxR))];
       if (!(hi > lo) || Math.min(DETOUR_LANE, (hi - lo) / (n - 1)) < PEER_GAP) { if (hiR - loR >= (n - 1) * PEER_GAP) { lo = loR; hi = hiR; } }
       if (!(hi > lo)) return;
@@ -1670,7 +1670,7 @@ function laneDetours(routes, boxes, settle = false) {
       const first = Math.min(Math.max(mid - ((n - 1) / 2) * gap, lo), hi - (n - 1) * gap);
       comp.forEach((s, j) => { s.off = first + j * gap - s.c; });
     };
-    // BUG-77: two neighbouring sets spread out on their own could put a lane of one onto a lane of the other (a set of two on
+    // BUG-77-ng0: two neighbouring sets spread out on their own could put a lane of one onto a lane of the other (a set of two on
     // lines 596 and 604 spread to 594 and 606, the next set from 622 out to 606): two sets whose lanes come closer than
     // DETOUR_LANE where their stretches overlap lengthwise become one set, set out again, where the lanes of the two together
     // fit the free width they share (else they keep their own lanes and the packing widens their channel). Each round merges two
@@ -1709,7 +1709,7 @@ function laneDetours(routes, boxes, settle = false) {
     }
     for (const comp of comps) if (comp.length > 1) ask(comp);
   }
-  // BUG-80: the lanes are set out on the stretches as routed, but a lane moves the corners of the stretches either side of it
+  // BUG-80-ng0: the lanes are set out on the stretches as routed, but a lane moves the corners of the stretches either side of it
   // along them: two stretches on one channel line that met end to end (in one lane, as they never ran side by side) came to
   // overlap by a lane width once their corners moved apart, and drew on one track. So each stretch's extent grows to cover where
   // its corners now are, and where that brings two stretches of one direction to overlap along closer than DETOUR_LANE across,
@@ -1788,7 +1788,7 @@ function flowOrder(children, ends, holds) {
 // members, packed in balanced rows per container; one direct line per ordered pair of drawn ends.
 // Internal: exported for tests only (layoutModel is the public entry). `route` (BF8.29) is the detour router of this one call, the
 // shipped routeDetour unless a test hands in a stand-in that finds no route (a real layout keeps its channels open, so no line is
-// boxed in there); nothing is shared between calls but the runs kept for the same groups (BUG-93, at layoutGroupState) (BUG-81: the router's working lists are kept from one search to the next and
+// boxed in there); nothing is shared between calls but the runs kept for the same groups (BUG-93-ng0, at layoutGroupState) (BUG-81-ng0: the router's working lists are kept from one search to the next and
 // reset for each, and the grid a list of boxes gives is kept with that list, which a call makes for itself).
 // `stats` (P20-R6), when given, is an object of the caller's that the call fills with the work it did, and draws nothing
 // differently for:
@@ -1796,18 +1796,18 @@ function flowOrder(children, ends, holds) {
 //   gap was widened) describe the run of the cap the state keeps, not one drawing: `passes` and `demand` cover all the widening
 //   passes of that run (the drawing kept from them may be an earlier pass), and `baseHeight` is that run's first packing;
 //   only `repairs` (and `crowding`) belong to the one drawing the state keeps;
-// - `routes` (the detour routings) and `searched` (BUG-81: the states those routings' searches settled) count the work over
+// - `routes` (the detour routings) and `searched` (BUG-81-ng0: the states those routings' searches settled) count the work over
 //   all drawings finished, kept or not, and every cap tried;
-// - `repairsTried` (BUG-96) is the lines the track repair re-routed over all those drawings too, while `repairs` is the lines
+// - `repairsTried` (BUG-96-ng0) is the lines the track repair re-routed over all those drawings too, while `repairs` is the lines
 //   it re-routed in the drawing the state keeps.
-// BUG-82: `growth` (the cap on the row gaps' growth, WIDEN_GROWTH unless a test gives another) is a cap that never makes a state
+// BUG-82-ng0: `growth` (the cap on the row gaps' growth, WIDEN_GROWTH unless a test gives another) is a cap that never makes a state
 // taller by being tighter. The height of a packing is not monotone in the cap: a row gap held back leaves demand that the gaps
 // beside the boxes absorb, a container comes out a few px wider and no longer fits beside its neighbour, which goes into a row of
 // its own (the hub fixture's core state: 848px at a cap of 0.3, 1136 at 0.29). A cap tighter than WIDEN_GROWTH is therefore also
 // tried at each GROWTH_STEPS rung between it and WIDEN_GROWTH, and the lowest state is the one drawn (the cap given first on a tie).
 // The shipped cap is the top of the rungs, so the shipped layout lays each state out once, as before; the extra runs are the cost
 // of a tighter cap, and they are in the stats record (`routes`, `searched`, `runs`).
-// BUG-93: a run of one state at one cap is kept with the folder groups it was laid out for (the shipped router, no stats record: a
+// BUG-93-ng0: a run of one state at one cap is kept with the folder groups it was laid out for (the shipped router, no stats record: a
 // call that asks for the work counted, or brings its own router, is laid out afresh), so a later call that tries the same cap -
 // each tighter cap tries the rungs above it, and the shipped cap is the top rung of every one - takes the run from there, as a copy.
 // A run the cap never held back (`capped` false) is the run of every cap that leaves the row gaps the room they grew to (`used`
@@ -1854,7 +1854,7 @@ export async function layoutGroupState(sub, g, open, { route = routeDetour, stat
 }
 
 async function layoutGroupStateAt(sub, g, open, { route, stats, growth, capFlag = null }) {
-  // (`stats.routes` counts the routings; BUG-81: `stats.searched`, the states their searches settled)
+  // (`stats.routes` counts the routings; BUG-81-ng0: `stats.searched`, the states their searches settled)
   if (stats) {
     const r = route;
     Object.assign(stats, { routes: 0, searched: 0, repairs: 0, repairsTried: 0 });
@@ -1902,7 +1902,7 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth, capFlag 
     return ids;
   };
   collectIds(root);
-  // the edges between two children of a container, and a child's relations (its edges to anything outside it), for BUG-69's
+  // the edges between two children of a container, and a child's relations (its edges to anything outside it), for BUG-69-v3w's
   // placement by weight
   const holder = new Map(); // container child -> the drawn ends inside it
   const joined = new Map();
@@ -1933,9 +1933,9 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth, capFlag 
     for (const k of c.children) measure(k, innerW, wide);
     const flow = flowOrder(c.children, ends, (k, id) => inside.get(k).has(id));
     const gap = c.children.some((k) => k.children && k !== frame) ? PACK_ZONE_GAP : PACK_GAP;
-    // a container of boxes (no zone inside it) is placed by relation weight (BUG-69)
+    // a container of boxes (no zone inside it) is placed by relation weight (BUG-69-v3w)
     const boxesOnly = c !== root && c.children.every((k) => !k.children || k === frame);
-    // BUG-77: a container whose rows could not widen their gaps as far as their channels asked holds fewer boxes a row
+    // BUG-77-ng0: a container whose rows could not widen their gaps as far as their channels asked holds fewer boxes a row
     const most = wide.get(gapKey.most(c)) ?? Infinity;
     let rows, centre = false;
     if (boxesOnly) {
@@ -1944,7 +1944,7 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth, capFlag 
     } else rows = rowsOf(flow, innerW, gap, most);
     const size = setRows(rows, gap, centre, wide, innerW);
     c.rows = rows;
-    // the padding, each side widened by its channels (BUG-77: a zone's or the open frame's padding is a gap too), the left and
+    // the padding, each side widened by its channels (BUG-77-ng0: a zone's or the open frame's padding is a gap too), the left and
     // right sides as far as the width allows
     const extra = (side) => (c === root ? 0 : wide.get(gapKey.pad(c, side)) ?? 0);
     const sides = extra('left') + extra('right'), fit = sides > 0 ? Math.min(1, Math.max(0, maxW - size.w - c.pad.left - c.pad.right) / sides) : 1;
@@ -1958,7 +1958,7 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth, capFlag 
     c.ax = x; c.ay = y;
     for (const k of c.children ?? []) place(k, x + c.eff.left + k.x, y + c.eff.top + k.y);
   };
-  // BUG-77: the gaps of the packing as bands in absolute coordinates, which tile the free space of the state: between two rows of
+  // BUG-77-ng0: the gaps of the packing as bands in absolute coordinates, which tile the free space of the state: between two rows of
   // a container (`hor`: the lines in it run across, along x), between two neighbours in a row (the lines run up and down), and
   // each side of the padding of a zone or of the open frame; and the containers whose width held their gaps back
   const heldOf = () => {
@@ -1994,7 +1994,7 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth, capFlag 
     walk(root);
     return bands;
   };
-  // BUG-77: a gap carries the lanes of the channels that run in it. A channel narrower than its lanes need (laneDetours' demands)
+  // BUG-77-ng0: a gap carries the lanes of the channels that run in it. A channel narrower than its lanes need (laneDetours' demands)
   // widens each gap whose band holds its middle line along the stretch it runs: by what the free width between the nearest boxes
   // either side of it there lacks; a container whose width held its gaps back holds one box fewer a row. The state is then packed
   // and routed again: at most WIDEN_PASSES times, a gap growing only, never past WIDEN_MAX. Deterministic: the demands come in key
@@ -2025,7 +2025,7 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth, capFlag 
         let to = Math.min(WIDEN_MAX, Math.max(was, (wide.get(b.key) ?? 0) + Math.ceil(short)));
         if (isRowGap(b.key)) {
           const room = was + Math.max(0, rowRoom - rows);
-          if (room < to) { to = room; if (capFlag) capFlag.capped = true; } // (BUG-93: the cap held this gap back)
+          if (room < to) { to = room; if (capFlag) capFlag.capped = true; } // (BUG-93-ng0: the cap held this gap back)
         }
         if (to > was) { next.set(b.key, to); grew = true; if (isRowGap(b.key)) rows += to - was; }
       }
@@ -2048,7 +2048,7 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth, capFlag 
     // the lines: the boxes and the zone labels are what a line keeps off; first the sides each line joins, then the lines on one
     // side of one box spread along it in the order of their other ends (so they fan out instead of meeting in one point), then
     // each line's bow from its own two ends, or its detour.
-    // BUG-67: a line keeps off every box but its own two and never runs through those; one no direct curve keeps clear takes a
+    // BUG-67-v3w: a line keeps off every box but its own two and never runs through those; one no direct curve keeps clear takes a
     // detour (routeDetour) on the sides its cheapest detour leaves and enters by
     const boxes = leaves.map((l) => ({ id: l.id, ...box(l) }));
     const labels = zones.map((z) => { const r = out.zones[z.id]; return { id: `z:${z.id}`, x: r.x, y: r.y, w: Math.min(r.w, labelW(z.label ?? z.id, ZONE_PAD) - 12), h: ZONE_PAD.top - 8 }; });
@@ -2093,7 +2093,7 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth, capFlag 
       // the side; the gaps between the ports share out what is left of three quarters of the side
       const w = list.map(({ l }) => PEER_GAP * (pairs.get(l.key).size - 1)), W = w.reduce((s, x) => s + x, 0), n = list.length;
       const gap = Math.min(Math.max(Math.min(PORT_STEP, (len * 0.75 - W) / n), PORT_MIN), Math.max(1, (len * 0.9 - W) / (n - 1)));
-      // BUG-74: two direct lines to the same other box (the two directions of a pair) leave neighbouring ports and run side by
+      // BUG-74-ng0: two direct lines to the same other box (the two directions of a pair) leave neighbouring ports and run side by
       // side across the gap; ports a gap apart along a side the lines meet at a shallow angle put them only gap * sin(angle)
       // apart, too close for a count badge on one to keep off the other. Such neighbours are set PAIR_GAP / sin(angle) apart (the
       // angle of the line between the middles of the two sides it joins), as far as the side has the room (nine tenths of it, the
@@ -2110,7 +2110,7 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth, capFlag 
       list.forEach(({ l, end }, j) => { x += extra[j] * fit; l.t[end] = (x + w[j] / 2) / len; x += w[j] + gap; });
     }
     const detours = [], unrouted = [], pending = [];
-    // BUG-74: the drawn points of the lines decided so far, whose tracks a direct line keeps off, and of the direct lines among
+    // BUG-74-ng0: the drawn points of the lines decided so far, whose tracks a direct line keeps off, and of the direct lines among
     // them, whose tracks a late detour keeps off
     const tracks = [], directs = [], drawnAt = new Map();
     const drawDirect = (l, p, q, m) => {
@@ -2137,7 +2137,7 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth, capFlag 
     let demands = laneDetours(detours, obstacles);
     tracks.push(...detours.map((d) => d.pts));
     // ... then the direct lines, in key order, each bowed off the tracks of the lines before it; one no bow keeps off them takes a
-    // detour where one exists (BUG-74), and the detours are set out in lanes again with it
+    // detour where one exists (BUG-74-ng0), and the detours are set out in lanes again with it
     let late = 0;
     for (const { l, p, q } of pending) {
       const c = bowLine(p, q, keepOff(l.a, l.b), bowSense(l.how), tracks);
@@ -2153,14 +2153,14 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth, capFlag 
     // the drawing of the packing the widening settles on (run once, on the last packing): the bows set again, the track repair,
     // the detours written out, the count badges. (P20-R6: none of it feeds the lane demand a widening pass reads, so a packing the
     // widening goes on from does none of it)
-    // BUG-87: `beat`, when given, is the crowding of a drawing this one is compared with: one that holds more than RESIDUE_SLACK
+    // BUG-87-ng0: `beat`, when given, is the crowding of a drawing this one is compared with: one that holds more than RESIDUE_SLACK
     // over it after the passes before the residue pass is not taken further (the crowding it returns is then not final)
     const made = { repairs: 0 };
     const finish = (beat = Infinity) => {
-      // BUG-80: the lanes of the final drawing, set out again with their corners settled (laneDetours' `settle`)
+      // BUG-80-ng0: the lanes of the final drawing, set out again with their corners settled (laneDetours' `settle`)
       for (const d of detours) d.pts = d.orig;
       laneDetours(detours, obstacles, true);
-      // BUG-77: the lanes set out again moved detours under direct lines bowed off where they ran before: a direct line on the
+      // BUG-77-ng0: the lanes set out again moved detours under direct lines bowed off where they ran before: a direct line on the
       // track of a final detour or of another direct line takes the bow that shares the fewest, in key order
       const othersOf = (i) => [...detours.map((d) => d.pts), ...directs.filter((_, j) => j !== i)];
       const rebow = () => pending.forEach(({ l, p, q }) => {
@@ -2173,7 +2173,7 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth, capFlag 
         out.edges[l.key] = { sections: [{ startPoint: p, endPoint: q, ...(c.mid ? { bendPoints: [pt(c.mid)] } : {}) }] };
         directs[i] = curvePoints(p, q, c.mid && pt(c.mid));
       });
-      // BUG-80: a direct line no bow keeps off a track the lanes moved under it takes a detour, as a late one does before the
+      // BUG-80-ng0: a direct line no bow keeps off a track the lanes moved under it takes a detour, as a late one does before the
       // lanes, and the lanes are set out again with it; the bows are set again after them (up to LATE_ROUNDS times)
       for (let round = 0; round < LATE_ROUNDS; round++) {
         rebow();
@@ -2196,7 +2196,7 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth, capFlag 
       for (const d of detours) drawnNow.set(d.key, d);
       for (const [k, i] of drawnAt) drawnNow.set(k, { key: k, pts: directs[i], direct: true });
       const othersNow = (k) => { const others = []; for (const [o, v] of drawnNow) if (o !== k) others.push(v.pts); return others; };
-      // BUG-84: the nudge. A detour still running within TRACK_GAP of another line for more than NUDGE_SHARE has each stretch that
+      // BUG-84-ng0: the nudge. A detour still running within TRACK_GAP of another line for more than NUDGE_SHARE has each stretch that
       // does moved across itself by the first of NUDGE_STEPS (either way, up or left first) that keeps it off every box and on
       // fewer tracks; in key order, at most NUDGE_ROUNDS times. It moves no port and routes nothing: on the hub fixture it clears
       // most of what the track repair below re-routed (the repair's lines fall from 94 to 19)
@@ -2228,15 +2228,15 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth, capFlag 
         }
         if (!nudged) break;
       }
-      // BUG-77 (P20-R5): the lanes keep the detours of one set apart, but a stretch whose corner a neighbouring set's lanes moved
+      // BUG-77-ng0 (P20-R5): the lanes keep the detours of one set apart, but a stretch whose corner a neighbouring set's lanes moved
       // can still end on another set's lane, and a direct line no bow keeps off a lane stays on it. Each line still sharing a
       // track with another (in key order) is routed again from its own two ports around the tracks of every other line as drawn
-      // (routeDetour's `avoid`), and drawn so when that clears it of every box and shares fewer tracks. BUG-84: the routing has a
+      // (routeDetour's `avoid`), and drawn so when that clears it of every box and shares fewer tracks. BUG-84-ng0: the routing has a
       // lane either side of the tracks it shares (lanesBeside), where the midline of the channel is the shared track, and the
       // repair goes again while it re-routes a line, at most REPAIR_ROUNDS times
-      // (BUG-80: `stats.repairsTried` counts the lines this re-routes, a safety net now: with the settled lanes and the late detours
+      // (BUG-80-ng0: `stats.repairsTried` counts the lines this re-routes, a safety net now: with the settled lanes and the late detours
       // above it re-routes 2 lines over the spoke fixture's 8 states, down from 5 (l25), and 94 over the hub fixture's 16, from 103;
-      // BUG-84: 19 over the hub fixture's, the nudge before it clearing the rest)
+      // BUG-84-ng0: 19 over the hub fixture's, the nudge before it clearing the rest)
       let repairs = 0;
       for (let round = 0; round < REPAIR_ROUNDS; round++) {
         const was = repairs;
@@ -2255,7 +2255,7 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth, capFlag 
         }
         if (repairs === was) break;
       }
-      made.repairs = repairs; // (BUG-96: kept with this drawing; the state's stats.repairs is the chosen drawing's, set after the choice)
+      made.repairs = repairs; // (BUG-96-ng0: kept with this drawing; the state's stats.repairs is the chosen drawing's, set after the choice)
       if (stats) stats.repairsTried += repairs;
       for (const d of detours) {
         const p = d.pts[0], q = d.pts[d.pts.length - 1], bends = d.pts.slice(1, -1).map(pt);
@@ -2267,7 +2267,7 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth, capFlag 
       }
       const groupIds = new Set(g.list.map((x) => x.id));
       let pills = placeBadges(out.edges, typeN, groupIds, obstacles);
-      // BUG-84: the badge pass. A count badge placeBadges could only put over another line (every point along its own line is on
+      // BUG-84-ng0: the badge pass. A count badge placeBadges could only put over another line (every point along its own line is on
       // one) is cleared by moving a line: its own, or one that runs under it. Each such line (in key order) tries a stretch moved
       // across itself by BADGE_NUDGES (a detour's stretches that run under a crowded badge), then a route of its own around the
       // others; the first that keeps it off every box, on no more tracks (held to NUDGE_SHARE), under no other line's badge and
@@ -2330,17 +2330,17 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth, capFlag 
           pills = placeBadges(out.edges, typeN, groupIds, obstacles);
         }
       }
-      // BUG-87: the residue pass. What the passes above leave (a badge over another line, a pair of aggregated lines on one track)
+      // BUG-87-ng0: the residue pass. What the passes above leave (a badge over another line, a pair of aggregated lines on one track)
       // is taken line by line: each line involved (in key order) has each stretch moved across itself a pixel at a time, the
       // nearest first, and the first move that keeps it off every box and lowers the crowding of the drawing (the badges placed
       // again for it) is drawn; a move that lowers nothing is undone. At most RESIDUE_ROUNDS rounds.
-      const aggOf = new Map(); // (BUG-93: kept per key: the pair loops below ask for each key again and again)
+      const aggOf = new Map(); // (BUG-93-ng0: kept per key: the pair loops below ask for each key again and again)
       const isAgg = (k) => {
         let v = aggOf.get(k);
         if (v === undefined) { const [a, b] = k.split('>'); v = groupIds.has(a) || groupIds.has(b); aggOf.set(k, v); }
         return v;
       };
-      // (BUG-93: `most`, when a caller only compares the count with a number, stops the search at one over it)
+      // (BUG-93-ng0: `most`, when a caller only compares the count with a number, stops the search at one over it)
       const sharedWith = (k, pts, keys, all, bbs = null, most = Infinity) => {
         if (!isAgg(k)) return [];
         const bb = boxOfPts(pts), out2 = [];
@@ -2350,7 +2350,7 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth, capFlag 
         }
         return out2;
       };
-      // (BUG-93: the pairs on one track of the whole drawing, worked out again only when a line was drawn another way since the last
+      // (BUG-93-ng0: the pairs on one track of the whole drawing, worked out again only when a line was drawn another way since the last
       // sweep: the crowding check, each round's movers and the count at the end all ask for it of the same drawing)
       let sweep = null;
       const sweepNow = () => {
@@ -2459,7 +2459,7 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth, capFlag 
         }
         if (!better) break;
       }
-      // the crowding left, counted as the tests count it (BUG-94: crowdingOf, one definition of a crowding for the choice between
+      // the crowding left, counted as the tests count it (BUG-94-ng0: crowdingOf, one definition of a crowding for the choice between
       // drawings and for the assertions: a badge pill over the raw line of another, a pair of aggregated lines sharing a track)
       const left = crowdingOf(out.edges, typeN, (id) => groupIds.has(id));
       return left.shared.length + left.under.length;
@@ -2487,7 +2487,7 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth, capFlag 
     demand.push(drawn.demands.length);
   }
   if (stats) Object.assign(stats, { passes: demand.length, demand, baseHeight: baseH });
-  // BUG-87: the demand a pass leaves does not fall from pass to pass (the hub fixture's notifications-inbox state: 12, 4, 2, 9), and
+  // BUG-87-ng0: the demand a pass leaves does not fall from pass to pass (the hub fixture's notifications-inbox state: 12, 4, 2, 9), and
   // the last drawing is not always the least crowded. When it holds a crowding, the passes before it are drawn too (the later
   // first) and the one with the fewest crowdings (crowdingOf, the measure the tests assert) is the state, the later on a tie; a
   // state with none is drawn as it was
@@ -2524,12 +2524,12 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth, capFlag 
   // check that `stats.repairs` is the repairs of the drawing whose output is the layout returned
   if (all) { stats.passRepairs = drawnAll.map((d) => d.made.repairs); stats.passOut = drawnAll.map((d) => d.out); }
   const { out, unrouted } = drawn;
-  if (stats) stats.crowding = crowd; // BUG-94: the crowding of the chosen drawing, counted by crowdingOf
-  if (stats) stats.repairs = drawn.made.repairs; // BUG-96: the chosen drawing's repairs; `repairsTried` counts every drawing finished
+  if (stats) stats.crowding = crowd; // BUG-94-ng0: the crowding of the chosen drawing, counted by crowdingOf
+  if (stats) stats.repairs = drawn.made.repairs; // BUG-96-ng0: the chosen drawing's repairs; `repairsTried` counts every drawing finished
   return { nodes: sorted(out.nodes), zones: sorted(out.zones), edges: sorted(out.edges), ...(unrouted.length ? { unrouted: unrouted.sort() } : {}) };
 }
 
-// BUG-94: the one definition of a crowding, used by the layout to choose between its drawings and by the tests to assert on them.
+// BUG-94-ng0: the one definition of a crowding, used by the layout to choose between its drawings and by the tests to assert on them.
 // The points a state's route is drawn through: one bend point is the quadratic through that midpoint, sampled in 64 chords; any
 // other section is the polyline through its points.
 export const routePts = (route) => route.sections.flatMap((s) => {
@@ -2564,7 +2564,7 @@ const nearestDir = (pt, segs) => {
 // about 15 degrees), sampled every 1px along `a` - a crossing is not a shared stretch, however shallow its angle
 export const sharedLength = (a, b, near = 3) => {
   let len = 0;
-  // BUG-86: a sample is a hit only within `near` of b, so only the segments of b whose box, grown by `near`, meets the box of the
+  // BUG-86-ng0: a sample is a hit only within `near` of b, so only the segments of b whose box, grown by `near`, meets the box of the
   // segment of a being sampled can be the nearest one that counts: the same length for a fraction of the work
   const bsegs = b.slice(1).map((q, i) => [b[i], q]);
   for (let i = 1; i < a.length; i++) {
@@ -2619,14 +2619,14 @@ export function crowdingOf(edges, typeN, isGroup) {
   return { missing, shared, under };
 }
 
-// BUG-69: the count badges of a group state. The viewer draws a count in a pill (BADGE_H tall, 10px plus BADGE_CHAR a digit wide)
+// BUG-69-v3w: the count badges of a group state. The viewer draws a count in a pill (BADGE_H tall, 10px plus BADGE_CHAR a digit wide)
 // on every line that is not one relation between two shown nodes; at the middle of each line the pills near a hub piled on each
 // other. Each such line of a route (one per relation type, the viewer setting them PEER_GAP apart across the route in type order)
 // gets the point its badge is drawn at, written as route.badges = {type: {x, y}}: the heaviest lines first (then key, type), each
-// on a point along its line - the middle, then BADGE_STEP of its length either way, out to BADGE_STEP from its ends (BUG-77,
+// on a point along its line - the middle, then BADGE_STEP of its length either way, out to BADGE_STEP from its ends (BUG-77-ng0,
 // P20-R5: out to a tenth, a line through a crowded channel had no point clear of its neighbours, where its stretches near its
 // ports are) - whose pill keeps BADGE_GAP off every pill placed before it: of those, the one over the fewest other lines of the
-// state (BUG-74: a pill sitting on another line reads as that line's count; a line counted with the width the viewer spreads its
+// state (BUG-74-ng0: a pill sitting on another line reads as that line's count; a line counted with the width the viewer spreads its
 // types over), then over the fewest of their middle lines, then off the boxes and zone labels, then the nearest the middle; failing
 // any clear of the pills, the one overlapping them least. BUG-81: a point clear of the boxes, zone labels and the open frame's title
 // is taken first (moving a pill placed before when that clears one), and a pill on a box costs as much as a pill on another line:
@@ -2645,7 +2645,7 @@ function routeDrawn(route) {
   return b.length === 1 ? curvePoints(s.startPoint, s.endPoint, b[0]) : [s.startPoint, ...b, s.endPoint];
 }
 // the point at share f of the length of polyline pts, and the left normal of its stretch there
-// (BUG-81: `lens`, the lengths of its stretches, when the caller asks for many points along one line)
+// (BUG-81-ng0: `lens`, the lengths of its stretches, when the caller asks for many points along one line)
 const stretchLens = (pts) => pts.slice(1).map((q, i) => Math.hypot(q.x - pts[i].x, q.y - pts[i].y));
 function alongPoly(pts, f, lens = stretchLens(pts)) {
   let left = lens.reduce((s, l) => s + l, 0) * f;
@@ -2659,7 +2659,7 @@ function alongPoly(pts, f, lens = stretchLens(pts)) {
   return { x: pts[0].x, y: pts[0].y, nx: 0, ny: 0 };
 }
 const pillOverlap = (a, b, g) => Math.max(0, Math.min(a.x + a.w + g, b.x + b.w) - Math.max(a.x - g, b.x)) * Math.max(0, Math.min(a.y + a.h + g, b.y + b.h) - Math.max(a.y - g, b.y));
-// BUG-93: a point a badge may take, what it costs (the lines it sits on, their middle lines, the boxes) worked out when first read
+// BUG-93-ng0: a point a badge may take, what it costs (the lines it sits on, their middle lines, the boxes) worked out when first read
 class Point {
   constructor(x, y, r, key, tests) { this.x = x; this.y = y; this.r = r; this.key = key; this.tests = tests; this.l = -1; this.m = -1; this.b = -1; }
   get lines() { return this.l < 0 ? (this.l = this.tests.onLines(this.r, this.key)) : this.l; }
@@ -2686,7 +2686,7 @@ function placeBadges(edges, typeN, groupIds, obstacles) {
   const drawn = Object.keys(edges).sort().map((key) => { const pts = routeDrawn(edges[key]); return { key, pts, bb: bboxOf(pts), spread: (PEER_GAP * (typeN.get(key).size - 1)) / 2 }; });
   // how many other lines a pill sits on, counted with their spread, and how many of their middle lines run inside it (a pill on
   // no line's spread is on no middle line)
-  // (BUG-81: counted in a loop, not a filtered list, for each of the points along each line)
+  // (BUG-81-ng0: counted in a loop, not a filtered list, for each of the points along each line)
   const count = (r, key, g) => {
     let n = 0;
     for (const d of drawn) if (d.key !== key && polyEnters(d.pts, r, g(d), d.bb)) n++;
@@ -2700,7 +2700,7 @@ function placeBadges(edges, typeN, groupIds, obstacles) {
     let b = null;
     for (const c of cands) {
       if (ok(c) && (!b || (c.lines + c.boxes - b.lines - b.boxes || c.lines - b.lines || c.middles - b.middles || c.boxes - b.boxes) < 0)) b = c;
-      if (b && !b.lines && !b.boxes) break; // (BUG-93: none is cheaper than this one, and an equal one comes later)
+      if (b && !b.lines && !b.boxes) break; // (BUG-93-ng0: none is cheaper than this one, and an equal one comes later)
     }
     return b;
   };
@@ -2712,7 +2712,7 @@ function placeBadges(edges, typeN, groupIds, obstacles) {
     w.cands = BADGE_SHIFTS.flatMap((shift) => along.map((p) => {
       const x = p.x + p.nx * (w.off + shift), y = p.y + p.ny * (w.off + shift);
       const r = { x: x - bw / 2, y: y - BADGE_H / 2, w: bw, h: BADGE_H };
-      // (BUG-93: what a point costs - the lines it sits on, their middle lines, the boxes - is worked out when first read, and `best`
+      // (BUG-93-ng0: what a point costs - the lines it sits on, their middle lines, the boxes - is worked out when first read, and `best`
       // stops at a point that costs nothing: no later point can beat it, a tie going to the earlier. The pick is the same)
       return new Point(x, y, r, w.key, tests);
     }));
@@ -2732,7 +2732,7 @@ function placeBadges(edges, typeN, groupIds, obstacles) {
     };
     let pick = best(w.cands, (c) => !c.boxes && !clash(c.r)) ?? moved(true) ?? best(w.cands, (c) => !clash(c.r)) ?? moved(false)
       ?? w.cands.reduce((m, c) => (clash(c.r) < clash(m.r) ? c : m));
-    // BUG-84: a free point still on another line, where a point on fewer lines is taken by one pill placed before: that pill
+    // BUG-84-ng0: a free point still on another line, where a point on fewer lines is taken by one pill placed before: that pill
     // moves to another of its points clear of the rest and of this one, and on no more lines than where it was (the better
     // points first). (BUG-81: neither pill moves onto more boxes than it sat on)
     if (pick.lines && !clash(pick.r)) {
@@ -2754,7 +2754,7 @@ function placeBadges(edges, typeN, groupIds, obstacles) {
   for (const route of Object.values(edges)) {
     if (route.badges) route.badges = Object.fromEntries(Object.keys(route.badges).sort().map((t) => [t, route.badges[t]]));
   }
-  // (BUG-84) the pills as placed, and how many other lines and boxes each sits on (BUG-81), for the badge pass of the drawing
+  // (BUG-84-ng0) the pills as placed, and how many other lines and boxes each sits on (BUG-81), for the badge pass of the drawing
   return placed.map(({ w, c }) => ({ key: w.key, type: w.type, off: w.off, w: badgeWidth(w.count), r: c.r, lines: c.lines + c.boxes }));
 }
 
@@ -2857,7 +2857,7 @@ function portPoint(model, rectOf, side, sides) {
  */
 export async function layoutModel(model, { layout, stats } = {}) {
   const seed = seedOf(layout);
-  // a section node (BUG-22, `parent` set) is listed in its parent's detail panel and drawn in no view, so it takes no
+  // a section node (BUG-22-p5e, `parent` set) is listed in its parent's detail panel and drawn in no view, so it takes no
   // room on the graph: no box of its own, and none in its zone
   const sections = new Set((model.nodes ?? []).filter((n) => typeof n?.parent === 'string').map((n) => n.id));
   const drawn = sections.size
