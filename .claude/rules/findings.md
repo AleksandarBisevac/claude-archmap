@@ -15,7 +15,12 @@ scope slip, or something noticed while doing other work. A finding never exists 
    released behaviour, the model schema or a public interface) and needs the owner's call, ask with AskUserQuestion:
    state the issue on its own, give 2-4 options with their trade-offs, put the recommended option first. Low and
    medium findings are decided and fixed without asking.
-5. **Before reporting done**, list every finding raised in the task, review or phase with its bug or task id and its
+5. **Cosmetic findings are batched** (owner decision 2026-12-17). A low finding that changes no behaviour and no
+   assertion - a stale or garbled comment, a test title, wording, a doc line - is still logged with an id, but it
+   does not get a fix task of its own: it joins the phase's one open cleanup task ("Cleanup: cosmetic findings of
+   <phase>", gate-only), created the first time one turns up and run before phase sign-off. Anything that changes a
+   test's assertions, a bound, timing or behaviour is not cosmetic and keeps its own fix task.
+6. **Before reporting done**, list every finding raised in the task, review or phase with its bug or task id and its
    status. Any finding without an id is not done.
 
 The procedure is in the `finding-closure` skill.

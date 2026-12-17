@@ -37,6 +37,10 @@ For each finding without an id:
 - Review findings in a triage: `--answer fix --fix <ids>`. Never `carry` or `leave`.
 - Bugs: `/audit:bug fix <id>` (into the running phase, else the open BF phase, else a new BF phase), then drive it
   with `/audit:phase <id>` or `/audit:run <task>`.
+- Cosmetic low findings (comments, test titles, wording, doc lines - no behaviour, assertion, bound or timing change):
+  log them, then add their bug ids to the phase's single "Cleanup: cosmetic findings of <phase>" task (gate-only;
+  create it with `/audit:task add` the first time, widen it with `/audit:task scope ... --files +...` and a note
+  naming each bug). Run it before phase sign-off; its commit closes all of them as `fixed`.
 - Closing without a code change is allowed only as `not_a_bug` with the investigation in the reason, or `wontfix`
   after the owner chose it in step 3.
 
