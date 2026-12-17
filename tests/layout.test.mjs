@@ -1108,8 +1108,9 @@ test('l25 on the spoke fixture the lanes keep aggregated lines apart before the 
 // and a memo of routes never hit, a widening moving the boxes) and the states their searches settle stay within a budget. And the
 // work bought nothing back in crowding: the hub fixture's open-group states draw no more crowdings (shared segments, badges over
 // another line) than the 120 they drew before (1236 before P20.14). Zero, which l20 holds the spoke fixture to, is not reached here.
-const HUB_SEARCH_MAX = 930000; // states settled over the 16 states (921920 measured; 3887384 with the Dijkstra search)
-const HUB_OPEN_CROWD_MAX = 120; // crowdings over the hub fixture's open-group states (120 measured, before and after BUG-81)
+// BUG-84: the nudge, the repair's lanes and the badge pass (layout.mjs, finish) bring the 120 down to 12 (see l28).
+const HUB_SEARCH_MAX = 930000; // states settled over the 16 states (921920 measured; 3887384 with the Dijkstra search; 859217 with BUG-84)
+const HUB_OPEN_CROWD_MAX = 11; // crowdings over the hub fixture's open-group states (120 measured, before and after BUG-81; 11 after BUG-84, filed as BUG-88-ng0 and BUG-89-ng0)
 test('l26 the hub fixture lays out within a budget of routings and of states their searches settle (the work counter), with no more open-group crowding than before', async () => {
   const { viewProjection, folderGroups, layoutGroupState } = await lazy();
   const m = hubModel();
@@ -1136,9 +1137,12 @@ test('l26 the hub fixture lays out within a budget of routings and of states the
 // BUG-82: height was not monotonic in the growth cap. WIDEN_GROWTH caps how much the widening may add to the row gaps, but a capped
 // row gap leaves demand that the other gaps and the held rows absorb, so a tighter cap could draw a taller state (the hub fixture's
 // core state: 876px at a cap of 0.5, 1136px at 0.35). The cap is a parameter of one call here ({ growth }, as the stats record is),
-// and a tighter cap must never draw a taller state, nor more crowding than the cap before it. The crowding bound is l26's: the hub
-// fixture's open states draw no more than HUB_OPEN_CROWD_MAX crowdings under any cap, and no line or badge is ever left without a route.
-test('l27 on the hub fixture a tighter growth cap never makes an open-group state taller (caps 0.25, 0.29, 0.3, 0.35 and 0.5), draws no crowding beyond l26\'s bound, and the cap is honoured', async () => {
+// and a tighter cap must never draw a taller state, nor more crowding than the cap before it. The crowding bound was l26's: the hub
+// fixture's open states drew no more than its 120 crowdings under any cap, and no line or badge is ever left without a route.
+// BUG-84: a cap other than the shipped one draws a little more than the shipped cap's 12 (21 at 0.29, 19 at 0.3, 18 at 0.25, 14 at
+// 0.5; 112, 97, 120 and 101 before), so the bound under any cap is HUB_CAP_CROWD_MAX.
+const HUB_CAP_CROWD_MAX = 21;
+test('l27 on the hub fixture a tighter growth cap never makes an open-group state taller (caps 0.25, 0.29, 0.3, 0.35 and 0.5), draws no more than HUB_CAP_CROWD_MAX crowdings, and the cap is honoured', async () => {
   const { viewProjection, folderGroups, layoutGroupState } = await lazy();
   const m = hubModel();
   const sub = viewProjection(m, m.views[0]);
@@ -1166,7 +1170,39 @@ test('l27 on the hub fixture a tighter growth cap never makes an open-group stat
     }
   }
   assert.deepEqual(taller, [], `${taller.length} states taller under a tighter cap`);
-  for (const growth of caps) assert.ok(crowdedBy[growth] <= HUB_OPEN_CROWD_MAX, `cap ${growth}: ${crowdedBy[growth]} crowdings over the hub fixture's open states, over ${HUB_OPEN_CROWD_MAX}`);
+  for (const growth of caps) assert.ok(crowdedBy[growth] <= HUB_CAP_CROWD_MAX, `cap ${growth}: ${crowdedBy[growth]} crowdings over the hub fixture's open states, over ${HUB_CAP_CROWD_MAX}`);
   // the cap is honoured: a looser cap and a tighter one do not draw every state alike, or the test above would hold of nothing
   assert.ok(Object.keys(heights[0.5]).some((id) => Math.abs(heights[0.5][id] - heights[0.25][id]) > 0.5), 'the growth cap of a call changes at least one state');
+});
+
+// BUG-84: l26 held the hub fixture's open-group states to no more crowding than the 120 they drew (89 pairs of aggregated lines on
+// one track, 31 count badges over another line; 36 + 3 of them with the shared group open), a ratchet and not a fix. The final
+// drawing now nudges a stretch off a track, re-routes with lanes beside the tracks it shares, and moves a line from under a
+// badge (layout.mjs, finish). The open states are held here by kind, each crowding named by its state and its lines: no more
+// than HUB_OPEN_SHARED_MAX pairs on one track and HUB_OPEN_BADGE_MAX badges over another line, HUB_OPEN_CROWD_MAX in all. Zero is
+// not reached; the 10 badges left are BUG-88-ng0 and the pair is BUG-89-ng0, each to be fixed and its max here ratcheted to 0.
+// Of the badges left, 8 sit on lines whose lanes the packing squeezed to 4 to 6px from a neighbour's (a lane is
+// 12px, a badge 17px tall), so every point along the line has the neighbour under its badge, and 2 are on lines crossed by
+// another at every point along them; the one pair left runs about 20px together in the 28px channel between two boxes whose ports
+// face each other less than 1px apart in height (the notifications-inbox state).
+const HUB_OPEN_SHARED_MAX = 1; // 89 before BUG-84; the one left is BUG-89-ng0
+const HUB_OPEN_BADGE_MAX = 10; // 31 before BUG-84; the 10 left are BUG-88-ng0
+test('l28 the open-group states of the hub fixture are held to their measured crowding: at most HUB_OPEN_SHARED_MAX aggregated line pairs share a segment and HUB_OPEN_BADGE_MAX count badges sit over another line, HUB_OPEN_CROWD_MAX in all', async () => {
+  const { viewProjection, folderGroups, layoutGroupState } = await lazy();
+  const m = hubModel();
+  const sub = viewProjection(m, m.views[0]);
+  const g = folderGroups(sub.nodes);
+  const byState = {}, pairs = [], badges = [];
+  for (const x of g.list) {
+    const st = await layoutGroupState(sub, g, x.id);
+    const { missing, shared, under } = crowding(m, g, st, x.id);
+    assert.deepEqual(missing, [], `open ${x.id}: lines or badges without a route`);
+    if (shared.length || under.length) byState[x.id] = `${shared.length} shared, ${under.length} badges`;
+    pairs.push(...shared.map((s) => `open ${x.id}: shared ${s}`));
+    badges.push(...under.map((u) => `open ${x.id}: badge ${u}`));
+  }
+  const all = `(${JSON.stringify(byState)}): ${[...pairs, ...badges].slice(0, 12).join('; ')}`;
+  assert.ok(pairs.length <= HUB_OPEN_SHARED_MAX, `${pairs.length} aggregated line pairs share a segment over the hub fixture's open-group states, over ${HUB_OPEN_SHARED_MAX} ${all}`);
+  assert.ok(badges.length <= HUB_OPEN_BADGE_MAX, `${badges.length} count badges sit over another line over the hub fixture's open-group states, over ${HUB_OPEN_BADGE_MAX} ${all}`);
+  assert.ok(pairs.length + badges.length <= HUB_OPEN_CROWD_MAX, `${pairs.length + badges.length} crowdings over the hub fixture's open-group states, over ${HUB_OPEN_CROWD_MAX} ${all}`);
 });

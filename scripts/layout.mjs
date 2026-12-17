@@ -956,14 +956,15 @@ function runAlong(a, b, ba = bboxOf(a), bb = bboxOf(b)) {
   }
   return len;
 }
-// how many of the lines `along` (point lists) polyline pts shares a track with
-const tracksOf = (pts, along) => {
+// how many of the lines `along` (point lists) polyline pts shares a track with (BUG-84: `share`, the longest stretch that is not
+// a shared track, when a caller holds lines to less than TRACK_SHARE)
+const tracksOf = (pts, along, share = TRACK_SHARE) => {
   if (!along) return 0;
   const bp = boxOfPts(pts);
   let n = 0;
   for (const o of along) {
     const bo = boxOfPts(o);
-    if (bboxNear(bp, bo, TRACK_GAP) && (runAlong(pts, o, bp, bo) > TRACK_SHARE || runAlong(o, pts, bo, bp) > TRACK_SHARE)) n++;
+    if (bboxNear(bp, bo, TRACK_GAP) && (runAlong(pts, o, bp, bo) > share || runAlong(o, pts, bo, bp) > share)) n++;
   }
   return n;
 };
@@ -1054,10 +1055,13 @@ function withExtra(base, extra) {
   const add = [...new Set(extra)].filter((v) => { const i = firstAtLeast(base, v); return i === base.length || base[i] !== v; });
   return add.length ? [...base, ...add].sort((u, v) => u - v) : base;
 }
-function routeDetour(starts, goals, boxes, labels, used, avoid = null, work = null) {
+// BUG-84: lanes (optional), {xs, ys}: grid lines a routing adds to the channels' midlines, so a line re-routed off the track of
+// another can run beside it, a lane apart, where the midline of its channel is taken
+function routeDetour(starts, goals, boxes, labels, used, avoid = null, work = null, lanes = null) {
   const ends = [...starts, ...goals].map((e) => ({ ...e, s: stubOf(e.p, e.side) }));
   const grid0 = gridOf(boxes);
-  const xs = withExtra(grid0.xs, ends.map((e) => r2(e.s.x))), ys = withExtra(grid0.ys, ends.map((e) => r2(e.s.y)));
+  let xs = withExtra(grid0.xs, ends.map((e) => r2(e.s.x))), ys = withExtra(grid0.ys, ends.map((e) => r2(e.s.y)));
+  if (lanes) { xs = withExtra(xs, lanes.xs); ys = withExtra(ys, lanes.ys); }
   const nx = xs.length, ny = ys.length, at = (i, j) => ({ x: xs[i], y: ys[j] });
   const node = (pt) => xs.indexOf(r2(pt.x)) * ny + ys.indexOf(r2(pt.y));
   const startNodes = new Map(), goalNodes = new Map();
@@ -1241,6 +1245,48 @@ const DETOUR_JOG = 8; // px from its port: where a first or last stretch turns o
 const SHIFT_MAX = 120; // px: the furthest a set of lanes moves off a neighbouring set's lanes
 const LANE_ROUNDS = 4; // BUG-80: the most rounds of moving sets off the lanes their grown extents run on
 const LATE_ROUNDS = 3; // BUG-80: the most times a group state's drawing turns direct lines left on a track into detours
+// BUG-84: what the final drawing does about the crowding the lanes leave (see finish). NUDGE_SHARE: the longest stretch two lines
+// run within TRACK_GAP of each other before the nudge moves one (a shared stretch is held to TRACK_SHARE elsewhere, but the
+// corners either side of it add to what a reader sees, about TRACK_GAP); NUDGE_STEPS: how far across itself a stretch is moved,
+// a lane first; NUDGE_ROUNDS and REPAIR_ROUNDS: the most passes of the nudge and of the track repair; BADGE_NUDGES: how far a
+// stretch under a count badge (or carrying one) is moved to clear the badge, the nearest first
+const NUDGE_SHARE = TRACK_SHARE - TRACK_GAP;
+const NUDGE_STEPS = [DETOUR_LANE, 8, 6, 4];
+const NUDGE_ROUNDS = 2;
+const REPAIR_ROUNDS = 2;
+const BADGE_NUDGES = Array.from({ length: 47 }, (_, i) => i + 2); // every whole px from 2 to 48 (4, 6, 8, 12, ... left some tracks of the crowded channels out)
+// a detour's points without repeats (a jog's two points) and without the points inside a straight run: its corners, or null when
+// it is not orthogonal throughout
+function cornersOf(pts) {
+  const o = [];
+  for (const p of pts) if (!o.length || o[o.length - 1].x !== p.x || o[o.length - 1].y !== p.y) o.push(p);
+  const c = o.filter((p, i) => i === 0 || i === o.length - 1 || !((o[i - 1].x === p.x && p.x === o[i + 1].x) || (o[i - 1].y === p.y && p.y === o[i + 1].y)));
+  return c.every((p, i) => !i || p.x === c[i - 1].x || p.y === c[i - 1].y) ? c : null;
+}
+// corners c with stretch i (c[i] to c[i + 1], never the first or the last) moved d px across itself: its neighbours lengthen or
+// shorten, the ports stay. Null when a stretch from a port would turn back or fall under 4px (its stub keeps its direction)
+function moveStretch(c, i, d) {
+  const hor = c[i].y === c[i + 1].y;
+  const t = c.map((p, j) => (j === i || j === i + 1 ? (hor ? { x: p.x, y: r2(p.y + d) } : { x: r2(p.x + d), y: p.y }) : p));
+  const stub = (port, next, was) => Math.sign(next.x - port.x) === Math.sign(was.x - port.x) && Math.sign(next.y - port.y) === Math.sign(was.y - port.y) &&
+    Math.hypot(next.x - port.x, next.y - port.y) >= 4;
+  if (i === 1 && !stub(t[0], t[1], c[1])) return null;
+  if (i + 2 === c.length - 1 && !stub(t[t.length - 1], t[t.length - 2], c[c.length - 2])) return null;
+  return t;
+}
+// the grid lines a lane either side of each straight stretch (longer than TRACK_SHARE) of the lines `along` lie on: routeDetour's
+// `lanes` for a line re-routed off their tracks
+function lanesBeside(along) {
+  const xs = new Set(), ys = new Set();
+  for (const o of along) {
+    for (let i = 1; i < o.length; i++) {
+      const a = o[i - 1], b = o[i];
+      if (a.x === b.x && Math.abs(a.y - b.y) > TRACK_SHARE) { xs.add(r2(a.x - DETOUR_LANE)); xs.add(r2(a.x + DETOUR_LANE)); }
+      if (a.y === b.y && Math.abs(a.x - b.x) > TRACK_SHARE) { ys.add(r2(a.y - DETOUR_LANE)); ys.add(r2(a.y + DETOUR_LANE)); }
+    }
+  }
+  return { xs: [...xs], ys: [...ys] };
+}
 function laneDetours(routes, boxes, settle = false) {
   const demands = [];
   const byLine = new Map();
@@ -1513,7 +1559,7 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth }) {
   if (stats) {
     const r = route;
     Object.assign(stats, { routes: 0, searched: 0 });
-    route = (starts, goals, boxes, labels, used, avoid = null) => { stats.routes++; return r(starts, goals, boxes, labels, used, avoid, stats); };
+    route = (starts, goals, boxes, labels, used, avoid = null, work = null, lanes = null) => { stats.routes++; return r(starts, goals, boxes, labels, used, avoid, stats, lanes); };
   }
   const of = g.of;
   const shownAs = (id) => (of[id] && of[id] !== open ? of[id] : id);
@@ -1828,29 +1874,69 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth }) {
         laneDetours(detours, obstacles, true);
       }
       rebow();
-      // BUG-77 (P20-R5): the lanes keep the detours of one set apart, but a stretch whose corner a neighbouring set's lanes moved
-      // can still end on another set's lane, and a direct line no bow keeps off a lane stays on it. Each line still sharing a
-      // track with another (in key order) is routed again from its own two ports around the tracks of every other line as drawn
-      // (routeDetour's `avoid`), and drawn so when that clears it of every box and shares fewer tracks
       const lineOf = new Map(lines.map((l) => [l.key, l]));
       const drawnNow = new Map();
       for (const d of detours) drawnNow.set(d.key, d);
       for (const [k, i] of drawnAt) drawnNow.set(k, { key: k, pts: directs[i], direct: true });
+      const othersNow = (k) => { const others = []; for (const [o, v] of drawnNow) if (o !== k) others.push(v.pts); return others; };
+      // BUG-84: the nudge. A detour still running within TRACK_GAP of another line for more than NUDGE_SHARE has each stretch that
+      // does moved across itself by the first of NUDGE_STEPS (either way, up or left first) that keeps it off every box and on
+      // fewer tracks; in key order, at most NUDGE_ROUNDS times. It moves no port and routes nothing: on the hub fixture it clears
+      // most of what the track repair below re-routed (the repair's lines fall from 94 to 19)
+      for (let round = 0; round < NUDGE_ROUNDS; round++) {
+        let nudged = 0;
+        for (const k of [...drawnNow.keys()].sort()) {
+          const me = drawnNow.get(k);
+          if (me.direct) continue;
+          const others = othersNow(k);
+          let now = tracksOf(me.pts, others, NUDGE_SHARE), c = now ? cornersOf(me.pts) : null;
+          if (!c) continue;
+          const l = lineOf.get(k), keep = keepOff(l.a, l.b);
+          let moved = false;
+          for (let i = 1; i + 2 < c.length && now; i++) {
+            const seg = [c[i], c[i + 1]];
+            if (!others.some((o) => runAlong(seg, o) > 1 || runAlong(o, seg) > 1)) continue;
+            next: for (const step of NUDGE_STEPS) {
+              for (const d of [-step, step]) {
+                const t = moveStretch(c, i, d);
+                if (!t || hitsOf(t, keep)) continue;
+                const n = tracksOf(t, others, NUDGE_SHARE);
+                if (n >= now) continue;
+                c = t; now = n; moved = true; nudged++;
+                break next;
+              }
+            }
+          }
+          if (moved) me.pts = c;
+        }
+        if (!nudged) break;
+      }
+      // BUG-77 (P20-R5): the lanes keep the detours of one set apart, but a stretch whose corner a neighbouring set's lanes moved
+      // can still end on another set's lane, and a direct line no bow keeps off a lane stays on it. Each line still sharing a
+      // track with another (in key order) is routed again from its own two ports around the tracks of every other line as drawn
+      // (routeDetour's `avoid`), and drawn so when that clears it of every box and shares fewer tracks. BUG-84: the routing has a
+      // lane either side of the tracks it shares (lanesBeside), where the midline of the channel is the shared track, and the
+      // repair goes again while it re-routes a line, at most REPAIR_ROUNDS times
       // (BUG-80: `stats.repairs` counts the lines this re-routes, a safety net now: with the settled lanes and the late detours
-      // above it re-routes 2 lines over the spoke fixture's 8 states, down from 5 (l25), and 94 over the hub fixture's 16, from 103)
+      // above it re-routes 2 lines over the spoke fixture's 8 states, down from 5 (l25), and 94 over the hub fixture's 16, from 103;
+      // BUG-84: 19 over the hub fixture's, the nudge before it clearing the rest)
       let repairs = 0;
-      for (const k of [...drawnNow.keys()].sort()) {
-        const me = drawnNow.get(k), others = [];
-        for (const [o, v] of drawnNow) if (o !== k) others.push(v.pts);
-        const now = tracksOf(me.pts, others);
-        if (!now) continue;
-        const l = lineOf.get(k), p = me.pts[0], q = me.pts[me.pts.length - 1];
-        const d = route([{ p, side: l.s[0] }], [{ p: q, side: l.s[1] }], boxes, labels, new Map(), others);
-        if (!d) continue;
-        const pts = d.pts.map(pt);
-        if (hitsOf(pts, keepOff(l.a, l.b)) || tracksOf(pts, others) >= now) continue;
-        repairs++;
-        if (me.direct) { const r = { key: k, pts }; detours.push(r); drawnNow.set(k, r); } else me.pts = pts;
+      for (let round = 0; round < REPAIR_ROUNDS; round++) {
+        const was = repairs;
+        for (const k of [...drawnNow.keys()].sort()) {
+          const me = drawnNow.get(k), others = othersNow(k);
+          const now = tracksOf(me.pts, others);
+          if (!now) continue;
+          const l = lineOf.get(k), p = me.pts[0], q = me.pts[me.pts.length - 1];
+          const along = others.filter((o) => runAlong(me.pts, o) > TRACK_SHARE || runAlong(o, me.pts) > TRACK_SHARE);
+          const d = route([{ p, side: l.s[0] }], [{ p: q, side: l.s[1] }], boxes, labels, new Map(), others, null, lanesBeside(along));
+          if (!d) continue;
+          const pts = d.pts.map(pt);
+          if (hitsOf(pts, keepOff(l.a, l.b)) || tracksOf(pts, others) >= now) continue;
+          repairs++;
+          if (me.direct) { const r = { key: k, pts }; detours.push(r); drawnNow.set(k, r); } else me.pts = pts;
+        }
+        if (repairs === was) break;
       }
       if (stats) stats.repairs = repairs;
       for (const d of detours) {
@@ -1861,7 +1947,71 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth }) {
         if (bends.length < 2) bends.push(pt({ x: (bends[0].x + q.x) / 2, y: (bends[0].y + q.y) / 2 }));
         out.edges[d.key] = { sections: [{ startPoint: p, endPoint: q, bendPoints: bends }] };
       }
-      placeBadges(out.edges, typeN, new Set(g.list.map((x) => x.id)), [...boxes, ...labels]);
+      const groupIds = new Set(g.list.map((x) => x.id));
+      const pills = placeBadges(out.edges, typeN, groupIds, obstacles);
+      // BUG-84: the badge pass. A count badge placeBadges could only put over another line (every point along its own line is on
+      // one) is cleared by moving a line: its own, or one that runs under it. Each such line (in key order) tries a stretch moved
+      // across itself by BADGE_NUDGES (a detour's stretches that run under a crowded badge), then a route of its own around the
+      // others; the first that keeps it off every box, on no more tracks (held to NUDGE_SHARE), under no other line's badge and
+      // with a point clear of the other lines and badges for each of its own badges is drawn. The badges are then placed again.
+      const crowded = pills.filter((b) => b.lines);
+      if (crowded.length) {
+        const spreadOf = (k) => (PEER_GAP * (typeN.get(k).size - 1)) / 2;
+        const movers = new Set(crowded.map((b) => b.key));
+        for (const k of Object.keys(out.edges)) if (crowded.some((b) => b.key !== k && polyEnters(routeDrawn(out.edges[k]), b.r, spreadOf(k)))) movers.add(k);
+        let moved = 0;
+        for (const k of [...movers].sort()) {
+          const l = lineOf.get(k), sec = out.edges[k].sections[0], p = sec.startPoint, q = sec.endPoint, mySpread = spreadOf(k);
+          const keys = Object.keys(out.edges).filter((o) => o !== k).sort(), others = keys.map((o) => routeDrawn(out.edges[o]));
+          const theirs = pills.filter((b) => b.key !== k), mine = pills.filter((b) => b.key === k);
+          const cur = routeDrawn(out.edges[k]), curTracks = tracksOf(cur, others, NUDGE_SHARE);
+          // a free point for the badge b along pts: clear of the other badges and of the other lines (counted with their spread)
+          const freeAlong = (pts, lens, b) => {
+            for (let i = 1; i * BADGE_STEP < 1 - 1e-9; i++) {
+              const a = alongPoly(pts, i * BADGE_STEP, lens), x = a.x + a.nx * b.off, y = a.y + a.ny * b.off;
+              const r = { x: x - b.w / 2, y: y - BADGE_H / 2, w: b.w, h: BADGE_H };
+              if (!theirs.some((o) => pillOverlap(r, o.r, BADGE_GAP) > 0) && !keys.some((o, j) => polyEnters(others[j], r, spreadOf(o)))) return true;
+            }
+            return false;
+          };
+          const fits = (pts) => {
+            if (hitsOf(pts, keepOff(l.a, l.b)) || tracksOf(pts, others, NUDGE_SHARE) > curTracks) return false;
+            const bb = bboxOf(pts), lens = stretchLens(pts);
+            return !theirs.some((b) => polyEnters(pts, b.r, mySpread, bb)) && mine.every((b) => freeAlong(pts, lens, b));
+          };
+          let pick = null;
+          const c = (sec.bendPoints ?? []).length > 1 ? cornersOf(cur) : null;
+          if (c && c.length >= 4) {
+            const under = [];
+            for (let i = 1; i + 2 < c.length; i++) if (crowded.some((b) => polyEnters([c[i], c[i + 1]], b.r, mySpread))) under.push(i);
+            find: for (const step of BADGE_NUDGES) {
+              for (const i of under) {
+                for (const d of [-step, step]) {
+                  const t = moveStretch(c, i, d);
+                  if (t && fits(t)) { pick = { startPoint: p, endPoint: q, bendPoints: t.slice(1, -1) }; break find; }
+                }
+              }
+            }
+          }
+          if (!pick) {
+            const d = route([{ p, side: l.s[0] }], [{ p: q, side: l.s[1] }], boxes, labels, new Map(), others);
+            if (d) {
+              const bends = d.pts.map(pt).slice(1, -1);
+              if (!bends.length) bends.push(pt({ x: (2 * p.x + q.x) / 3, y: (2 * p.y + q.y) / 3 }), pt({ x: (p.x + 2 * q.x) / 3, y: (p.y + 2 * q.y) / 3 }));
+              if (bends.length < 2) bends.push(pt({ x: (bends[0].x + q.x) / 2, y: (bends[0].y + q.y) / 2 }));
+              const s = { startPoint: p, endPoint: q, bendPoints: bends };
+              if (fits(routeDrawn({ sections: [s] }))) pick = s;
+            }
+          }
+          if (!pick) continue;
+          out.edges[k] = { sections: [pick] };
+          moved++;
+        }
+        if (moved) {
+          for (const r of Object.values(out.edges)) delete r.badges;
+          placeBadges(out.edges, typeN, groupIds, obstacles);
+        }
+      }
     };
     return { out, unrouted, demands, obstacles, finish };
   };
@@ -1976,6 +2126,19 @@ function placeBadges(edges, typeN, groupIds, obstacles) {
       }
     }
     pick ??= w.cands.reduce((m, c) => (clash(c.r) < clash(m.r) ? c : m));
+    // BUG-84: a free point still on another line, where a point on fewer lines is taken by one pill placed before: that pill
+    // moves to another of its points clear of the rest and of this one, and on no more lines than where it was (the better
+    // points first)
+    if (pick.lines && !clash(pick.r)) {
+      const worse = (a, b) => (a.lines - b.lines || a.middles - b.middles || a.boxes - b.boxes) > 0;
+      const better = w.cands.filter((c) => worse(pick, c)).sort((a, b) => a.lines - b.lines || a.middles - b.middles || a.boxes - b.boxes);
+      for (const c of better) {
+        const hit = placed.filter((o) => pillOverlap(c.r, o.c.r, BADGE_GAP) > 0);
+        if (hit.length !== 1) continue;
+        const o = hit[0], move = best(o.w.cands, (c2) => !clash(c2.r, o) && !pillOverlap(c2.r, c.r, BADGE_GAP) && !worse(c2, o.c));
+        if (move) { o.c = move; pick = c; break; }
+      }
+    }
     placed.push({ w, c: pick });
   }
   for (const { w, c } of placed) {
@@ -1985,6 +2148,8 @@ function placeBadges(edges, typeN, groupIds, obstacles) {
   for (const route of Object.values(edges)) {
     if (route.badges) route.badges = Object.fromEntries(Object.keys(route.badges).sort().map((t) => [t, route.badges[t]]));
   }
+  // (BUG-84) the pills as placed, and how many other lines each sits on, for the badge pass of the drawing
+  return placed.map(({ w, c }) => ({ key: w.key, type: w.type, off: w.off, w: badgeWidth(w.count), r: c.r, lines: c.lines }));
 }
 
 async function layoutGroups(sub) {
