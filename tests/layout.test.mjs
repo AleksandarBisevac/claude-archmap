@@ -1176,15 +1176,15 @@ const HUB_CAP_CROWD_MAX = 0;
 // included) and counting the crowding of each, the pair loop most of it. The cap binds in few states, so the check runs on those:
 // `core`, whose width-driven row break was BUG-82-ng0 (a container a few px wider no longer fits beside its neighbour: 848px at a cap of
 // 0.3, 1136px at 0.29 before the fix), and `administration`, whose height steps down with each tighter cap (947px at 0.35, 886px at
-// 0.25). The other states are held by BUG-91-ng0's height-only pass of l27b below (no crowding counted, four caps); the crowding under the shipped cap is
+// 0.25). The other states are held by BUG-91-ng0's height-only pass of l27b, l27d and l27e below (no crowding counted, over the four caps of HUB_CAP_ALL_CAPS); the crowding under the shipped cap is
 // held for all of them by l26 and l28. The check is held to HUB_CAP_CPU_MAX_MS of CPU time (not wall time, so a busy machine does not fail it).
 const HUB_CAP_STATES = ['grp:zb-web:src/core', 'grp:zb-web:src/administration'];
-// BUG-91-ng0, BUG-102-ng0: the caps the height-only pass of l27b lays out over every open state, loosest (0.5) to tightest (0.25), with the
-// shipped cap WIDEN_GROWTH (0.35) and a middle one between. l27b is its own test because the four-cap pass over every state does not
-// fit beside l27's five-cap pass under one CPU bound.
+// BUG-91-ng0, BUG-102-ng0, BUG-125-ng0: the four caps the height-only pass lays out over every open state, loosest (0.5) to tightest (0.25),
+// with the shipped cap WIDEN_GROWTH (0.35) and a middle one between. The pass is split over l27b (0.5 and 0.35), l27d and l27e (0.35, 0.3
+// and 0.25, over half of the states each) because the four-cap pass over every state does not fit beside l27's five-cap pass under one CPU bound.
 const HUB_CAP_ALL_CAPS = [0.5, 0.35, 0.3, 0.25];
 // CPU bound of l27 (the two states the cap binds in, at five caps), in CPU time and not wall time. It was under 10000 before BUG-87-ng0, and
-// BUG-91-ng0's height-only pass over the other 13 states moved to l27b, l27d and l27e, which have the bound HUB_CAP_ALL_CPU_MAX_MS below.
+// BUG-91-ng0's height-only pass over the other 13 states moved to l27b, l27d and l27e, which share the bound HUB_CAP_ALL_CPU_MAX_MS below.
 const HUB_CAP_CPU_MAX_MS = 10000;
 test('l27 on the hub fixture a tighter growth cap never makes the two open-group states it binds in taller (the core state breaking its row on width among them, at five caps 0.25, 0.29, 0.3, 0.35 and 0.5), those two states draw no more than HUB_CAP_CROWD_MAX (0) crowdings, the cap is honoured, and the check takes under HUB_CAP_CPU_MAX_MS', async () => {
   const cpu0 = process.cpuUsage();
@@ -1230,11 +1230,12 @@ test('l27 on the hub fixture a tighter growth cap never makes the two open-group
 
 // BUG-91-ng0, BUG-102-ng0: height monotonicity holds of every open state, not the two the crowding is counted on: a height-only pass (no
 // crowding) over every hub open state at every cap of HUB_CAP_ALL_CAPS, a tighter cap never drawing a taller one. It is three tests, each
-// with a CPU bound of its own (the five-cap pass of l27 and the four-cap pass over every state did not fit under one): l27b every state at the caps
-// 0.5 and 0.35, l27d and l27e the caps 0.35, 0.3 and 0.25, each over half of the states (the tightest cap lays out the rungs 0.3 and 0.35 itself, which the rest of its pass then reuses).
-// CPU bound of each of the three; BUG-117-ng0: the single four-cap l27b measured 10.1s alone and 12.7s in a full run
-// of this file against 14000ms, 10% headroom. They measure 2.4s to 6.2s (l27e, the odd half, holds the heaviest states), and is held to HUB_CAP_ALL_HEADROOM of the bound so
-// the headroom is kept: a test that grows past it fails here before it fails the bound.
+// with a CPU bound of its own (the five-cap pass of l27 and the four-cap pass over every state did not fit under one): l27b runs two caps
+// (0.5 and 0.35) over every state, l27d and l27e run three caps (0.35, 0.3 and 0.25) each over half of the states, even and odd (the
+// tightest cap lays out the rungs 0.3 and 0.35 itself, which the rest of its pass then reuses).
+// BUG-117-ng0, BUG-125-ng0: the single four-cap l27b measured 10.1s alone and 12.7s in a full run of this file against 14000ms, 10%
+// headroom. The three now measure 2.4s to 6.2s (l27e, the odd half, holds the heaviest states), and each is held to HUB_CAP_ALL_HEADROOM
+// of the bound so the headroom is kept: a test that grows past it fails here before it fails the bound.
 const HUB_CAP_ALL_CPU_MAX_MS = 14000;
 const HUB_CAP_ALL_HEADROOM = 0.7;
 const hubAllStatesTaller = async (caps, half = null) => { // half: 0 or 1, the states of even or odd place only (null: every state)
