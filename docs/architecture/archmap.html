@@ -119,8 +119,9 @@ nav.sections .navtab[aria-selected="true"]{color:var(--fg);border-bottom-color:v
 nav.sections .navtab:focus-visible{outline-offset:-3px}
 nav.sections li[hidden],nav.sections .navtab[hidden]{display:none}
 
-section.block{padding-block:14px 8px}
-section.block > .wrap{display:grid;gap:12px;max-width:max(1280px,80vw)}
+/* BUG-134-ng0: 6px off the top padding and 2px off the gap below the heading put the figure about 9px under the v103 limit (it stood 1px under) */
+section.block{padding-block:8px 8px}
+section.block > .wrap{display:grid;gap:10px;max-width:max(1280px,80vw)}
 .shead{display:grid;gap:4px;max-width:80ch}
 .shead p{color:var(--muted);font-size:14px;line-height:1.5}
 

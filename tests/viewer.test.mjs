@@ -4288,6 +4288,27 @@ test('v103 a real browser at 1280x800: the Graph figure starts within 360px of t
   }
 });
 
+// BUG-134-ng0: v103 asserts the figure top against FOLD_TOP_MAX - FOLD_MARGIN_MIN - FOLD_MARGIN_SPARE (the asserted limit, 328); it stood
+// 326.92px down, about 1px under that limit, so one more pixel of header or heading failed it. The measured top stays at least this far
+// under the asserted limit, read from the same page and the same helper, so the headroom of the check itself is what is pinned.
+const FOLD_MEASURED_SPARE = 8;
+
+test('v103 keeps the figure top at least 8px under its asserted limit at 1280x800 with the Explorer docked', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const m = spreadModel();
+  const grouped = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  const limit = FOLD_TOP_MAX - FOLD_MARGIN_MIN - FOLD_MARGIN_SPARE;
+  for (const [name, html] of [['clean', clean], ['issues build', internal], ['grouped', grouped]]) {
+    await withTrustedPage(html, chrome, { width: 1280, height: 800 }, async (page) => {
+      assert.equal(await page.eval(FOLD_HELPERS), true, 'the fold helpers installed');
+      const f = await page.eval('__fold()');
+      assert.ok(f.docked, `${name}: the Explorer is docked beside the figure`);
+      assert.ok(f.figTop <= limit - FOLD_MEASURED_SPARE, `${name}: the figure starts ${f.figTop.toFixed(2)}px down, ${(limit - f.figTop).toFixed(2)}px under the asserted limit ${limit}; want at least ${FOLD_MEASURED_SPARE}`);
+    });
+  }
+});
+
 // BUG-114-ng0 touches viewer.css (the header, the section and the panel's padding): the state parity of every control the sheet gives a
 // hover rule is measured again with the v27 probe at 1280x800 with the Explorer docked, the Explorer's own controls (filter, tree, rail,
 // rows, toolbar buttons, the clear button) and the opened path finder toggle included; .ent, .node, .grp and the Explorer row in the focus state too
