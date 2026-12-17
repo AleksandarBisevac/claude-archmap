@@ -1218,6 +1218,33 @@ test('l27b on the hub fixture a tighter growth cap never makes any open-group st
   assert.ok(ms < HUB_CAP_ALL_CPU_MAX_MS, `the all-states growth-cap check took ${Math.round(ms)}ms of CPU time, over ${HUB_CAP_ALL_CPU_MAX_MS}ms`);
 });
 
+// BUG-103: BUG-93's run cache (runsKept: a run kept per state and cap with the folder groups it was laid out for, reused by a later
+// call for the same cap, or by any looser cap when the run was never held back, plus the early break) changes no output: a state laid
+// out through one reused group object, at several caps in either order and twice over, equals the state laid out afresh (a group
+// object of its own, so no run kept), and a result a caller mutates does not reach the runs kept.
+test('l27c on the hub fixture a state laid out at several caps through a reused group object equals the same state laid out afresh (JSON equal), whatever the order of the caps and a mutated result', async () => {
+  const { viewProjection, folderGroups, layoutGroupState } = await lazy();
+  const m = hubModel();
+  const sub = viewProjection(m, m.views[0]);
+  const ids = [...HUB_CAP_STATES, null]; // the two states the cap binds in, and the overview (no open group)
+  const caps = [0.5, 0.35, 0.3, 0.29, 0.25];
+  const fresh = async (id, growth) => JSON.stringify(await layoutGroupState(sub, folderGroups(sub.nodes), id, { growth }));
+  const want = new Map();
+  for (const id of ids) for (const growth of caps) want.set(`${id}@${growth}`, await fresh(id, growth));
+  assert.ok(new Set(want.values()).size > 1, 'the caps do not all draw alike, or the check holds of nothing');
+  const orders = [caps, [...caps].reverse(), [0.3, 0.5, 0.25, 0.35, 0.29, 0.3, 0.5]]; // loosest first, tightest first, and a mixed one that repeats caps
+  for (const order of orders) {
+    const g = folderGroups(sub.nodes); // one group object per order: its runs are kept from one call to the next
+    for (const id of ids) {
+      for (const growth of order) {
+        const st = await layoutGroupState(sub, g, id, { growth });
+        assert.equal(JSON.stringify(st), want.get(`${id}@${growth}`), `open ${id} at a cap of ${growth} (caps in the order ${order.join(', ')}): the layout through the reused groups differs from a fresh one`);
+        st.zones = null; // a caller that changes its result changes no kept run
+      }
+    }
+  }
+});
+
 // BUG-84: l26 held the hub fixture's open-group states to no more crowding than the 120 they drew (89 pairs of aggregated lines on
 // one track, 31 count badges over another line), a ratchet and not a fix; BUG-84 brought them to 11. BUG-87 brings them to zero:
 // the lanes of a channel keep PEER_GAP apart where the free width allows it (the lane sets take the least clearance off the boxes
