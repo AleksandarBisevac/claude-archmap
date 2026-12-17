@@ -1,0 +1,40 @@
+{
+  "gates": {
+    "TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-16T12:43:57Z",
+    "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "BUG-88: the canvas (.fig-scroll) now reserves a top band as high as its measured zoom row plus an 8px gap above and below (barInset(bar.offsetHeight) in viewer.js, set as --inset-t, padding-top and scroll-padding-top in viewer.css; padding 0 in print). The camera works on canvasAvail = clientHeight less the band: Fit, minScale, the opening canvas height (canvasHeight gained an optional inset arg), zoomAt anchor (point), saveCamera, placeFigure and revealRect/revealEls (port top moved below the band) all use it. A sequence's toolbar moved from the bottom-right to the top-right corner (the #sequences .fig-scale rule is gone) because a bottom band cannot keep an overflowing drawing clear of the row; the participants now start below the band. The bar's ResizeObserver re-applies the scale when the row's height changes. Tests: added v80 (real browser, 1280x800 and 1920x1080, every figure on every tab and every graph view, opening position and after Fit: no rect/text/path/circle meets the toolbar rect, the drawing starts below the row, Fit fits the whole drawing in the canvas) and v81 (hover/focus parity of the 13 control selectors, a, and the pressed scale button at 1920x1080). v53 and v54 were updated to read the band (inset) in the canvas height and the Fit scale. Re-rendered docs/architecture/archmap.html with node scripts/render.mjs docs/architecture/architecture.model.json --layout docs/architecture/architecture.layout.json (exit 0). Gate: TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs exit 0, ALL PASS 758/758. Dependants: tests/viewer.test.mjs, tests/readme.test.mjs (r10 embeds the viewer script, pass), docs/architecture/archmap.html (re-rendered) still correct; scripts/export.mjs, render.mjs, tests/export.test.mjs, CHANGELOG.md and docs/design.md do not mention the sequence bottom toolbar (grep found nothing) and pass in the full run.",
+    "descriptive": "The drawing never opens or fits under the floating zoom row: every canvas keeps a band as high as the row at its top."
+  },
+  "testsAdded": [
+    "v80: real browser at 1280x800 and 1920x1080, every figure and graph view, at the opening position and after Fit: no box or label meets the zoom row, the drawing starts below it, Fit shows the whole drawing",
+    "v81: real browser at 1920x1080, hover (and focus for .ent/.node/.grp) changes each control's own box, including the pressed scale button"
+  ],
+  "casesAdded": [
+    "v80",
+    "v81",
+    "v81",
+    "v81",
+    "v81",
+    "v81",
+    "v81",
+    "v81",
+    "v81",
+    "v81",
+    "v81",
+    "v81",
+    "v81",
+    "v81",
+    "v81",
+    "v81"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:56850b08cb204350b95480254cace667f9532ff80caf9e1cef08f2a12b55de8f\",\"dirtyDigest\":\"sha256:1bdd3afdc34f39d0a6cb56c318580631e632d33259b9c7091ff71809d560f2f3\",\"dirtyPaths\":{\"assets/viewer/viewer.css\":\"abeaacb5c21dbd43\",\"assets/viewer/viewer.js\":\"5af38c1313014ca9\",\"docs/architecture/archmap.html\":\"4dd43512b3749f1b\",\"tests/viewer.test.mjs\":\"405996732445fe25\"},\"head\":\"e3d0509\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"assets/viewer/viewer.css\",\"assets/viewer/viewer.js\",\"docs/architecture/archmap.html\",\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:b505c451888ee25dd66182cc41ee4d12e1c951651b07abc502b8146a6cec8269\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

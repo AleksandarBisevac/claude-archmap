@@ -1,0 +1,46 @@
+{
+  "skillsInvoked": [
+    "archmap-review"
+  ],
+  "findings": [],
+  "preExisting": [],
+  "scan": {
+    "ran": true,
+    "leads": 0,
+    "confirmed": 0,
+    "note": "denylist check SKIPPED by the scan: .private/anonymise-denylist.txt is absent in this worktree; by reading, the added lines in tests/viewer.test.mjs carry no client, host, dataset or path material"
+  },
+  "intent": {
+    "answer": "matches",
+    "note": "desiredOutcome: 'the pressed scale-button parity tests create their own pressed state'. The diff adds pressedScale(sel) to parityProbe: for a selector containing [aria-pressed=\"true\"] with no match it clicks the 100% (then Fit) [data-scale] button of the first figure whose .fig-scroll is shown, and reports r.prep. v75 now probes in 1440,900 and 640,800 windows. The executor outcome (tests/viewer.test.mjs only, v75 two windows, prep reported, scale not undone) describes the diff accurately. Only tests/viewer.test.mjs changed; no scripts/assets/schema touched.",
+    "missing": [
+      "task description (the brief's '## Task' section is empty; judged against the task title 'parity probes press a scale button first' and desiredOutcome)"
+    ],
+    "redFirst": "not-attempted",
+    "redFirstBasis": "Executor filed not-attempted: regression task, tests.expectRedFirst false, testsAdded empty, so the task owes none. Its basis also names a command run before the fix (TMPDIR=/tmp node --test --test-name-pattern=v75 tests/viewer.test.mjs, with v75 widened to 640,800) failing with '640,800: ... the page has no such control to measure'; read as stated, not re-run.",
+    "inheritedTests": "not-asked",
+    "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project (every tests/*.test.mjs), so the question does not reach a bounded selection. The single changed test, v75, was read: it asserts hover.n > 0 on a pressed button created by the probe, so it still fails if the pressed-state hover rule is removed."
+  },
+  "verdict": "clean",
+  "tasks": [
+    {
+      "id": "BF10.1",
+      "commit": "a431f223b060",
+      "answer": "matches",
+      "note": "Diff at tests/viewer.test.mjs adds pressedScale (called per parity control before measuring) and the 1440,900 plus 640,800 loop in v75; this does what the title and desiredOutcome ask. Claim matches the diff, including the disclosed limitation that the figure's scale is not restored after the press (page is discarded; pressed selectors measured last). Recorded gate run passed (exit 0) but named none of the task's files (NO OVERLAP), so it shows the suite is green, not that this change was measured by it.",
+      "missing": [
+        "task description (empty '## Task' section; judged against title and desiredOutcome)"
+      ],
+      "redFirst": "not-attempted",
+      "redFirstBasis": "Task owes none (regression, expectRedFirst false, no tests added); executor's own basis cites a pre-fix red of the widened v75 with the CI assertion message, read not re-run.",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "Gate command `node --test --test-reporter=./tests/audit-reporter.mjs` runs the whole project, so no bounded selection to judge."
+    }
+  ],
+  "shown": [
+    {
+      "id": "BF10.1",
+      "commit": "a431f223b060"
+    }
+  ]
+}

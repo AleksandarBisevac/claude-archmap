@@ -1,0 +1,23 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs (full suite, TMPDIR=/tmp)": "pass"
+  },
+  "redFirst": {
+    "status": "not-attempted",
+    "basis": "regression task with tests.expectRedFirst false: the case locks behaviour that already holds at HEAD (it passes on current code)",
+    "at": "n/a"
+  },
+  "outcome": {
+    "technical": "Added assertRelationsRouted helper and case l26 to tests/layout.test.mjs, after l23. For the erHub fixture (13 relations) and erChain(12) (the BF9.22/BUG-93 wide-chain case) it asserts the layout has one entry per relation (13 and 11), each with at least one section, all start, bend and end points finite, and the first start and last end each within 1px of the box of the entity on that side. TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/layout.test.mjs: 27/27 pass, exit 0. Full suite: ALL PASS 770/770, exit 0. The existing l21 and l23 cases are unchanged. No scripts changed.",
+    "descriptive": "The hub-ER and wide-chain-ER layout cases now fail if relations lose their routing, instead of passing on entity geometry alone."
+  },
+  "testsAdded": [
+    "l26: hub ER (13 relations) and wide-chain ER keep every relation routed: layout entry each, finite section points, both ends touching their entities"
+  ],
+  "casesAdded": [
+    "l26"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:98bcecbb87e8c880f59d9cb4ccb7b886211e27f225200ac61525e31ab986c887\",\"dirtyDigest\":\"sha256:2d67ea47f5bba17b101c9723dd29be0ac4cd145fee6e92f05cc0b589c28324d3\",\"dirtyPaths\":{\"tests/layout.test.mjs\":\"d81492d560a1af4c\"},\"head\":\"4e9bcd9\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"tests/layout.test.mjs\"],\"scopeDigest\":\"sha256:bad4362c869240a9aa8a7c73923dd889b8a56ffd8a4626c2d06fcd1c4213e4a7\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

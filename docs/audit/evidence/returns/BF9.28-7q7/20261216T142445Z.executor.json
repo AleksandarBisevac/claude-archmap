@@ -1,0 +1,23 @@
+{
+  "gates": {
+    "test": "pass"
+  },
+  "redFirst": {
+    "status": "not-attempted",
+    "basis": "regression task with tests.expectRedFirst false: the viewer already behaves as locked (no production change); the new case was drafted against the stub and passes at HEAD",
+    "at": "n/a"
+  },
+  "outcome": {
+    "technical": "Added case v88 to tests/viewer.test.mjs, a Chrome-free DOM-stub test of the gesture wiring in wireCamera. flowRig gained an opt-in third parameter {canvas:true} that gives the architecture svg a stub scroll canvas as parentNode (with offsetWidth/clientHeight/scroll fields) and window.innerWidth/innerHeight, so the real viewer script's wireCamera runs on the stub; flowRig also returns `canvas`. Default behaviour of the other 11 flowRig callers is unchanged. v88 reads the recorded gesturestart/gesturechange/gestureend listeners off the stub canvas (one each), dispatches fake events carrying scale, clientX, clientY and preventDefault, and asserts: stray gesturechange before a start is default-prevented and does not zoom; gesturestart is default-prevented and does not zoom; gesturechange sets svg.__k = k0 x scale and svg.__scale = manual; a second change is relative to the gesture start; undefined/null/0/-1/NaN/Infinity/'2' scales return k to the gesture start k (gestureZoom); gestureend is default-prevented and ends the gesture (a later change does not zoom); the next gesture starts from the current k. viewer.js was NOT changed (no refactor needed, the stub rig reaches the handlers), so v76 is untouched and docs/architecture/archmap.html needs no re-render. Gate: TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs from the worktree, exit 0, ALL PASS 771/771. Process note: one small edit (adding `canvas` to flowRig's return object) was made with a python write via Bash instead of Edit, by mistake; the content is identical to what Edit would have written and is visible in the diff. Not asserted: the zoom anchor (the gesture point) - the stub canvas has no real geometry, so that stays v76's job in a real browser.",
+    "descriptive": "The Safari gesture listener wiring now has test coverage on a Chrome-less runner (v88), closing BUG-85's gap beside v76 (browser) and v77 (pure)."
+  },
+  "testsAdded": [
+    "v88: DOM-stub case that drives the real viewer's gesturestart/gesturechange/gestureend listeners on a stub canvas with fake events and asserts preventDefault, zoom by start k x scale, bad-scale handling, gestureend and a following gesture"
+  ],
+  "casesAdded": [
+    "v88"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:9181314e744761c3153a0349e4dac8d927ee77b43abb2037cee58a750ac84b87\",\"dirtyDigest\":\"sha256:f80cf7d63f1503b9671cca4b716012d55137a7d3fcafd3ee97dac18779e7fe53\",\"dirtyPaths\":{\"tests/viewer.test.mjs\":\"c8880f0a63973d5f\"},\"head\":\"dcc2f7d\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:fdf0f8265a985d3c4a0e692ba0491727e4035bcba882ee27166a39c36c29ff88\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

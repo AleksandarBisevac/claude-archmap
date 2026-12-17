@@ -425,7 +425,7 @@ test('l11 the grouped overview of the hub fixture puts the groups with the most 
         if (count === 1 && !isGroup(a) && !isGroup(b)) continue; // one relation between two nodes is drawn as itself, with no badge
         const p = route.badges && route.badges[type];
         assert.ok(p && Number.isFinite(p.x) && Number.isFinite(p.y), `${name}: ${k} ${type} has no badge point`);
-        const d = distToPoly(p, routePts(route)), most = (PEER_GAP * (types.size - 1)) / 2 + 1.5;
+        const d = distToPoly(p, routePts(route)), most = (PEER_GAP * (types.size - 1)) / 2 + 1.5 + 6; // BUG-81: up to 6px across its line, which still runs under the pill (8.5px half height)
         assert.ok(d <= most, `${name}: the ${k} ${type} badge sits ${d.toFixed(1)}px off its line`);
         const w = badgeW(count);
         pills.push({ k: `${k} ${type}`, x: p.x - w / 2, y: p.y - BADGE_H / 2, w, h: BADGE_H });
@@ -928,7 +928,9 @@ test('l30 the layout chooses drawings with the same crowding measure the tests a
 // BUG-105-ng0: the test asserts what the code guarantees (the choice holds the crowding of the best pass; some drawing the old count would
 // have dropped is kept), not that the old count reads above the shared measure at every prune, which no code guarantees. It runs the two
 // light states (about 5s); the `shared` state needs every pass finished and cost about 20s of the gate, and adds no prune the others lack.
-const PRUNE_STATES = ['grp:zb-web:src/billing-invoices', 'grp:zb-web:src/notifications-inbox'];
+// (merge of release 1.3.3: its wider labels repacked billing-invoices, which no longer prunes at 0.25; user-onboarding prunes twice and
+// holds the drawing the old count would have dropped)
+const PRUNE_STATES = ['grp:zb-web:src/notifications-inbox', 'grp:zb-web:src/user-onboarding'];
 test('l31 the prune of a drawing before its residue pass counts it with crowdingOf: the drawing chosen has the crowding of the best pass, where the old count would have dropped a better one', async () => {
   const { viewProjection, folderGroups, layoutGroupState } = await lazy();
   const m = hubModel();
@@ -964,8 +966,8 @@ test('l31 the prune of a drawing before its residue pass counts it with crowding
 // demand stopped shrinking was tried and dropped: it saved 4 passes and put crowdings back into l20. The stats record is a parameter
 // of one call and changes nothing in what the call draws.
 const STATE_PASSES_MAX = 4; // 1 + WIDEN_PASSES
-const HUB_PASS_BUDGET = 61;
-const HUB_ROUTE_BUDGET = 4415; // P20-R7: 4424 measured with the row-gap cap (4382 before: the passes stay within 61, a capped state routes on); BUG-80: 4415; BUG-81: 4415, the budget set to it; BUG-87: 4302
+const HUB_PASS_BUDGET = 62; // merge of release 1.3.3: 62 measured (61 before; BUG-79/BUG-90's wider zone and frame labels and BUG-81's frame title repack the states)
+const HUB_ROUTE_BUDGET = 4602; // P20-R7: 4424 measured with the row-gap cap (4382 before: the passes stay within 61, a capped state routes on); BUG-80: 4415; BUG-81: 4415, the budget set to it; BUG-87: 4302; merge of release 1.3.3 (its BUG-79/BUG-90 label widths, BUG-81 frame title and badges clear of boxes): 4602, the budget set to it
 
 test('l22 laying out the hub fixture stays within a recorded budget of passes and routings: a group state packs again only while lane demand remains, and the stats record changes nothing in the output', async () => {
   const { viewProjection, folderGroups, layoutGroupState, layoutModel } = await lazy();
@@ -1116,8 +1118,8 @@ test('l25 on the spoke fixture the lanes keep aggregated lines apart before the 
 // work bought nothing back in crowding: the hub fixture's open-group states draw no more crowdings (shared segments, badges over
 // another line) than the 120 they drew before (1236 before P20.14); BUG-84 brought them to 11 and BUG-87 to zero, as l20 holds the
 // spoke fixture (see l28).
-const HUB_SEARCH_MAX = 930000; // states settled over the 16 states (921920 measured; 3887384 with the Dijkstra search; 859217 with BUG-84; 862174 with BUG-87)
-const HUB_OPEN_CROWD_MAX = 0; // crowdings over the hub fixture's open-group states (120 measured, before and after BUG-81; 12 after BUG-84; 0 after BUG-87)
+const HUB_SEARCH_MAX = 1160000; // states settled over the 16 states (921920 measured; 3887384 with the Dijkstra search; 859217 with BUG-84; 862174 with BUG-87; 1155268 with release 1.3.3's BUG-81: the frame title's grid columns and the re-routes that clear a badge off a box)
+const HUB_OPEN_CROWD_MAX = 2; // crowdings over the hub fixture's open-group states (120 measured, before and after BUG-81; 12 after BUG-84; 0 after BUG-87; 2 with release 1.3.3's BUG-81 badges clear of boxes, two badges with no point clear of both a box and another line)
 test('l26 the hub fixture lays out within a budget of routings and of states their searches settle (the work counter), with no more open-group crowding than before', async () => {
   const { viewProjection, folderGroups, layoutGroupState } = await lazy();
   const m = hubModel();
@@ -1274,7 +1276,7 @@ test('l27c on the hub fixture a state laid out at several caps through a reused 
 // by its state and its lines: no pair of aggregated lines on one track and no count badge over another line, HUB_OPEN_CROWD_MAX in
 // all, all 0.
 const HUB_OPEN_SHARED_MAX = 0; // 89 before BUG-84, 1 after it, 0 after BUG-87
-const HUB_OPEN_BADGE_MAX = 0; // 31 before BUG-84, 10 after it, 0 after BUG-87
+const HUB_OPEN_BADGE_MAX = 2; // 31 before BUG-84, 10 after it, 0 after BUG-87, 2 with release 1.3.3's BUG-81 (a badge is kept off the boxes first)
 test('l28 the open-group states of the hub fixture are held to their measured crowding: at most HUB_OPEN_SHARED_MAX aggregated line pairs share a segment and HUB_OPEN_BADGE_MAX count badges sit over another line, HUB_OPEN_CROWD_MAX in all', async () => {
   const { viewProjection, folderGroups, layoutGroupState } = await lazy();
   const m = hubModel();
@@ -1354,4 +1356,438 @@ test('l29 stats.repairs equals the repairs of the drawing whose output is the re
   assert.ok(states > 0 && told > 0, `some state has drawings that differ in repairs, so the pick is told apart (${told} of ${states})`);
   assert.ok(notFirst > 0, `some state keeps a drawing whose repairs differ from the first drawing's, so repairs taken from the first are caught (${notFirst} of ${states})`);
   assert.ok(notLast > 0, `some state keeps a drawing whose repairs differ from the last drawing's, so repairs taken from the last are caught (${notLast} of ${states})`);
+});
+
+// A generic ER model: 19 entities in six unconnected clusters (a parent with children, one foreign key each)
+const erClusters = () => {
+  const sizes = [4, 4, 3, 3, 3, 2];
+  const entities = [];
+  const relations = [];
+  sizes.forEach((n, c) => {
+    for (let i = 0; i < n; i++) {
+      const fields = [{ name: 'id', type: 'INTEGER', pk: true, provenance: 'declared' }];
+      for (let f = 0; f < 3 + ((c + i) % 3); f++) fields.push({ name: `col_${f}`, type: 'TEXT', provenance: 'declared' });
+      if (i > 0) fields.push({ name: 'parent_id', type: 'INTEGER', provenance: 'declared' });
+      entities.push({ id: `c${c}_e${i}`, store: 'main-db', name: `c${c}_e${i}`, kind: 'table', fields, indexes: [], evidence: [{ path: 'db/schema.sql', lines: '1-2' }] });
+      if (i > 0) relations.push({ from: { entity: `c${c}_e${i}`, field: 'parent_id' }, to: { entity: `c${c}_e0`, field: 'id' }, cardinality: 'n-1', kind: 'fk', provenance: 'declared' });
+    }
+  });
+  const m = clone(model);
+  m.entities = entities;
+  m.relations = relations;
+  return m;
+};
+
+test('l32 an ER model of 19 entities in unconnected clusters is packed to a drawing near 16:9, entities do not overlap, and two runs are byte-identical', async () => {
+  const { layoutModel } = await lazy();
+  const m = erClusters();
+  assert.equal(m.entities.length, 19);
+  const a = await layoutModel(m);
+  const b = await layoutModel(clone(m));
+  assert.equal(JSON.stringify(a.er), JSON.stringify(b.er), 'two runs differ');
+  const rs = Object.values(a.er.entities);
+  assert.equal(rs.length, 19);
+  const pts = Object.values(a.er.relations).flatMap((r) => r.sections.flatMap((s) => [s.startPoint, ...(s.bendPoints ?? []), s.endPoint]));
+  const xs = [...rs.flatMap((r) => [r.x, r.x + r.w]), ...pts.map((p) => p.x)];
+  const ys = [...rs.flatMap((r) => [r.y, r.y + r.h]), ...pts.map((p) => p.y)];
+  const w = Math.max(...xs) - Math.min(...xs);
+  const h = Math.max(...ys) - Math.min(...ys);
+  const aspect = w / h;
+  assert.ok(aspect >= 1.2 && aspect <= 2.6, `the ER drawing is ${Math.round(w)} x ${Math.round(h)} (aspect ${aspect.toFixed(2)}), not near 16:9`);
+  for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) assert.ok(!overlap(rs[i], rs[j]), `entities ${i} and ${j} overlap`);
+  for (const r of Object.values(a.er.relations)) for (const s of r.sections) for (const p of [s.startPoint, s.endPoint]) assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y));
+});
+
+// BUG-87: one hub entity related to many others is one connected component, so ER_PACK could not separate it and the
+// component laid out very wide or very tall. A generic ER: one hub with 13 related entities plus 5 singletons.
+const erHub = () => {
+  const entities = [];
+  const relations = [];
+  const mk = (id, extra) => {
+    const fields = [{ name: 'id', type: 'INTEGER', pk: true, provenance: 'declared' }];
+    for (let f = 0; f < 3; f++) fields.push({ name: `col_${f}`, type: 'TEXT', provenance: 'declared' });
+    for (const x of extra) fields.push({ name: x, type: 'INTEGER', provenance: 'declared' });
+    entities.push({ id, store: 'main-db', name: id, kind: 'table', fields, indexes: [], evidence: [{ path: 'db/schema.sql', lines: '1-2' }] });
+  };
+  const spokes = Array.from({ length: 13 }, (_, i) => `spoke_${i}`);
+  mk('hub', []);
+  spokes.forEach((s) => {
+    mk(s, ['hub_id']);
+    relations.push({ from: { entity: s, field: 'hub_id' }, to: { entity: 'hub', field: 'id' }, cardinality: 'n-1', kind: 'fk', provenance: 'declared' });
+  });
+  for (let i = 0; i < 5; i++) mk(`single_${i}`, []);
+  const m = clone(model);
+  m.entities = entities;
+  m.relations = relations;
+  return m;
+};
+
+test('l33 an ER with one hub related to 13 entities plus 5 singletons lays out with an aspect between 1.0 and 2.6, no overlap, and byte-identical runs', async () => {
+  const { layoutModel } = await lazy();
+  const m = erHub();
+  assert.equal(m.entities.length, 19);
+  const a = await layoutModel(m);
+  const b = await layoutModel(clone(m));
+  assert.equal(JSON.stringify(a.er), JSON.stringify(b.er), 'two runs differ');
+  const rs = Object.values(a.er.entities);
+  assert.equal(rs.length, 19);
+  const pts = Object.values(a.er.relations).flatMap((r) => r.sections.flatMap((s) => [s.startPoint, ...(s.bendPoints ?? []), s.endPoint]));
+  const xs = [...rs.flatMap((r) => [r.x, r.x + r.w]), ...pts.map((p) => p.x)];
+  const ys = [...rs.flatMap((r) => [r.y, r.y + r.h]), ...pts.map((p) => p.y)];
+  const w = Math.max(...xs) - Math.min(...xs);
+  const h = Math.max(...ys) - Math.min(...ys);
+  const aspect = w / h;
+  assert.ok(aspect >= 1.0 && aspect <= 2.6, `the ER drawing is ${Math.round(w)} x ${Math.round(h)} (aspect ${aspect.toFixed(2)}), outside 1.0..2.6`);
+  for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) assert.ok(!overlap(rs[i], rs[j]), `entities ${i} and ${j} overlap`);
+});
+
+// BUG-93: the ER retry for a drawing outside ER_ASPECT had a tall branch (Coffman-Graham) but no fixture reached the wide one.
+// A generic ER: one long chain of 12 related entities, each with a few fields, is one connected component laid out as one wide row.
+const erChain = (n = 12) => {
+  const entities = [];
+  const relations = [];
+  for (let i = 0; i < n; i++) {
+    const fields = [{ name: 'id', type: 'INTEGER', pk: true, provenance: 'declared' }];
+    for (let f = 0; f < 3; f++) fields.push({ name: `col_${f}`, type: 'TEXT', provenance: 'declared' });
+    if (i > 0) fields.push({ name: 'prev_id', type: 'INTEGER', provenance: 'declared' });
+    entities.push({ id: `link_${i}`, store: 'main-db', name: `link_${i}`, kind: 'table', fields, indexes: [], evidence: [{ path: 'db/schema.sql', lines: '1-2' }] });
+    if (i > 0) relations.push({ from: { entity: `link_${i}`, field: 'prev_id' }, to: { entity: `link_${i - 1}`, field: 'id' }, cardinality: 'n-1', kind: 'fk', provenance: 'declared' });
+  }
+  const m = clone(model);
+  m.entities = entities;
+  m.relations = relations;
+  return m;
+};
+
+test('l34 an ER whose first pass is wider than aspect 2.6 is laid out within 1.0..2.6, no overlap, and byte-identical runs', async () => {
+  const { layoutModel } = await lazy();
+  const m = erChain(12);
+  const a = await layoutModel(m);
+  const b = await layoutModel(clone(m));
+  assert.equal(JSON.stringify(a.er), JSON.stringify(b.er), 'two runs differ');
+  const rs = Object.values(a.er.entities);
+  assert.equal(rs.length, 12);
+  const pts = Object.values(a.er.relations).flatMap((r) => r.sections.flatMap((s) => [s.startPoint, ...(s.bendPoints ?? []), s.endPoint]));
+  const xs = [...rs.flatMap((r) => [r.x, r.x + r.w]), ...pts.map((p) => p.x)];
+  const ys = [...rs.flatMap((r) => [r.y, r.y + r.h]), ...pts.map((p) => p.y)];
+  const w = Math.max(...xs) - Math.min(...xs);
+  const h = Math.max(...ys) - Math.min(...ys);
+  const aspect = w / h;
+  assert.ok(aspect >= 1.0 && aspect <= 2.6, `the ER drawing is ${Math.round(w)} x ${Math.round(h)} (aspect ${aspect.toFixed(2)}), outside 1.0..2.6`);
+  for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) assert.ok(!overlap(rs[i], rs[j]), `entities ${i} and ${j} overlap`);
+  for (const r of Object.values(a.er.relations)) for (const s of r.sections) for (const p of [s.startPoint, s.endPoint]) assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y));
+});
+
+// BF9-R4: the wide-ER retry ran every ER_WRAP_FACTORS pass whenever the first pass was wider than 2.6, with no early exit. The retry
+// stops at the first try inside 1.0..2.6 and near 16:9, so the number of ER passes (stats.erPasses) stays well under a full sweep.
+test('l35 the wide-ER retry stops once a try is near 16:9: a 12-, 40- and 100-entity chain take at most 5 ER passes, not a full sweep of 12, and stay in aspect', async () => {
+  const { layoutModel } = await lazy();
+  const FULL_SWEEP = 12; // the first pass plus the 11 ER_WRAP_FACTORS tries
+  for (const n of [12, 40, 100]) {
+    const stats = {};
+    const m = erChain(n);
+    const a = await layoutModel(m, { stats });
+    assert.ok(Number.isInteger(stats.erPasses) && stats.erPasses >= 2, `${n} entities: erPasses is ${stats.erPasses}; a wide first pass owes at least one retry`);
+    // the first pass plus a bisection of the 11 factors: at most 1 + 4 passes, however long the chain
+    assert.ok(stats.erPasses <= 5, `${n} entities: ${stats.erPasses} ER passes; the retry did not stop near 16:9 (a full sweep is ${FULL_SWEEP})`);
+    const rs = Object.values(a.er.entities);
+    const pts = Object.values(a.er.relations).flatMap((r) => r.sections.flatMap((s) => [s.startPoint, ...(s.bendPoints ?? []), s.endPoint]));
+    const xs = [...rs.flatMap((r) => [r.x, r.x + r.w]), ...pts.map((p) => p.x)];
+    const ys = [...rs.flatMap((r) => [r.y, r.y + r.h]), ...pts.map((p) => p.y)];
+    const aspect = (Math.max(...xs) - Math.min(...xs)) / (Math.max(...ys) - Math.min(...ys));
+    assert.ok(aspect >= 1.0 && aspect <= 2.6, `${n} entities: aspect ${aspect.toFixed(2)} outside 1.0..2.6`);
+    assertRelationsRouted(a.er, m);
+  }
+  const hubStats = {};
+  await layoutModel(erHub(), { stats: hubStats });
+  assert.ok(hubStats.erPasses >= 1 && hubStats.erPasses <= 12, `the hub ER took ${hubStats.erPasses} ER passes`);
+});
+
+// BF9-R2: BUG-87 expects relations to stay routed, but the aspect cases above would pass if every relation lost its sections
+// (the aspect would then come from the entities alone). Every relation of the model has a layout entry, every entry has at least one
+// section with finite points, and the line's two ends touch the two entities it relates.
+const assertRelationsRouted = (er, m) => {
+  assert.equal(Object.keys(er.relations).length, m.relations.length, 'every relation has a layout entry');
+  const touches = (p, e) => p.x >= e.x - 1 && p.x <= e.x + e.w + 1 && p.y >= e.y - 1 && p.y <= e.y + e.h + 1;
+  for (const r of m.relations) {
+    const key = `${r.from.entity}.${r.from.field}->${r.to.entity}.${r.to.field}`;
+    const rel = er.relations[key];
+    assert.ok(rel && rel.sections.length >= 1, `${key}: no routed section`);
+    for (const s of rel.sections) for (const p of [s.startPoint, ...(s.bendPoints ?? []), s.endPoint]) assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y), `${key}: a point is not finite`);
+    const first = rel.sections[0].startPoint;
+    const last = rel.sections[rel.sections.length - 1].endPoint;
+    assert.ok(touches(first, er.entities[r.from.entity]), `${key}: the start does not touch ${r.from.entity}`);
+    assert.ok(touches(last, er.entities[r.to.entity]), `${key}: the end does not touch ${r.to.entity}`);
+  }
+};
+
+test('l36 the hub ER (13 relations) and the wide-chain ER keep every relation routed: a layout entry each, finite section points, both ends touching their entities', async () => {
+  const { layoutModel } = await lazy();
+  const hub = erHub();
+  const a = await layoutModel(hub);
+  assert.equal(hub.relations.length, 13);
+  assert.equal(Object.keys(a.er.relations).length, 13);
+  assertRelationsRouted(a.er, hub);
+  const chain = erChain(12);
+  const c = await layoutModel(chain);
+  assert.equal(Object.keys(c.er.relations).length, 11);
+  assertRelationsRouted(c.er, chain);
+});
+
+// BUG-78: a seed box that still holds its nodes is kept, so a view seeded from a large previous layout stayed as sparse as it was
+// (two unconnected nodes 250 units apart in a zone of 436 x 491). A view whose zone box is mostly empty is laid out compactly again;
+// a pinned node keeps its place, and the output stays deterministic.
+const sparseModel = () => {
+  const m = clone(model);
+  m.zones = m.zones.filter((z) => z.id === 'zb-web');
+  m.nodes = m.nodes.filter((n) => n.id === 'web-app' || n.id === 'local-prefs').map((n) => ({ ...n, parent: undefined }));
+  m.edges = [];
+  m.entities = [];
+  m.relations = [];
+  m.access = [];
+  m.sequences = [];
+  m.views = [{ id: 'pair', title: 'Pair', nodes: ['web-app', 'local-prefs'] }];
+  return m;
+};
+const areaOf = (r) => r.w * r.h;
+test('l37 a two-node view seeded from a large previous layout gets a bounded zone box, keeps a pin and stays deterministic', async () => {
+  const { layoutModel } = await lazy();
+  const m = sparseModel();
+  const fresh = await layoutModel(m);
+  const compact = fresh.views.pair;
+  const compactArea = areaOf(compact.zones['zb-web']);
+  // the previous layout: the second node moved far away, the zone box grown to hold both and then some
+  const big = clone(fresh);
+  const a = big.views.pair.nodes['web-app'];
+  const b = big.views.pair.nodes['local-prefs'];
+  b.x = a.x + a.w + 250; b.y = a.y + 300;
+  big.views.pair.zones['zb-web'] = { x: a.x - 40, y: a.y - 40, w: 436 + 400, h: 491 + 400 };
+  const first = await layoutModel(m, { layout: big });
+  const area = areaOf(first.views.pair.zones['zb-web']);
+  assert.ok(area <= compactArea * 1.5, `the zone box stayed ${Math.round(area)} units^2 against ${Math.round(compactArea)} compact`);
+  const na = first.views.pair.nodes['web-app'];
+  const nb = first.views.pair.nodes['local-prefs'];
+  assert.ok(inside(na, first.views.pair.zones['zb-web']) && inside(nb, first.views.pair.zones['zb-web']), 'the nodes lie inside the zone');
+  assert.ok(!overlap(na, nb), 'the nodes do not overlap');
+  assert.ok(Math.abs(nb.y - na.y) < 250, `the nodes still sit ${Math.round(Math.abs(nb.y - na.y))} apart`);
+  // deterministic: two runs, and its own output as the seed, are byte-identical
+  const second = await layoutModel(clone(m), { layout: clone(big) });
+  assert.equal(JSON.stringify(second), JSON.stringify(first), 'two runs differ');
+  const again = await layoutModel(m, { layout: first });
+  assert.equal(JSON.stringify(again.views), JSON.stringify(first.views), 'seeding with its own output must be a fixed point');
+  // a pin survives the compaction, exactly, and carries its flag
+  const pinned = clone(big);
+  pinned.views.pair.nodes['local-prefs'] = { ...b, x: b.x + 40, y: b.y + 40, pinned: true };
+  const withPin = await layoutModel(m, { layout: pinned });
+  const p = withPin.views.pair.nodes['local-prefs'];
+  assert.deepEqual([p.x, p.y, p.pinned], [b.x + 40, b.y + 40, true], 'the pinned node moved');
+  const q = withPin.views.pair.nodes['web-app'];
+  assert.ok(!overlap(p, q) && inside(p, withPin.views.pair.zones['zb-web']) && inside(q, withPin.views.pair.zones['zb-web']), 'the pin and its neighbour fit the zone');
+  const withPin2 = await layoutModel(m, { layout: clone(pinned) });
+  assert.equal(JSON.stringify(withPin2), JSON.stringify(withPin), 'two pinned runs differ');
+  assert.equal(JSON.stringify((await layoutModel(m, { layout: withPin })).views), JSON.stringify(withPin.views), 'the pinned output is not a fixed point');
+});
+
+// BUG-81: in a grouped view, a count badge sat on the edge of a box, and with a group open a line ran through the open frame's title
+// (the group's label and node count, drawn at the frame's top left). In every state - the overview and each one-group-open state - no
+// count badge overlaps a box, and in an open state no line crosses the frame's title band (its top left, as wide as the label).
+test('l38 in a grouped view with an open group no count badge overlaps a box and no line crosses the open frame\'s title band', async () => {
+  const { layoutModel } = await lazy();
+  const m = hubModel();
+  const lay = await layoutModel(m);
+  const g = lay.views.system.groups;
+  assert.ok(g && g.list.length >= 12, 'the fixture is grouped');
+  const bad = [];
+  for (const [name, state, open] of [['collapsed', g.collapsed, null], ...Object.entries(g.open).map(([id, st]) => [`open ${id}`, st, id])]) {
+    const boxes = Object.entries(state.nodes).filter(([id]) => id !== open).map(([id, r]) => ({ id, ...r }));
+    for (const [k, route] of Object.entries(state.edges)) {
+      for (const [type, p] of Object.entries(route.badges ?? {})) {
+        const count = m.edges.filter((e) => (g.of[e.from] && g.of[e.from] !== open ? g.of[e.from] : e.from) + '>' + (g.of[e.to] && g.of[e.to] !== open ? g.of[e.to] : e.to) === k && e.type === type).length;
+        const w = badgeW(count), pill = { x: p.x - w / 2, y: p.y - BADGE_H / 2, w, h: BADGE_H };
+        for (const b of boxes) if (overlap(pill, b)) bad.push(`${name}: the ${k} ${type} badge overlaps ${b.id}`);
+      }
+    }
+    if (open) {
+      const f = state.nodes[open], label = g.list.find((x) => x.id === open).label;
+      // the title is the label at 10px from the left and 19px down, and "N nodes" at 34px: a band 8.2px a character wide, 38px tall
+      const band = { x: f.x, y: f.y, w: Math.min(f.w, label.length * 8.2 + 14), h: 38 };
+      for (const [k, route] of Object.entries(state.edges)) {
+        for (const [type, p] of Object.entries(route.badges ?? {})) {
+          const count = m.edges.filter((e) => (g.of[e.from] && g.of[e.from] !== open ? g.of[e.from] : e.from) + '>' + (g.of[e.to] && g.of[e.to] !== open ? g.of[e.to] : e.to) === k && e.type === type).length;
+          const w = badgeW(count);
+          if (overlap({ x: p.x - w / 2, y: p.y - BADGE_H / 2, w, h: BADGE_H }, band)) bad.push(`${name}: the ${k} ${type} badge overlaps the frame title`);
+        }
+      }
+      for (const [k, route] of Object.entries(state.edges)) {
+        const pts = routePts(route);
+        if (pts.slice(1).some((q, i) => segInside(pts[i], q, band))) bad.push(`${name}: the ${k} line crosses the frame title`);
+      }
+    }
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('l39 in every view of the golden fixture each zone box is at least its label width at 11px plus padding', async () => {
+  const { layoutModel } = await lazy();
+  const layout = await layoutModel(model);
+  const need = (z) => String(z.label ?? z.id).length * 8.2 + 24; // 11px capitals with letter spacing, plus the box padding
+  const frames = [['whole system', layout.graph], ...Object.entries(layout.views).map(([id, v]) => [`view ${id}`, v])];
+  const bad = [];
+  for (const [name, frame] of frames) {
+    for (const [id, box] of Object.entries(frame.zones)) {
+      const z = model.zones.find((x) => x.id === id);
+      if (box.w + 0.01 < need(z)) bad.push(`${name}: zone ${id} is ${box.w}px wide, its label needs ${need(z).toFixed(1)}px`);
+    }
+  }
+  assert.ok(frames.length > 1, 'the golden fixture has views');
+  assert.deepEqual(bad, []);
+});
+
+// BUG-95-7q7: Zones.boxes widens a seeded zone box to its label width but never checked the neighbouring zones, so a narrow zone with a
+// long label, seeded right beside another zone, grew into it. A seeded re-layout keeps every zone box clear of every other and wide
+// enough for its label, in the whole-system graph and in each view.
+const twoZoneModel = () => {
+  const m = clone(model);
+  m.zones = m.zones.filter((z) => z.id === 'zb-web' || z.id === 'zg-ingress');
+  m.nodes = m.nodes.filter((n) => n.id === 'web-app' || n.id === 'ingress-gw').map((n) => ({ ...n, parent: undefined }));
+  m.edges = [];
+  m.entities = [];
+  m.relations = [];
+  m.access = [];
+  m.sequences = [];
+  m.views = [{ id: 'pair', title: 'Pair', nodes: ['web-app', 'ingress-gw'] }];
+  return m;
+};
+test('l40 a seeded layout with a narrow zone of a long label beside another zone re-lays with no zone box overlap and the label fitting', async () => {
+  const { layoutModel } = await lazy();
+  const m = twoZoneModel();
+  const fresh = await layoutModel(m);
+  const need = (id) => String(m.zones.find((z) => z.id === id).label ?? id).length * 8.2 + 24;
+  // the seed: each zone box hugs its node (narrower than the label of zb-web) and the two sit side by side, 60px between the nodes, left to right
+  const seed = clone(fresh);
+  for (const frame of [seed.graph, seed.views.pair]) {
+    const a = frame.nodes['web-app'], b = frame.nodes['ingress-gw'];
+    a.x = 100; a.y = 100; b.x = a.x + a.w + 60; b.y = 100;
+    frame.zones['zb-web'] = { x: a.x - 12, y: a.y - 36, w: a.w + 24, h: a.h + 48 };
+    frame.zones['zg-ingress'] = { x: b.x - 12, y: b.y - 36, w: b.w + 24, h: b.h + 48 };
+  }
+  assert.ok(seed.graph.zones['zb-web'].w < need('zb-web'), 'the seeded zone is narrower than its label');
+  const next = await layoutModel(m, { layout: seed });
+  const bad = [];
+  for (const [name, frame] of [['whole system', next.graph], ['view pair', next.views.pair]]) {
+    const ids = Object.keys(frame.zones);
+    assert.equal(ids.length, 2, `${name}: both zones have a box`);
+    for (const id of ids) {
+      if (frame.zones[id].w + 0.01 < need(id)) bad.push(`${name}: zone ${id} is ${frame.zones[id].w}px wide, its label needs ${need(id).toFixed(1)}px`);
+    }
+    if (overlap(frame.zones[ids[0]], frame.zones[ids[1]])) bad.push(`${name}: zone boxes ${ids[0]} and ${ids[1]} overlap`);
+    for (const n of Object.values(m.nodes)) if (frame.nodes[n.id] && !inside(frame.nodes[n.id], frame.zones[n.zone])) bad.push(`${name}: ${n.id} lies outside zone ${n.zone}`);
+  }
+  assert.deepEqual(bad, []);
+  const again = await layoutModel(clone(m), { layout: clone(seed) });
+  assert.equal(JSON.stringify(again), JSON.stringify(next), 'two runs differ');
+});
+
+// the same, with a zone on each side of the narrow long-labelled one: neither side has room, so the neighbouring members shift
+test('l41 a narrow long-labelled zone boxed in by a zone on each side re-lays with no zone box overlap, the label fitting and the nodes inside their zones', async () => {
+  const { layoutModel } = await lazy();
+  const m = twoZoneModel();
+  m.zones = clone(model).zones.filter((z) => ['zx-partners', 'zb-web', 'zg-ingress'].includes(z.id));
+  m.nodes = clone(model).nodes.filter((n) => ['carrier-api', 'web-app', 'ingress-gw'].includes(n.id)).map((n) => ({ ...n, parent: undefined }));
+  m.views = [{ id: 'trio', title: 'Trio', nodes: ['carrier-api', 'web-app', 'ingress-gw'] }];
+  const fresh = await layoutModel(m);
+  const need = (id) => String(m.zones.find((z) => z.id === id).label ?? id).length * 8.2 + 24;
+  const seed = clone(fresh);
+  for (const frame of [seed.graph, seed.views.trio]) {
+    let x = 100;
+    for (const [id, zone] of [['carrier-api', 'zx-partners'], ['web-app', 'zb-web'], ['ingress-gw', 'zg-ingress']]) {
+      const n = frame.nodes[id];
+      n.x = x; n.y = 100;
+      frame.zones[zone] = { x: n.x - 12, y: n.y - 36, w: n.w + 24, h: n.h + 48 };
+      x += n.w + 60;
+    }
+  }
+  assert.ok(seed.graph.zones['zb-web'].w < need('zb-web'), 'the seeded zone is narrower than its label');
+  const next = await layoutModel(m, { layout: seed });
+  const bad = [];
+  for (const [name, frame] of [['whole system', next.graph], ['view trio', next.views.trio]]) {
+    const ids = Object.keys(frame.zones);
+    assert.equal(ids.length, 3, `${name}: every zone has a box`);
+    for (const id of ids) if (frame.zones[id].w + 0.01 < need(id)) bad.push(`${name}: zone ${id} is ${frame.zones[id].w}px wide, its label needs ${need(id).toFixed(1)}px`);
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) if (overlap(frame.zones[ids[i]], frame.zones[ids[j]])) bad.push(`${name}: zone boxes ${ids[i]} and ${ids[j]} overlap`);
+    for (const n of m.nodes) if (!inside(frame.nodes[n.id], frame.zones[n.zone])) bad.push(`${name}: ${n.id} lies outside zone ${n.zone}`);
+  }
+  assert.deepEqual(bad, []);
+  const again = await layoutModel(clone(m), { layout: clone(seed) });
+  assert.equal(JSON.stringify(again), JSON.stringify(next), 'two runs differ');
+  assert.equal(JSON.stringify((await layoutModel(m, { layout: next })).graph), JSON.stringify(next.graph), 'the output is not a fixed point');
+});
+
+// BF9-R1: the seeded branch ran a full fresh ELK layout for the global graph and for every view just to compare zone areas, so a
+// seeded layout that was already compact paid for ELK it did not need. A cheap precheck (a zone box clearly bigger than its members
+// need) now gates that run. `stats` is an observer: layoutModel(model, { layout, stats }) counts the fresh runs in stats.freshElkRuns.
+test('l42 a dense seeded layout runs no fresh ELK layout, a sparse one still does, and the output is unchanged', async () => {
+  const { layoutModel } = await lazy();
+  // dense: the golden layout seeded with itself is a fixed point and needs no fresh run at all
+  const first = await layoutModel(model);
+  const denseStats = {};
+  const dense = await layoutModel(model, { layout: first, stats: denseStats });
+  assert.equal(denseStats.freshElkRuns, 0, 'a compact seeded layout still ran a fresh ELK layout');
+  assert.equal(JSON.stringify(dense), JSON.stringify(first), 'seeding with its own output must be a fixed point');
+  // a new node added to a dense seed: still compact, still no fresh run
+  const grown = withNewNode();
+  const grownStats = {};
+  await layoutModel(grown, { layout: first, stats: grownStats });
+  assert.equal(grownStats.freshElkRuns, 0, 'a seeded layout with one parked node ran a fresh ELK layout');
+  // sparse: the l37 setup (a zone box far larger than its two nodes) still runs the fresh layout, and compacts
+  const m = sparseModel();
+  const fresh = await layoutModel(m);
+  const big = clone(fresh);
+  const a = big.views.pair.nodes['web-app'];
+  const b = big.views.pair.nodes['local-prefs'];
+  b.x = a.x + a.w + 250; b.y = a.y + 300;
+  big.views.pair.zones['zb-web'] = { x: a.x - 40, y: a.y - 40, w: 436 + 400, h: 491 + 400 };
+  const sparseStats = {};
+  const out = await layoutModel(m, { layout: big, stats: sparseStats });
+  assert.ok(sparseStats.freshElkRuns >= 1, 'a sparse seeded view skipped the fresh ELK layout');
+  assert.ok(areaOf(out.views.pair.zones['zb-web']) <= areaOf(fresh.views.pair.zones['zb-web']) * 1.5, 'the sparse view was not compacted');
+  // the observer changes nothing: the same call without it is byte-identical
+  assert.equal(JSON.stringify(await layoutModel(m, { layout: clone(big) })), JSON.stringify(out), 'stats changed the output');
+});
+
+// BUG-99: the wide-ER search bisects ER_WRAP_FACTORS on the assumption that the aspect grows with the factor. When it does not
+// (a non-monotone input) the bisection can end having visited only out-of-bounds tries while an unvisited factor is in bounds. The
+// search is a pure helper (a factor list and an aspect-of-factor function), so a stubbed sequence tests it deterministically.
+test('l43 the wide-ER wrap search sweeps the factors the bisection skipped when it found no in-bounds try, keeps the nearest to 16:9, and stays at 4 passes when the aspect is monotone', async () => {
+  const { searchErWrap, ER_WRAP_FACTORS: F } = await lazy();
+  assert.equal(F.length, 11);
+  const run = async (by, base = 5) => {
+    const seen = [];
+    const out = await searchErWrap(F, async (c) => { seen.push(c); return by(F.indexOf(c)); }, base);
+    return { ...out, seen };
+  };
+  // monotone: the aspect grows with the index; the bisection alone ends on the in-bounds index 10 in 4 passes and sweeps nothing
+  const mono = await run((i) => 0.3 + i * 0.1);
+  assert.equal(mono.passes, 4, 'monotone: the bisection should use 4 passes');
+  assert.equal(mono.seen.length, 4);
+  assert.equal(mono.index, 10);
+  // non-monotone: the bisection visits indices 5, 2, 0, all wider than the target and out of bounds; index 1 alone is in bounds
+  const a = await run((i) => (i === 1 ? 1.9 : 3.5));
+  assert.equal(a.index, 1, 'the in-bounds factor the bisection skipped was not found');
+  assert.equal(a.factor, F[1]);
+  assert.deepEqual(a.seen, [F[5], F[2], F[0], F[1]], 'the sweep did not run in factor order after the bisection');
+  assert.equal(a.passes, 4);
+  // an in-bounds try farther from 16:9 than ER_NEAR does not end the sweep; the sweep ends at the first near try (index 9)
+  const b = await run((i) => (i === 7 ? 2.4 : i === 9 ? 2.0 : 3.5));
+  assert.equal(b.index, 9, 'the nearest in-bounds try was not kept');
+  assert.equal(b.passes, 10, 'the sweep should stop at the near-16:9 try after the 3 bisection passes and the 7 lower unvisited factors');
+  assert.equal(new Set(b.seen).size, b.seen.length, 'a factor was tried twice');
+  // nothing in bounds anywhere: every factor is tried once and the nearest to 16:9 is kept
+  const c = await run((i) => (i === 4 ? 2.8 : 3 + i * 0.1));
+  assert.equal(c.index, 4);
+  assert.equal(c.passes, 11);
+  // nothing beats the first pass: no factor is chosen
+  const d = await run(() => 9, 5);
+  assert.equal(d.index, -1);
+  assert.equal(d.factor, undefined);
 });

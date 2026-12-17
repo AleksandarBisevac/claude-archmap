@@ -1,0 +1,28 @@
+{
+  "gates": {
+    "full suite: TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-16T12:14:23Z",
+    "basis": "`env TMPDIR=/tmp node --test --test-name-pattern=^v7[67] tests/viewer.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: gesturestart is default-prevented; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "assets/viewer/viewer.js: the Safari gesturestart/gesturechange/gestureend listeners were registered only when window.GestureEvent exists, so no synthetic event could reach them (and Chrome never ran the path); they are now registered unconditionally (non-Safari browsers never fire them). Added exported pure gestureZoom(k, scale): k*scale, and k unchanged for a scale that is missing, zero, negative, non-finite or not a number (the handler previously computed k*undefined = NaN). gesturechange uses it. docs/architecture/archmap.html re-rendered with `node scripts/render.mjs docs/architecture/architecture.model.json --layout docs/architecture/architecture.layout.json` (exit 0) so r10 (committed viewer is current) stays green. tests/viewer.test.mjs: v76 real-browser (trusted-input CDP page) test dispatching plain Events with scale/clientX/clientY: gesturestart default-prevented and no zoom; gesturechange 1.2 gives k0*1.2 with the node under the gesture point held within 1.5px; a following 0.8 is 0.8*k0 (relative to start, not previous); 100 clamps to 400%, 0.0001 to minScale; missing/0/NaN/-1 scale leaves k finite and not jumping; gestureend prevented and a later gesturechange does not zoom; next gesture starts from current k; page scrollY and visualViewport scale unchanged. v77 node:test for gestureZoom. Full suite: exit 0, ALL PASS 753/753 (before re-render r10 failed because the committed archmap.html embedded the old viewer.js; fixed by re-render). Dependants: docs/architecture/architecture.model.json, tests/readme.test.mjs, tests/viewer.test.mjs, viewer.css, scripts/export.mjs, scripts/render.mjs, tests/export.test.mjs still correct: only the gesture listener registration and a new exported helper changed, no markup, CSS, model or render API change; archmap.html changed only by the re-embedded viewer.js, which readme.test.mjs r10 verifies; skills/README/CHANGELOG/commands docs do not describe gesture handling.",
+    "descriptive": "Safari pinch zoom is now registered in every browser and tested with synthetic gesture events (zoom at the cursor, clamped range), and a gesture without a usable scale no longer sets the zoom to NaN."
+  },
+  "testsAdded": [
+    "v76 real-browser synthetic gesture events: zoom about the gesture point, relative to start, clamped to 400% and the floor, bad scale ignored, gestureend ends it",
+    "v77 pure gestureZoom mapping node:test cases"
+  ],
+  "casesAdded": [
+    [
+      "v76",
+      "v77"
+    ]
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:382a4a5c5e6adafdd62a2af478870837e5a880be5923d45d6ecdfbac81995fd6\",\"dirtyDigest\":\"sha256:855a735e6af99fdbaab436a7d9bda317ce276fb7b2c5bb5c36d65478e7eda9c1\",\"dirtyPaths\":{\"assets/viewer/viewer.js\":\"dbc85bf0cf2de497\",\"docs/architecture/archmap.html\":\"94bca4c1ec814058\",\"tests/viewer.test.mjs\":\"5f30d9d1d8decdaf\"},\"head\":\"aa342c1\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"assets/viewer/viewer.js\",\"docs/architecture/archmap.html\",\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:aa7c21a615e31db4a42c35f94ce3458ffdfa8e4b42d983942c4e64dc6be176d7\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

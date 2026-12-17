@@ -19,16 +19,109 @@ const num = v => Math.round(v * 100) / 100;
    its text past reading, so below FIG_MIN_SCALE the figure opens at the floor and scrolls sideways; Fit stays one click away.
    naturalW is the drawing's width in px, availW the panel's. fit is the true whole-drawing scale (never above 1). */
 // The floor is derived from a minimum drawn font, not a fixed fraction: the smallest svg text (SMALLEST_FIG_FONT user units, the
-// .msg .numt badge number in viewer.css) must still draw at MIN_FONT_PX or more, so the floor is MIN_FONT_PX / SMALLEST_FIG_FONT (~0.89).
-const MIN_FONT_PX = 8.5;
-const SMALLEST_FIG_FONT = 9.5;
+// .msg .numt badge number in viewer.css) must still draw at MIN_FONT_PX or more, so the floor is MIN_FONT_PX / SMALLEST_FIG_FONT (~0.86).
+// BUG-79: every svg text rule is at least 11px, and the floor draws that smallest text at 9.5px (it was 9.5px text drawn at 8.5px).
+const MIN_FONT_PX = 9.5;
+const SMALLEST_FIG_FONT = 11;
 const FIG_MIN_SCALE = MIN_FONT_PX / SMALLEST_FIG_FONT;
+// a drawing that misses fitting by less than this (in scale) opens fitted: scrolling a few px sideways for it helps nobody
+const FIT_TOLERANCE = 0.02;
 function figureScale(naturalW, availW){
   const nat = Math.max(1, naturalW), avail = Math.max(0, availW);
   const fit = Math.min(1, avail / nat);
-  const fitted = fit >= FIG_MIN_SCALE;
+  const fitted = fit >= FIG_MIN_SCALE - FIT_TOLERANCE;
   return {fit:fit, scale:fitted ? fit : FIG_MIN_SCALE, fitted:fitted, scrolls:!fitted};
 }
+
+/* Figure camera (pure). One layout unit is one CSS px at k = 1 (100%), at every screen width. The camera is native scroll: the zoom
+   k is the svg's drawn size over its viewBox, the pan is the canvas's scroll offsets. cam is {k, x, y} with x, y the scroll offsets
+   in px; nat is the drawing's {w, h} in layout units; avail is the canvas's client {w, h} in px. A drawing smaller than the canvas
+   is centred in it (offX, offY) and does not scroll. */
+const ZOOM_MAX = 4, ZOOM_FLOOR = 0.25, ZOOM_EPS = 1e-3;
+const ZOOM_STOPS = [0.1, 0.25, 0.33, 0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 2, 3, 4];
+// the whole drawing in view, never enlarged past cap; availH <= 0 fits the width only
+function fitScale(natW, natH, availW, availH, cap){
+  let k = Math.min(cap === undefined ? 1 : cap, Math.max(0, availW) / Math.max(1, natW));
+  if (availH > 0) k = Math.min(k, availH / Math.max(1, natH));
+  return k;
+}
+// the lowest zoom: ZOOM_FLOOR, or Fit when Fit is lower, so Fit is always reachable
+const minScale = (natW, natH, availW, availH) => Math.min(ZOOM_FLOOR, fitScale(natW, natH, availW, availH));
+const clampScale = (k, min, max) => Math.min(max === undefined ? ZOOM_MAX : max, Math.max(min, k));
+// a wheel event's zoom: deltaY in px (a line is 16, a page 400), limited to +-50 per event; a mouse notch is about 1.41x
+function wheelZoom(k, deltaY, deltaMode){
+  const px = Math.max(-50, Math.min(50, deltaY * (deltaMode === 1 ? 16 : deltaMode === 2 ? 400 : 1)));
+  return k * Math.pow(2, -px * 0.01);
+}
+// a Safari gesture's zoom: the start zoom times the cumulative scale; a scale that is not a positive finite number leaves k alone
+function gestureZoom(k, scale){
+  return typeof scale === "number" && isFinite(scale) && scale > 0 ? k * scale : k;
+}
+// the next stop of the ladder above (dir > 0) or below k; the ends stay
+function zoomStep(k, dir){
+  if (dir > 0){ const up = ZOOM_STOPS.find(s => s > k + ZOOM_EPS); return up === undefined ? ZOOM_STOPS[ZOOM_STOPS.length - 1] : up; }
+  const down = ZOOM_STOPS.filter(s => s < k - ZOOM_EPS).pop();
+  return down === undefined ? ZOOM_STOPS[0] : down;
+}
+// the scroll limits at k, and the offset that centres a drawing smaller than the canvas
+function panBounds(k, nat, avail){
+  const w = nat.w * k, h = nat.h * k;
+  return {maxX:Math.max(0, w - avail.w), maxY:Math.max(0, h - avail.h), offX:Math.max(0, (avail.w - w) / 2), offY:Math.max(0, (avail.h - h) / 2)};
+}
+function clampPan(cam, nat, avail){
+  const b = panBounds(cam.k, nat, avail);
+  return {k:cam.k, x:Math.min(b.maxX, Math.max(0, cam.x)), y:Math.min(b.maxY, Math.max(0, cam.y))};
+}
+// zoom to k2 keeping the drawing point under the canvas point (px, py) where it is (exact once the drawing overflows the canvas)
+function zoomAt(cam, k2, px, py, nat, avail){
+  const b1 = panBounds(cam.k, nat, avail), b2 = panBounds(k2, nat, avail);
+  const ux = (cam.x + px - b1.offX) / cam.k, uy = (cam.y + py - b1.offY) / cam.k;
+  return clampPan({k:k2, x:ux * k2 + b2.offX - px, y:uy * k2 + b2.offY - py}, nat, avail);
+}
+// the drawing point (layout units) at the canvas centre, and back: a camera kept across a resize or a tab switch
+function cameraCentre(cam, nat, avail){
+  const b = panBounds(cam.k, nat, avail);
+  return {k:cam.k, cx:(cam.x + avail.w / 2 - b.offX) / cam.k, cy:(cam.y + avail.h / 2 - b.offY) / cam.k};
+}
+function cameraFromCentre(c, nat, avail){
+  const b = panBounds(c.k, nat, avail);
+  return clampPan({k:c.k, x:c.cx * c.k + b.offX - avail.w / 2, y:c.cy * c.k + b.offY - avail.h / 2}, nat, avail);
+}
+/* rect ({x, y, w, h} in layout units from the drawing's top-left corner) brought into view with pad px around it, by the least
+   scroll; k is lowered only when the rect does not fit at k, and never below Fit */
+function revealRect(cam, rect, nat, avail, pad){
+  const p = pad === undefined ? 24 : pad;
+  let k = cam.k;
+  const need = Math.min((avail.w - 2 * p) / Math.max(1e-9, rect.w), (avail.h - 2 * p) / Math.max(1e-9, rect.h));
+  if (need < k) k = Math.max(fitScale(nat.w, nat.h, avail.w, avail.h), need);
+  const b = panBounds(k, nat, avail);
+  const axis = (at, lo, hi, size) => hi - lo > size ? (lo + hi - size) / 2 : lo < at ? lo : hi > at + size ? hi - size : at;
+  return clampPan({k:k,
+    x:axis(cam.x, rect.x * k + b.offX - p, (rect.x + rect.w) * k + b.offX + p, avail.w),
+    y:axis(cam.y, rect.y * k + b.offY - p, (rect.y + rect.h) * k + b.offY + p, avail.h)}, nat, avail);
+}
+const CAMERA_KEYS = {"+":"in", "=":"in", "-":"out", "_":"out", "0":"reset", "1":"fit", "f":"fit", "F":"fit"};
+const cameraKey = key => Object.prototype.hasOwnProperty.call(CAMERA_KEYS, key) ? CAMERA_KEYS[key] : null;
+/* The canvas height, chosen when the drawing changes and held while zooming: the drawing at its opening scale, at least 240px, at most
+   the cap - the viewport height less 140px (at least 320px) so the sticky nav, the control row and the canvas fit on one screen, and
+   60% of the viewport height on a phone (under 640px wide) so the page above and below stays reachable for scrolling. */
+function canvasHeight(natH, kOpen, viewH, viewW, inset){
+  const cap = Math.floor((viewW < 640 ? 0.6 * viewH : Math.max(320, viewH - 140)) + 1e-9);
+  // BUG-88: the band the zoom row floats over (inset px, at the top or the bottom) is part of the canvas, outside the drawing
+  return Math.min(cap, Math.max(Math.min(240, cap), Math.ceil(natH * kOpen + (inset || 0) - 1e-9)));
+}
+// BUG-88: the canvas reserves a band as high as its zoom row (the row's own height and a gap of FIG_BAR_GAP above and below it), so the
+// drawing never starts under the row; the camera works on the rest of the canvas. The band is at the top, in every figure.
+const FIG_BAR_GAP = 8;
+const barInset = barH => barH > 0 ? Math.ceil(barH) + 2 * FIG_BAR_GAP : 0;
+// which of Fit and 100% read as pressed: derived from k, not from the button clicked last (a small drawing: both)
+const scaleButtons = (k, fit) => ({fit:Math.abs(k - fit) < ZOOM_EPS, full:Math.abs(k - 1) < ZOOM_EPS});
+// the canvas edges with drawing scrolled out of view behind them ("l", "r", "t", "b", in that order): where the edge shadows go
+function canvasEdges(sl, st, sw, sh, cw, ch){
+  return (sl > 1 ? "l" : "") + (sl < sw - cw - 1 ? "r" : "") + (st > 1 ? "t" : "") + (st < sh - ch - 1 ? "b" : "");
+}
+// the drag distance (px) a press must move before it pans; a shorter press is a click
+const PAN_THRESHOLD = 4;
 
 /* Figure start (pure): the scroll position a figure that opens at the floor starts from. The drawing's left edge can be an empty
    zone corner, so the first screen would show no component: pick the window of availW px (starting just left of a component, within
@@ -60,15 +153,17 @@ function figureStart(items, availW, totalW){
   }
   return best;
 }
-/* Figure focus (pure, P20.6): the scroll that brings a set of components into a figure drawn at `scale` - their span (with a 16px
-   margin) centred in the panel and kept inside the scrollable range - or null when the span is wider than the panel at that
-   scale (the caller then fits the whole drawing). items are {x, w} in the drawing's own units from its left edge. */
-function figureFocus(items, availW, totalW, scale){
-  if (!items || !items.length || !(availW > 0)) return 0;
-  const x0 = Math.min.apply(null, items.map(i => i.x)) * scale - 16, x1 = Math.max.apply(null, items.map(i => i.x + i.w)) * scale + 16;
-  if (x1 - x0 > availW) return null;
-  const max = Math.max(0, Math.round(totalW * scale - availW));
-  return Math.min(max, Math.max(0, Math.round((x0 + x1) / 2 - availW / 2)));
+
+/* Figure start on both axes (pure): {x, y}, the scroll offsets a floor-opened figure starts from. A canvas that also overflows
+   vertically can open on an empty band at the top, so the window is chosen on both axes: x as figureStart picks it over every
+   component, then y over the components that sit in that horizontal window (the same rule on the transposed boxes). items are
+   {x, y, w, h} in px from the drawing's top-left; avail and total are {w, h} in px. An axis that does not overflow starts at 0. */
+function figureStartXY(items, avail, total){
+  if (!items || !items.length) return {x:0, y:0};
+  const x = figureStart(items, avail.w, total.w);
+  const inX = items.filter(i => i.x + i.w / 2 >= x && i.x + i.w / 2 <= x + avail.w);
+  const y = figureStart((inX.length ? inX : items).map(i => ({x:i.y, w:i.h})), avail.h, total.h);
+  return {x:x, y:y};
 }
 
 // relation types: colour comes from the CSS (--rel-<type>); dash pattern and width make each type readable without colour.
@@ -511,7 +606,7 @@ function erMarkup(model, erLayout, opts){
   sc.cards.forEach(c => {
     const hd = "M" + c.x + "," + (c.y + 30) + " V" + (c.y + 7) + " Q" + c.x + "," + c.y + " " + (c.x + 7) + "," + c.y +
       " H" + (c.x + c.w - 7) + " Q" + (c.x + c.w) + "," + c.y + " " + (c.x + c.w) + "," + (c.y + 7) + " V" + (c.y + 30) + " Z";
-    h += '<g class="ent prov-' + c.prov + ' ek-' + esc(c.kind) + '" data-entity="' + esc(c.id) + '" tabindex="0" role="button" aria-label="' + esc(c.name + ", " + c.kind + " in " + c.store + ", " + c.fields.length + " fields") + '">' +
+    h += '<g class="ent prov-' + c.prov + ' ek-' + esc(c.kind) + '" data-entity="' + esc(c.id) + '" tabindex="-1" role="button" aria-label="' + esc(c.name + ", " + c.kind + " in " + c.store + ", " + c.fields.length + " fields") + '">' +
       '<rect class="eb" x="' + c.x + '" y="' + c.y + '" width="' + c.w + '" height="' + c.h + '" rx="7"/>' +
       '<path class="ehd" d="' + hd + '"/>' +
       '<text class="en" x="' + (c.x + 10) + '" y="' + (c.y + 19.5) + '">' + esc(c.name) + '</text>' +
@@ -1247,7 +1342,10 @@ if (typeof document === "undefined"){
   if (typeof module !== "undefined" && module && typeof module === "object") {
     module.exports = {nodeNotesHtml:nodeNotesHtml, coverageSourcesHtml:coverageSourcesHtml,monolithRows:monolithRows,monolithNoteHtml:monolithNoteHtml, sectionsOf:sectionsOf, sectionsHtml:sectionsHtml, parentLinkHtml:parentLinkHtml, findPath:findPath, lineageOf:lineageOf, searchModel:searchModel, crudMatrix:crudMatrix, crudHtml:crudHtml,
       erScene:erScene, erMarkup:erMarkup, crowFoot:crowFoot, manyEnds:manyEnds, relationKeys:relationKeys, evidenceUrl:evidenceUrl,
-      evidenceChipHtml:evidenceChipHtml, viewRole:viewRole, viewPositions:viewPositions, figureScale:figureScale, figureStart:figureStart, figureFocus:figureFocus, setOwnerFilter:setOwnerFilter, FIG_MIN_SCALE:FIG_MIN_SCALE, MIN_FONT_PX:MIN_FONT_PX, SMALLEST_FIG_FONT:SMALLEST_FIG_FONT, trustBoundaries:trustBoundaries, crossesTrust:crossesTrust,
+      evidenceChipHtml:evidenceChipHtml, viewRole:viewRole, viewPositions:viewPositions, figureScale:figureScale, figureStart:figureStart, figureStartXY:figureStartXY, setOwnerFilter:setOwnerFilter, FIG_MIN_SCALE:FIG_MIN_SCALE, FIT_TOLERANCE:FIT_TOLERANCE,
+      fitScale:fitScale, minScale:minScale, clampScale:clampScale, wheelZoom:wheelZoom, gestureZoom:gestureZoom, zoomStep:zoomStep, panBounds:panBounds, clampPan:clampPan, zoomAt:zoomAt,
+      cameraCentre:cameraCentre, cameraFromCentre:cameraFromCentre, revealRect:revealRect, cameraKey:cameraKey, nearestBox:nearestBox, canvasHeight:canvasHeight, scaleButtons:scaleButtons, canvasEdges:canvasEdges, PAN_THRESHOLD:PAN_THRESHOLD,
+      ZOOM_MAX:ZOOM_MAX, ZOOM_FLOOR:ZOOM_FLOOR, ZOOM_STOPS:ZOOM_STOPS, MIN_FONT_PX:MIN_FONT_PX, SMALLEST_FIG_FONT:SMALLEST_FIG_FONT, trustBoundaries:trustBoundaries, crossesTrust:crossesTrust,
       flowFrames:flowFrames, flowMarks:flowMarks, flowMove:flowMove, flowKeyAction:flowKeyAction, flowTick:flowTick, flowStepHtml:flowStepHtml, FLOW_TICK_MS:FLOW_TICK_MS,
       REL:REL, relOf:relOf, edgeDash:edgeDash, edgeMarkerId:edgeMarkerId,
       aggregateEdges:aggregateEdges, aggregateDetailHtml:aggregateDetailHtml, aggDash:aggDash, aggWidth:aggWidth, EDGE_DENSE_MIN:EDGE_DENSE_MIN, MIXED_DASH:MIXED_DASH,
@@ -1457,26 +1555,60 @@ function viewBox(view, extra){
 }
 const ALL_VIEWS = buildViews();
 
-/* Figure scale: a diagram opens fitted to its panel (whole drawing visible, nothing clipped, no sideways scroll) while
-   that keeps it legible; when the fit scale would fall below FIG_MIN_SCALE it opens at the floor and scrolls sideways
-   instead. Fit (the whole drawing, however small) and 100% (natural size) stay one click away. The choice is kept per figure;
-   __scale is "auto" (fit above the floor, else the floor), "fit" or "full". */
-function setFigureScale(svg, naturalW, items){
-  svg.__natW = Math.max(1, Math.round(naturalW));
-  if (!svg.__scale) svg.__scale = "auto";
+/* Figure scale (BUG-70). One layout unit is one CSS px at 100%, at every screen width: the svg gets an explicit pixel width and
+   height (its viewBox stays the drawing's box) inside a canvas (.fig-scroll) of fixed, viewport-relative height that scrolls on both
+   axes. A diagram opens at min(1, fit-to-width) - never enlarged - while that keeps it legible, else at the floor FIG_MIN_SCALE,
+   scrolled to its components. Fit (the whole drawing on both axes, never above 100%), 100% and the - and + steps stay one click
+   away. The choice is kept per figure; __scale is "auto" (the opening rule), "fit", "full" or "manual" (a zoom step), and __k is
+   the scale drawn. The control row reads [- 100% +] | [Fit] [100%]; Fit and 100% read as pressed from k (scaleButtons).
+   key names what is drawn (a view, "er", a sequence): each key keeps its own camera (BUG-72, see saveCamera). */
+function setFigureScale(svg, naturalW, items, key){
+  const vb = (svg.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number);
+  // the camera of the drawing being replaced is kept under its key before the new drawing takes the svg
+  if (!svg.__cams) svg.__cams = {};
+  saveCamera(svg);
+  svg.__key = key === undefined ? "" : String(key);
+  svg.__natW = Math.max(1, naturalW);
+  svg.__natH = Math.max(1, vb.length === 4 && vb[3] > 0 ? vb[3] : svg.__natW);
+  // the drawing's own layout width, for the print rules: a printed drawing is fitted to the page but never drawn wider than this (BUG-86)
+  svg.style.setProperty("--nat-w", svg.__natW + "px");
+  svg.__org = {x:vb.length === 4 && isFinite(vb[0]) ? vb[0] : 0, y:vb.length === 4 && isFinite(vb[1]) ? vb[1] : 0};
+  const saved = svg.__cams[svg.__key];
+  // a drawing seen before (this view again, the same view redrawn, a group opened in it) comes back with its own scale and centre;
+  // a free zoom belongs to the drawing it was made on, so a drawing not seen yet opens by the opening rule
+  if (saved) svg.__scale = saved.mode;
+  else if (!svg.__scale || svg.__scale === "manual") svg.__scale = "auto";
   const fig = svg.closest("figure");
   if (fig && !fig.querySelector(".fig-scale") && svg.parentNode){
     const bar = document.createElement("div");
     bar.className = "fig-scale";
     bar.setAttribute("role", "group");
     bar.setAttribute("aria-label", "Diagram scale");
-    bar.style.cssText = "display:flex;gap:6px;align-items:center;justify-content:flex-end;padding:8px 14px 0";
-    [["fit", "Fit"], ["full", "100%"]].forEach(a => {
+    // the row floats in the canvas's top-right corner (viewer.css .fig-scale, BUG-75): it takes no height above the drawing
+    const button = (text, label, set, act) => {
       const b = document.createElement("button");
-      b.type = "button"; b.className = "btn"; b.dataset.scale = a[0]; b.textContent = a[1];
-      b.addEventListener("click", () => { svg.__scale = a[0]; if (a[0] === "fit") svg.parentNode.scrollLeft = 0; applyFigureScale(svg); });
+      b.type = "button"; b.className = "btn"; b.textContent = text;
+      if (label) b.setAttribute("aria-label", label);
+      Object.keys(set).forEach(k => { b.dataset[k] = set[k]; });
+      b.addEventListener("click", act);
       bar.appendChild(b);
-    });
+      return b;
+    };
+    const step = dir => () => { svg.__scale = "manual"; applyFigureScale(svg, zoomStep(svg.__k || 1, dir)); };
+    // a quiet hint, shown for a moment when a plain wheel over the canvas scrolls instead of zooming (the canvas label says it too)
+    const hint = document.createElement("span");
+    hint.className = "fig-hint"; hint.setAttribute("aria-hidden", "true"); hint.textContent = MOD_KEY + " + scroll to zoom";
+    bar.appendChild(hint);
+    button("−", "Zoom out", {zoom:"out"}, step(-1));
+    const readout = document.createElement("output");
+    readout.className = "zoom"; readout.setAttribute("aria-live", "polite"); readout.setAttribute("aria-label", "Zoom");
+    bar.appendChild(readout);
+    button("+", "Zoom in", {zoom:"in"}, step(1));
+    const sep = document.createElement("span");
+    sep.className = "sep"; sep.setAttribute("aria-hidden", "true");
+    bar.appendChild(sep);
+    [["fit", "Fit", "Fit the whole drawing (never above 100%)"], ["full", "100%", "Actual size: one layout unit is one pixel"]].forEach(a =>
+      button(a[1], null, {scale:a[0]}, () => { svg.__scale = a[0]; applyFigureScale(svg); }).title = a[2]);
     fig.insertBefore(bar, svg.parentNode);
   }
   // A panel that was hidden when drawn has no width yet: re-apply when it gets one, and when the window is resized.
@@ -1484,48 +1616,354 @@ function setFigureScale(svg, naturalW, items){
     svg.__ro = new ResizeObserver(() => applyFigureScale(svg));
     svg.__ro.observe(svg.parentNode);
   }
-  // A (re)drawn figure opens on its components (placeFigure); a later resize keeps wherever the reader scrolled to.
-  // items are the components' {x, w} in the drawing's own units from its left edge, read from the model, not the DOM: a style
-  // flush while the new components exist would start a fade transition for a view drawn under a hover focus.
-  svg.__items = items || []; svg.__place = true;
+  wireCamera(svg);
+  // A drawing not seen before opens on its components (placeFigure); one seen before comes back at its kept centre, and a later
+  // resize keeps wherever the reader scrolled to. items are the components' {x, w} in the drawing's own units from its left edge,
+  // read from the model, not the DOM: a style flush while the new components exist would start a fade transition for a view drawn
+  // under a hover focus. The canvas has no camera of the new drawing yet (__avail), so nothing is kept for it until it is applied.
+  svg.__items = items || []; svg.__place = !saved; svg.__avail = null;
   applyFigureScale(svg);
 }
-/* A figure at the floor scrolls sideways and opens on the densest window of its components (figureStart), not on its left edge, which
-   can be an empty zone corner. A panel with no width yet (hidden) is placed when it gets one. */
-function placeFigure(svg){
-  const sc = svg.parentNode, avail = sc ? sc.clientWidth : 0;
-  if (avail <= 0) return;
-  svg.__place = false;
-  if (svg.dataset.scaleMode !== "floor") return;
-  sc.scrollLeft = figureStart(svg.__items.map(i => ({x:i.x * FIG_MIN_SCALE, w:i.w * FIG_MIN_SCALE})), avail, svg.__natW * FIG_MIN_SCALE);
+/* Per-drawing camera memory (BUG-72). svg.__cams[key] is {mode, k, cx, cy}: the scale rule, the scale and the drawing point at the
+   canvas centre in the drawing's own layout coordinates (so a redraw with another box, such as a group opened, keeps the same point
+   in the middle). It is kept whenever the camera changes - an applied scale, a scroll, a reveal - but only while the canvas is the
+   size the camera was applied at (__avail): a scroll the browser makes while a resize or a hidden panel is pending is not the
+   reader's. A top tab switch hides the panel; when it is shown again the ResizeObserver re-applies the camera from what is kept
+   here, never from the scroll offsets of a display:none box. Not kept across page loads. */
+// the canvas the camera works on: its client box less the band reserved for the zoom row (svg.__inset px)
+function canvasAvail(svg, sc){ return {w:sc.clientWidth, h:Math.max(0, sc.clientHeight - (svg.__inset || 0))}; }
+function saveCamera(svg){
+  const sc = svg.parentNode, a = svg.__avail;
+  if (!sc || !a || !svg.__k || !svg.__cams || !svg.__org || sc.clientWidth !== a.w || canvasAvail(svg, sc).h !== a.h) return;
+  const c = cameraCentre({k:svg.__k, x:sc.scrollLeft, y:sc.scrollTop}, {w:svg.__natW, h:svg.__natH}, a);
+  svg.__cams[svg.__key] = {mode:svg.__scale, k:svg.__k, cx:c.cx + svg.__org.x, cy:c.cy + svg.__org.y};
 }
-function applyFigureScale(svg){
-  const avail = svg.parentNode ? svg.parentNode.clientWidth : 0;
-  const fs = avail > 0 ? figureScale(svg.__natW, avail) : null;
-  let mode = svg.__scale;
-  if (mode === "auto") mode = fs && !fs.fitted ? "floor" : "fit";
-  svg.style.minWidth = mode === "full" ? svg.__natW + "px" : mode === "floor" ? Math.round(svg.__natW * FIG_MIN_SCALE) + "px" : "0";
+/* Reveal (BUG-72): bring drawn elements into the visible canvas - a search hit, a pinned path, an opened group, a flow frame, the
+   current sequence step - by the least scroll, lowering the zoom only when their union does not fit (never below Fit: revealRect).
+   The union is measured on the page and turned into layout units from the drawing's top-left. Instant, like every camera move, so
+   reduced motion is honoured by construction. onlyIfOut leaves the camera alone while every element is already wholly in view. */
+function revealEls(svg, els, onlyIfOut){
+  const sc = svg && svg.parentNode;
+  els = Array.prototype.filter.call(els || [], Boolean);
+  if (!sc || !els.length || sc.clientWidth <= 0 || !svg.__k) return false;
+  const s = svg.getBoundingClientRect(), p = sc.getBoundingClientRect();
+  const port = {l:p.left + sc.clientLeft, t:p.top + sc.clientTop};
+  port.r = port.l + sc.clientWidth; port.b = port.t + sc.clientHeight;
+  // what is revealed is brought into the canvas outside the band the zoom row floats over
+  port.t += svg.__inset || 0;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, out = false;
+  els.forEach(el => {
+    const r = el.getBoundingClientRect();
+    if (!r.width && !r.height) return;
+    x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom);
+    if (r.left < port.l - 0.5 || r.top < port.t - 0.5 || r.right > port.r + 0.5 || r.bottom > port.b + 0.5) out = true;
+  });
+  if (!isFinite(x0) || (onlyIfOut && !out)) return false;
+  const k = s.width / svg.__natW;
+  revealInFigure(svg, {x:(x0 - s.left) / k, y:(y0 - s.top) / k, w:(x1 - x0) / k, h:(y1 - y0) / k});
+  return true;
+}
+// rect is {x, y, w, h} in layout units from the drawing's top-left corner
+function revealInFigure(svg, rect){
+  const sc = svg.parentNode, nat = {w:svg.__natW, h:svg.__natH};
+  const live = () => ({k:svg.__k, x:sc.scrollLeft, y:sc.scrollTop}), avail = () => canvasAvail(svg, sc);
+  let cam = revealRect(live(), rect, nat, avail());
+  if (Math.abs(cam.k - svg.__k) > 1e-9){
+    // too big for the canvas at this zoom: a free zoom down to it, then placed again at the scale drawn (a scrollbar may have gone)
+    svg.__scale = "manual";
+    applyFigureScale(svg, cam.k);
+    const again = revealRect(live(), rect, nat, avail());
+    cam = clampPan({k:svg.__k, x:again.x, y:again.y}, nat, avail());
+  }
+  sc.scrollLeft = cam.x; sc.scrollTop = cam.y;
+  canvasState(svg);
+  saveCamera(svg);
+}
+/* A figure at the floor opens on the densest window of its components on both axes (figureStartXY, at the scale it opened at), not
+   on its top-left corner, which can be an empty zone corner. Any other fresh drawing opens at its top-left corner. */
+function placeFigure(svg){
+  const sc = svg.parentNode, k = svg.__k;
+  svg.__place = false;
+  sc.scrollTop = 0; sc.scrollLeft = 0;
+  if (svg.dataset.scaleMode !== "floor") return;
+  const at = figureStartXY(svg.__items.map(i => ({x:i.x * k, y:i.y * k, w:i.w * k, h:i.h * k})), canvasAvail(svg, sc), {w:svg.__natW * k, h:svg.__natH * k});
+  sc.scrollLeft = at.x; sc.scrollTop = at.y;
+}
+// draw the svg at scale k: its explicit pixel size (floored to 1/100 px, so a fitted drawing never overflows its canvas by rounding)
+function sizeFigure(svg, k){
+  const px = v => Math.floor(v * 100) / 100 + "px";
+  svg.__k = k;
+  svg.style.width = px(svg.__natW * k);
+  svg.style.height = px(svg.__natH * k);
+}
+/* Apply the figure's scale rule: on a fresh drawing, a resize, a tab shown again, or a button (kTo is a zoom step's target). A panel
+   with no width yet (hidden) is skipped; the ResizeObserver applies it when the panel gets one. at is the canvas point {x, y} a new
+   scale zooms about (the cursor of a Ctrl+wheel or a pinch); without it, the canvas centre. */
+function applyFigureScale(svg, kTo, at){
+  const sc = svg.parentNode;
+  // hidden (a top tab switched away): the scroll offsets are no longer the reader's until it is shown and applied again
+  if (!sc || sc.clientWidth <= 0){ svg.__avail = null; return; }
+  // BUG-88: the band for the zoom row, measured from the row; the canvas pads itself by it (viewer.css .fig-scroll), the camera works
+  // on what is left (canvasAvail), and Fit and the opening scale fit the drawing into that
+  const figEl = svg.closest("figure"), barEl = figEl && figEl.querySelector(".fig-scale");
+  svg.__inset = barInset(barEl ? barEl.offsetHeight : 0);
+  sc.style.setProperty("--inset-t", svg.__inset + "px");
+  const nat = {w:svg.__natW, h:svg.__natH}, from = {k:svg.__k || 1, x:sc.scrollLeft, y:sc.scrollTop};
+  const before = canvasAvail(svg, sc);
+  // the camera to keep: the live one while the canvas is as it was applied (saveCamera checks), else - a resize, a panel shown
+  // again, a drawing seen before - the one kept for this drawing. A zoom step or a wheel (kTo) zooms the live camera instead.
+  saveCamera(svg);
+  const kept = kTo === undefined && !at && svg.__cams ? svg.__cams[svg.__key] : null;
+  // the canvas: as high as the drawing at its opening scale, within the viewport-relative cap; held whatever the zoom
+  let open = figureScale(nat.w, before.w);
+  const h = canvasHeight(nat.h, open.scale, window.innerHeight, window.innerWidth, svg.__inset);
+  const boxW = sc.offsetWidth - 2 * sc.clientLeft;
+  const fitH = h - svg.__inset;
+  const fit = fitScale(nat.w, nat.h, boxW, fitH);
+  let mode = svg.__scale, k;
+  if (mode === "auto"){ mode = open.fitted ? "fit" : "floor"; k = open.scale; }
+  else if (mode === "fit") k = fit;
+  else if (mode === "full") k = 1;
+  else k = clampScale(kTo === undefined ? (kept ? kept.k : from.k) : kTo, minScale(nat.w, nat.h, boxW, fitH));
+  sizeFigure(svg, k);
+  sc.style.height = h + "px";
+  // the opening rule reads the canvas width the drawing leaves: a vertical scrollbar it brought in narrows it (read once more)
+  if (svg.__scale === "auto" && sc.clientWidth !== before.w){
+    open = figureScale(nat.w, sc.clientWidth);
+    mode = open.fitted ? "fit" : "floor"; k = open.scale;
+    sizeFigure(svg, k);
+  }
+  // h is the height the drawing is shown in: a horizontal scrollbar is added to the canvas, not taken from the drawing
+  const gutter = sc.offsetHeight - sc.clientHeight - 2 * sc.clientTop;
+  if (gutter > 0) sc.style.height = (h + gutter) + "px";
   svg.dataset.scaleMode = mode;
+  const avail = canvasAvail(svg, sc);
   if (svg.__place) placeFigure(svg);
-  const fig = svg.closest("figure");
-  if (fig) fig.querySelectorAll(".fig-scale button").forEach(b => {
-    const on = b.dataset.scale === mode;
-    b.setAttribute("aria-pressed", on ? "true" : "false");
-    b.style.borderColor = on ? "var(--accent)" : "";
-    b.style.fontWeight = on ? "700" : "";
+  else if (kept && svg.__org){
+    // the kept centre at the scale drawn now, in the canvas as it is now
+    const to = cameraFromCentre({k:k, cx:kept.cx - svg.__org.x, cy:kept.cy - svg.__org.y}, nat, avail);
+    sc.scrollLeft = to.x; sc.scrollTop = to.y;
+  }
+  else {
+    // a new scale zooms about the anchor (the canvas centre by default); the same scale keeps the offsets, inside the new bounds
+    const ax = at ? at.x : before.w / 2, ay = at ? at.y : before.h / 2;
+    const cam = Math.abs(k - from.k) > 1e-9 ? zoomAt(from, k, ax, ay, nat, before) : clampPan(from, nat, avail);
+    const to = clampPan(cam, nat, avail);
+    sc.scrollLeft = to.x; sc.scrollTop = to.y;
+  }
+  svg.__avail = avail;
+  saveCamera(svg);
+  canvasState(svg);
+  const fig = svg.closest("figure"), bar = fig && fig.querySelector(".fig-scale");
+  if (!bar) return;
+  const on = scaleButtons(k, fit);
+  bar.querySelectorAll("button[data-scale]").forEach(b => b.setAttribute("aria-pressed", on[b.dataset.scale] ? "true" : "false"));
+  const lo = minScale(nat.w, nat.h, boxW, fitH);
+  bar.querySelectorAll("button[data-zoom]").forEach(b => { b.disabled = b.dataset.zoom === "in" ? k >= ZOOM_MAX - ZOOM_EPS : k <= lo + ZOOM_EPS; });
+  const readout = bar.querySelector("output.zoom");
+  if (readout) readout.textContent = Math.round(k * 100) + "%";
+}
+
+/* Camera input (BUG-71). Zoom is Ctrl/Cmd+wheel and a trackpad pinch (a wheel with ctrlKey; Safari's gesture events), anchored at the
+   cursor; the + - 0 1 keys on the focused canvas; the - + Fit 100% buttons. Pan is the canvas's own scrolling (a plain wheel, two
+   fingers, the scrollbars, the arrow keys) and a primary-button drag past PAN_THRESHOLD px. A plain wheel is never ours: it scrolls
+   the canvas or the page, and shows the hint. A press that does not move is a click as before; the click that ends a drag is
+   swallowed. Zoom and pan are instant (no animation), so reduced motion is honoured by construction. */
+const MOD_KEY = typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent || "") ? "⌘" : "Ctrl";
+// the canvas's state classes: pannable (the drawing overflows it: grab cursor) and edge-l/r/t/b (drawing hidden behind that edge:
+// its shadow). The figure carries the same edge classes and the canvas box, for the shadow overlay it draws over the canvas.
+function canvasState(svg){
+  const sc = svg.parentNode, fig = svg.closest("figure");
+  if (!sc || sc.clientWidth <= 0) return;
+  const edges = canvasEdges(sc.scrollLeft, sc.scrollTop, sc.scrollWidth, sc.scrollHeight, sc.clientWidth, sc.clientHeight);
+  sc.classList.toggle("pannable", edges !== "" || sc.scrollWidth > sc.clientWidth + 1 || sc.scrollHeight > sc.clientHeight + 1);
+  "lrtb".split("").forEach(e => {
+    const on = edges.indexOf(e) >= 0;
+    sc.classList.toggle("edge-" + e, on);
+    if (fig) fig.classList.toggle("edge-" + e, on);
+  });
+  if (fig){
+    fig.style.setProperty("--cv-t", (sc.offsetTop + sc.clientTop) + "px");
+    fig.style.setProperty("--cv-l", (sc.offsetLeft + sc.clientLeft) + "px");
+    fig.style.setProperty("--cv-w", sc.clientWidth + "px");
+    fig.style.setProperty("--cv-h", sc.clientHeight + "px");
+  }
+}
+// zoom the figure to k about the canvas point (px, py): a free zoom
+function zoomFigureAt(svg, k, px, py){
+  svg.__scale = "manual";
+  applyFigureScale(svg, k, {x:px, y:py});
+}
+function wireCamera(svg){
+  const sc = svg.parentNode, fig = svg.closest("figure");
+  if (svg.__camWired || !sc) return;
+  svg.__camWired = true;
+  if (fig) fig.classList.add("cam");
+  // a labelled group, and a tab stop itself unless the drawing is one (the sequence figure steps its messages with arrows) or has its
+  // own roving box (a graph figure, roveInit: the canvas is then tabindex -1)
+  if (svg.getAttribute("tabindex") === null) sc.setAttribute("tabindex", "0");
+  sc.setAttribute("role", "group");
+  sc.setAttribute("aria-label", (svg.getAttribute("aria-label") || "Diagram") + ": " + MOD_KEY + " + scroll, or + and −, to zoom; 0 for 100%, 1 to fit; drag or scroll to pan");
+  // a point in the canvas the camera works on: below the band at the top, when there is one
+  const point = ev => { const r = sc.getBoundingClientRect(); return {x:ev.clientX - r.left - sc.clientLeft, y:ev.clientY - r.top - sc.clientTop - (svg.__inset || 0)}; };
+  const hint = () => fig && fig.querySelector(".fig-scale .fig-hint");
+  let hintTimer = null, gesture = null;
+  sc.addEventListener("wheel", ev => {
+    if (!(ev.ctrlKey || ev.metaKey)){
+      // the plain wheel scrolls the canvas or the page as always; only a reminder that zoom is one key away
+      const h = hint();
+      if (h){ h.classList.add("show"); clearTimeout(hintTimer); hintTimer = setTimeout(() => h.classList.remove("show"), 1600); }
+      return;
+    }
+    ev.preventDefault();
+    if (gesture) return; // Safari: the pinch is the gesture events'
+    const p = point(ev);
+    zoomFigureAt(svg, wheelZoom(svg.__k || 1, ev.deltaY, ev.deltaMode), p.x, p.y);
+  }, {passive:false});
+  // Safari's pinch. The listeners are added in every browser: a browser without GestureEvent never fires them, and a gate on
+  // window.GestureEvent would keep the path from being exercised by a synthetic event. Only scale, clientX and clientY are read.
+  sc.addEventListener("gesturestart", ev => { ev.preventDefault(); gesture = {k:svg.__k || 1}; });
+  sc.addEventListener("gesturechange", ev => { ev.preventDefault(); if (!gesture) return; const p = point(ev); zoomFigureAt(svg, gestureZoom(gesture.k, ev.scale), p.x, p.y); });
+  sc.addEventListener("gestureend", ev => { ev.preventDefault(); gesture = null; });
+  sc.addEventListener("scroll", () => { canvasState(svg); saveCamera(svg); }, {passive:true});
+  // the shadow overlay sits where the canvas is: the control row above it can wrap or gain a button without the canvas resizing
+  const bar = fig && fig.querySelector(".fig-scale");
+  if (bar && typeof ResizeObserver !== "undefined") new ResizeObserver(() => { if (barInset(bar.offsetHeight) !== svg.__inset && bar.offsetHeight > 0) applyFigureScale(svg); else canvasState(svg); }).observe(bar);
+  // drag to pan; pointer capture starts at the threshold, so a still press reaches the box it was made on
+  let drag = null, swallow = false, swallowTimer = null;
+  sc.addEventListener("pointerdown", ev => {
+    swallow = false;
+    if (ev.pointerType === "touch" || ev.button !== 0 || !sc.classList.contains("pannable")) return;
+    drag = {id:ev.pointerId, x:ev.clientX, y:ev.clientY, sl:sc.scrollLeft, st:sc.scrollTop, on:false};
+  });
+  sc.addEventListener("pointermove", ev => {
+    if (!drag || ev.pointerId !== drag.id) return;
+    const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+    if (!drag.on){
+      if (Math.hypot(dx, dy) < PAN_THRESHOLD) return;
+      drag.on = true;
+      try { sc.setPointerCapture(drag.id); } catch (e) { /* a synthetic pointer has no capture */ }
+      // the drawing stops taking the pointer while it pans: end the hover focus it had, so nothing stays dimmed
+      Array.prototype.forEach.call(svg.querySelectorAll(":hover"), el => el.dispatchEvent(new MouseEvent("mouseleave")));
+      sc.classList.add("panning");
+    }
+    sc.scrollLeft = drag.sl - dx; sc.scrollTop = drag.st - dy;
+  });
+  const end = ev => {
+    if (!drag || ev.pointerId !== drag.id) return;
+    if (drag.on){
+      sc.classList.remove("panning");
+      try { sc.releasePointerCapture(drag.id); } catch (e) { /* not captured */ }
+      // the click this release makes is the drag's, not a selection
+      swallow = ev.type === "pointerup";
+      clearTimeout(swallowTimer); swallowTimer = setTimeout(() => { swallow = false; }, 400);
+    }
+    drag = null;
+  };
+  sc.addEventListener("pointerup", end);
+  sc.addEventListener("pointercancel", end);
+  sc.addEventListener("lostpointercapture", ev => { if (drag && drag.on && ev.pointerId === drag.id){ sc.classList.remove("panning"); drag = null; } });
+  sc.addEventListener("click", ev => { if (swallow){ swallow = false; ev.preventDefault(); ev.stopPropagation(); } }, true);
+  // + - 0 1 on the canvas or anything in it; never with Ctrl, Cmd or Alt, which stay the browser's
+  sc.addEventListener("keydown", ev => {
+    if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const act = cameraKey(ev.key);
+    if (!act) return;
+    ev.preventDefault();
+    if (act === "in" || act === "out"){ svg.__scale = "manual"; applyFigureScale(svg, zoomStep(svg.__k || 1, act === "in" ? 1 : -1)); }
+    else { svg.__scale = act === "reset" ? "full" : "fit"; applyFigureScale(svg); }
   });
 }
-/* Bring a set of drawn components into the figure (P20.6, a selected Explorer row): scrolled to them at the current scale when
-   their span fits the panel, else the whole drawing fitted. */
-function fitFigure(svg, items){
-  const sc = svg.parentNode, avail = sc ? sc.clientWidth : 0;
-  if (avail <= 0 || !items.length) return;
-  const mode = svg.dataset.scaleMode;
-  if (mode === "fit"){ sc.scrollLeft = 0; return; }
-  const left = figureFocus(items, avail, svg.__natW, mode === "full" ? 1 : FIG_MIN_SCALE);
-  svg.__place = false;
-  if (left === null){ svg.__scale = "fit"; sc.scrollLeft = 0; applyFigureScale(svg); }
-  else sc.scrollLeft = left;
+
+/* Roving focus between the boxes of a graph figure (BUG-80). The figure is ONE tab stop: exactly one box (a component, a group or a
+   count line) has tabindex 0 and the others -1; the canvas is tabindex -1, so a click or Escape still focuses it for the zoom keys
+   and the native arrow scrolling, but Tab does not stop on it. The arrow keys move focus to the nearest box in that direction (by the
+   centres of the drawn boxes), Home and End to the first and last box, Enter and Space act as on a click (the box's own handler).
+   The zoom keys keep working because they bubble to the canvas. Focus is brought into view by the least scroll (revealEls). Escape
+   leaves a box for the open group's frame it sits in, then for the canvas. */
+const ROVE_ITEMS = ".grp,.node,.edge.agg";
+const ROVE_KEYS = {ArrowLeft:"left", ArrowRight:"right", ArrowUp:"up", ArrowDown:"down"};
+/* The index of the box nearest pts[i] in a direction, or -1: boxes whose centre lies in the 90 degree cone of that direction,
+   the closest centre wins (the cones tile the plane, so every other box is reachable from some arrow). pts are {x, y} centres. */
+function nearestBox(pts, i, dir){
+  let best = -1, bd = Infinity;
+  const a = pts[i];
+  pts.forEach((p, j) => {
+    if (j === i || !a || !p) return;
+    const dx = p.x - a.x, dy = p.y - a.y;
+    const ok = dir === "right" ? dx > 0 && dx >= Math.abs(dy) : dir === "left" ? dx < 0 && -dx >= Math.abs(dy) :
+      dir === "down" ? dy > 0 && dy >= Math.abs(dx) : dir === "up" ? dy < 0 && -dy >= Math.abs(dx) : false;
+    const d = Math.hypot(dx, dy);
+    if (ok && d < bd - 1e-6){ best = j; bd = d; }
+  });
+  return best;
+}
+// the boxes in reading order: components and closed groups as drawn, then an open group's frame, then the count lines
+// (the ER figure sets svg.__roveSel to its entities, ".ent"; every other figure rides the graph's ROVE_ITEMS)
+const roveSel = svg => svg.__roveSel || ROVE_ITEMS;
+function roveAll(svg){
+  const rank = el => el.classList.contains("agg") ? 2 : el.classList.contains("grp") && el.classList.contains("open") ? 1 : 0;
+  return Array.prototype.map.call(svg.querySelectorAll(roveSel(svg)), (el, i) => ({el:el, i:i, r:rank(el)}))
+    .sort((a, b) => a.r - b.r || a.i - b.i).map(x => x.el);
+}
+// the boxes the keys reach: a count line that is not drawn by default (a hidden relation type, a thinned crowded view's lighter line) is
+// not one - it is shown only while a hover or a focus lights it, and an element that stops being shown loses the focus - unless it is
+// pinned or lit by the flow player
+const roveItems = svg => roveAll(svg).filter(el => !(svg.__hiddenTypes && svg.__hiddenTypes.has(el.dataset.k)) &&
+  !(el.classList.contains("rel-hide") && !el.classList.contains("pin") && !el.classList.contains("flow-hot")));
+const roveBox = el => el.querySelector(".nb,.gb,.agg-b,.eb") || el;
+const roveKey = el => el.classList.contains("ent") ? "e:" + el.dataset.entity : el.classList.contains("node") ? "n:" + el.dataset.id : el.classList.contains("grp") ? "g:" + el.getAttribute("data-group") : "a:" + el.dataset.f + ">" + el.dataset.t + ":" + el.dataset.k;
+function roveSet(svg, el){
+  roveAll(svg).forEach(x => x.setAttribute("tabindex", x === el ? "0" : "-1"));
+  svg.__rove = roveKey(el);
+}
+// after a (re)draw or a change of what is shown: the box that had the tab stop keeps it while it is shown, else the selected
+// component, else the first box; the canvas is no stop
+function roveInit(svg){
+  const items = roveItems(svg);
+  if (svg.parentNode) svg.parentNode.setAttribute("tabindex", "-1");
+  if (!items.length) return;
+  const sel = svg.querySelector(".node.sel,.ent.sel");
+  roveSet(svg, items.find(x => roveKey(x) === svg.__rove) || (sel && items.indexOf(sel) >= 0 ? sel : items[0]));
+}
+function roveFocus(svg, el){
+  roveSet(svg, el);
+  el.focus({preventScroll:true});
+  revealEls(svg, [roveBox(el)], true);
+}
+function wireRoving(svg, opt){
+  if (svg.__roveWired) return;
+  svg.__roveWired = true;
+  const itemOf = t => { const el = t && t.closest ? t.closest(roveSel(svg)) : null; return el && svg.contains(el) ? el : null; };
+  // a click, a Tab or a script that focuses a box moves the tab stop to it. The listener is on the canvas: Chrome makes an svg that has
+  // a focus listener a tab stop of its own
+  (svg.parentNode || svg).addEventListener("focusin", ev => { const el = itemOf(ev.target); if (el && svg.__rove !== roveKey(el)) roveSet(svg, el); });
+  svg.addEventListener("keydown", ev => {
+    if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey) return;
+    const from = itemOf(ev.target);
+    if (!from) return;
+    if (ev.key === "Escape"){
+      if (opt && opt.keepEscape && opt.keepEscape()) return;
+      const frame = svg.querySelector(".grp.open"), f = frame && roveBox(frame).getBoundingClientRect(), r = roveBox(from).getBoundingClientRect();
+      const inside = frame && frame !== from && r.left >= f.left - 0.5 && r.right <= f.right + 0.5 && r.top >= f.top - 0.5 && r.bottom <= f.bottom + 0.5;
+      ev.preventDefault();
+      if (inside) roveFocus(svg, frame); else if (svg.parentNode) svg.parentNode.focus({preventScroll:true});
+      return;
+    }
+    const dir = ROVE_KEYS[ev.key], items = roveItems(svg);
+    let to = null;
+    if (dir){
+      const pts = items.map(el => { const r = roveBox(el).getBoundingClientRect(); return {x:(r.left + r.right) / 2, y:(r.top + r.bottom) / 2}; });
+      const j = nearestBox(pts, items.indexOf(from), dir);
+      to = j >= 0 ? items[j] : from;
+    }
+    else if (ev.key === "Home") to = items[0];
+    else if (ev.key === "End") to = items[items.length - 1];
+    else return;
+    // the arrow keys are ours on a box even at the end of a row: a native scroll would move the page, not the focus
+    ev.preventDefault();
+    if (to) roveFocus(svg, to); // also on the box already focused: it may have been scrolled out of view since
+  });
 }
 
 /* The aggregates a view draws (BUG-52): none unless the view is dense (EDGE_DENSE_MIN); then the relations between two different
@@ -1572,9 +2010,8 @@ function renderGraph(svg, view, opt){
   const b = sc ? sceneBox(sc, opt.trust ? 14 : 0) : viewBox(view, opt.trust ? 14 : 0);
   svg.setAttribute("viewBox", b.x + " " + b.y + " " + b.w + " " + b.h);
   const boxes = sc ? view.groups.list.filter(g => g.id !== sc.open).map(g => NP[g.id]) : [];
-  setFigureScale(svg, b.w, nodes.map(n => NP[n.id]).concat(boxes).map(r => ({x:r.x - b.x, w:r.w})));
-  // where a component is drawn, in the same units, for fitFigure (P20.6): its own box, else the closed group box holding it
-  svg.__itemOf = id => { const r = NP[id] || (view.groups && view.groups.of ? NP[view.groups.of[id]] : null); return r ? {x:r.x - b.x, w:r.w} : null; };
+  // one camera per view: an opened group, Show all relations or a redraw keep it (the key leaves the open group out)
+  setFigureScale(svg, b.w, nodes.map(n => NP[n.id]).concat(boxes).map(r => ({x:r.x - b.x, y:r.y - b.y, w:r.w, h:r.h})), "view:" + view.id);
   addMarkers(svg);
   const gT = S("g", {class:"g-trust"}, svg), gZ = S("g", {class:"g-zones"}, svg), gG = S("g", {class:"g-groups"}, svg), gE = S("g", {class:"g-edges"}, svg), gN = S("g", {class:"g-nodes"}, svg), gL = S("g", {class:"g-labels"}, svg), gZL = S("g", {class:"g-zlabels"}, svg);
   if (opt.trust){
@@ -1653,7 +2090,7 @@ function renderGraph(svg, view, opt){
     const txt = String(a.count), bw = 10 + 6.4 * txt.length;
     S("rect", {x:num(geo.mid[0] - bw / 2), y:num(geo.mid[1] - 8.5), width:num(bw), height:17, rx:8.5, class:"agg-b",
       style:"fill:var(--surface);stroke:var(--ec);stroke-width:1.4" + (a.confidence === "verified" ? "" : ";stroke-dasharray:3 2")}, g);
-    const t = S("text", {x:geo.mid[0], y:num(geo.mid[1] + 3.7), "text-anchor":"middle", class:"agg-n", style:"font-size:10.5px;font-weight:700;fill:var(--ec)"}, g);
+    const t = S("text", {x:geo.mid[0], y:num(geo.mid[1] + 3.7), "text-anchor":"middle", class:"agg-n", style:"font-size:11px;font-weight:700;fill:var(--ec)"}, g);
     t.textContent = txt;
     g.__agg = a; g.__members = a.members;
     a.members.forEach(m => { m.__aggEl = g; });
@@ -1757,7 +2194,7 @@ function showTab(name, noHash){
 /* ───────── graph panes: architecture, deployment and trust each show their own views ───────── */
 const PIN = {on:null};
 function makePane(p, views, opt){
-  const svg = $(p), tabsEl = $(p + "-tabs"), legendEl = $(p + "-legend"), keyEl = $(p + "-zonekey"), capEl = $(p + "-cap"), detailEl = $(p + "-detail");
+  const svg = $(p), tabsEl = $(p + "-tabs"), legendEl = $(p + "-legend"), keyEl = $(p + "-zonekey"), capEl = $(p + "-cap"), detailEl = $(p + "-detail"), helpEl = $(p + "-helplist");
   const VW = {}; views.forEach(v => { VW[v.id] = v; });
   // subject (P20.6): a renderer that holds the detail area for a file or folder the Explorer selected, until a component is picked
   const st = {view:views[0].id, sel:{}, hidden:new Set(), flag:[], pin:null, open:{}, allRel:{}, subject:null};
@@ -1766,6 +2203,7 @@ function makePane(p, views, opt){
   const relBtn = document.createElement("button");
   relBtn.type = "button"; relBtn.className = "btn allrel"; relBtn.hidden = true; relBtn.setAttribute("aria-pressed", "false");
   relBtn.addEventListener("click", () => { st.allRel[st.view] = !st.allRel[st.view]; draw(); });
+  wireRoving(svg, opt);
   const q = sel => svg.querySelector(sel);
   const nodeEl = id => q('.node[data-id="' + CSS.escape(id) + '"]');
   // a grouped view (BUG-61): the box of a closed group stands in for its nodes - for hover, marks, pins and the flow player
@@ -1781,8 +2219,17 @@ function makePane(p, views, opt){
     st.open[st.view] = openOf() === gid ? null : gid;
     draw();
     if (opt.after) opt.after();
-    const el = grpEl(gid); if (el && el.focus) el.focus();
+    // the view keeps its camera; the group, opened (its frame) or closed again (its box), is brought into the canvas (BUG-72)
+    const el = grpEl(gid);
+    if (el) revealEls(svg, [el.querySelector(".gb") || el]);
+    // focus follows into an opened group, to its first component (Escape there goes back to the frame, which closes it); a closed
+    // group keeps the focus on its own box
+    const first = openOf() === gid && VW[st.view].grp && VW[st.view].grp[gid] ? VW[st.view].grp[gid].nodes.map(nodeEl).find(Boolean) : null;
+    const to = first || el;
+    if (to && to.focus){ roveSet(svg, to); to.focus({preventScroll:true}); }
   }
+  // the drawn boxes that show the given nodes (their own, or their closed group's)
+  const shownBoxes = ids => ids.map(id => shownEl(isSection(NODE[id]) && NODE[id].parent ? NODE[id].parent : id)).filter(Boolean).map(el => el.querySelector(".nb,.gb") || el);
   // open the group that shows the given nodes (a search hit, a path, a flow frame, an issue anchor) when they are in a closed one
   function reveal(ids){
     const v = VW[st.view];
@@ -1809,13 +2256,21 @@ function makePane(p, views, opt){
       applyHidden();
     }));
     const kinds = new Set(); v.zones.forEach(z => kinds.add(zoneKind(z.id))); v.nodes.forEach(n => kinds.add(zoneKind(n.zone)));
+    // the key is one short line of swatches; the explanations of a dense or grouped view and of the zoom input are in the figure's
+    // help, behind its "How to read" toggle (BUG-75), so they take no height above the drawing until asked for
+    const dense = viewAggregates(v).length > 0;
     keyEl.innerHTML = '<span class="zk">Zones</span>' + Object.keys(ZK).filter(k => kinds.has(k)).map(k => '<span class="zc-' + k + '"><i></i>' + esc(ZK[k]) + '</span>').join("") +
       (v.edges.some(e => e.confidence === "inferred") ? '<span class="iek"><i></i>Inferred edge (fainter, dashed, open arrowhead)</span>' : '') +
-      (viewAggregates(v).length ? '<span class="agk"><b style="border:1.4px solid currentColor;border-radius:8px;padding:0 5px;font-size:10.5px">n</b> Dense view: the relations of one type between two zones are one thicker line with their count; a mixed line (dot-dash) has inferred members. Click it to list and show them</span>' : '') +
-      (v.groups ? '<span class="grk"><i></i>Grouped view: the components are grouped by ' + (v.groups.rule === "folder" ? "the folder of their paths" : "zone") + '; a box counts its components and a line counts the relations of one type between two groups (dot-dash: some inferred). Click a group or press Enter on it to open it; one group is open at a time</span>' : '') +
+      (dense ? '<span class="agk"><b>n</b>Combined relations</span>' : '') +
+      (v.groups ? '<span class="grk"><i></i>Group of components</span>' : '') +
       (opt.trust ?'<span class="tbk"><i></i>Trust boundary (dashed); a haloed relation crosses it</span>' : '');
+    if (helpEl) helpEl.innerHTML =
+      (dense ? '<li class="agk"><b>n</b><span>Dense view: the relations of one type between two zones are one thicker line with their count; a mixed line (dot-dash) has inferred members. Click it to list and show them.</span></li>' : '') +
+      (v.groups ? '<li class="grk"><i></i><span>Grouped view: the components are grouped by ' + (v.groups.rule === "folder" ? "the folder of their paths" : "zone") + '; a box counts its components and a line counts the relations of one type between two groups (dot-dash: some inferred). Click a group or press Enter on it to open it; one group is open at a time.</span></li>' : '') +
+      '<li><span>Hover over a component to isolate its connections; click it, or press Enter on it, for its details. The relation chips above the diagram show or hide a kind of relation.</span></li>' +
+      '<li><span>Zoom: ' + MOD_KEY + ' + scroll, or pinch, zooms at the pointer and a drag pans. With the diagram focused, + and − step the zoom, 0 is 100% and 1 fits the whole drawing. Tab enters the diagram once: the arrow keys then move between the boxes, Home and End go to the first and last, Enter opens one and Escape steps back out.</span></li>';
   }
-  function applyHidden(){ svg.__hiddenTypes = st.hidden; edgeVisibility(svg); }
+  function applyHidden(){ svg.__hiddenTypes = st.hidden; edgeVisibility(svg); roveInit(svg); }
   // open or fold an aggregate: its member edges are drawn (or hidden again) and the detail panel lists every one of them
   function toggleAgg(g){
     const open = !g.classList.contains("open");
@@ -1872,8 +2327,9 @@ function makePane(p, views, opt){
     svg.querySelectorAll(".pin").forEach(x => x.classList.remove("pin"));
     applyPinMarks();
     applyHidden(); // a pinned member of a folded aggregate is drawn while it is pinned
-    // a pin from the Explorer brings its components into the figure, again after every redraw (a view switch, the font reflow)
-    if (st.pin && st.pin.fit) fitFigure(svg, st.pin.nodes.map(id => svg.__itemOf ? svg.__itemOf(id) : null).filter(Boolean));
+    // a pin from the Explorer brings its components into the figure, again after every redraw (a view switch, the font reflow):
+    // the camera's reveal (BUG-72), by the least scroll and only when one of them is out of the canvas
+    if (st.pin && st.pin.fit) revealEls(svg, shownBoxes(st.pin.nodes), true);
   }
   function applyPinMarks(){
     if (!st.pin) return;
@@ -1966,6 +2422,11 @@ function makePane(p, views, opt){
     svg.querySelectorAll(".edge").forEach(g => {
       g.addEventListener("mouseenter", () => focusEdge(g.dataset.i));
       g.addEventListener("mouseleave", clearFocus);
+      // a count line is a box of the roving focus: the keyboard focus isolates it as the pointer does
+      if (g.classList.contains("agg")){
+        g.addEventListener("focus", () => focusEdge(g.dataset.i));
+        g.addEventListener("blur", clearFocus);
+      }
     });
     // hover isolation on a closed group's box: the box, its lines and what they reach
     svg.querySelectorAll(".grp").forEach(g => {
@@ -1979,6 +2440,7 @@ function makePane(p, views, opt){
     st.flag.forEach(id => { const n = shownEl(id); if (n) n.classList.add("flag"); });
     applyPin();
     select(st.sel[st.view] || (v.nodes[0] && v.nodes[0].id));
+    roveInit(svg);
   }
   function setView(id){
     if (!VW[id]) return;
@@ -1999,7 +2461,8 @@ function makePane(p, views, opt){
       return views.slice().sort((a, b) => count(b) - count(a))[0];
     },
     // a pinned path or relation opens the group that holds it (BUG-61) before it is marked
-    pin(set){ st.pin = set; if (set) reveal(set.nodes); applyPin(); },
+    // ... and is brought into the canvas, zoomed out only if the whole path does not fit (BUG-72)
+    pin(set){ st.pin = set; if (set) reveal(set.nodes); applyPin(); if (set) revealEls(svg, shownBoxes(set.nodes)); },
     reveal:reveal, shownEl:shownEl,
     // scroll the page (vertically only) so the given components are on screen: centred when they fit, else from their top
     scrollToNodes(ids, jump){
@@ -2017,6 +2480,8 @@ function makePane(p, views, opt){
       if (top >= head && bottom <= window.innerHeight - 16) return;
       window.scrollBy({top:bottom - top <= room ? top - head - (room - (bottom - top)) / 2 : top - head, behavior:jump ? "instant" : "smooth"});
     },
+    // bring the boxes of the given nodes into the canvas (onlyIfOut: only when one of them is out of view)
+    revealNodes(ids, onlyIfOut){ return revealEls(svg, shownBoxes(ids), onlyIfOut); },
     redrawIfShown(){ if (drawn[opt.tab]) draw(); }
   };
 }
@@ -2027,7 +2492,7 @@ const graphViews = (() => { const g = roleViews("graph"); return g.length ? g : 
 // XP: the Explorer's hooks (P20.6), set once the column is filled; null on a map with no tree. The graph pane offers Show files
 // in a component's detail and tells the Explorer which components a hover or keyboard focus lights.
 let XP = null;
-const PANES = {graph:makePane("arch", graphViews, {tab:"graph", files:true, after:() => { if (flow.frames) flowApply(true); }, onFocus:ids => { if (XP) XP.markOwners(ids); }})};
+const PANES = {graph:makePane("arch", graphViews, {tab:"graph", files:true, keepEscape:() => !!flow.frames, after:() => { if (flow.frames) flowApply(true); }, onFocus:ids => { if (XP) XP.markOwners(ids); }})};
 if (roleViews("deployment").length) PANES.deployment = makePane("dep", roleViews("deployment"), {tab:"deployment"});
 if (roleViews("trust").length) PANES.trust = makePane("trs", roleViews("trust"), {tab:"trust", trust:true});
 Object.keys(PANES).forEach(k => { DRAW[k] = () => PANES[k].draw(); });
@@ -2041,6 +2506,7 @@ function goNode(id){
   showTab("graph");
   GP.setView(view.id);
   GP.select(id, true);
+  GP.revealNodes([id]); // in a zoomed or scrolled figure the hit is brought into the canvas (BUG-72)
   $("architecture").scrollIntoView();
 }
 function setPin(pin, label){
@@ -2058,8 +2524,22 @@ function pinInGraph(nodes, edges, label, fit){
   if (fit) $("pf-out").textContent = "";
   setPin({nodes:nodes, edges:edges, fit:!!fit}, label);
   const shown = nodes.filter(id => view.nodes.some(n => n.id === id)).length;
-  if (shown < nodes.length) $("pf-out").textContent = (nodes.length - shown) + " of " + nodes.length + " components are not part of the view '" + view.title + "'.";
+  if (shown >= nodes.length) return;
+  const note = (nodes.length - shown) + " of " + nodes.length + " components are not part of the view '" + view.title + "'.";
+  $("pf-out").textContent = note;
+  // the path finder may be folded (BUG-75): the note then goes with the highlight, which is always shown
+  if ($("pathbar").hidden) $("pintext").textContent = label + " " + note;
 }
+/* ───────── disclosure toggles (BUG-75): the path finder and each figure's help open from a button above the figure ───────── */
+document.querySelectorAll("button.tgl[aria-controls]").forEach(b => {
+  const region = $(b.getAttribute("aria-controls"));
+  if (!region) return;
+  b.addEventListener("click", () => {
+    const open = b.getAttribute("aria-expanded") !== "true";
+    b.setAttribute("aria-expanded", open ? "true" : "false");
+    region.hidden = !open;
+  });
+});
 function goEdge(id){
   const e = EDGES.find(x => x.id === id); if (!e) return;
   pinInGraph([e.from, e.to], [e.id], "Relation: " + NODE[e.from].title + " → " + NODE[e.to].title);
@@ -2095,7 +2575,7 @@ function entityIssueMap(){
 function drawEr(){
   const mk = erMarkup(MODEL, LAYOUT.er, {issues:entityIssueMap()});
   erSvg.setAttribute("viewBox", mk.viewBox);
-  setFigureScale(erSvg, mk.width, mk.scene.cards.map(c => ({x:c.x - mk.scene.box.x, w:c.w})));
+  setFigureScale(erSvg, mk.width, mk.scene.cards.map(c => ({x:c.x - mk.scene.box.x, y:c.y - mk.scene.box.y, w:c.w, h:c.h})), "er");
   erSvg.innerHTML = mk.inner;
   erFocus(null); // the replaced cards take their hover/focus with them; see draw() in makePane
   ER.scene = mk.scene;
@@ -2110,6 +2590,11 @@ function drawEr(){
     g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); erSelect(id); } });
   });
   erSelect(ER.sel && ENTITY[ER.sel] ? ER.sel : (mk.scene.cards[0] && mk.scene.cards[0].id));
+  // one tab stop, as a graph figure (roveInit: the entity that had it, else the selected one; the canvas is -1); the arrows, Home, End
+  // and Escape are the graph's (wireRoving), Enter and Space are the entity's own handler above
+  erSvg.__roveSel = ".ent";
+  wireRoving(erSvg);
+  roveInit(erSvg);
 }
 function erFocus(id){
   erSvg.classList.toggle("focusing", !!id);
@@ -2259,7 +2744,7 @@ function renderSeq(seq){
   stack.forEach(f => { f.y1 = y + 2; });
   const H = y + 26;
   svg.setAttribute("viewBox", "0 0 " + W + " " + H);
-  setFigureScale(svg, W);
+  setFigureScale(svg, W, null, "seq:" + seq.id);
   const gB = S("g", null, svg), gF = S("g", null, svg), gLf = S("g", null, svg), gM = S("g", null, svg), gH = S("g", null, svg);
   P.forEach(p => S("line", {x1:X[p.id], y1:58, x2:X[p.id], y2:H - 10, class:"life"}, gLf));
   frags.forEach(f => {
@@ -2291,7 +2776,7 @@ function renderSeq(seq){
     else { const dir = x2 > x1 ? 1 : -1; d = "M" + (x1 + dir*3) + "," + r.yy + " L" + (x2 - dir*4) + "," + r.yy; }
     S("path", {d:d, class:"ln", "marker-end":"url(#" + seqSvg.id + (r.ret ? "-r-" : "-m-") + ty + ")"}, g);
     const pill = S("rect", {class:"pill", height:18, rx:9}, g);
-    const circ = S("circle", {class:"num", r:7.5}, g);
+    const circ = S("circle", {class:"num", r:8.5}, g);
     const ct = S("text", {class:"numt", "text-anchor":"middle"}, g); ct.textContent = r.no;
     const t = S("text", {class:"mt"}, g); t.textContent = r.t;
     const tw = textWidth(t, 6.1);
@@ -2303,7 +2788,7 @@ function renderSeq(seq){
     px = Math.max(8, Math.min(px, W - 8 - pw));
     pill.setAttribute("x", px); pill.setAttribute("y", py); pill.setAttribute("width", pw);
     circ.setAttribute("cx", px + 10); circ.setAttribute("cy", py + 9);
-    ct.setAttribute("x", px + 10); ct.setAttribute("y", py + 12.3);
+    ct.setAttribute("x", px + 10); ct.setAttribute("y", py + 13);
     t.setAttribute("x", px + 22); t.setAttribute("y", py + 13);
     if (r.iss.length) S("circle", {class:"idot sev-" + maxSev(r.iss), cx:px + pw - 10, cy:py + 9, r:4.5}, g);
     g.addEventListener("click", () => setStep(r.no));
@@ -2311,7 +2796,8 @@ function renderSeq(seq){
   P.forEach(p => {
     const g = S("g", {class:"participant" + (p.zone && ZONE[p.zone] ? " zc-" + zoneKind(p.zone) : "")}, gH);
     S("rect", {x:X[p.id] - 70, y:12, width:140, height:46, rx:7}, g);
-    const t = S("text", {x:X[p.id], y:31, class:"pt", "text-anchor":"middle"}, g); t.textContent = p.label;
+    // a title with no subtitle sits at the vertical middle of its 46px box; with one, the pair is stacked (title 31, subtitle 46)
+    const t = S("text", {x:X[p.id], y:p.sub ? 31 : 39, class:"pt", "text-anchor":"middle"}, g); t.textContent = p.label;
     const s = S("text", {x:X[p.id], y:46, class:"ps", "text-anchor":"middle"}, g); s.textContent = p.sub || "";
   });
   seq._rows = rows.filter(r => r.type === "msg");
@@ -2323,6 +2809,8 @@ function setStep(no){
   seqState.cur[seq.id] = no;
   seqSvg.querySelectorAll(".msg.cur,.rowbg.cur").forEach(x => x.classList.remove("cur"));
   seqSvg.querySelectorAll('[data-no="' + no + '"]').forEach(x => x.classList.add("cur"));
+  // the current step's label is brought into the canvas (BUG-72): its row may be below or beside a zoomed, scrolled view
+  revealEls(seqSvg, [seqSvg.querySelector('.msg.cur .pill')]);
   const r = msgs[no - 1], k = relOf(r.k);
   const P = seq.participants || [];
   const from = P.find(p => p.id === r.m[0]), to = P.find(p => p.id === r.m[1]);
@@ -2399,6 +2887,8 @@ function flowApply(keep){
     svg.querySelectorAll('.elabel[data-i="' + e.dataset.i + '"]').forEach(l => l.classList.add("flow-hot"));
   });
   edgeVisibility(svg); // a lit member of a folded aggregate is drawn while it is lit
+  // the frame's components are brought into the canvas when one is out of view; not after a group was toggled by hand (keep)
+  if (!keep) GP.revealNodes(k.hotNodes, true);
   const box = flow.bar.querySelector(".stepbox");
   box.className = "stepbox t-" + relOf(f.kind);
   box.innerHTML = flowStepHtml(f, flow.i, flow.frames.length);
@@ -2537,6 +3027,7 @@ function showAnchor(x){
   GP.setView(v.id);
   GP.st.flag = ids.slice(); GP.st.sel[v.id] = ids[0]; GP.st.subject = null;
   if (!GP.reveal(ids)) GP.draw();
+  GP.revealNodes(ids);
   $("architecture").scrollIntoView();
 }
 function gotoIssue(id){
@@ -3032,8 +3523,51 @@ if (!PANES.deployment) hideTab("deployment");
 if (!PANES.trust) hideTab("trust");
 document.querySelectorAll("#navlist [data-tab]").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
 
+/* ───────── tab strips (BUG-76) ─────────
+   The view tabs and the section nav are each one horizontally scrollable row. The CSS fades the edge that has more tabs behind it
+   (data-fade: "r" more to the right, "l" more to the left, "lr" both, absent when nothing overflows); the selected tab is kept in
+   view when it changes and when the strip first gets a width (its pane was hidden). The tabs stay buttons, so Tab reaches each. */
+function enhanceStrip(el){
+  if (!el || typeof el.addEventListener !== "function") return;
+  const PAD = 32;
+  let wasShown = false;
+  function fade(){
+    const max = el.scrollWidth - el.clientWidth, x = el.scrollLeft;
+    const side = max > 1 ? (x > 1 ? "l" : "") + (x < max - 1 ? "r" : "") : "";
+    if (side) el.setAttribute("data-fade", side); else el.removeAttribute("data-fade");
+  }
+  // bring a tab (the selected one by default) fully into the strip, clear of the fade; the page is not scrolled
+  function reveal(t){
+    t = t || el.querySelector('[aria-selected="true"]');
+    if (!t || !el.clientWidth || t.getClientRects().length === 0) return;
+    const a = el.getBoundingClientRect(), b = t.getBoundingClientRect();
+    if (b.left < a.left + PAD) el.scrollLeft += b.left - a.left - PAD;
+    else if (b.right > a.right - PAD) el.scrollLeft += b.right - a.right + PAD;
+  }
+  el.addEventListener("scroll", fade, {passive:true});
+  // a tab reached with Tab is brought in whole: the browser leaves one that is partly visible where it is, under the fade
+  el.addEventListener("focusin", ev => reveal(ev.target));
+  if (typeof MutationObserver === "function") new MutationObserver(() => { reveal(); fade(); }).observe(el, {childList:true, subtree:true, attributes:true, attributeFilter:["aria-selected", "hidden"]});
+  if (typeof ResizeObserver === "function") new ResizeObserver(() => {
+    const shown = el.clientWidth > 0;
+    if (shown && !wasShown) reveal();
+    wasShown = shown; fade();
+  }).observe(el);
+  fade();
+}
+document.querySelectorAll(".tabs, nav.sections ul").forEach(enhanceStrip);
+
 /* ───────── boot ───────── */
 function hashText(){ try { return decodeURIComponent((location.hash || "").slice(1)); } catch (err) { return ""; } }
+// The sticky section nav covers the top of the window once the page has scrolled past the header; what a hash jump or scrollIntoView
+// leaves above its target is that nav's height (css: html scroll-padding-top), kept from the nav as it is drawn (BUG-89).
+(function keepNavHeight(){
+  const nav = document.querySelector("nav.sections");
+  if (!nav) return;
+  const set = () => { const h = nav.getBoundingClientRect().height; if (h > 0) document.documentElement.style.setProperty("--nav-h", h + "px"); };
+  set();
+  if (typeof ResizeObserver === "function") new ResizeObserver(set).observe(nav);
+})();
 function tabFromHash(){
   const h = hashText();
   if (/^issue-/.test(h)) return "issues";

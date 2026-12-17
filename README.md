@@ -7,7 +7,7 @@ and draw it. The design is in [docs/design.md](docs/design.md).
 
 ## Status
 
-Released: version 1.3.2 is a Claude Code plugin that maps a repository's architecture into one evidence-backed model
+Released: version 1.3.3 is a Claude Code plugin that maps a repository's architecture into one evidence-backed model
 and renders it as an offline HTML viewer; beyond the 1.0.0 application map, 1.1 adds compose services, pipelines and
 jobs, IaC resources and dbt models and sources, with the flow player; see the [CHANGELOG](CHANGELOG.md).
 All six commands below work and are covered by the test suite and by five evals on three private repositories plus a
@@ -108,7 +108,10 @@ rows that record their file, byte and line counts, so a large repository stays b
 
 The viewer, `docs/architecture/archmap.html`, is one self-contained file that works offline: the application graph
 with responsibility zones, the ER diagram, the sequence diagrams, the CRUD matrix and lineage, search and a path
-finder, every element linked to its evidence. The layout is computed at build time and stored in
+finder, every element linked to its evidence. A figure opens at its true size (100% at most, never stretched), and you
+move around it with zoom and pan: Ctrl/Cmd and the wheel, or a pinch, zooms at the cursor; dragging pans; `+` and `-`
+step the zoom, `0` is 100% and `1` or `f` fits the whole drawing; the arrow keys move between boxes. A plain wheel
+still scrolls the page, and a drawing prints at its natural size. The layout is computed at build time and stored in
 `docs/architecture/architecture.layout.json`, so nodes keep their place from one build to the next and can be pinned.
 
 The viewer also carries an **Explorer**: a docked panel left of the graph, open by default (folded to a rail on a

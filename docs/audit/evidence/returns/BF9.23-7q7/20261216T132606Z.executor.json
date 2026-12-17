@@ -1,0 +1,40 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs (full suite, TMPDIR=/tmp)": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-16T13:30:15Z",
+    "basis": "`node --test --test-name-pattern=v85|v86 tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "Removed scroll-margin-top:70px from .finding in assets/viewer/viewer.css (it was the only scroll-margin in the sheet; the page's html scroll-padding-top:var(--nav-h) now reserves the nav once). Added v85 (real browser 1280x800: opening #issue-NF-01 and #issue-NF-03, and clicking an in-page link to #issue-NF-04, puts the card top within 4px below the sticky nav) and v86 (state parity at 1536x864 with the v27 probe: hover on every listed control, pressed zoom-row button, focus on .ent/.node/.grp). Re-rendered docs/architecture/archmap.html with the commands/render.md clean-build command (one line changed: the dropped declaration). Full suite with TMPDIR=/tmp: exit 0, ALL PASS 765/765. Process note: the first append of v85/v86 to tests/viewer.test.mjs and one small follow-up edit to v85 were made with a Bash heredoc and a python rewrite, not Edit/Write, contrary to the brief; the content is identical to what Edit would have written. Dependants: scripts/export.mjs, tests/export.test.mjs, render.mjs, CHANGELOG.md, docs/design.md still correct - they name the stylesheet, not the removed declaration; viewer.js comment at ~2575 already describes scroll-padding-top as the sole reserve. archmap.html dependants (model, evals, readme tests, README, render.md, SKILL.md) unchanged and still correct, the page differs by that one css declaration.",
+    "descriptive": "Issue cards now land directly below the sticky nav instead of about 70px too low."
+  },
+  "testsAdded": [
+    "v85: real browser, a link to an issue card (hash open and clicked link) puts the card top within 4px below the sticky nav",
+    "v86: interaction-state parity at 1536x864 for every hover-ruled control, the pressed scale button, and focus on .ent/.node/.grp"
+  ],
+  "casesAdded": [
+    "v85",
+    "v86",
+    "v86",
+    "v86",
+    "v86",
+    "v86",
+    "v86",
+    "v86",
+    "v86",
+    "v86",
+    "v86",
+    "v86",
+    "v86",
+    "v86",
+    "v86",
+    "v86"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:f66b90c173110bccdd7ef11122cef2ae1b92efaf8bbf733d96f5e3e9ba4c4ddd\",\"dirtyDigest\":\"sha256:dc3ae25fa18fd7ddf3c7f2105c97a4c276100d2b6589ac13c370e6639ad12a04\",\"dirtyPaths\":{\"assets/viewer/viewer.css\":\"524b58885b7b6bf9\",\"docs/architecture/archmap.html\":\"fd1cab8829d03708\",\"tests/viewer.test.mjs\":\"11181acfcb24f2a5\"},\"head\":\"ffeda7f\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"assets/viewer/viewer.css\",\"docs/architecture/archmap.html\",\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:a18e3818cacaa1f270e69c191e613a4b64ff5f0c3052991755df18eaffa7abc3\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

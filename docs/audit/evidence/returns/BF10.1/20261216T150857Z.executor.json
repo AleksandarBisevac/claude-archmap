@@ -1,0 +1,18 @@
+{
+  "gates": {
+    "test": "pass"
+  },
+  "redFirst": {
+    "status": "not-attempted",
+    "basis": "regression task, tests.expectRedFirst false; still watched a red in the shared tree before the fix: after widening v75 to a 640,800 window, `TMPDIR=/tmp node --test --test-name-pattern=v75 tests/viewer.test.mjs` failed with '640,800: .fig-scale .btn[data-scale][aria-pressed=\"true\"]: the page has no such control to measure' (the CI message); green after the probe fix",
+    "at": "2026-12-16"
+  },
+  "outcome": {
+    "technical": "tests/viewer.test.mjs only. parityProbe gained pressedScale(sel): for a selector containing [aria-pressed=\"true\"] with no match, it clicks the 100% [data-scale=full] button (then fit if that does not press) of the first figure whose .fig-scroll is shown, and reports r.prep {clicked, before:[scale=pressed...]} (the pre-click pressed states) in the control's result; the control's own hover restore check (r.hover.restored) is unchanged. v75 now measures in two windows, 1440,900 and 640,800 (narrow = fit opening scale, the CI condition). Ran v75/v79/v83/v86: 4 pass. Full gate `TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs`: ALL PASS 766/766, exit 0. Note: the figure's scale itself is not undone after the press (the viewer has no reset for it); the page is discarded after the probe and the pressed selectors are measured last in every caller. v79/v83/v86 were not themselves reproduced red locally (they use fixed wide windows); they share the fixed parityProbe, and the narrow-window reproduction is carried by v75.",
+    "descriptive": "Parity probes now create their own pressed scale button, so the pressed-button hover tests no longer depend on the opening scale (fixes CI v75/v79/v83/v86)."
+  },
+  "testsAdded": [],
+  "stamp": "audit-stamp: {\"content\":\"sha256:14045d3aec908731ec3d7d7bed07546611ae1b7eec63983862674885fed74eb4\",\"dirtyDigest\":\"sha256:f80cf7d63f1503b9671cca4b716012d55137a7d3fcafd3ee97dac18779e7fe53\",\"dirtyPaths\":{\"tests/viewer.test.mjs\":\"1b1d0e0d54048d0e\"},\"head\":\"e245c7d\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:2a827ea5878ae73fdcdf71fc8720766bec4e82e14ea550d3b0426e8496b63021\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

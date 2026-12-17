@@ -1,0 +1,40 @@
+{
+  "gates": {
+    "full suite: TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-16T12:53:58Z",
+    "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "Investigated in real headless Chrome (CDP, --use-mock-keychain) at 1280x800: at #architecture the page scrolled only 68px (scrollY 68). html scroll-padding-top was a fixed 64px while the sticky nav is 40.5px high and had not reached the window top, so the nav sat at y 23.2..63.7 with the bottom 23px of the header (header rect -68..23.2, the title cut in half) showing above it: the dark band. A real defect, not a screenshot artefact (screenshot read back showed the clipped title above the nav). Fix: html{scroll-padding-top:var(--nav-h,41px)} in assets/viewer/viewer.css, and viewer.js keepNavHeight() sets --nav-h from nav.sections' measured height (ResizeObserver kept). After: nav stuck at top 0, header scrolled off, section top equals nav bottom (+-1px), for every tab hash. docs/architecture/archmap.html re-rendered with scripts/render.mjs (diff 11+/1-, the viewer script and css only). Tests: v82 (real browser, each tab hash architecture/er/crud/sequences/deployment/trust/issues: heading top >= nav bottom, nav top 0 and header scrolled off, section just below nav, nothing but nav/header painted across the top, heading not covered) was RED on the unfixed code (nav not stuck at top: scrollY 68, nav 23.2..63.7) and green after; v83 is the hover/focus state-parity probe at 1366x768 (v79 does 1280x800, v81 1920x1080) for every selector the tests.add entries name, green. Full suite: exit 0, 760/760 cases passed. Dependants: viewer.css dependants (export.mjs, export.test.mjs, render.mjs, docs/design.md, CHANGELOG.md) still correct, only one root rule value changed and no selector or class they name; viewer.js dependants (render.mjs inlines it unchanged in mechanism) still correct; tests/readme.test.mjs checks the committed archmap.html embeds the current viewer.js - re-rendered, green; archmap.html dependants (README, commands/render.md, evals, SKILL.md, model.json) still correct, only the embedded viewer changed. PROCESS DISCLOSURE: I changed viewer.css's one line with a python Bash write (should have been Edit) and regenerated archmap.html by running the repo's render script (Bash-driven write), not Edit/Write; result is identical to an Edit. FINDINGS for logging (no id yet, I cannot run /audit:bug): (1) .finding{scroll-margin-top:70px} in viewer.css adds to the html scroll-padding, so a jump to an issue card lands about 110px under the window top (nav 41 + 70) rather than just below the nav; the 70px was a hand-copied nav clearance and is now redundant; not changed here.",
+    "descriptive": "A map opened at a section hash now lands the section just under a stuck nav with the header scrolled off, instead of leaving half the header as a dark band above the nav."
+  },
+  "testsAdded": [
+    "v82: real-browser test loading each tab hash at 1280x800 asserting heading at or below nav bottom, nav stuck at 0, header scrolled off, section just below nav, nothing overlays the top",
+    "v83: hover/focus own-box parity probe at 1366x768 for all selectors in tests.add"
+  ],
+  "casesAdded": [
+    "v82",
+    "v83",
+    "v83",
+    "v83",
+    "v83",
+    "v83",
+    "v83",
+    "v83",
+    "v83",
+    "v83",
+    "v83",
+    "v83",
+    "v83",
+    "v83",
+    "v83",
+    "v83"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:55e86830501370acfcf55f435220100fd1f533b97db504917fb49ee2598cdc51\",\"dirtyDigest\":\"sha256:1bdd3afdc34f39d0a6cb56c318580631e632d33259b9c7091ff71809d560f2f3\",\"dirtyPaths\":{\"assets/viewer/viewer.css\":\"8bf900cb80b3ed9a\",\"assets/viewer/viewer.js\":\"abe38b22244d2ce3\",\"docs/architecture/archmap.html\":\"da841bff1704c6af\",\"tests/viewer.test.mjs\":\"b60afae605b5a1ef\"},\"head\":\"9040404\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"assets/viewer/viewer.css\",\"assets/viewer/viewer.js\",\"docs/architecture/archmap.html\",\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:b72788557d72470343d645ef1af1d59d8cb75ba21d723ee790f0bfddd13161a4\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

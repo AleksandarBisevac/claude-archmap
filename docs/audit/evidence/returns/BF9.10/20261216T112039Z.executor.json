@@ -1,0 +1,97 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs (full suite, TMPDIR=/tmp)": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-16T11:37:33Z",
+    "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "viewer.css: every svg text rule raised to 11px (zone label, node and group subtitles, badge counts, edge labels, participant subtitles, fragment text, message number, trust-boundary label, ER kind/type/PK-FK marks); light --zone-data #A0650B -> #9A5F08 and --zone-external #857462 -> #786755 (label on tint 4.83:1 / 5.02:1, node border 3.06 / 3.03 on the surface); ER entity box and header border mix raised 55% -> 62% to match the node border (data entity box was 2.78:1); switched-off .chip: opacity moved from the chip to its svg line sample, label stays full opacity with the strike-through. viewer.js: SMALLEST_FIG_FONT 9.5 -> 11 and MIN_FONT_PX 8.5 -> 9.5 so the floor is 9.5/11 = 0.864 (smallest text at the floor draws at 9.5px, up from 8.5px); inline .agg-n size 11px; sequence number circle r 7.5 -> 8.5 and its baseline 12.3 -> 13 so two-digit numbers fit. layout.mjs (declared with audit-task.py scope, plus architecture.layout.json which needed no change - seeded layout untouched): entitySize now allows 7.6px per name+type char (+1 for a nullable ?) + 60 and a header term for kind, LABEL_CHAR 7.6 -> 8.2 (grouped-layout zone/frame label minimum). docs/architecture/archmap.html re-rendered with node scripts/render.mjs docs/architecture/architecture.model.json --layout docs/architecture/architecture.layout.json. Tests: new v68 (no svg text rule <11px in the sheet or the script, floor re-derived), v69 (contrast unit test over the light palette: 7 zone labels >=4.5:1 on tint, node/entity borders >=3:1), v70 (real browser: off chip label opacity 1, line-through, only sample fades), v71 (real browser: >=10px gap between ER field name and type); existing v8 and v67 updated for the new floor (MIN_FONT_PX range 9-10, near/far fit values 0.855/0.82). Full suite: TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs -> ALL PASS 746/746, exit 0. Export: export.mjs reads the palette from viewer.css; tests/export.test.mjs stays green and has no stored colour goldens, so nothing needed updating. Visual check: screenshots of the golden fixture in light and dark (graph, ER, sequences, trust) and of the committed map; read them: ER rows and sequence number badges fit after the layout/badge changes. Dependants: scripts/export.mjs and tests/export.test.mjs still correct (palette parsed by the same regex, suite green); tests/viewer.test.mjs updated; viewer.js changed as above; docs/architecture/archmap.html re-rendered; scripts/render.mjs unchanged and still correct (inlines the sheet); CHANGELOG.md and docs/design.md name no size or floor figure, still correct. FINDING (not fixed, preexisting, for the orchestrator to log): in non-grouped (ELK) views a zone box can be narrower than its uppercase label, so the label overflows the zone border (golden: trust view 'Web client . React SPA . frontend/' -19px, deployment 'Background worker . backend/worker' -72px, graph 'Data stores . container volume' -33px); only the grouped layout applies LABEL_CHAR as a minimum width. The 11px label makes it ~5% worse. Also the 13 interaction-state parity entries are carried by the existing real-browser parity cases v58, v64, v66 (unchanged, still pass); I added no new parity case.",
+    "descriptive": "Figure text is at least 11px, light-theme zone colours reach contrast targets, a switched-off legend chip keeps a readable struck-through label, and ER rows and sequence badges were resized to fit the larger type."
+  },
+  "testsAdded": [
+    "v68: no svg text rule in viewer.css or inline in viewer.js below 11px, floor derived from SMALLEST_FIG_FONT 11",
+    "v69: contrast unit test over the light palette (zone labels 4.5:1 on tint, node and entity borders 3:1)",
+    "v70: real browser, switched-off legend chip label at opacity 1 with line-through, sample faded",
+    "v71: real browser, ER field name/type gap >= 10px at 11px type"
+  ],
+  "casesAdded": [
+    [
+      "v68",
+      "v69",
+      "v70",
+      "v71"
+    ],
+    [
+      "v58",
+      "v64",
+      "v66"
+    ],
+    [
+      "v58",
+      "v64",
+      "v66"
+    ],
+    [
+      "v58",
+      "v64",
+      "v66"
+    ],
+    [
+      "v58",
+      "v64",
+      "v66"
+    ],
+    [
+      "v58",
+      "v64",
+      "v66"
+    ],
+    [
+      "v58",
+      "v64",
+      "v66"
+    ],
+    [
+      "v58",
+      "v64",
+      "v66"
+    ],
+    [
+      "v58",
+      "v64",
+      "v66"
+    ],
+    [
+      "v58",
+      "v64",
+      "v66"
+    ],
+    [
+      "v58",
+      "v64",
+      "v66"
+    ],
+    [
+      "v58",
+      "v64",
+      "v66"
+    ],
+    [
+      "v58",
+      "v64",
+      "v66"
+    ],
+    [
+      "v58",
+      "v64",
+      "v66"
+    ]
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:0a121eacba0138b30a7df5cec10727860d9029a8e3bbe8c1ca17d99ac9f9b52f\",\"dirtyDigest\":\"sha256:1372a2743c375581d4504f9ee52df3854aaff4c0d1191f80b64cf01991d37794\",\"dirtyPaths\":{\"assets/viewer/viewer.css\":\"03208baaa4e710a9\",\"assets/viewer/viewer.js\":\"05200ba9adb167a6\",\"docs/architecture/archmap.html\":\"4f063a66f8af9d86\",\"scripts/layout.mjs\":\"9dcd5104ab0d2698\",\"tests/viewer.test.mjs\":\"9f069edf59fee0b7\"},\"head\":\"fbec74b\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"assets/viewer/viewer.css\",\"assets/viewer/viewer.js\",\"docs/architecture/architecture.layout.json\",\"docs/architecture/archmap.html\",\"scripts/layout.mjs\",\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:cba231f7c66f8d2d3af1e27396a1f9bd00622b88311500f1ca3da575f55672d1\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

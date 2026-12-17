@@ -1,0 +1,39 @@
+{
+  "gates": {
+    "env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs tests/render.test.mjs": "pass",
+    "test (full suite: TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs)": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-16T10:48:17Z",
+    "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "Shell (assets/viewer/template.html): Architecture, Deployment and Trust panes get a .keybar row (zone key left, .keytools right). Architecture: #pf-toggle 'Find a path' (button.btn.tgl, aria-expanded, aria-controls=pathbar); #pathbar starts hidden; #arch-help 'How to read' region (role=note) with the section lead text moved out of .shead plus a #arch-helplist; same help toggle/region for dep and trs (dep-help-btn/dep-help, trs-help-btn/trs-help). The three graph panes' .shead keep only the h2; ER/CRUD/Sequences/Issues are unchanged. viewer.js: the .fig-scale row lost its inline cssText (styled by viewer.css now); drawLegend keeps one short line of swatches in the zone key (short 'Combined relations' / 'Group of components' chips) and writes the dense-view and grouped-view explanations plus hover and zoom help into <p>-helplist; a generic disclosure wiring for button.tgl[aria-controls] flips aria-expanded and the region's hidden; pinInGraph also appends the 'N of M components are not part of the view' note to the always-shown pin bar when the path finder is folded. viewer.css: compact header (padding 16/14, h1 clamp(24px,3.2vw,34px), search beside the title from 900px), section padding 22px, gaps 12/4, panel-bar padding 8/12, legend chips 4px vertical padding; .keybar/.keytools/.tgl (chevron, expanded state with accent border and its own hover)/.fighelp rules; .fig-scale is a floating toolbar in the canvas's top-right corner placed from the --cv-* canvas box (inside any scrollbar), bottom-right in #sequences so participant headers are not covered; the zoom hint hangs left of the toolbar; print also hides .keytools. Measured at 1280x800 with the page at its top: golden figure top 342px (was 596), self-map 285px, private-map copy 328px. Tests (tests/viewer.test.mjs): new v63 (real browser at 1280x800 on the clean, issues and grouped builds: figure and canvas top <= 360px, zoom row shown above the fold, path finder folded on load and opened/closed by Space on its button with aria-expanded following and focus staying on it, grouped-view explanation not rendered until the help toggle is pressed with Space); new v64 (v27 parity probe at 1280x800 and 1920x1080 over #qres li, .btn, .ent, .evchip, .fld, .grp, .ilink, .lnk, .node, .opb, .tab, a, nav.sections .navtab, plus both new toggles in hover and focus, and .ent/.node/.grp/.fig-scroll in focus); v62 updated where the shell changed legitimately: it opens the path finder via #pf-toggle before asserting it is shown on screen. Red first: v63 and v64 both FAILED on the pre-fix code (596px; no toggle to measure). After the fix: `TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs tests/render.test.mjs` exit 0, ALL PASS 73/73; full suite `TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs` exit 0, ALL PASS 738/738. Re-rendered docs/architecture/archmap.html with `node scripts/render.mjs docs/architecture/architecture.model.json --layout docs/architecture/architecture.layout.json` (exit 0; before the change the same command reproduced the committed file byte for byte). Screenshots (self-map and a private-map copy rendered to the session scratchpad outside the repo, 1280x800 and 1920x1080, plus pane and open-toggle shots and a light-theme shot) were reviewed. Dependants: template.html -> architecture.model.json (cites the path as evidence, still exists: still correct), archmap.html (re-rendered: changed), scripts/render.mjs (placeholders {{CSS}} {{JS}} {{DATA}} and the ISSUES/SWITCH markers untouched: still correct; r1-r9 pass), docs/design.md (mentions the path finder and zone key generically, no layout detail: still correct). viewer.css -> scripts/export.mjs and tests/export.test.mjs (export reads the SVG rules, none changed; suite green), tests/viewer.test.mjs (updated here), viewer.js/archmap.html/render.mjs (template-embedded: re-rendered), CHANGELOG.md and docs/design.md (no stale statement; a CHANGELOG line for BUG-75 is not written, CHANGELOG is outside this task's files). viewer.js -> tests/readme.test.mjs (committed viewer embeds the shipped viewer.js: re-rendered, r4 passes), tests/viewer.test.mjs, export.mjs, render.mjs: still correct (suite green). docs/architecture/archmap.html -> README/evals/commands/skills/CHANGELOG link it by path; the file still exists at that path: still correct. Trade-offs and side notes for the orchestrator to log: (1) the floating zoom toolbar covers about 240x40px of the canvas's top-right corner (bottom-right in Sequences), so a drawing that fills the canvas width can have a box or zone label under it until panned; (2) a map with many views still wraps its view tabs to two rows (finding N8, tab strips, a separate task); (3) the CHANGELOG has no BUG-75 line yet; (4) the before/after hash screenshots (#architecture) both show a dark band over the top of the header, which looks like the smooth hash scroll being caught mid-way under --virtual-time-budget. It is in the before shot too, so it is not caused by this change.",
+    "descriptive": "The Graph, Deployment and Trust figures now start above the fold at 1280x800 (golden 342px from 596px): compact header, zoom toolbar in the canvas corner, path finder and help behind aria-expanded toggles."
+  },
+  "testsAdded": [
+    "v63 real browser at 1280x800 (clean, issues and grouped builds): figure and canvas top within 360px; zoom row above the fold; path finder folded on load, opened and closed from its button by keyboard with aria-expanded following; grouped-view explanation only shown after the help toggle",
+    "v64 real browser at 1280x800 and 1920x1080: hover parity of #qres li, .btn, .ent, .evchip, .fld, .grp, .ilink, .lnk, .node, .opb, .tab, a, nav.sections .navtab and both new toggles; focus parity of .ent, .node, .grp, the canvas and both toggles"
+  ],
+  "casesAdded": [
+    "v63",
+    "v64",
+    "v64",
+    "v64",
+    "v64",
+    "v64",
+    "v64",
+    "v64",
+    "v64",
+    "v64",
+    "v64",
+    "v64",
+    "v64",
+    "v64"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:38bc16e508f928a91c553d32027e6d5303267b63d8c4f7b03f0444a1d8ce8ba2\",\"dirtyDigest\":\"sha256:89995ed7859b568779ead89c00b3280e35046f2c8aad2124e1ab2b851728a6e6\",\"dirtyPaths\":{\"assets/viewer/template.html\":\"1a9f0e58eae26de9\",\"assets/viewer/viewer.css\":\"6ae5d9124a9151b7\",\"assets/viewer/viewer.js\":\"29d26f5de05cf0f7\",\"docs/architecture/archmap.html\":\"65a278b30ef44972\",\"tests/viewer.test.mjs\":\"98b759fbe42d166f\"},\"head\":\"aa2d68e\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"assets/viewer/template.html\",\"assets/viewer/viewer.css\",\"assets/viewer/viewer.js\",\"docs/architecture/archmap.html\",\"tests/render.test.mjs\",\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:25cee77465a9e5045283c29af5bd05c1b81d075e41b01daf0817fa185e8aee98\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

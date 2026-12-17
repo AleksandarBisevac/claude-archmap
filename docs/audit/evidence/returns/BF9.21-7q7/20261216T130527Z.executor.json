@@ -1,0 +1,25 @@
+{
+  "gates": {
+    "full suite: TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs": "pass",
+    "own test: node --test --test-name-pattern=v84 tests/viewer.test.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-16T13:11:23Z",
+    "basis": "`node --test --test-name-pattern=v84 tests/viewer.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: exactly one element of the ER figure has tabindex 0, not one per entity: [\"customers\",\"warehouses\",\"orders\",\"order_lines\",\"stock_levels\",\"carriers\",\"shipments\",\"parcels\",\"tracking_events\",\"daily_shipment_volume\",\"carrier_on_time_rate\",\"shipping_labels\"]; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "assets/viewer/viewer.js: BF9.11's roving code is now parameterised instead of copied. roveSel(svg) returns svg.__roveSel or the graph's ROVE_ITEMS; roveAll and wireRoving's itemOf use it. roveBox also finds .eb; roveKey has an 'e:' key for .ent; roveInit prefers .node.sel or .ent.sel. drawEr sets erSvg.__roveSel='.ent', calls wireRoving(erSvg) (guarded by __roveWired) and roveInit(erSvg) after erSelect. erMarkup writes tabindex=-1 on .ent, so roveInit gives the one stop. Enter and Space keep the entity's own handler (erSelect). Arrows, Home, End and Escape come from wireRoving; with no .grp.open, Escape goes to the canvas. Other figures: deployment and trust are makePane graph panes, so they already ride the same roving code (v72, v73). The sequence figure is already one tab stop: svg tabindex=0, messages tabindex=-1, its own arrows step the messages, so the model does not apply and no change was made. Help text: the graph-pane help line (Tab enters once, arrows move between the boxes, Home/End, Enter opens, Escape steps out) already describes these keys and ER has no help list, so nothing changed (template.html is outside the task files). Re-rendered docs/architecture/archmap.html with node scripts/render.mjs docs/architecture/architecture.model.json --layout docs/architecture/architecture.layout.json (exit 0). Full suite: ALL PASS 762/762. Dependants: architecture.model.json, tests/readme.test.mjs (r10 embeds viewer.js; passes after re-render), assets/viewer/viewer.css (no change, .ent focus rules intact: v26/v27/v33 pass), scripts/export.mjs, scripts/render.mjs, tests/export.test.mjs (unchanged, still correct); archmap.html changed only by the re-embedded viewer.js and the entity tabindex; its dependants (README, CHANGELOG, commands, skills, evals) link it by path only, still correct.",
+    "descriptive": "The ER figure is now one tab stop with arrow, Home, End, Enter, Space and Escape keys, sharing the graph panes' roving-focus code."
+  },
+  "testsAdded": [
+    "v84: real browser, trusted keys, ER tab: exactly one element has tabindex 0 and the canvas is -1; Shift+Tab out and Tab in land on the roving entity; the next Tab leaves; ten arrow moves go to the nearest entity by geometry with the page not scrolling; the focused entity is isolated (focusing/hl); Home and End; Enter and Space select the focused entity; Escape goes to the canvas and Tab returns to the roving entity"
+  ],
+  "casesAdded": [
+    "v84"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:3348cd159c99708710f467282bd9c7ef5335df252b3020bac53429dbb474f7e5\",\"dirtyDigest\":\"sha256:855a735e6af99fdbaab436a7d9bda317ce276fb7b2c5bb5c36d65478e7eda9c1\",\"dirtyPaths\":{\"assets/viewer/viewer.js\":\"8a767f792ae8e4c5\",\"docs/architecture/archmap.html\":\"afaf7f23c5ca3d78\",\"tests/viewer.test.mjs\":\"31d9f7c94cd07a0d\"},\"head\":\"900dea7\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"assets/viewer/viewer.js\",\"docs/architecture/archmap.html\",\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:78f2b034f686146670d3fa9f00a3de48805cb8647cad526283e3f10825aceee8\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs (full suite, TMPDIR=/tmp)": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-16T12:00:06Z",
+    "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=l20 tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: l20 (house FAIL) (l20 in a grouped view with an open group no count badge overlaps a box and no line crosses the open frame's title band: the runner locates it in no declared test file) - SELFTEST FAILED: 0/1 cases passed; --case l20 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/layout.mjs only. (1) layoutGroupState: the open group's frame title (label width per labelW minus 12, FRAME_PAD.top-2 tall) is added to the labels, so bowed lines, detours and badges keep clear of it. (2) routeDetour: a frame title is kept LINE_CLEAR off when costing a step (a line along the frame's edge no longer grazes it), and the grid gets a column DETOUR_CLEAR to each side of the title; laneDetours treats the frame title as a box so lane spreading never moves a lane into it. (3) placeBadges: candidates now also include the points moved across the line by BADGE_SHIFT=3 or twice that (a pill still touching its line), and the pick order prefers a box-free point (moving one earlier pill if needed) before accepting a point on a box. tests/layout.test.mjs: new l20 (hub fixture, every state: no badge overlaps a box or the frame title, no line crosses the frame title band); l11's badge-off-line tolerance widened by 6px to match. Full suite: 749/749 pass (TMPDIR=<outside-repo> node --test --test-reporter=./tests/audit-reporter.mjs). docs/architecture/architecture.layout.json: re-laying out the project's own model with its layout gives a byte-identical file (cmp SAME; no grouped views), so it and archmap.html are unchanged. viewer.js and tests/viewer.test.mjs untouched: the viewer draws badges at the layout's points. Dependants: layout.mjs consumers (export, render, golden, issues-overlay tests) still pass in the full suite; docs/architecture files unchanged.",
+    "descriptive": "Grouped-view count badges now sit clear of every box and of an open frame's title, and lines no longer run through the open frame's title."
+  },
+  "testsAdded": [
+    "l20: hub fixture, every group state: no count badge overlaps a box or the open frame title, no line crosses the open frame's title band"
+  ],
+  "casesAdded": [
+    "l20"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:e6f81165764793ca32b6ccb1354e76ace7e449c7e7f8071d3e643ff6381b71d3\",\"dirtyDigest\":\"sha256:98ed8f29077448e85e12afd810d72b09a279586384742ce9e1fbf6ec68c8d0f5\",\"dirtyPaths\":{\"scripts/layout.mjs\":\"77b67169adf18b1c\",\"tests/layout.test.mjs\":\"bf4ded224b26af43\"},\"head\":\"1bc0bcc\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"assets/viewer/viewer.js\",\"docs/architecture/architecture.layout.json\",\"docs/architecture/archmap.html\",\"scripts/layout.mjs\",\"tests/layout.test.mjs\",\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:b7c3b534f0f35bbd9eb4a528b804b1c92be47932556d4c48a3083e4aa4cda95d\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

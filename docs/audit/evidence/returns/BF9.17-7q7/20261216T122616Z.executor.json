@@ -1,0 +1,25 @@
+{
+  "gates": {
+    "node --test --test-name-pattern='^l21' tests/layout.test.mjs": "pass",
+    "TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs (full suite)": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-16T12:28:55Z",
+    "basis": "`node --test --test-name-pattern=^l21 tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the ER drawing is 1642 x 2378 (aspect 0.69), outside 1.0..2.6; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/layout.mjs: elkErLayout now lays out once (elkErOnce, former body); if the drawing's aspect (entities plus route points) is outside ER_ASPECT 1.0..2.6 it retries deterministically - for a tall drawing with Coffman-Graham layering and layerBound 2..6, for a wide one with MULTI_EDGE wrapping - and keeps the layout nearest to 16:9. Layouts already in bounds are untouched (l18 and the golden layout unchanged). tests/layout.test.mjs: added erHub fixture (generic: hub + 13 spokes + 5 singletons) and case l21 (aspect 1.0..2.6, no entity overlap, byte-identical two runs). Full suite with TMPDIR=/tmp: 756/756 pass. docs/architecture re-laid with its seed: er output identical (1 entity), so layout.json and render were not changed. Dependants: scripts/layout.mjs importers and architecture.layout.json users still correct - output only changes for ER drawings outside the aspect bound; the wide-drawing retry path was not exercised by a test (a 12-entity chain was already in bounds at 1.05).",
+    "descriptive": "A hub ER entity with many relations no longer lays out as one very tall column; ER drawings stay within an aspect bound of 1.0 to 2.6."
+  },
+  "testsAdded": [
+    "l21: ER with one hub related to 13 entities plus 5 singletons: aspect within 1.0..2.6, no entity overlap, byte-identical on two runs"
+  ],
+  "casesAdded": [
+    "l21"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:0fc9b008c13451d02f7f6ec03c267d5e03426fd73407a61289a233d569c7f41d\",\"dirtyDigest\":\"sha256:98ed8f29077448e85e12afd810d72b09a279586384742ce9e1fbf6ec68c8d0f5\",\"dirtyPaths\":{\"scripts/layout.mjs\":\"a56ca78c403838ec\",\"tests/layout.test.mjs\":\"273ea0f89f1f6b9f\"},\"head\":\"b4c07a4\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"docs/architecture/architecture.layout.json\",\"scripts/layout.mjs\",\"tests/layout.test.mjs\"],\"scopeDigest\":\"sha256:9ee7d035c069fe328b5f02ec53681d5169c30e6324adc158f213842c3662f79e\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

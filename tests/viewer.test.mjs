@@ -17,6 +17,7 @@ const issues = JSON.parse(readFileSync(join(GOLDEN, 'issues.json'), 'utf8'));
 const { layoutModel } = await import('../scripts/layout.mjs');
 const { renderHtml } = await import('../scripts/render.mjs');
 const { findChromium } = await import('../scripts/export.mjs');
+const { openPage, MOD } = await import('./helpers/cdp.mjs');
 const layout = await layoutModel(model);
 
 const clean = renderHtml({ model, layout, mode: 'clean' });
@@ -231,7 +232,7 @@ test('v7 a view picks its renderer from kind when present, and falls back to the
 test('v8 a figure that would fit below the legibility floor opens at the floor (scrolling), one that fits above it opens fitted, and Fit stays available', () => {
   const floor = V.FIG_MIN_SCALE;
   // The floor comes from a minimum drawn font, not a fixed 0.5: the smallest svg text at the floor is still readable.
-  assert.ok(V.MIN_FONT_PX >= 8 && V.MIN_FONT_PX <= 9, `the minimum drawn font is about 8-9 px (got ${V.MIN_FONT_PX})`);
+  assert.ok(V.MIN_FONT_PX >= 9 && V.MIN_FONT_PX <= 10, `the minimum drawn font is about 9-10 px (got ${V.MIN_FONT_PX})`);
   assert.ok(floor * V.SMALLEST_FIG_FONT >= V.MIN_FONT_PX - 1e-9, `floor ${floor} x smallest font ${V.SMALLEST_FIG_FONT} is below ${V.MIN_FONT_PX} px`);
   assert.ok(floor >= 0.85 && floor <= 0.95, `the legibility floor is about 0.85-0.95 (got ${floor})`);
   // SMALLEST_FIG_FONT is honest: no svg text rule in viewer.css draws smaller than it.
@@ -259,9 +260,9 @@ test('v8 a figure that would fit below the legibility floor opens at the floor (
   // A figure narrower than its container is never enlarged.
   assert.equal(V.figureScale(300, 400).scale, 1);
   assert.equal(V.figureScale(300, 400).scrolls, false);
-  // Fit stays available: the Fit scale is the true fit, and the Fit button is built for every figure.
+  // Fit stays available: the Fit scale is the true fit. That the Fit and 100% buttons are built for every figure is read from
+  // the built DOM in a real browser (v93: two [data-scale] buttons in the figure's control row), not from the script's text.
   assert.equal(V.figureScale(1600, 400).fit, 0.25);
-  assert.match(clean, /\["fit", "Fit"\]/, 'the Fit button is still built by the viewer script');
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -454,8 +455,11 @@ class StubEl {
   querySelectorAll() { return []; }
 }
 
-// `win` adds to the stub window (P20.5: the Explorer asks window.matchMedia whether the screen is wide)
-function flowRig(script, html = clean, win = {}) {
+// opts.canvas (BF9.28): give the architecture svg a scroll canvas (its parentNode) with a box, as the page has, so the viewer's
+// camera wiring (wireCamera) runs on the stub too; without it the svg has no parent and wireCamera returns at once.
+// Every other key of opts adds to the stub window (P20.5: the Explorer asks window.matchMedia whether the screen is wide).
+function flowRig(script, html = clean, opts = {}) {
+  const { canvas: withCanvas, ...win } = opts;
   const jsons = Object.fromEntries([...html.matchAll(/<script\b([^>]*application\/json[^>]*)>([\s\S]*?)<\/script>/g)].map((m) => [/\bid="([^"]+)"/.exec(m[1])[1], m[2]]));
   const doc = { focused: null, created: [], byId: new Map(), listeners: {}, tabs: [] };
   const timers = { list: [], next: 1 };
@@ -465,6 +469,12 @@ function flowRig(script, html = clean, win = {}) {
     setTimeout: () => 0, clearTimeout: () => {}, location: { hash: '' }, history: { replaceState() {} }, CSS: { escape: (s) => String(s) },
   };
   const svg = new StubEl('svg', doc); svg.namespaceURI = 'svg-ns'; svg.id = 'arch';
+  let canvas = null;
+  if (withCanvas) {
+    canvas = new StubEl('div', doc); canvas.cls.add('fig-scroll');
+    Object.assign(canvas, { offsetWidth: 1000, offsetHeight: 600, clientHeight: 600, clientLeft: 0, clientTop: 0, scrollLeft: 0, scrollTop: 0, scrollWidth: 1000, scrollHeight: 600 });
+    canvas.appendChild(svg);
+  }
   const marked = []; // the nodes, edges and edge labels the player may light
   for (const n of model.nodes) { const e = new StubEl('g', doc); e.cls.add('node'); e.dataset.id = n.id; marked.push(e); }
   model.edges.forEach((x, i) => { const e = new StubEl('g', doc); e.cls.add('edge'); e.dataset.id = x.id; e.dataset.i = String(i); marked.push(e); const l = new StubEl('text', doc); l.cls.add('elabel'); l.dataset.i = String(i); marked.push(l); });
@@ -497,14 +507,14 @@ function flowRig(script, html = clean, win = {}) {
     documentElement: new StubEl('html', doc), body: new StubEl('body', doc),
   };
   const mod = { exports: {} };
-  new Function('module', 'document', 'window', ...Object.keys(env), script)(mod, document, { addEventListener() {}, ...win }, ...Object.values(env));
+  new Function('module', 'document', 'window', ...Object.keys(env), script)(mod, document, { addEventListener() {}, innerWidth: 1280, innerHeight: 800, ...win }, ...Object.values(env));
   const key = (k, extra = {}) => {
     const ev = { key: k, defaultPrevented: false, target: new StubEl('body', doc), preventDefault() { this.defaultPrevented = true; }, ...extra };
     (doc.listeners.keydown || []).forEach((fn) => fn(ev));
     return ev;
   };
   const clickBar = (bar, act) => { const b = bar.querySelector(`[data-act="${act}"]`); bar.dispatch('click', { target: { closest: () => b } }); return b; };
-  return { doc, timers, svg, marked, nodeEl, hotIds, key, clickBar, playBtn: () => doc.created.find((e) => e.id === 'seqplay'), bar: () => doc.created.find((e) => e.className.split(' ').includes('flowbar')) };
+  return { doc, timers, svg, canvas, marked, nodeEl, hotIds, key, clickBar, playBtn: () => doc.created.find((e) => e.id === 'seqplay'), bar: () => doc.created.find((e) => e.className.split(' ').includes('flowbar')) };
 }
 
 // Plays place-order on the stub and asserts what a person sees at each step; throws an AssertionError the moment
@@ -777,7 +787,8 @@ function probeInBrowser(html, chrome, scenario, windowSize = '1440,900', frameWi
         var nodes = Array.prototype.slice.call(svg.querySelectorAll('.node'));
         var nb = nodes[0].querySelector('.nb').getBoundingClientRect();
         out[label] = { cls: svg.getAttribute('class') || '', mode: svg.dataset.scaleMode, nodes: nodes.length,
-          ops: Array.from(new Set(nodes.map(function(n){ return getComputedStyle(n).opacity; }))), nbw: nb.width };
+          ops: Array.from(new Set(nodes.map(function(n){ return getComputedStyle(n).opacity; }))), nbw: nb.width,
+          nbnat: Number(nodes[0].querySelector('.nb').getAttribute('width')) };
       }
       function clickBtn(sel){ document.querySelector(sel).click(); }
       snap('load');
@@ -813,6 +824,8 @@ test('v21 a real browser: the 30-node graph opens legible (at or above the floor
   assert.ok(res.load.nodes >= 30, `a map of about 30 components (${res.load.nodes})`);
   // opens at the legible floor: the node box is drawn at no less than FIG_MIN_SCALE of its 200px natural width
   assert.ok(res.load.nbw >= 200 * V.FIG_MIN_SCALE - 2, `opens at ${res.load.nbw}px per 200px node, below the floor ${V.FIG_MIN_SCALE}`);
+  // BF9.1 (BUG-70): and never enlarged - no state draws the box wider than its layout width (one unit is one CSS px at 100%)
+  for (const [label, s] of Object.entries(res)) assert.ok(s.nbw <= s.nbnat + 0.5, `${label}: the node box is drawn ${s.nbw}px wide, its layout width is ${s.nbnat}: magnified`);
   assert.notEqual(res.load.mode, 'fit', 'a wide map opens at the floor, not shrunk to the panel');
   for (const [label, s] of Object.entries(res)) assert.ok(atFullContrast(s), `${label}: faded or marked (class "${s.cls}", opacities ${s.ops})`);
   assert.equal(res.fit.mode, 'fit');
@@ -959,10 +972,23 @@ function parityProbe(out) {
     all.forEach(function (e, i) { Object.keys(rest[i]).forEach(function (p) { if (rest[i][p] !== on[i][p] && !unpainted(p, rest[i], on[i])) changes.push(label(e) + ' ' + p + ': ' + rest[i][p] + ' -> ' + on[i][p]); }); });
     return { n: changes.length, sample: changes.slice(0, 4), restored: JSON.stringify(rest) === JSON.stringify(snap(el).slice(0, all.length)) };
   }
+  // BF10.1 (BUG-100): a pressed scale button exists only when the opening scale equals Fit's or 100% (a narrow window opens fitted to
+  // the panel, which is neither), so a selector that asks for the pressed state gets one made first: the 100% button of the first
+  // figure the page shows is clicked (Fit's when that does not press), and what it was pressed from is reported in `prep`.
+  function pressedScale(sel) {
+    if (sel.indexOf('[aria-pressed="true"]') < 0 || document.querySelector(sel)) return null;
+    var bar = Array.prototype.filter.call(document.querySelectorAll('figure.cam .fig-scale'), function (b) { var sc = b.closest('figure').querySelector('.fig-scroll'); return sc && sc.clientWidth > 0; })[0];
+    if (!bar) return { clicked: null };
+    var prep = { clicked: null, before: Array.prototype.map.call(bar.querySelectorAll('[data-scale]'), function (b) { return b.dataset.scale + '=' + b.getAttribute('aria-pressed'); }) };
+    ['full', 'fit'].some(function (k) { var b = bar.querySelector('[data-scale="' + k + '"]'); if (b) { b.click(); prep.clicked = k; } return !!document.querySelector(sel); });
+    return prep;
+  }
   out.parity = {};
   JSON.parse(document.getElementById('parity-controls').textContent).forEach(function (c) {
+    var prep = pressedScale(c.sel);
     // c.own: the rule's subject is the element itself (a bare `a`), so only its own box is read, over every such element
     var els = c.own ? Array.prototype.slice.call(document.querySelectorAll(c.sel)) : [document.querySelector(c.sel)].filter(Boolean), r = { found: els.length > 0 };
+    if (prep) r.prep = prep;
     if (els.length) {
       r.picked = label(els[0]);
       var hov = els.map(function (e) { return measure(e, 'hover', c.own); });
@@ -3347,5 +3373,1958 @@ test('v72 a real browser with the Explorer linked to the graph: #qres li, .btn, 
     assert.ok(r.hover.restored, `${sel}: the probe left the control in a different state than it found it`);
     assert.ok(r.hover.n > 0, `${sel} (${r.picked}) shows no change of its own box in the hover state: ${JSON.stringify(r.hover.sample)}`);
     if (focusOwed.includes(sel)) assert.ok(r.focusable && r.focus.n > 0, `${sel} shows no change of its own box in the focus state`);
+  }
+});
+
+// ---------------------------------------------------------------------------------------------
+// BF9.1 (BUG-70): one layout unit is one CSS pixel at 100%, at every screen width. A figure opens at min(1, fit-to-width) with the
+// legibility floor, Fit shows the whole drawing on both axes and is capped at 100%, and the canvas has a viewport-relative height.
+// The camera is native scroll: the zoom k is the SVG's pixel size over its viewBox, the pan is the canvas's scroll offsets.
+// cam = {k, x, y} (x, y the scroll offsets in px); nat = {w, h} in layout units; avail = {w, h} the canvas client size in px.
+
+const near = (a, b, eps, msg) => assert.ok(Math.abs(a - b) <= eps, `${msg}: ${a} is not within ${eps} of ${b}`);
+
+test('v89 fitScale fits the whole drawing on both axes and never enlarges it; minScale keeps Fit reachable; clampScale holds the range; figureScale treats a fit within 0.02 of the floor as fitted', () => {
+  for (const f of ['fitScale', 'minScale', 'clampScale']) assert.equal(typeof V[f], 'function', `the viewer exports ${f}`);
+  assert.equal(V.fitScale(300, 200, 400, 300), 1, 'a small drawing is never enlarged');
+  assert.equal(V.fitScale(1600, 400, 400, 300), 0.25, 'the width binds');
+  assert.equal(V.fitScale(400, 3000, 1200, 600), 0.2, 'the height binds');
+  assert.equal(V.fitScale(400, 3000, 1200, 0), 1, 'availH 0 fits the width only');
+  assert.equal(V.fitScale(1600, 3000, 400, 0), 0.25, 'availH 0 fits the width only');
+  assert.equal(V.fitScale(300, 200, 400, 300, 1.25), 1.25, 'the cap is a parameter');
+  assert.equal(V.minScale(300, 200, 400, 300), 0.25, 'the zoom floor is 0.25 when Fit is above it');
+  assert.equal(V.minScale(4000, 400, 400, 300), 0.1, 'the zoom floor is Fit when Fit is below 0.25');
+  for (const [w, h] of [[100, 100], [1000, 500], [8000, 6000]]) assert.ok(V.minScale(w, h, 800, 600) <= 0.25, `${w}x${h}: never above 0.25`);
+  assert.equal(V.clampScale(5, 0.25), 4, 'the top is 400%');
+  assert.equal(V.clampScale(0.1, 0.25), 0.25, 'the bottom is the given minimum');
+  assert.equal(V.clampScale(1.3, 0.25), 1.3);
+  assert.equal(V.clampScale(3, 0.25, 2), 2, 'the top is a parameter');
+  // N7: a drawing that misses fitting by under 2% of the floor opens fitted instead of scrolling a few px sideways
+  const floor = V.FIG_MIN_SCALE;
+  const close = V.figureScale(1000, Math.round(1000 * (floor - 0.01)));
+  assert.equal(close.fitted, true, `fit ${close.fit} is within 0.02 of the floor ${floor}: opens fitted`);
+  assert.equal(close.scrolls, false);
+  assert.equal(close.scale, close.fit);
+  const far = V.figureScale(1000, Math.round(1000 * (floor - 0.03)));
+  assert.equal(far.fitted, false, `fit ${far.fit} is more than 0.02 below the floor: opens at the floor`);
+  assert.equal(far.scale, floor);
+});
+
+test('v90 wheelZoom scales by 2^(-px/100) with a per-event limit; zoomStep walks the stop ladder; cameraKey maps + = - _ 0 1 f F; scaleButtons derives the pressed buttons from k', () => {
+  for (const f of ['wheelZoom', 'zoomStep', 'cameraKey', 'scaleButtons']) assert.equal(typeof V[f], 'function', `the viewer exports ${f}`);
+  assert.equal(V.wheelZoom(1.5, 0, 0), 1.5, 'no delta, no change');
+  near(V.wheelZoom(1, -40, 0), 2 ** 0.4, 1e-12, 'a -40px wheel zooms in by 2^0.4');
+  assert.equal(V.wheelZoom(1, 100, 0), V.wheelZoom(1, 1000, 0), 'a delta is limited per event');
+  near(V.wheelZoom(1, 3, 1), V.wheelZoom(1, 48, 0), 1e-12, 'line mode: a line is 16px');
+  near(V.wheelZoom(1, 0.1, 2), V.wheelZoom(1, 40, 0), 1e-12, 'page mode: a page is 400px');
+  near(V.wheelZoom(V.wheelZoom(0.8, -30, 0), 30, 0), 0.8, 1e-9, 'in then out by the same delta returns k');
+  assert.equal(V.zoomStep(1, 1), 1.1);
+  assert.equal(V.zoomStep(1, -1), 0.9);
+  assert.equal(V.zoomStep(0.95, 1), 1, 'between stops, up goes to the next stop');
+  assert.equal(V.zoomStep(0.95, -1), 0.9, 'between stops, down goes to the stop below');
+  assert.equal(V.zoomStep(4, 1), 4, 'the top stop stays');
+  assert.equal(V.zoomStep(0.1, -1), 0.1, 'the bottom stop stays');
+  assert.equal(V.zoomStep(0.9 + 1e-9, 1), 1, 'a k a rounding error above a stop is that stop');
+  for (const [key, want] of [['+', 'in'], ['=', 'in'], ['-', 'out'], ['_', 'out'], ['0', 'reset'], ['1', 'fit'], ['f', 'fit'], ['F', 'fit']]) assert.equal(V.cameraKey(key), want, `key ${key}`);
+  for (const key of ['ArrowLeft', 'ArrowDown', 'a', 'Enter', ' ', '2', 'Home']) assert.equal(V.cameraKey(key), null, `key ${key} is not the camera's`);
+  assert.deepEqual(V.scaleButtons(1, 1), { fit: true, full: true }, 'a small drawing: Fit is 100%, both read as pressed');
+  assert.deepEqual(V.scaleButtons(0.5, 0.5), { fit: true, full: false });
+  assert.deepEqual(V.scaleButtons(1, 0.5), { fit: false, full: true });
+  assert.deepEqual(V.scaleButtons(1.1, 0.5), { fit: false, full: false }, 'a free zoom: neither');
+});
+
+test('v91 panBounds, clampPan, zoomAt, cameraCentre, cameraFromCentre and revealRect keep the camera inside the drawing and the point under the cursor fixed', () => {
+  for (const f of ['panBounds', 'clampPan', 'zoomAt', 'cameraCentre', 'cameraFromCentre', 'revealRect']) assert.equal(typeof V[f], 'function', `the viewer exports ${f}`);
+  const avail = { w: 800, h: 600 };
+  // a drawing smaller than the canvas: no scroll, centred; a larger one: scrolls by the overflow
+  assert.deepEqual(V.panBounds(1, { w: 300, h: 200 }, { w: 1000, h: 500 }), { maxX: 0, maxY: 0, offX: 350, offY: 150 });
+  assert.deepEqual(V.panBounds(1, { w: 2000, h: 1000 }, { w: 1000, h: 500 }), { maxX: 1000, maxY: 500, offX: 0, offY: 0 });
+  assert.deepEqual(V.panBounds(2, { w: 300, h: 200 }, { w: 1000, h: 500 }), { maxX: 0, maxY: 0, offX: 200, offY: 50 }, 'k scales the drawing');
+  const big = { w: 2000, h: 1000 };
+  assert.deepEqual(V.clampPan({ k: 1, x: -50, y: -9 }, big, avail), { k: 1, x: 0, y: 0 }, 'negative offsets clamp to 0');
+  assert.deepEqual(V.clampPan({ k: 1, x: 5000, y: 5000 }, big, avail), { k: 1, x: 1200, y: 400 }, 'oversized offsets clamp to the overflow');
+  assert.deepEqual(V.clampPan({ k: 1, x: 300, y: 200 }, big, avail), { k: 1, x: 300, y: 200 });
+  // zoomAt: the drawing point under the cursor stays under it (seeded, no clamping in these ranges)
+  let seed = 7;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const under = (cam, px, py, nat) => { const b = V.panBounds(cam.k, nat, avail); return [(cam.x + px - b.offX) / cam.k, (cam.y + py - b.offY) / cam.k]; };
+  const nat = { w: 4000, h: 3000 };
+  for (let i = 0; i < 20; i++) {
+    const k = 0.75 + rnd() * 0.75, k2 = 0.75 + rnd() * 0.75;
+    const cam = { k, x: (nat.w * k - avail.w) / 2 + (rnd() * 200 - 100), y: (nat.h * k - avail.h) / 2 + (rnd() * 200 - 100) };
+    const px = rnd() * avail.w, py = rnd() * avail.h;
+    const after = V.zoomAt(cam, k2, px, py, nat, avail);
+    assert.equal(after.k, k2);
+    const [u0, v0] = under(cam, px, py, nat), [u1, v1] = under(after, px, py, nat);
+    near(u1, u0, 1e-6, `case ${i}: x of the point under the cursor`);
+    near(v1, v0, 1e-6, `case ${i}: y of the point under the cursor`);
+  }
+  // the cursor at the canvas centre keeps the centre; k2 = k is the identity; the result is always inside the bounds
+  const cam0 = { k: 1, x: 600, y: 400 };
+  const c0 = V.cameraCentre(cam0, nat, avail), c1 = V.cameraCentre(V.zoomAt(cam0, 1.5, avail.w / 2, avail.h / 2, nat, avail), nat, avail);
+  near(c1.cx, c0.cx, 1e-6, 'centre x kept'); near(c1.cy, c0.cy, 1e-6, 'centre y kept');
+  assert.deepEqual(V.zoomAt(cam0, 1, 123, 45, nat, avail), cam0, 'the same k is the identity');
+  for (let i = 0; i < 20; i++) {
+    const n = { w: 200 + rnd() * 3000, h: 200 + rnd() * 3000 };
+    const r = V.zoomAt({ k: 0.3 + rnd() * 3, x: rnd() * 9000 - 1000, y: rnd() * 9000 - 1000 }, 0.1 + rnd() * 3.9, rnd() * 800, rnd() * 600, n, avail);
+    const b = V.panBounds(r.k, n, avail);
+    assert.ok(r.x >= 0 && r.x <= b.maxX && r.y >= 0 && r.y <= b.maxY, `case ${i}: (${r.x}, ${r.y}) is outside the bounds (${b.maxX}, ${b.maxY})`);
+  }
+  // cameraCentre / cameraFromCentre: a round trip is the identity, and after a resize the same drawing point is at the new centre
+  assert.deepEqual(V.cameraCentre({ k: 2, x: 100, y: 50 }, { w: 1000, h: 1000 }, avail), { k: 2, cx: 250, cy: 175 });
+  const cam1 = { k: 1.25, x: 700, y: 450 };
+  const back = V.cameraFromCentre(V.cameraCentre(cam1, nat, avail), nat, avail);
+  near(back.x, cam1.x, 1e-9, 'round trip x'); near(back.y, cam1.y, 1e-9, 'round trip y'); assert.equal(back.k, 1.25);
+  const avail2 = { w: 1200, h: 500 }, c = V.cameraCentre(cam1, nat, avail);
+  const moved = V.cameraCentre(V.cameraFromCentre(c, nat, avail2), nat, avail2);
+  near(moved.cx, c.cx, 1e-9, 'resize keeps centre x'); near(moved.cy, c.cy, 1e-9, 'resize keeps centre y');
+  // revealRect: in view, the camera is kept; off to a side, the least scroll that shows it with the padding; too big, k is lowered to
+  // fit it, never below Fit
+  const cam2 = { k: 1, x: 100, y: 100 };
+  assert.deepEqual(V.revealRect(cam2, { x: 300, y: 300, w: 200, h: 56 }, big, avail), cam2, 'a box already in view moves nothing');
+  assert.deepEqual(V.revealRect(cam2, { x: 1200, y: 300, w: 200, h: 56 }, big, avail), { k: 1, x: 1200 + 200 + 24 - 800, y: 100 }, 'off to the right: the least scroll, with 24px padding');
+  assert.deepEqual(V.revealRect(cam2, { x: 50, y: 300, w: 200, h: 56 }, big, avail), { k: 1, x: 26, y: 100 }, 'off to the left');
+  const wide = V.revealRect(cam2, { x: 100, y: 100, w: 1500, h: 300 }, big, avail);
+  assert.ok(wide.k < 1 && wide.k >= V.fitScale(big.w, big.h, avail.w, avail.h), `a box wider than the canvas lowers k (${wide.k}), not below Fit`);
+  const bw = V.panBounds(wide.k, big, avail), left = 100 * wide.k + bw.offX - wide.x, right = 1600 * wide.k + bw.offX - wide.x;
+  assert.ok(left >= -1e-6 && right <= avail.w + 1e-6, `the lowered box is in view: ${left}..${right}`);
+  const all = V.revealRect(cam2, { x: 0, y: 0, w: 2000, h: 1000 }, big, avail);
+  near(all.k, V.fitScale(big.w, big.h, avail.w, avail.h), 1e-9, 'the whole drawing with padding lowers k only to Fit');
+});
+
+test('v92 canvasHeight hugs a small drawing (at least 240px), caps a tall one at the viewport height less 140px (at least 320px), and at 60% of the height on a phone', () => {
+  assert.equal(typeof V.canvasHeight, 'function', 'the viewer exports canvasHeight');
+  assert.equal(V.canvasHeight(294, 1, 800, 1280), 294, 'a small drawing: its own height');
+  assert.equal(V.canvasHeight(294, 1, 1440, 2560), 294, 'the same at a wide screen');
+  assert.equal(V.canvasHeight(100, 1, 800, 1280), 240, 'at least 240px');
+  assert.equal(V.canvasHeight(293.2, 1, 800, 1280), 294, 'rounded up to a whole px');
+  assert.equal(V.canvasHeight(1000, 0.5, 800, 1280), 500, 'the opening scale applies');
+  assert.equal(V.canvasHeight(5000, 1, 800, 1280), 660, 'a tall drawing: the viewport height less 140px');
+  assert.equal(V.canvasHeight(5000, 1, 1440, 2560), 1300);
+  assert.equal(V.canvasHeight(5000, 1, 400, 1280), 320, 'the desktop cap is at least 320px');
+  assert.equal(V.canvasHeight(5000, 1, 800, 400), 480, 'a phone: 60% of the viewport height');
+  assert.equal(V.canvasHeight(100, 1, 300, 400), 180, 'a phone with a short viewport: the floor is the cap when the cap is below 240');
+  for (const [n, vh, vw] of [[10, 800, 1280], [9000, 800, 1280], [9000, 700, 500], [300, 1440, 2560]]) {
+    const cap = vw < 640 ? 0.6 * vh : Math.max(320, vh - 140);
+    assert.ok(V.canvasHeight(n, 1, vh, vw) <= cap, `${n} at ${vw}x${vh}: never above the cap ${cap}`);
+  }
+});
+
+// a view of four components in one zone: small enough that a panel at 1280 or 2560 would magnify it
+const smallModel = () => {
+  const m = JSON.parse(JSON.stringify(model));
+  const zone = 'zb-web', ids = m.nodes.filter((n) => n.zone === zone).slice(0, 4).map((n) => n.id);
+  m.views = [{ id: 'small-view', title: 'Small view', zones: [zone], nodes: ids }, ...m.views];
+  return m;
+};
+// one figure's camera as the DOM shows it: the drawn scale, a node box, the readout and the pressed buttons, the canvas box
+const SCENARIO_CAMERA = `
+      var sc = svg.parentNode, row = document.querySelector('#architecture .fig-scale');
+      function btn(sel){ return row.querySelector(sel); }
+      function cam(label){
+        var vb = svg.viewBox.baseVal, s = svg.getBoundingClientRect(), r = sc.getBoundingClientRect();
+        var node = svg.querySelector('.node'), nb = node.querySelector('.nb'), nt = node.querySelector('.nt');
+        var out1 = row.querySelector('output'), fit = btn('[data-scale="fit"]'), full = btn('[data-scale="full"]');
+        out[label] = { vw: innerWidth, vh: innerHeight, mode: svg.dataset.scaleMode, natW: vb.width, natH: vb.height,
+          k: s.width / vb.width, kh: s.height / vb.height, nbw: nb.getBoundingClientRect().width, nbAttr: Number(nb.getAttribute('width')),
+          font: parseFloat(getComputedStyle(nt).fontSize), readout: out1 ? out1.textContent : null,
+          fitPressed: fit && fit.getAttribute('aria-pressed'), fullPressed: full && full.getAttribute('aria-pressed'),
+          scaleBtns: row.querySelectorAll('[data-scale]').length, zoomBtns: row.querySelectorAll('[data-zoom]').length,
+          cw: sc.clientWidth, ch: sc.clientHeight, sw: sc.scrollWidth, sh: sc.scrollHeight, canvasH: r.height, inset: parseFloat(getComputedStyle(sc).paddingTop) || 0,
+          box: { l: s.left - r.left, r: s.right - r.left, t: s.top - r.top, b: s.bottom - r.top } };
+      }
+      function press(sel){ var b = btn(sel); if (b) b.click(); }
+      cam('load');
+      press('[data-scale="fit"]'); cam('fit');
+      press('[data-scale="full"]'); cam('full');
+      press('[data-zoom="in"]'); cam('in');
+      press('[data-zoom="out"]'); cam('out');`;
+const SIZE_WINDOWS = ['1280,800', '2560,1440'];
+
+test('v93 a real browser at 1280 and 2560: a small view opens at 100% with each node box its layout width in CSS px, Fit never exceeds 100%, 100% is 100%, - and + step the zoom with a readout and the pressed buttons follow k', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const m = smallModel();
+  const html = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  const byWidth = {};
+  for (const win of SIZE_WINDOWS) {
+    const res = probeInBrowser(html, chrome, SCENARIO_CAMERA, win), at = `at ${win}`;
+    byWidth[win] = res;
+    const { load, fit, full, in: zin, out } = res;
+    assert.equal(load.vw, Number(win.split(',')[0]), `${at}: the window is as wide as asked`);
+    assert.ok(load.natW < load.cw, `${at}: the small view (${load.natW} units) is narrower than its canvas (${load.cw}px)`);
+    assert.equal(load.scaleBtns, 2, `${at}: the control row has the Fit and 100% buttons ([data-scale])`);
+    assert.equal(load.zoomBtns, 2, `${at}: the control row has the - and + buttons ([data-zoom])`);
+    // the regression for BUG-70: one layout unit is one CSS px, the box is not stretched to the panel
+    near(load.nbw, load.nbAttr, 0.5, `${at}: on open the node box is drawn at its layout width`);
+    near(load.k, 1, 0.001, `${at}: on open the drawn scale`);
+    near(load.kh, 1, 0.001, `${at}: on open the drawn scale on the vertical axis`);
+    near(load.font * load.k, 12.5, 0.2, `${at}: the node title in drawn px`);
+    assert.equal(load.readout, '100%', `${at}: the readout on open`);
+    // Fit is capped at 100%: the whole drawing, never enlarged
+    assert.ok(fit.k <= 1.001, `${at}: Fit draws the small view at ${fit.k}`);
+    near(fit.nbw, fit.nbAttr, 0.5, `${at}: after Fit the node box`);
+    assert.equal(fit.readout, '100%', `${at}: the readout after Fit`);
+    assert.equal(fit.mode, 'fit');
+    assert.deepEqual([fit.fitPressed, fit.fullPressed], ['true', 'true'], `${at}: Fit and 100% are the same scale for a small drawing, both read as pressed`);
+    near(full.k, 1, 0.001, `${at}: 100% is 100%`);
+    assert.equal(full.mode, 'full');
+    assert.equal(full.readout, '100%');
+    // + and - walk the stop ladder about the current scale; a free zoom presses neither button
+    near(zin.k, V.zoomStep(1, 1), 0.001, `${at}: + steps up`);
+    assert.equal(zin.readout, '110%');
+    assert.deepEqual([zin.fitPressed, zin.fullPressed], ['false', 'false'], `${at}: after + neither Fit nor 100% is pressed`);
+    near(out.k, 1, 0.001, `${at}: - steps back`);
+    assert.equal(out.readout, '100%');
+    // the canvas hugs a small drawing: its height is the drawing's, by the canvasHeight rule
+    // (BF9.18: plus the band the zoom row floats over, which is outside the drawing)
+    near(load.canvasH, V.canvasHeight(load.natH, 1, load.vh, load.vw, load.inset), 2, `${at}: the canvas height`);
+  }
+  const [a, b] = SIZE_WINDOWS.map((w) => byWidth[w].load);
+  near(a.nbw, b.nbw, 0.5, 'a node box is the same pixel size at 1280 and at 2560');
+  near(a.canvasH, b.canvasH, 1, 'the small view\'s canvas is the same height at 1280 and at 2560');
+});
+
+test('v94 a real browser at 1280x800 and 2560x1440: the 30-node map opens at min(1, fit-to-width) with the floor, Fit shows the whole drawing on both axes, 100% is 100%, and the canvas height is viewport-relative', (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  for (const win of SIZE_WINDOWS) {
+    const { load, fit, full } = probeInBrowser(clean, chrome, SCENARIO_CAMERA, win), at = `at ${win}`;
+    // opens by the opening rule, never enlarged
+    near(load.k, V.figureScale(load.natW, load.cw).scale, 0.005, `${at}: the opening scale`);
+    assert.ok(load.k <= 1.001 && load.nbw <= load.nbAttr + 0.5, `${at}: opened magnified (${load.k})`);
+    // the canvas: viewport-relative, held between 240px (or the cap) and the viewport height less 140px. That is the height the
+    // drawing is shown in (clientHeight): a horizontal scrollbar, where the platform draws one, is added below it, not taken from it
+    const cap = Math.max(320, load.vh - 140);
+    assert.ok(load.ch <= cap + 1, `${at}: the canvas shows the drawing in ${load.ch}px, above the cap ${cap}`);
+    // (BF9.18: the canvas holds the band the zoom row floats over, outside the drawing: the drawing area is the rest)
+    near(load.ch, V.canvasHeight(load.natH, load.k, load.vh, load.vw, load.inset), 2, `${at}: the canvas height`);
+    assert.ok(load.inset > 0, `${at}: the canvas reserves a band for the zoom row`);
+    assert.ok(load.canvasH <= load.ch + 24, `${at}: the canvas box (${load.canvasH}px) is more than a scrollbar taller than its drawing area (${load.ch}px)`);
+    // Fit: the whole drawing inside the canvas on both axes, capped at 1
+    near(fit.k, V.fitScale(fit.natW, fit.natH, fit.cw, fit.ch - fit.inset), 0.005, `${at}: the Fit scale`);
+    assert.ok(fit.k <= 1.001, `${at}: Fit enlarged the drawing (${fit.k})`);
+    assert.ok(fit.sw <= fit.cw + 1 && fit.sh <= fit.ch + 1, `${at}: after Fit the canvas still scrolls (${fit.sw}x${fit.sh} in ${fit.cw}x${fit.ch})`);
+    assert.ok(fit.box.l >= -1 && fit.box.t >= -1 && fit.box.r <= fit.cw + 1 && fit.box.b <= fit.ch + 1, `${at}: after Fit the drawing is outside its canvas ${JSON.stringify(fit.box)}`);
+    assert.equal(fit.fitPressed, 'true');
+    assert.equal(fit.readout, Math.round(fit.k * 100) + '%', `${at}: the readout after Fit`);
+    assert.equal(fit.ch, load.ch, `${at}: the canvas's drawing area is held while zooming`);
+    // 100%: the true size, the node box its layout width
+    near(full.k, 1, 0.001, `${at}: 100% is 100%`);
+    near(full.nbw, full.nbAttr, 0.5, `${at}: at 100% the node box`);
+    assert.equal(full.fullPressed, 'true');
+    assert.equal(full.readout, '100%');
+  }
+});
+
+// BF9.1 touches viewer.css (the canvas, the control row): the state parity of every control the sheet gives a hover rule is measured
+// again with the v27 probe at the two standard windows, the new - and + buttons included; .ent, .node and .grp in the focus state too
+test('v95 a real browser at 1280x800 and 2560x1440: every control with a hover rule, the zoom buttons and the group box included, changes its own box in the hover state; .ent, .node and .grp in the focus state too', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const m = spreadModel();
+  const grouped = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  const focusOwed = ['.ent:not(.sel)', '.node:not(.sel)', '.grp[aria-expanded="false"]'];
+  for (const win of SIZE_WINDOWS) {
+    const probe = (page, controls) => {
+      const p = page.replace('</body>', `<script type="application/json" id="parity-controls">${JSON.stringify(controls)}</script></body>`);
+      const probed = probeInBrowser(p, chrome, `try { (${parityProbe.toString()})(out); } catch (e) { out.probeError = String(e && e.stack); }`, win);
+      assert.ok(!probed.probeError, `the probe threw: ${probed.probeError}`);
+      return probed.parity;
+    };
+    const res = { ...probe(internal, [...PARITY_CONTROLS, PARITY_ANCHORS, { sel: '.btn[data-zoom="in"]' }, { sel: '.btn[data-zoom="out"]' }]), ...probe(grouped, [{ sel: '.grp[aria-expanded="false"]' }, { sel: '.btn.allrel' }]) };
+    for (const [sel, r] of Object.entries(res)) {
+      assert.ok(r.found, `at ${win}: ${sel}: the page has no such control to measure`);
+      assert.ok(r.hover.restored, `at ${win}: ${sel}: the probe left the control in a different state than it found it`);
+      assert.ok(r.hover.n > 0, `at ${win}: ${sel} (${r.picked}) shows no change of its own box in the hover state: ${JSON.stringify(r.hover.sample)}`);
+      if (focusOwed.includes(sel)) assert.ok(r.focusable && r.focus.n > 0, `at ${win}: ${sel} shows no change of its own box in the focus state`);
+    }
+  }
+});
+
+// BF9.2 (BUG-71): zoom and pan input on the canvas, driven with TRUSTED input (tests/helpers/cdp.mjs) so that what the browser
+// does by itself - scroll the page on a plain wheel, zoom the page on Ctrl+wheel, move focus on Tab, click after a drag - is real.
+// The canvas is the scroll container around the drawing (the svg's parent); k is the svg's drawn width over its viewBox width.
+const CAM_HELPERS = `(function(){
+  var svg = document.getElementById('arch'), sc = svg.parentNode, row = document.querySelector('#architecture .fig-scale');
+  function rect(el){ var r = el.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, cx: (r.left + r.right) / 2, cy: (r.top + r.bottom) / 2 }; }
+  // what the canvas and its frame paint at their edges: shadows and gradients of the box and its ::before / ::after
+  function paint(){
+    var res = [];
+    [sc, sc.parentNode].forEach(function(el){ [null, '::before', '::after'].forEach(function(p){
+      var cs = getComputedStyle(el, p);
+      res.push(p && (cs.content === 'none' || cs.display === 'none') ? '-' : [cs.boxShadow, cs.backgroundImage, cs.opacity].join('|'));
+    }); });
+    return res.join(';');
+  }
+  function shown(el){ var cs = getComputedStyle(el); return !el.hidden && cs.display !== 'none' && cs.visibility !== 'hidden' && parseFloat(cs.opacity) > 0.5; }
+  window.__cam = function(){
+    var vb = svg.viewBox.baseVal, s = svg.getBoundingClientRect(), out1 = row.querySelector('output'), hint = row.querySelector('.fig-hint');
+    var a = document.activeElement;
+    return { k: s.width / vb.width, natW: vb.width, natH: vb.height, readout: out1 ? out1.textContent : null,
+      sl: sc.scrollLeft, st: sc.scrollTop, cw: sc.clientWidth, ch: sc.clientHeight, sw: sc.scrollWidth, sh: sc.scrollHeight,
+      cls: sc.getAttribute('class') || '', cursor: getComputedStyle(sc).cursor, scrollBehavior: getComputedStyle(sc).scrollBehavior,
+      edges: ['l', 'r', 't', 'b'].filter(function(e){ return sc.classList.contains('edge-' + e); }).join(''), paint: paint(),
+      scrollY: window.scrollY, vv: window.visualViewport ? visualViewport.scale : 1,
+      selected: Array.prototype.map.call(document.querySelectorAll('#arch .node.sel'), function(x){ return x.dataset.id; }),
+      active: a === sc ? 'canvas' : (sc.contains(a) ? 'inside' : 'outside'),
+      tabindex: sc.getAttribute('tabindex'), role: sc.getAttribute('role'), label: sc.getAttribute('aria-label') || '', svgTabindex: svg.getAttribute('tabindex'),
+      hint: hint ? { text: hint.textContent, shown: shown(hint), transition: getComputedStyle(hint).transitionDuration } : null };
+  };
+  // the node whose box centre is nearest the canvas centre and well inside the visible canvas (another than avoid)
+  window.__node = function(avoid){
+    var c = rect(sc), best = null, mx = c.l + sc.clientLeft + sc.clientWidth / 2, my = c.t + sc.clientTop + sc.clientHeight / 2;
+    Array.prototype.forEach.call(svg.querySelectorAll('.node'), function(n){
+      if (n.dataset.id === avoid) return;
+      var r = rect(n.querySelector('.nb'));
+      if (r.cx < c.l + 30 || r.cx > c.l + sc.clientWidth - 30 || r.cy < c.t + 30 || r.cy > c.t + sc.clientHeight - 30) return;
+      var d = Math.hypot(r.cx - mx, r.cy - my);
+      if (!best || d < best.d) best = { id: n.dataset.id, x: r.cx, y: r.cy, d: d };
+    });
+    return best;
+  };
+  window.__nodeAt = function(id){ var r = rect(svg.querySelector('.node[data-id="' + id + '"] .nb')); return { x: r.cx, y: r.cy }; };
+  window.__canvasCentre = function(){ var c = rect(sc); return { x: c.l + sc.clientWidth / 2, y: c.t + sc.clientHeight / 2 }; };
+  // the canvas near the top of the window, the page left with room to scroll below
+  window.__toCanvas = function(top){ window.scrollTo({ top: window.scrollY + rect(sc).t - top, behavior: 'instant' }); return window.scrollY; };
+  window.__scrollCanvas = function(x, y){ sc.scrollLeft = x; sc.scrollTop = y; sc.dispatchEvent(new Event('scroll')); return [sc.scrollLeft, sc.scrollTop]; };
+  window.__focusCanvas = function(){ sc.focus({ preventScroll: true }); return document.activeElement === sc; };
+  window.__focusFirstInside = function(){ var f = svg.querySelector('[tabindex="0"]'); if (f) f.focus({ preventScroll: true }); return !!f; };
+  // a plain wheel the page can see: is it default-prevented, and does it change k
+  window.__syntheticWheel = function(x, y, ctrl){ return sc.dispatchEvent(new WheelEvent('wheel', { deltaY: 40, clientX: x, clientY: y, ctrlKey: !!ctrl, bubbles: true, cancelable: true })); };
+  window.__syntheticKey = function(key, ctrl){ return sc.dispatchEvent(new KeyboardEvent('keydown', { key: key, ctrlKey: !!ctrl, bubbles: true, cancelable: true })); };
+  return true;
+})()`;
+// the page in a temp file, opened over the DevTools pipe; the browser and the file are removed when done
+async function withTrustedPage(html, chrome, opts, fn) {
+  const dir = mkdtempSync(join(tmpdir(), 'archmap-trusted-'));
+  const file = join(dir, 'page.html');
+  writeFileSync(file, html);
+  const page = await openPage(chrome, pathToFileURL(file).href, opts);
+  try {
+    assert.equal(await page.eval(CAM_HELPERS), true, 'the page helpers installed');
+    return await fn(page);
+  } finally { await page.close(); rmSync(dir, { recursive: true, force: true }); }
+}
+const KEY_CODES = { '+': ['Equal', 187], '-': ['Minus', 189], '0': ['Digit0', 48], '1': ['Digit1', 49], Tab: ['Tab', 9],
+  ArrowLeft: ['ArrowLeft', 37], ArrowUp: ['ArrowUp', 38], ArrowRight: ['ArrowRight', 39], ArrowDown: ['ArrowDown', 40],
+  Enter: ['Enter', 13], ' ': ['Space', 32], Home: ['Home', 36], End: ['End', 35], Escape: ['Escape', 27], f: ['KeyF', 70] };
+const press = (page, key, modifiers = 0) => page.key(key, { code: KEY_CODES[key][0], keyCode: KEY_CODES[key][1], modifiers });
+
+test('v96 a real browser, trusted input: the canvas is one labelled tab stop; + - 0 1 zoom with a readout; Ctrl/Cmd+wheel zooms at the cursor and the page does not scroll; a drag pans by the pointer delta, shows grab/grabbing and selects nothing, a still click selects; an overflowing canvas shows edge shadows', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  await withTrustedPage(clean, chrome, { width: 1280, height: 800 }, async (page) => {
+    const cam = () => page.eval('__cam()');
+    const readoutOf = (s) => Math.round(s.k * 100) + '%';
+    await page.eval('__toCanvas(60)');
+    // one labelled tab stop: the canvas is focusable once, labelled, and the boxes inside follow it in the tab order
+    const s0 = await cam();
+    // BF9.11: the figure is ONE tab stop, its roving box (v112); the canvas is labelled and focusable (-1) by a click or Escape
+    assert.equal(s0.tabindex, '-1', 'the canvas is focusable by script and click, not a tab stop (the roving box is)');
+    assert.equal(s0.role, 'group', 'the canvas is a group');
+    assert.match(s0.label, /zoom/i, `the canvas label names the figure and its zoom keys: "${s0.label}"`);
+    assert.equal(s0.svgTabindex, null, 'the drawing itself is not a second tab stop');
+    assert.equal(s0.scrollBehavior, 'auto', 'the canvas scrolls instantly (no smooth scroll inherited from the page)');
+    assert.ok(await page.eval('__focusFirstInside()'), 'a box inside the drawing is focusable');
+    await press(page, 'Tab', MOD.shift);
+    assert.equal((await cam()).active, 'outside', 'Shift+Tab from the roving box leaves the figure: one stop, not several');
+    await press(page, 'Tab');
+    assert.equal((await cam()).active, 'inside', 'Tab comes back to the roving box inside it');
+    await press(page, 'Tab');
+    assert.equal((await cam()).active, 'outside', 'and the next Tab leaves the figure');
+    await page.eval('__toCanvas(60)');
+    // keys on the focused canvas: 0 is 100%, + and - step the ladder, 1 is Fit; the readout follows k
+    assert.ok(await page.eval('__focusCanvas()'));
+    const steps = [['0', 1], ['+', 1.1], ['-', 1], ['-', 0.9]];
+    for (const [key, k] of steps) {
+      await press(page, key);
+      const s = await cam();
+      near(s.k, k, 0.002, `after key ${key}`);
+      assert.equal(s.readout, readoutOf(s), `after key ${key}: the readout shows the zoom`);
+    }
+    await press(page, '1');
+    const fit = await cam();
+    near(fit.k, V.fitScale(fit.natW, fit.natH, fit.cw, fit.ch), 0.005, 'key 1 is Fit');
+    assert.equal(fit.readout, readoutOf(fit));
+    assert.ok(fit.sw <= fit.cw + 1 && fit.sh <= fit.ch + 1, 'after Fit nothing overflows');
+    assert.equal(fit.edges, '', 'a canvas that does not overflow shows no edge shadow');
+    assert.notEqual(fit.cursor, 'grab', 'nothing to pan: no grab cursor');
+    // Ctrl held: the keys are the browser's, not the canvas's
+    assert.equal(await page.eval(`__syntheticKey('0', true)`), true, 'Ctrl+0 is not default-prevented');
+    await press(page, '0', MOD.ctrl);
+    near((await cam()).k, fit.k, 0.001, 'Ctrl+0 leaves the drawing zoom alone');
+    // zoom in until the drawing overflows the canvas on both axes
+    for (const key of ['0', '+', '+', '+']) await press(page, key);
+    const big = await cam();
+    near(big.k, 1.5, 0.002, '0 then + + + is 150%');
+    assert.ok(big.sw > big.cw + 200 && big.sh > big.ch + 200, `at 150% the drawing overflows the canvas on both axes (${big.sw}x${big.sh} in ${big.cw}x${big.ch})`);
+    assert.equal(big.cursor, 'grab', 'an overflowing canvas offers a grab cursor');
+    // edge shadows: at the top-left only the right and bottom edges have more drawing behind them
+    await page.eval('__scrollCanvas(0, 0)'); await page.frames(3);
+    const tl = await cam();
+    assert.equal(tl.edges, 'rb', 'scrolled to the top-left: shadows on the right and bottom edges');
+    assert.notEqual(tl.paint, fit.paint, 'the edge shadow is painted: the canvas or its frame draws something it does not when nothing overflows');
+    // Ctrl+wheel over a node: zooms about the cursor (the node stays under it), the page neither scrolls nor zooms
+    await page.eval('__scrollCanvas((__cam().sw - __cam().cw) / 2, (__cam().sh - __cam().ch) / 2)'); await page.frames(3);
+    for (const [mod, name] of [[MOD.ctrl, 'Ctrl'], [MOD.meta, 'Cmd']]) {
+      const before = await cam(), n = await page.eval('__node()');
+      assert.ok(n, `${name}: a node is in view`);
+      await page.mouse('mouseMoved', n.x, n.y);
+      await page.mouse('mouseWheel', n.x, n.y, { deltaY: -40, modifiers: mod });
+      await page.frames(3);
+      const after = await cam(), at = await page.eval(`__nodeAt(${JSON.stringify(n.id)})`);
+      near(after.k / before.k, 2 ** 0.4, 0.02 * 2 ** 0.4, `${name}+wheel -40 multiplies k by 2^0.4`);
+      assert.ok(Math.hypot(at.x - n.x, at.y - n.y) < 1.5, `${name}+wheel: the node under the cursor moved (${at.x - n.x}, ${at.y - n.y})`);
+      assert.equal(after.scrollY, before.scrollY, `${name}+wheel: the page did not scroll`);
+      assert.equal(after.vv, 1, `${name}+wheel: the page did not zoom`);
+      assert.equal(after.readout, readoutOf(after), `${name}+wheel: the readout shows the zoom`);
+    }
+    // a plain wheel is never ours: not default-prevented, k unchanged
+    const c = await page.eval('__canvasCentre()'), k0 = (await cam()).k;
+    assert.equal(await page.eval(`__syntheticWheel(${c.x}, ${c.y}, false)`), true, 'a plain wheel is not default-prevented');
+    near((await cam()).k, k0, 1e-9, 'a plain wheel does not zoom');
+    // drag to pan: press on a node, move (-60, -30) in six steps, release (from the zoomed middle of the drawing: room on every side)
+    const d0 = await cam(), p = await page.eval('__node()');
+    assert.ok(p, 'a node is in view');
+    assert.ok(d0.sl > 1 && d0.st > 1 && d0.sl + 60 < d0.sw - d0.cw && d0.st + 30 < d0.sh - d0.ch, `the canvas has room to pan from (${d0.sl}, ${d0.st})`);
+    assert.ok(!d0.selected.includes(p.id), 'the node the drag starts on is not selected yet');
+    await page.mouse('mouseMoved', p.x, p.y);
+    await page.mouse('mousePressed', p.x, p.y);
+    let mid;
+    for (let i = 1; i <= 6; i++) {
+      await page.mouse('mouseMoved', p.x - 10 * i, p.y - 5 * i, { buttons: 1 });
+      if (i === 3) mid = await cam();
+    }
+    await page.mouse('mouseReleased', p.x - 60, p.y - 30);
+    await page.frames(3);
+    const d1 = await cam();
+    near(d1.sl - d0.sl, 60, 1, 'the drag panned right by the pointer delta');
+    near(d1.st - d0.st, 30, 1, 'the drag panned down by the pointer delta');
+    assert.match(mid.cls, /\bpanning\b/, 'while dragging the canvas is marked as panning');
+    assert.equal(mid.cursor, 'grabbing', 'while dragging the cursor is grabbing');
+    assert.doesNotMatch(d1.cls, /\bpanning\b/, 'after the drag the panning mark is gone');
+    assert.equal(d1.cursor, 'grab', 'after the drag the cursor is grab again');
+    assert.deepEqual(d1.selected, d0.selected, 'the click that ends a drag selects nothing');
+    assert.equal(d1.edges, 'lrtb', 'scrolled into the middle: shadows on all four edges');
+    near(d1.k, d0.k, 1e-9, 'a drag does not zoom');
+    // a still click on another node selects it
+    const q = await page.eval(`__node(${JSON.stringify(p.id)})`);
+    await page.mouse('mouseMoved', q.x, q.y);
+    await page.mouse('mousePressed', q.x, q.y);
+    await page.mouse('mouseReleased', q.x, q.y);
+    await page.frames(2);
+    assert.deepEqual((await cam()).selected, [q.id], 'a still click selects the node it was made on');
+  });
+});
+
+test('v97 a real browser, trusted input, reduced motion: a plain wheel over a canvas with nothing to scroll scrolls the page and shows the "Ctrl/⌘ + scroll to zoom" hint without animation; four Ctrl+wheel steps zoom the drawing, not the page', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const m = smallModel();
+  const html = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  await withTrustedPage(html, chrome, { width: 1280, height: 800, media: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }, async (page) => {
+    const cam = () => page.eval('__cam()');
+    await page.eval('__toCanvas(100)');
+    const s0 = await cam();
+    assert.ok(s0.sw <= s0.cw + 1 && s0.sh <= s0.ch + 1, 'the small view does not overflow its canvas');
+    assert.equal(s0.edges, '', 'no edge shadow');
+    assert.notEqual(s0.cursor, 'grab', 'no grab cursor with nothing to pan');
+    assert.ok(s0.hint, 'the control row carries the zoom hint (.fig-hint)');
+    assert.match(s0.hint.text, /(Ctrl|⌘) \+ scroll to zoom/, `the hint wording: "${s0.hint.text}"`);
+    assert.equal(s0.hint.shown, false, 'the hint is quiet until a plain wheel over the canvas');
+    const c = await page.eval('__canvasCentre()');
+    await page.mouse('mouseMoved', c.x, c.y);
+    await page.mouse('mouseWheel', c.x, c.y, { deltaY: 120 });
+    await page.frames(4);
+    const s1 = await cam();
+    near(s1.scrollY - s0.scrollY, 120, 2, 'a plain wheel over the canvas scrolls the page');
+    near(s1.k, s0.k, 1e-9, 'a plain wheel does not zoom');
+    assert.equal(s1.hint.shown, true, 'a plain wheel over the canvas shows the hint');
+    assert.equal(s1.hint.transition.split(',').every((d) => parseFloat(d) === 0), true, `with reduced motion the hint does not animate (${s1.hint.transition})`);
+    assert.equal(s1.scrollBehavior, 'auto');
+    // Ctrl+wheel: four steps of -40 are 2^1.6 = 3.03x; the page neither scrolls nor zooms
+    const c2 = await page.eval('__canvasCentre()');
+    await page.mouse('mouseMoved', c2.x, c2.y);
+    for (let i = 0; i < 4; i++) await page.mouse('mouseWheel', c2.x, c2.y, { deltaY: -40, modifiers: MOD.ctrl });
+    await page.frames(3);
+    const s2 = await cam();
+    near(s2.k / s1.k, 2 ** 1.6, 0.03, 'four Ctrl+wheel steps of -40');
+    assert.equal(s2.scrollY, s1.scrollY, 'Ctrl+wheel does not scroll the page');
+    assert.equal(s2.vv, 1, 'Ctrl+wheel does not zoom the page');
+    assert.equal(s2.readout, Math.round(s2.k * 100) + '%');
+  });
+});
+
+// BF9.2 touches viewer.css (the canvas, its focus ring, grab cursors, edge shadows and the hint): the state parity of every control
+// the sheet gives a hover rule is measured again with the v27 probe at the two standard windows; .ent, .node and .grp in the focus
+// state too, and the canvas, now a tab stop, shows a focus state on its own box
+test('v98 a real browser at 1280x800 and 2560x1440: every control with a hover rule changes its own box in the hover state (#qres li, .btn, .ent, .evchip, .fld, .grp, .ilink, .lnk, .node, .opb, .tab, a, nav.sections .navtab); .ent, .node, .grp and the canvas in the focus state', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const m = spreadModel();
+  const grouped = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  const focusOwed = ['.ent:not(.sel)', '.node:not(.sel)', '.grp[aria-expanded="false"]', '.fig-scroll'];
+  const hoverOwed = [...PARITY_CONTROLS.map((c) => c.sel), 'a', '.grp[aria-expanded="false"]'];
+  for (const win of SIZE_WINDOWS) {
+    const probe = (page, controls) => {
+      const p = page.replace('</body>', `<script type="application/json" id="parity-controls">${JSON.stringify(controls)}</script></body>`);
+      const probed = probeInBrowser(p, chrome, `try { (${parityProbe.toString()})(out); } catch (e) { out.probeError = String(e && e.stack); }`, win);
+      assert.ok(!probed.probeError, `the probe threw: ${probed.probeError}`);
+      return probed.parity;
+    };
+    const res = { ...probe(internal, [...PARITY_CONTROLS, PARITY_ANCHORS, { sel: '.fig-scroll' }]), ...probe(grouped, [{ sel: '.grp[aria-expanded="false"]' }]) };
+    for (const sel of [...hoverOwed, ...focusOwed]) {
+      const r = res[sel];
+      assert.ok(r && r.found, `at ${win}: ${sel}: the page has no such control to measure`);
+      assert.ok(r.hover.restored, `at ${win}: ${sel}: the probe left the control in a different state than it found it`);
+      if (hoverOwed.includes(sel)) assert.ok(r.hover.n > 0, `at ${win}: ${sel} (${r.picked}) shows no change of its own box in the hover state: ${JSON.stringify(r.hover.sample)}`);
+      if (focusOwed.includes(sel)) assert.ok(r.focusable && r.focus.n > 0, `at ${win}: ${sel} (${r.picked}) shows no change of its own box in the focus state`);
+    }
+  }
+});
+
+// BF9.3 (BUG-72): what the viewer selects or steps to is brought into the visible part of a zoomed, scrolled canvas, and each
+// view keeps its own camera. The helpers work on any figure by its svg id; the canvas is the svg's parent, its port the client
+// box in window coordinates. k is the drawn width over the viewBox width; (cx, cy) the drawing point at the canvas centre.
+const VIEW_HELPERS = `(function(){
+  function svgOf(id){ return document.getElementById(id); }
+  function scOf(id){ return svgOf(id).parentNode; }
+  function box(el){ var r = el.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; }
+  function port(id){ var c = scOf(id), r = c.getBoundingClientRect(), l = r.left + c.clientLeft, t = r.top + c.clientTop; return { l: l, t: t, r: l + c.clientWidth, b: t + c.clientHeight }; }
+  function inside(b, p){ return b.l >= p.l - 1 && b.t >= p.t - 1 && b.r <= p.r + 1 && b.b <= p.b + 1; }
+  function outside(b, p){ return b.r <= p.l || b.l >= p.r || b.b <= p.t || b.t >= p.b; }
+  function keyOf(el){ var o = el.closest('[data-id],[data-group]'); return o ? (o.getAttribute('data-id') || o.getAttribute('data-group')) : null; }
+  window.__fig = function(id){
+    var svg = svgOf(id), c = scOf(id), vb = svg.viewBox.baseVal, s = svg.getBoundingClientRect(), p = port(id), k = s.width / vb.width;
+    return { k: k, natW: vb.width, natH: vb.height, sl: c.scrollLeft, st: c.scrollTop, cw: c.clientWidth, ch: c.clientHeight, sw: c.scrollWidth, sh: c.scrollHeight,
+      cx: (p.l + c.clientWidth / 2 - s.left) / k, cy: (p.t + c.clientHeight / 2 - s.top) / k, mode: svg.dataset.scaleMode || '' };
+  };
+  // the figure's own control row: 100%, then n steps of +
+  window.__zoomTo = function(id, n){
+    var row = svgOf(id).closest('section').querySelector('.fig-scale');
+    row.querySelector('[data-scale="full"]').click();
+    for (var i = 0; i < n; i++) row.querySelector('[data-zoom="in"]').click();
+    return __fig(id).k;
+  };
+  window.__scrollTo = function(id, x, y){ var c = scOf(id); c.scrollLeft = x; c.scrollTop = y; c.dispatchEvent(new Event('scroll')); return [c.scrollLeft, c.scrollTop]; };
+  window.__scrollMid = function(id){ var c = scOf(id); return __scrollTo(id, (c.scrollWidth - c.clientWidth) / 2, (c.scrollHeight - c.clientHeight) / 2); };
+  // the boxes sel matches in the figure, each with whether it is wholly inside the visible canvas
+  window.__boxes = function(id, sel){
+    var p = port(id);
+    return Array.prototype.map.call(svgOf(id).querySelectorAll(sel), function(el){ var b = box(el); return { id: keyOf(el), box: b, inside: inside(b, p), outside: outside(b, p) }; });
+  };
+  // the elements (sel, keyed by attr) wholly outside the visible canvas, farthest from its top-left first
+  window.__farOut = function(id, sel, attr){
+    var p = port(id);
+    return Array.prototype.map.call(svgOf(id).querySelectorAll(sel), function(el){ return { id: el.getAttribute(attr), b: box(el) }; })
+      .filter(function(x){ return outside(x.b, p); })
+      .sort(function(a, b){ return (b.b.l + b.b.t) - (a.b.l + a.b.t) || (a.id < b.id ? -1 : 1); })
+      .map(function(x){ return x.id; });
+  };
+  window.__search = function(title){
+    var q = document.getElementById('q'); q.focus(); q.value = title; q.dispatchEvent(new Event('input', { bubbles: true }));
+    var li = Array.prototype.filter.call(document.querySelectorAll('#qres li'), function(l){
+      var rk = l.querySelector('.rk'), rt = l.querySelector('.rt'); return rk && rt && rk.textContent === 'Component' && rt.textContent === title; })[0];
+    if (!li) return false;
+    // a result is picked on mousedown (before the field's blur closes the list)
+    li.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true })); return true;
+  };
+  window.__findPath = function(a, b){
+    var f = document.getElementById('pf-from'), t = document.getElementById('pf-to');
+    f.value = a; f.dispatchEvent(new Event('change', { bubbles: true }));
+    t.value = b; t.dispatchEvent(new Event('change', { bubbles: true }));
+    document.getElementById('pf-go').click();
+    return document.getElementById('pf-out').textContent;
+  };
+  window.__nav = function(tab){ document.querySelector('#navlist [data-tab="' + tab + '"]').click(); return true; };
+  window.__view = function(v){ document.querySelector('#arch-tabs .tab[data-view="' + v + '"]').click(); return true; };
+  window.__views = function(){ return Array.prototype.map.call(document.querySelectorAll('#arch-tabs .tab[data-view]'), function(b){ return b.dataset.view; }); };
+  return true;
+})()`;
+async function withViewPage(html, chrome, opts, fn) {
+  return withTrustedPage(html, chrome, opts, async (page) => {
+    assert.equal(await page.eval(VIEW_HELPERS), true, 'the view helpers installed');
+    return fn(page);
+  });
+}
+const allInside = (boxes, what) => {
+  assert.ok(boxes.length > 0, `${what}: nothing to measure`);
+  for (const b of boxes) assert.ok(b.inside, `${what}: ${b.id} is not inside the visible canvas: ${JSON.stringify(b.box)}`);
+};
+
+test('v99 a real browser: after zooming in and scrolling away, a search hit, a path-finder result, an opened group and the current sequence step are brought into the visible canvas, keeping the zoom when they fit', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const titleOf = new Map(model.nodes.map((n) => [n.id, n.title]));
+  await withViewPage(clean, chrome, { width: 1280, height: 800 }, async (page) => {
+    const fig = (id) => page.eval(`__fig(${JSON.stringify(id)})`);
+    // search hit: zoomed to 300% and scrolled to the top-left, a component far outside the canvas is searched for and picked
+    near(await page.eval(`__zoomTo('arch', 5)`), 3, 0.005, 'the graph is zoomed to 300%');
+    await page.eval(`__scrollTo('arch', 0, 0)`); await page.frames(3);
+    const far = await page.eval(`__farOut('arch', '.node', 'data-id')`);
+    assert.ok(far.length > 0, 'at 300% scrolled to the top-left some component is outside the canvas');
+    const hit = far[0];
+    assert.ok(await page.eval(`__search(${JSON.stringify(titleOf.get(hit))})`), `the search lists the component ${hit}`);
+    await page.frames(3);
+    const s1 = await fig('arch');
+    assert.deepEqual((await page.eval(`__boxes('arch', '.node.sel')`)).map((b) => b.id), [hit], 'the search hit is selected');
+    allInside(await page.eval(`__boxes('arch', '.node.sel .nb')`), 'search hit');
+    near(s1.k, 3, 0.005, 'a search hit that fits the canvas keeps the zoom');
+    // path finder: two linked components both outside the canvas; the pinned path is brought into view
+    await page.eval(`__scrollTo('arch', 0, 0)`); await page.frames(3);
+    const out = new Set(await page.eval(`__farOut('arch', '.node', 'data-id')`));
+    const pair = model.edges.map((e) => [e.from, e.to]).find(([a, b]) => a !== b && a !== hit && b !== hit && out.has(a) && out.has(b));
+    assert.ok(pair, 'two linked components are both outside the canvas');
+    await page.eval(`__findPath(${JSON.stringify(pair[0])}, ${JSON.stringify(pair[1])})`);
+    await page.frames(3);
+    const s2 = await fig('arch'), pins = await page.eval(`__boxes('arch', '.node.pin .nb')`);
+    assert.ok(pins.length >= 2, `the path is pinned in the drawing (${pins.length} pinned boxes)`);
+    allInside(pins, 'path finder');
+    assert.ok(s2.k <= 3 + 0.005 && s2.k >= V.fitScale(s2.natW, s2.natH, s2.cw, s2.ch) - 0.005, `the path reveal keeps k between Fit and 300% (${s2.k})`);
+    // the current sequence step: 300%, scrolled to the top, then stepped down the sequence
+    await page.eval(`__nav('sequences')`); await page.frames(3);
+    near(await page.eval(`__zoomTo('seq', 5)`), 3, 0.005, 'the sequence is zoomed to 300%');
+    await page.eval(`__scrollTo('seq', 0, 0)`); await page.frames(3);
+    for (let i = 0; i < 14; i++) await page.eval(`document.getElementById('seqnext').click()`);
+    await page.frames(3);
+    allInside(await page.eval(`__boxes('seq', '.msg.cur .pill')`), 'sequence step');
+    near((await fig('seq')).k, 3, 0.005, 'stepping keeps the zoom');
+  });
+  // an opened group: the grouped spread map at 200%, scrolled to the top-left, a group far outside the canvas is opened
+  const m = spreadModel();
+  const grouped = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  await withViewPage(grouped, chrome, { width: 1280, height: 800 }, async (page) => {
+    near(await page.eval(`__zoomTo('arch', 4)`), 2, 0.005, 'the grouped map is zoomed to 200%');
+    await page.eval(`__scrollTo('arch', 0, 0)`); await page.frames(3);
+    const far = await page.eval(`__farOut('arch', '.grp[aria-expanded="false"]', 'data-group')`);
+    assert.ok(far.length > 0, 'at 200% scrolled to the top-left some group is outside the canvas');
+    const sel = JSON.stringify(`#arch .grp[data-group="${far[0]}"]`);
+    // an svg group has no click(): a click event, as a mouse makes it
+    await page.eval(`document.querySelector(${sel}).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))`);
+    await page.frames(3);
+    const s = await page.eval(`__fig('arch')`), frame = await page.eval(`__boxes('arch', ${JSON.stringify(`.grp.open[data-group="${far[0]}"] > .gb`)})`);
+    assert.equal(frame.length, 1, `the group ${far[0]} is drawn open`);
+    allInside(frame, 'opened group');
+    const fits = frame[0].box.w * (2 / s.k) <= s.cw - 48 && frame[0].box.h * (2 / s.k) <= s.ch - 48;
+    if (fits) near(s.k, 2, 0.005, 'an opened group that fits the canvas keeps the zoom');
+    else assert.ok(s.k < 2 && s.k >= V.fitScale(s.natW, s.natH, s.cw, s.ch) - 0.005, `a group too big for the canvas lowers k, never below Fit (${s.k})`);
+  });
+});
+
+test('v100 a real browser: each graph view keeps its own zoom and scroll offset across a top tab switch, a view switch and a window resize; a view never zoomed opens by the opening rule', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  await withViewPage(clean, chrome, { width: 1280, height: 800 }, async (page) => {
+    const fig = () => page.eval(`__fig('arch')`);
+    const same = (s, want, what) => {
+      near(s.k, want.k, 0.002, `${what}: k`);
+      near(s.sl, want.sl, 1, `${what}: scrollLeft`);
+      near(s.st, want.st, 1, `${what}: scrollTop`);
+    };
+    const sameCentre = (s, want, what) => {
+      near(s.k, want.k, 0.002, `${what}: k`);
+      near(s.cx, want.cx, 1, `${what}: the drawing point at the canvas centre (x)`);
+      near(s.cy, want.cy, 1, `${what}: the drawing point at the canvas centre (y)`);
+    };
+    const [A, B] = await page.eval('__views()');
+    assert.ok(A && B, 'the graph has two views');
+    const a0 = await fig();
+    await page.eval(`__view(${JSON.stringify(B)})`); await page.frames(3);
+    const b0 = await fig();
+    await page.eval(`__view(${JSON.stringify(A)})`); await page.frames(3);
+    near((await fig()).k, a0.k, 0.002, 'a view never zoomed reopens by the opening rule');
+    // view A at 150%, scrolled to the middle
+    near(await page.eval(`__zoomTo('arch', 3)`), 1.5, 0.005, 'view A at 150%');
+    await page.eval(`__scrollMid('arch')`); await page.frames(3);
+    const camA = await fig();
+    assert.ok(camA.sl > 10 && camA.st > 10, `view A is scrolled (${camA.sl}, ${camA.st})`);
+    // a top tab switch and back
+    await page.eval(`__nav('er')`); await page.frames(3);
+    await page.eval(`__nav('graph')`); await page.frames(3);
+    same(await fig(), camA, 'after a round trip to the ER tab');
+    // view B opens by its own opening rule, not at A's zoom; give it a camera of its own
+    await page.eval(`__view(${JSON.stringify(B)})`); await page.frames(3);
+    near((await fig()).k, b0.k, 0.002, 'view B opens at its own opening scale, not at view A\'s 150%');
+    near(await page.eval(`__zoomTo('arch', 5)`), 3, 0.005, 'view B at 300%');
+    await page.eval(`__scrollTo('arch', 120, 60)`); await page.frames(3);
+    const camB = await fig();
+    near(camB.sl, 120, 1, 'view B scrolled sideways'); near(camB.st, 60, 1, 'view B scrolled down');
+    await page.eval(`__view(${JSON.stringify(A)})`); await page.frames(3);
+    same(await fig(), camA, 'back on view A');
+    await page.eval(`__view(${JSON.stringify(B)})`); await page.frames(3);
+    same(await fig(), camB, 'back on view B');
+    // a resize while B is shown: B keeps k and the drawing point at the canvas centre; A, hidden through it, keeps its own
+    await page.send('Emulation.setDeviceMetricsOverride', { width: 1100, height: 760, deviceScaleFactor: 1, mobile: false });
+    await page.frames(6);
+    const r1 = await fig();
+    assert.notEqual(r1.cw, camB.cw, 'the canvas changed size with the window');
+    sameCentre(r1, camB, 'view B after a resize');
+    await page.eval(`__view(${JSON.stringify(A)})`); await page.frames(3);
+    sameCentre(await fig(), camA, 'view A after a resize it was hidden through');
+    // and a top tab switch after the resize still keeps A's camera
+    const camA2 = await fig();
+    await page.eval(`__nav('sequences')`); await page.frames(3);
+    await page.eval(`__nav('graph')`); await page.frames(3);
+    same(await fig(), camA2, 'view A after the resize and a round trip to the Sequences tab');
+  });
+});
+
+// BF9.4 (BUG-73): the print stylesheet. A printed figure is the whole drawing at the page width: not scrolled, not clipped, no
+// controls, no edge shadows, no path finder, and no page break through it. The inline pixel sizes the camera sets are overridden.
+const viewerCss = readFileSync(fileURLToPath(new URL('../assets/viewer/viewer.css', import.meta.url)), 'utf8');
+function printRules(css) {
+  const out = [];
+  for (let at = css.indexOf('@media print'); at >= 0; at = css.indexOf('@media print', at + 1)) {
+    let i = css.indexOf('{', at), depth = 0, j = i;
+    for (; j < css.length; j++) { if (css[j] === '{') depth++; else if (css[j] === '}' && --depth === 0) break; }
+    out.push(css.slice(i + 1, j));
+  }
+  return out.join('\n');
+}
+
+test('v101 the stylesheet carries @media print rules that show each figure whole (canvas unclipped, drawing at the page width, no page break inside) and hide the zoom controls, the hint, the edge shadows and the path finder', () => {
+  const p = printRules(viewerCss);
+  assert.ok(p.length > 0, 'no @media print block');
+  const hidden = ['.fig-scale', '.pathbar', 'figure.cam::after'];
+  for (const sel of hidden) assert.match(p, new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[^{}]*(?:,[^{}]*)*\\{[^}]*display:\\s*none'), `print does not hide ${sel}`);
+  assert.match(p, /\.fig-scroll[^{}]*\{[^}]*overflow:\s*visible\s*!important/, 'the canvas is still a scroller in print');
+  assert.match(p, /\.fig-scroll[^{}]*\{[^}]*height:\s*auto\s*!important/, 'the canvas keeps its screen height in print (the inline height needs !important to be beaten)');
+  assert.match(p, /\.fig-scroll svg[^{}]*\{[^}]*width:\s*100%\s*!important/, 'the drawing is not set to the page width in print');
+  assert.match(p, /\.fig-scroll svg[^{}]*\{[^}]*height:\s*auto\s*!important/, 'the drawing keeps its inline pixel height in print');
+  assert.match(p, /figure[^{}]*\{[^}]*break-inside:\s*avoid/, 'a figure may break across pages');
+});
+
+test('v102 a real browser in print media, a figure zoomed to 300% and scrolled: the canvas has nothing to scroll, the whole drawing is inside it at its own aspect ratio, and the zoom row, hint, edge shadows and path finder are not rendered', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  await withTrustedPage(clean, chrome, { width: 1280, height: 800 }, async (page) => {
+    await page.eval(`(function(){ var b = document.querySelector('#architecture .fig-scale [data-zoom="in"]'); for (var i = 0; i < 10; i++) b.click(); var sc = document.querySelector('#arch').parentNode; sc.scrollLeft = 80; sc.scrollTop = 40; })()`);
+    await page.frames(3);
+    const probe = `(function(){
+      var svg = document.getElementById('arch'), sc = svg.parentNode, fig = sc.closest('figure'), vb = svg.viewBox.baseVal;
+      var s = svg.getBoundingClientRect(), c = sc.getBoundingClientRect();
+      var disp = function(el, p){ return getComputedStyle(el, p).display; };
+      return { sw: sc.scrollWidth, cw: sc.clientWidth, sh: sc.scrollHeight, ch: sc.clientHeight, sl: sc.scrollLeft, st: sc.scrollTop,
+        ox: getComputedStyle(sc).overflowX, oy: getComputedStyle(sc).overflowY,
+        inside: s.left >= c.left - 1 && s.right <= c.right + 1 && s.top >= c.top - 1 && s.bottom <= c.bottom + 1,
+        w: s.width, h: s.height, ratio: vb.width / vb.height, cwidth: c.width,
+        row: disp(document.querySelector('#architecture .fig-scale')), hint: document.querySelector('#architecture .fig-hint').getClientRects().length ? 'rendered' : 'none',
+        after: disp(fig, '::after'), pathbar: disp(document.getElementById('pathbar')), breakInside: getComputedStyle(fig).breakInside };
+    })()`;
+    // BF9.6 (BUG-75): the path finder is folded behind its button on load; it is opened, so print has something to hide
+    await page.eval(`document.getElementById('pf-toggle').click()`);
+    await page.frames(2);
+    const screen = await page.eval(probe);
+    assert.ok(screen.sw > screen.cw + 1 || screen.sh > screen.ch + 1, 'the 300% drawing overflows its canvas on screen');
+    assert.notEqual(screen.row, 'none', 'the zoom row is shown on screen');
+    assert.notEqual(screen.pathbar, 'none', 'the path finder is shown on screen');
+    await page.send('Emulation.setEmulatedMedia', { media: 'print' });
+    await page.frames(3);
+    const p = await page.eval(probe);
+    assert.ok(p.sw <= p.cw + 1 && p.sh <= p.ch + 1, `in print the canvas still overflows (${p.sw}x${p.sh} in ${p.cw}x${p.ch})`);
+    assert.equal(p.ox, 'visible'); assert.equal(p.oy, 'visible');
+    assert.equal(p.sl, 0, 'in print the canvas is scrolled sideways'); assert.equal(p.st, 0, 'in print the canvas is scrolled down');
+    assert.ok(p.inside, 'in print the drawing is clipped by its canvas');
+    assert.ok(p.w <= p.cwidth + 1, `in print the drawing (${p.w}px) is wider than the page column (${p.cwidth}px)`);
+    near(p.w / p.h, p.ratio, 0.02, 'in print the drawing keeps its aspect ratio');
+    for (const k of ['row', 'hint', 'after', 'pathbar']) assert.equal(p[k], 'none', `in print ${k} is rendered`);
+    assert.equal(p.breakInside, 'avoid', 'a figure may break across pages');
+  });
+});
+
+// BF9.6 (BUG-75): on a 1280x800 window the graph started about 570px down the page - the header, the section heading, the
+// path finder bar, the zone key prose and the scale row stood above it. The figure is brought above the fold: the path finder
+// opens from a button, the grouped-view and dense-view explanations sit behind a help toggle, the scale row is in the canvas
+// corner. Both toggles are buttons (Space/Enter) with aria-expanded and aria-controls naming the region they open.
+const FOLD_HELPERS = `(function(){
+  function shown(el){ return !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden'; }
+  // a text the page renders: some text node holding the needle has a rendered parent
+  window.__rendered = function(root, needle){
+    var w = document.createTreeWalker(document.querySelector(root), NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())) if (n.nodeValue.indexOf(needle) >= 0 && shown(n.parentElement)) return true;
+    return false;
+  };
+  // the buttons of the Graph section that open a region (aria-controls), with what the region holds
+  window.__toggles = function(){
+    return Array.prototype.map.call(document.querySelectorAll('#architecture button[aria-controls]'), function(b){
+      var r = document.getElementById(b.getAttribute('aria-controls'));
+      return { id: b.id, controls: b.getAttribute('aria-controls'), expanded: b.getAttribute('aria-expanded'), shown: shown(b),
+        label: (b.getAttribute('aria-label') || b.textContent).trim(), regionShown: shown(r),
+        holdsPath: !!(r && r.querySelector('#pf-from')), text: r ? r.textContent : '' };
+    });
+  };
+  window.__fold = function(){
+    var svg = document.getElementById('arch'), sc = svg.parentNode, fig = svg.closest('figure'), row = fig.querySelector('.fig-scale');
+    return { scrollY: window.scrollY, vh: innerHeight, vw: innerWidth, figTop: fig.getBoundingClientRect().top, canvasTop: sc.getBoundingClientRect().top,
+      row: row ? { shown: shown(row), top: row.getBoundingClientRect().top, bottom: row.getBoundingClientRect().bottom } : null,
+      pfFrom: shown(document.getElementById('pf-from')) };
+  };
+  window.__focusOn = function(id){ var b = document.getElementById(id); b.focus(); return document.activeElement === b; };
+  window.__activeId = function(){ return document.activeElement ? document.activeElement.id : null; };
+  return true;
+})()`;
+const FOLD_TOP_MAX = 360;
+const SPACE = ['Space', 32];
+const pressSpace = (page) => page.key(' ', { code: SPACE[0], keyCode: SPACE[1] });
+
+test('v103 a real browser at 1280x800: the Graph figure starts within 360px of the viewport top; the path finder opens from a button and the grouped-view help from a toggle, both from the keyboard, with aria-expanded following', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const m = spreadModel();
+  const grouped = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  for (const [name, html] of [['clean', clean], ['issues build', internal], ['grouped', grouped]]) {
+    await withTrustedPage(html, chrome, { width: 1280, height: 800 }, async (page) => {
+      assert.equal(await page.eval(FOLD_HELPERS), true, 'the fold helpers installed');
+      const f = await page.eval('__fold()');
+      assert.equal(f.scrollY, 0, `${name}: the page opens at its top`);
+      assert.ok(f.figTop <= FOLD_TOP_MAX, `${name}: the figure starts ${Math.round(f.figTop)}px down the 800px window (want at most ${FOLD_TOP_MAX})`);
+      assert.ok(f.canvasTop <= FOLD_TOP_MAX, `${name}: the canvas starts ${Math.round(f.canvasTop)}px down the 800px window (want at most ${FOLD_TOP_MAX})`);
+      assert.ok(f.row && f.row.shown && f.row.bottom <= f.vh, `${name}: the zoom controls are shown above the fold: ${JSON.stringify(f.row)}`);
+      // the path finder: folded on load, opened and closed by a button from the keyboard
+      assert.equal(f.pfFrom, false, `${name}: the path finder's fields are not shown on load`);
+      const pathBtn = (await page.eval('__toggles()')).find((b) => b.holdsPath);
+      assert.ok(pathBtn, `${name}: a button with aria-controls opens the region that holds the path finder`);
+      assert.ok(pathBtn.id, `${name}: the path finder button has an id`);
+      assert.ok(pathBtn.shown, `${name}: the path finder button is shown`);
+      assert.match(pathBtn.label, /path/i, `${name}: the button names the path finder: "${pathBtn.label}"`);
+      assert.equal(pathBtn.expanded, 'false', `${name}: the path finder button reads collapsed on load`);
+      assert.equal(pathBtn.regionShown, false, `${name}: the path finder region is folded on load`);
+      assert.ok(await page.eval(`__focusOn(${JSON.stringify(pathBtn.id)})`), `${name}: the path finder button takes focus`);
+      await pressSpace(page); await page.frames(2);
+      const open = (await page.eval('__toggles()')).find((b) => b.id === pathBtn.id);
+      assert.equal(open.expanded, 'true', `${name}: Space on the button opens the path finder (aria-expanded)`);
+      assert.ok(open.regionShown && (await page.eval('__fold()')).pfFrom, `${name}: the path finder's fields are shown once opened`);
+      assert.equal(await page.eval('__activeId()'), pathBtn.id, `${name}: focus stays on the button`);
+      await pressSpace(page); await page.frames(2);
+      const shut = (await page.eval('__toggles()')).find((b) => b.id === pathBtn.id);
+      assert.equal(shut.expanded, 'false', `${name}: a second Space folds it again`);
+      assert.equal(shut.regionShown, false, `${name}: the path finder region is folded again`);
+      if (name !== 'grouped') return;
+      // the grouped-view explanation: behind a help toggle, not on the page until asked for
+      const NEEDLE = 'Grouped view:';
+      assert.equal(await page.eval(`__rendered('#architecture', ${JSON.stringify(NEEDLE)})`), false, 'the grouped-view explanation is not shown on load');
+      const help = (await page.eval('__toggles()')).find((b) => b.text.includes(NEEDLE));
+      assert.ok(help, 'a button with aria-controls opens the region that holds the grouped-view explanation');
+      assert.ok(help.id && help.shown, 'the help toggle has an id and is shown');
+      assert.match(help.label, /help|about|explain|how to read/i, `the toggle reads as help: "${help.label}"`);
+      assert.equal(help.expanded, 'false');
+      assert.ok(await page.eval(`__focusOn(${JSON.stringify(help.id)})`), 'the help toggle takes focus');
+      await pressSpace(page); await page.frames(2);
+      assert.equal((await page.eval('__toggles()')).find((b) => b.id === help.id).expanded, 'true', 'Space opens the help (aria-expanded)');
+      assert.equal(await page.eval(`__rendered('#architecture', ${JSON.stringify(NEEDLE)})`), true, 'the grouped-view explanation is shown once the help is open');
+      await pressSpace(page); await page.frames(2);
+      assert.equal((await page.eval('__toggles()')).find((b) => b.id === help.id).expanded, 'false', 'a second Space folds the help');
+      assert.equal(await page.eval(`__rendered('#architecture', ${JSON.stringify(NEEDLE)})`), false, 'the grouped-view explanation is folded again');
+    });
+  }
+});
+
+// BF9.6 touches viewer.css (the header, the section heading, the scale row in the canvas corner, the two new toggles): the state
+// parity of every control the sheet gives a hover rule is measured again with the v27 probe at 1280x800 and 1920x1080, the path
+// finder button and the help toggle included; .ent, .node, .grp, the canvas and both toggles in the focus state too
+test('v104 a real browser at 1280x800 and 1920x1080: every control with a hover rule changes its own box in the hover state (#qres li, .btn, .ent, .evchip, .fld, .grp, .ilink, .lnk, .node, .opb, .tab, a, nav.sections .navtab, the path finder and help toggles); .ent, .node, .grp, the canvas and both toggles in the focus state', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const m = spreadModel();
+  const grouped = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  const toggles = ['#architecture button[aria-controls="pathbar"]', '#architecture button[aria-controls="arch-help"]'];
+  const focusOwed = ['.ent:not(.sel)', '.node:not(.sel)', '.grp[aria-expanded="false"]', '.fig-scroll', ...toggles];
+  const hoverOwed = [...PARITY_CONTROLS.map((c) => c.sel), 'a', '.grp[aria-expanded="false"]', ...toggles];
+  for (const win of ['1280,800', '1920,1080']) {
+    const probe = (page, controls) => {
+      const p = page.replace('</body>', `<script type="application/json" id="parity-controls">${JSON.stringify(controls)}</script></body>`);
+      const probed = probeInBrowser(p, chrome, `try { (${parityProbe.toString()})(out); } catch (e) { out.probeError = String(e && e.stack); }`, win);
+      assert.ok(!probed.probeError, `the probe threw: ${probed.probeError}`);
+      return probed.parity;
+    };
+    const res = { ...probe(internal, [...PARITY_CONTROLS, PARITY_ANCHORS, { sel: '.fig-scroll' }]), ...probe(grouped, [{ sel: '.grp[aria-expanded="false"]' }, ...toggles.map((sel) => ({ sel }))]) };
+    for (const sel of [...hoverOwed, ...focusOwed]) {
+      const r = res[sel];
+      assert.ok(r && r.found, `at ${win}: ${sel}: the page has no such control to measure`);
+      assert.ok(r.hover.restored, `at ${win}: ${sel}: the probe left the control in a different state than it found it`);
+      if (hoverOwed.includes(sel)) assert.ok(r.hover.n > 0, `at ${win}: ${sel} (${r.picked}) shows no change of its own box in the hover state: ${JSON.stringify(r.hover.sample)}`);
+      if (focusOwed.includes(sel)) assert.ok(r.focusable && r.focus.n > 0, `at ${win}: ${sel} (${r.picked}) shows no change of its own box in the focus state`);
+    }
+  }
+});
+
+// BF9.7 (BUG-76): the view tabs wrapped onto several rows (nine sequence tabs stood four rows tall at 400px) and the section nav
+// scrolled with no sign that more lay beyond the edge. Each strip is one horizontally scrollable row; an edge fade shows on the side
+// that has more tabs behind it, and only while it overflows; the active tab is scrolled into view; every tab is a tab stop.
+const manySeqs = () => {
+  const m = structuredClone(model), src = m.sequences[0];
+  m.sequences = Array.from({ length: 9 }, (_, i) => ({ ...structuredClone(src), id: `bf97-seq-${i + 1}`, title: `Flow ${i + 1}: from the cart to the payment` }));
+  return m;
+};
+const STRIP_HELPERS = `(function(){
+  function shown(el){ return !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden'; }
+  window.__strip = function(sel){
+    var el = document.querySelector(sel), cs = getComputedStyle(el), r = el.getBoundingClientRect();
+    var tabs = Array.prototype.filter.call(el.querySelectorAll('button'), shown);
+    var rects = tabs.map(function(b){ return b.getBoundingClientRect(); });
+    var mask = cs.maskImage && cs.maskImage !== 'none' ? cs.maskImage : (cs.webkitMaskImage || 'none');
+    var sel2 = tabs.filter(function(b){ return b.getAttribute('aria-selected') === 'true'; })[0];
+    var sr = sel2 && sel2.getBoundingClientRect();
+    return { n: tabs.length, rows: new Set(rects.map(function(x){ return Math.round(x.top); })).size, wrap: cs.flexWrap, overflowX: cs.overflowX,
+      sw: el.scrollWidth, cw: el.clientWidth, left: el.scrollLeft, max: el.scrollWidth - el.clientWidth, mask: mask,
+      activeIn: sr ? (sr.left >= r.left - 1 && sr.right <= r.right + 1) : null, activeLabel: sel2 ? sel2.textContent : null };
+  };
+  window.__scrollStrip = function(sel, x){ document.querySelector(sel).scrollLeft = x; return document.querySelector(sel).scrollLeft; };
+  window.__tabIn = function(sel, el){ var r = document.querySelector(sel).getBoundingClientRect(), t = el.getBoundingClientRect(); return t.left >= r.left - 1 && t.right <= r.right + 1; };
+  window.__clickTab = function(sel){ var bs = document.querySelectorAll(sel); bs[bs.length - 1].click(); return bs[bs.length - 1].textContent; };
+  window.__focusTab = function(sel, i){ var b = document.querySelectorAll(sel)[i]; b.focus(); return document.activeElement === b; };
+  window.__activeTab = function(sel){ var a = document.activeElement, bs = Array.prototype.slice.call(document.querySelectorAll(sel)); return { i: bs.indexOf(a), inside: a && document.querySelector(sel.split(' ')[0]).contains(a) }; };
+  return true;
+})()`;
+
+test('v105 a real browser at 400 and 1280: nine sequence tabs and the section nav are one scrolling row each; an edge fade shows on the sides with more behind them and only while the strip overflows; the active tab is scrolled into view; every tab is reachable with Tab', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const m = manySeqs();
+  const html = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  for (const width of [400, 1280]) {
+    await withTrustedPage(html, chrome, { width, height: 800 }, async (page) => {
+      assert.equal(await page.eval(STRIP_HELPERS), true, 'the strip helpers installed');
+      const at = `at ${width}`;
+      await page.eval(`document.querySelector('#navlist [data-tab="sequences"]').click()`); await page.frames(3);
+      // the nine tabs: one row, no wrapping, the strip scrolls sideways
+      const strip = '#seqtabs';
+      const s0 = await page.eval(`__strip(${JSON.stringify(strip)})`);
+      assert.equal(s0.n, 9, `${at}: nine sequence tabs`);
+      assert.equal(s0.rows, 1, `${at}: the nine tabs stand in ${s0.rows} rows (want one)`);
+      assert.equal(s0.wrap, 'nowrap', `${at}: the strip does not wrap`);
+      assert.match(s0.overflowX, /auto|scroll/, `${at}: the strip scrolls sideways`);
+      assert.ok(s0.sw > s0.cw + 50, `${at}: nine tabs overflow the strip (${s0.sw} in ${s0.cw})`);
+      // edge fades: start of the strip - more on the right only; the far end - more on the left only; between - both; the three differ
+      assert.equal((await page.eval(`__scrollStrip(${JSON.stringify(strip)}, 0)`)), 0); await page.frames(3);
+      const first = await page.eval(`__strip(${JSON.stringify(strip)})`);
+      await page.eval(`__scrollStrip(${JSON.stringify(strip)}, ${Math.round(first.max)})`); await page.frames(3);
+      const last = await page.eval(`__strip(${JSON.stringify(strip)})`);
+      await page.eval(`__scrollStrip(${JSON.stringify(strip)}, ${Math.round(first.max / 2)})`); await page.frames(3);
+      const mid = await page.eval(`__strip(${JSON.stringify(strip)})`);
+      for (const [name, s] of [['start', first], ['middle', mid], ['end', last]]) assert.notEqual(s.mask, 'none', `${at}: an overflowing strip shows an edge fade at its ${name}`);
+      assert.equal(new Set([first.mask, mid.mask, last.mask]).size, 3, `${at}: the fade follows the scroll position (start, middle and end read differently): ${JSON.stringify([first.mask, mid.mask, last.mask])}`);
+      // the active tab is scrolled into view: pick the last tab from the start
+      await page.eval(`__scrollStrip(${JSON.stringify(strip)}, 0)`);
+      assert.match(await page.eval(`__clickTab('#seqtabs .tab')`), /Flow 9/); await page.frames(3);
+      const picked = await page.eval(`__strip(${JSON.stringify(strip)})`);
+      assert.equal(picked.activeIn, true, `${at}: the selected tab ("${picked.activeLabel}") is inside the strip after it was picked`);
+      assert.ok(picked.left > 0 || width >= 2000, `${at}: the strip scrolled to bring it in`);
+      // keyboard: from the first tab, Tab walks the nine tabs in order and each one is in view when it has focus
+      await page.eval(`__scrollStrip(${JSON.stringify(strip)}, 0)`);
+      assert.ok(await page.eval(`__focusTab('#seqtabs .tab', 0)`), `${at}: the first tab takes focus`);
+      for (let i = 1; i < 9; i++) {
+        await press(page, 'Tab'); await page.frames(2);
+        const a = await page.eval(`__activeTab('#seqtabs .tab')`);
+        assert.equal(a.i, i, `${at}: Tab number ${i} lands on tab ${i} of the strip (got ${a.i})`);
+        assert.equal(await page.eval(`__tabIn('#seqtabs', document.activeElement)`), true, `${at}: the focused tab ${i} is inside the strip`);
+      }
+      // the section nav: the same
+      const nav = '#navlist';
+      const n0 = await page.eval(`__strip(${JSON.stringify(nav)})`);
+      assert.equal(n0.rows, 1, `${at}: the section nav is one row`);
+      assert.match(n0.overflowX, /auto|scroll/, `${at}: the section nav scrolls sideways`);
+      const overflows = n0.sw > n0.cw + 1;
+      if (width === 400) assert.ok(overflows, `${at}: seven section tabs overflow a 400px nav (${n0.sw} in ${n0.cw})`);
+      if (width === 1280) assert.ok(!overflows, `${at}: the section nav fits a 1280px window (${n0.sw} in ${n0.cw})`);
+      assert.equal(n0.mask !== 'none', overflows, `${at}: the section nav shows an edge fade exactly when it overflows (mask ${n0.mask}, ${n0.sw} in ${n0.cw})`);
+      // every graph/deployment/trust strip is one row as well, and its fade matches its overflow
+      for (const id of ['#arch-tabs']) {
+        await page.eval(`document.querySelector('#navlist [data-tab="graph"]').click()`); await page.frames(3);
+        const s = await page.eval(`__strip(${JSON.stringify(id)})`);
+        assert.equal(s.rows, 1, `${at}: ${id} is one row`);
+        assert.equal(s.mask !== 'none', s.sw > s.cw + 1, `${at}: ${id} shows an edge fade exactly when it overflows (${s.sw} in ${s.cw}, mask ${s.mask})`);
+      }
+      if (width === 400) {
+        // the last section tab picked from the start of the nav comes into view
+        await page.eval(`__scrollStrip('#navlist', 0)`);
+        await page.eval(`(function(){ var bs = Array.prototype.filter.call(document.querySelectorAll('#navlist [data-tab]'), function(b){ return !b.hidden; }); bs[bs.length - 1].click(); })()`); await page.frames(3);
+        const picked2 = await page.eval(`__strip('#navlist')`);
+        assert.equal(picked2.activeIn, true, `${at}: the selected section tab ("${picked2.activeLabel}") is inside the nav after it was picked`);
+        assert.ok(picked2.left > 0, `${at}: the nav scrolled to bring it in`);
+      }
+    });
+  }
+});
+
+// BF9.7 touches viewer.css (the two strips and their edge fades): the state parity of every control the sheet gives a hover rule is
+// measured again with the v27 probe at 1280x800 and 500x900, the tabs and section tabs included; .ent, .node and .grp in the focus
+// state too
+test('v106 a real browser at 1280x800 and 500x900: every control with a hover rule changes its own box in the hover state (#qres li, .btn, .ent, .evchip, .fld, .grp, .ilink, .lnk, .node, .opb, .tab, a, nav.sections .navtab); .ent, .node and .grp in the focus state', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const m = spreadModel();
+  const grouped = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  const focusOwed = ['.ent:not(.sel)', '.node:not(.sel)', '.grp[aria-expanded="false"]'];
+  const hoverOwed = [...PARITY_CONTROLS.map((c) => c.sel), 'a', '.grp[aria-expanded="false"]'];
+  for (const win of ['1280,800', '500,900']) {
+    const probe = (page, controls) => {
+      const p = page.replace('</body>', `<script type="application/json" id="parity-controls">${JSON.stringify(controls)}</script></body>`);
+      const probed = probeInBrowser(p, chrome, `try { (${parityProbe.toString()})(out); } catch (e) { out.probeError = String(e && e.stack); }`, win);
+      assert.ok(!probed.probeError, `the probe threw: ${probed.probeError}`);
+      return probed.parity;
+    };
+    const res = { ...probe(internal, [...PARITY_CONTROLS, PARITY_ANCHORS]), ...probe(grouped, [{ sel: '.grp[aria-expanded="false"]' }]) };
+    for (const sel of [...hoverOwed, ...focusOwed]) {
+      const r = res[sel];
+      assert.ok(r && r.found, `at ${win}: ${sel}: the page has no such control to measure`);
+      assert.ok(r.hover.restored, `at ${win}: ${sel}: the probe left the control in a different state than it found it`);
+      if (hoverOwed.includes(sel)) assert.ok(r.hover.n > 0, `at ${win}: ${sel} (${r.picked}) shows no change of its own box in the hover state: ${JSON.stringify(r.hover.sample)}`);
+      if (focusOwed.includes(sel)) assert.ok(r.focusable && r.focus.n > 0, `at ${win}: ${sel} (${r.picked}) shows no change of its own box in the focus state`);
+    }
+  }
+});
+
+// BF9.8 (BUG-77): a participant box without a subtitle centres its title vertically; a figure that opens at the floor starts on the
+// densest window of components on both axes (V.figureStartXY), not only along x; a fit within 0.02 of the floor counts as fitted
+test('v107 a participant without a subtitle has its title vertically centred; figureStartXY picks the densest window on both axes; a fit within 0.02 of the floor counts as fitted', async (t) => {
+  // two-axis opening position: items are {x, y, w, h} in px from the drawing's top-left corner
+  assert.equal(typeof V.figureStartXY, 'function', 'the viewer exports figureStartXY');
+  const box = (xs, ys, w = 100, h = 60) => xs.map((x, i) => ({ x, y: ys[i], w, h }));
+  const avail = { w: 900, h: 600 }, total = { w: 3000, h: 3000 };
+  // an empty top band: the components sit well below the first screen, so the opening scrolls down to them
+  const band = V.figureStartXY(box([100, 250, 400, 550], [1500, 1600, 1700, 1800]), avail, total);
+  assert.equal(band.x, 0, 'the components are in the first window along x');
+  assert.ok(band.y > 0 && band.y <= 1500, `scroll top ${band.y} should reach the components at 1500-1860 and not pass them`);
+  assert.equal(box([100, 250, 400, 550], [1500, 1600, 1700, 1800]).filter((i) => i.y + i.h / 2 >= band.y && i.y + i.h / 2 <= band.y + 600).length, 4, 'every component is on the first screen');
+  // both axes at once: a lone box at the origin loses to the cluster far right and far down
+  const both = V.figureStartXY([...box([0], [0]), ...box([2000, 2100, 2200, 2300], [2000, 2100, 2200, 2300])], avail, total);
+  assert.ok(both.x >= 1500 && both.y >= 1500, `the window with four components (${JSON.stringify(both)}) beats the single one at the origin`);
+  // the vertical window is chosen among the components of the chosen horizontal window, not among all of them
+  const columns = V.figureStartXY([...box([0, 150, 300], [2500, 2550, 2600]), ...box([1500, 1650, 1800, 1950], [100, 200, 300, 400])], avail, total);
+  assert.ok(columns.x >= 1000, `x is the dense column (${columns.x})`);
+  assert.ok(columns.y <= 400, `y follows the components of that column at the top (${columns.y}), not the three low ones`);
+  // no cut at the top edge, inside the scroll range, safe on empty input and on a drawing that does not overflow
+  const rows = [...box([0], [1400], 300, 400), ...box([0, 400, 800, 1200], [1700, 1700, 1700, 1700])];
+  const r = V.figureStartXY(rows, avail, total);
+  assert.deepEqual(rows.filter((i) => i.y < r.y - 0.5 && i.y + i.h > r.y + 0.5), [], `scroll top ${r.y} cuts a component`);
+  assert.ok(r.y >= 0 && r.y <= total.h - avail.h);
+  assert.deepEqual(V.figureStartXY([], avail, total), { x: 0, y: 0 });
+  assert.deepEqual(V.figureStartXY(box([500], [500]), { w: 900, h: 600 }, { w: 800, h: 500 }), { x: 0, y: 0 }, 'a drawing smaller than the canvas does not scroll');
+  assert.equal(V.figureStartXY(box([1500, 1600], [100, 150]), avail, total).x, V.figureStart(box([1500, 1600], [100, 150]), 900, 3000), 'the x axis is the one figureStart picks');
+  // N7: a drawing that misses the floor by about 1% (fit 0.855 against 0.864) opens fitted
+  const near = V.figureScale(1000, 855);
+  assert.equal(near.fitted, true, `fit ${near.fit} is within 0.02 of the floor ${V.FIG_MIN_SCALE}`);
+  assert.equal(near.scrolls, false);
+  assert.equal(V.figureScale(1000, 820).fitted, false, 'more than 0.02 below the floor still opens at the floor');
+
+  // N12: in a real browser, a participant with no subtitle has its title centred in the box; one with a subtitle keeps it above
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const m = structuredClone(model);
+  const seq = m.sequences.find((s) => s.id === 'place-order');
+  delete seq.participants[0].sub;
+  const html = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  await withTrustedPage(html, chrome, { width: 1280, height: 800 }, async (page) => {
+    await page.eval(`document.querySelector('#navlist [data-tab="sequences"]').click()`); await page.frames(3);
+    const got = await page.eval(`(function(){
+      var gs = Array.prototype.slice.call(document.querySelectorAll('#seq .participant'));
+      return gs.map(function (g) {
+        var r = g.querySelector('rect'), pt = g.querySelector('.pt'), ps = g.querySelector('.ps'), b = pt.getBBox();
+        var y = Number(r.getAttribute('y')), h = Number(r.getAttribute('height'));
+        return { sub: ps.textContent, dy: (b.y + b.height / 2) - (y + h / 2) };
+      });
+    })()`);
+    assert.ok(got.length >= 2, 'the sequence draws its participants');
+    assert.equal(got[0].sub, '', 'the first participant has no subtitle');
+    assert.ok(Math.abs(got[0].dy) <= 2, `the title is ${got[0].dy}px off the vertical centre of its box`);
+    assert.ok(got.slice(1).every((g) => g.sub && g.dy < -3), `a participant with a subtitle keeps its title above the centre: ${JSON.stringify(got)}`);
+  });
+});
+
+// BF9.10 (BUG-79): type and contrast. The viewer sheet and script are read as text; the contrast numbers are WCAG 2.x relative
+// luminance over the sheet's own light palette, and color-mix(in srgb) is the plain per-channel mix the browser does.
+const VIEWER_CSS = readFileSync(fileURLToPath(new URL('../assets/viewer/viewer.css', import.meta.url)), 'utf8');
+const VIEWER_JS = readFileSync(fileURLToPath(new URL('../assets/viewer/viewer.js', import.meta.url)), 'utf8');
+const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+const lum = (c) => { const [r, g, b] = c.map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const contrast = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+const mixRgb = (a, pct, b) => a.map((v, i) => v * pct + b[i] * (1 - pct));
+// the light palette is the first :root block: every `--name:#hex` in it
+const lightPalette = (() => {
+  const start = VIEWER_CSS.indexOf(':root{');
+  const block = VIEWER_CSS.slice(start, VIEWER_CSS.indexOf('}', start));
+  return Object.fromEntries([...block.matchAll(/--([a-z0-9-]+):\s*(#[0-9A-Fa-f]{6})\b/g)].map((m) => [m[1], hexRgb(m[2])]));
+})();
+const lightTint = Number(/:root\{[^}]*--tint:(\d+)%/.exec(VIEWER_CSS)[1]) / 100;
+
+test('v108 no svg text rule in the sheet (and no inline svg text style in the script) draws below 11px, and the legibility floor is re-derived from it', () => {
+  const SVG_TEXT = ['.node .nt', '.node .ns', '.grp .gt', '.grp .gn', '.zone .zl', '.bdt', '.elabel text', '.frag text', '.note text',
+    '.msg .mt', '.msg .numt', '.participant .pt', '.participant .ps', '.tb text', '.ent .en', '.ent .ek', '.fld .fn', '.fld .ft', '.fld .mk'];
+  const sizeOf = (sel) => {
+    const at = VIEWER_CSS.split('\n').find((l) => l.startsWith(sel + '{'));
+    assert.ok(at, `the sheet has a rule for ${sel}`);
+    const m = /font(?:-size)?:(?:[\w ]*? )?([\d.]+)px/.exec(at);
+    assert.ok(m, `${sel} states a pixel size`);
+    return Number(m[1]);
+  };
+  for (const sel of SVG_TEXT) assert.ok(sizeOf(sel) >= 11, `${sel} draws at ${sizeOf(sel)} user units, below 11`);
+  const inline = [...VIEWER_JS.matchAll(/style:"[^"]*font-size:([\d.]+)px/g)].map((m) => Number(m[1]));
+  assert.ok(inline.length >= 1, 'the script has an inline svg text size');
+  for (const px of inline) assert.ok(px >= 11, `an inline svg text style draws at ${px}, below 11`);
+  // the floor is derived from the smallest drawn font: SMALLEST_FIG_FONT is 11, and at the floor scale it still draws at MIN_FONT_PX
+  assert.equal(V.SMALLEST_FIG_FONT, 11);
+  assert.ok(Math.abs(V.FIG_MIN_SCALE - V.MIN_FONT_PX / V.SMALLEST_FIG_FONT) < 1e-9, 'the floor is MIN_FONT_PX / SMALLEST_FIG_FONT');
+  assert.ok(V.MIN_FONT_PX >= 9.5, `the smallest text draws at ${V.MIN_FONT_PX}px at the floor, not under 9.5px`);
+});
+
+test('v109 light theme: every zone label reaches 4.5:1 on its zone tint, and the node and entity borders reach 3:1 on the surface', () => {
+  const surface = lightPalette.surface, line = lightPalette.line;
+  const kinds = ['browser', 'edge', 'service', 'data', 'platform', 'external', 'delivery'];
+  for (const k of kinds) {
+    const zc = lightPalette[`zone-${k}`];
+    assert.ok(zc, `the light palette has --zone-${k}`);
+    // .zone rect fill and the label's own halo are color-mix(zc var(--tint), surface); the label is zc itself
+    const label = contrast(zc, mixRgb(zc, lightTint, surface));
+    assert.ok(label >= 4.5, `zone ${k}: the label is ${label.toFixed(2)}:1 on its tint, under 4.5:1`);
+    // .node .nb stroke is color-mix(zc 62%, line); the ER box (.ent .eb) is drawn with the same mix
+    const border = contrast(mixRgb(zc, 0.62, line), surface);
+    assert.ok(border >= 3, `zone ${k}: the node border is ${border.toFixed(2)}:1 on the surface, under 3:1`);
+  }
+  assert.match(VIEWER_CSS, /\.node \.nb\{[^}]*color-mix\(in srgb,var\(--zc\) 62%,var\(--line\)\)/, 'the node border is the 62% mix this test measures');
+  assert.match(VIEWER_CSS, /\.ent \.eb\{[^}]*color-mix\(in srgb,var\(--zc\) 62%,var\(--line\)\)/, 'the entity border is the same 62% mix');
+});
+
+test('v111 a real browser: at 11px type every entity row keeps a clear gap between the field name and its type, and the name clears the key marks', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  await withTrustedPage(clean, chrome, { width: 1280, height: 800 }, async (page) => {
+    await page.eval(`document.querySelector('#navlist [data-tab="er"]').click()`); await page.frames(3);
+    const rows = await page.eval(`(function(){
+      return Array.prototype.map.call(document.querySelectorAll('#er .fld'), function (g) {
+        var fn = g.querySelector('.fn').getBBox(), ft = g.querySelector('.ft').getBBox();
+        return { name: g.dataset.field, gap: ft.x - (fn.x + fn.width) };
+      });
+    })()`);
+    assert.ok(rows.length >= 30, `the ER draws the golden's fields (${rows.length})`);
+    const tight = rows.filter((r) => r.gap < 10);
+    assert.deepEqual(tight, [], `field name and type are closer than 10px: ${JSON.stringify(tight.slice(0, 4))}`);
+  });
+});
+
+test('v110 a real browser: a switched-off legend chip keeps its label at full contrast with a strike-through, and only the line sample fades', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  await withTrustedPage(clean, chrome, { width: 1280, height: 800 }, async (page) => {
+    const got = await page.eval(`(function(){
+      var chip = document.querySelector('.legend .chip');
+      var cs = function (e) { return getComputedStyle(e); };
+      var on = { chip: cs(chip).opacity, label: cs(chip.querySelector('span')).opacity, sample: cs(chip.querySelector('svg')).opacity };
+      chip.click();
+      return { pressed: chip.getAttribute('aria-pressed'), on: on, off: { chip: cs(chip).opacity, label: cs(chip.querySelector('span')).opacity,
+        deco: cs(chip.querySelector('span')).textDecorationLine, sample: cs(chip.querySelector('svg')).opacity } };
+    })()`);
+    assert.equal(got.pressed, 'false', 'the click switched the chip off');
+    assert.deepEqual(got.on, { chip: '1', label: '1', sample: '1' }, 'a switched-on chip is at full strength');
+    assert.equal(got.off.chip, '1', 'the switched-off chip is not faded as a whole');
+    assert.equal(got.off.label, '1', 'the label stays at full contrast');
+    assert.match(got.off.deco, /line-through/, 'the label is struck through');
+    assert.ok(Number(got.off.sample) < 1, `the line sample fades (opacity ${got.off.sample})`);
+  });
+});
+
+// BF9.11 (BUG-80): roving focus between the boxes of a graph figure, driven with trusted keys. One model is chosen and held here: the
+// ROVING BOX is the figure's tab stop (exactly one box has tabindex 0, the canvas has -1), Escape moves focus to the canvas, and the
+// zoom keys keep working from a box because they bubble to the canvas.
+const ROVING_HELPERS = `(function(){
+  var svg = document.getElementById('arch'), sc = svg.parentNode;
+  function rect(el){ var r = el.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, cx: (r.left + r.right) / 2, cy: (r.top + r.bottom) / 2 }; }
+  window.__rv = function(){
+    var a = document.activeElement;
+    var stops = Array.prototype.map.call(sc.querySelectorAll('[tabindex="0"]'), function(e){ return e.dataset.id || e.dataset.group || e.tagName; });
+    var nodes = Array.prototype.map.call(svg.querySelectorAll('.node'), function(n){ var r = rect(n.querySelector('.nb')); return { id: n.dataset.id, cx: r.cx, cy: r.cy }; });
+    var c = rect(sc), cr = { l: c.l + sc.clientLeft, t: c.t + sc.clientTop }; cr.r = cr.l + sc.clientWidth; cr.b = cr.t + sc.clientHeight;
+    var act = a && a.closest ? a.closest('.node') : null, ab = act ? rect(act.querySelector('.nb')) : null;
+    return { stops: stops, canvasTabindex: sc.getAttribute('tabindex'), nodes: nodes, scrollY: window.scrollY, k: svg.getBoundingClientRect().width / svg.viewBox.baseVal.width,
+      where: a === sc ? 'canvas' : (sc.contains(a) ? 'inside' : 'outside'), activeId: act ? act.dataset.id : null, activeIsNode: act === a,
+      activeInside: ab ? ab.l >= cr.l - 0.5 && ab.r <= cr.r + 0.5 && ab.t >= cr.t - 0.5 && ab.b <= cr.b + 0.5 : null,
+      selected: Array.prototype.map.call(svg.querySelectorAll('.node.sel'), function(x){ return x.dataset.id; }),
+      order: Array.prototype.map.call(svg.querySelectorAll('.node'), function(n){ return n.dataset.id; }) };
+  };
+  window.__focusNode = function(id){ var n = svg.querySelector('.node[data-id="' + id + '"]'); n.focus({ preventScroll: true }); return document.activeElement === n; };
+  return true;
+})()`;
+// the nearest box in a direction, by geometry: among the boxes whose centre lies in the 90 degree cone of that direction the one whose
+// centre is closest (null when the cone is empty)
+const nearestIn = (nodes, from, dir) => {
+  let best = null;
+  for (const n of nodes) {
+    if (n.id === from.id) continue;
+    const dx = n.cx - from.cx, dy = n.cy - from.cy;
+    const inCone = dir === 'ArrowRight' ? dx > 0 && dx >= Math.abs(dy) : dir === 'ArrowLeft' ? dx < 0 && -dx >= Math.abs(dy) : dir === 'ArrowDown' ? dy > 0 && dy >= Math.abs(dx) : dy < 0 && -dy >= Math.abs(dx);
+    if (!inCone) continue;
+    const d = Math.hypot(dx, dy);
+    if (!best || d < best.d - 1e-6) best = { id: n.id, d };
+  }
+  return best && best.id;
+};
+
+test('v112 a real browser, trusted keys: a graph figure is one tab stop (one roving box); arrows move focus to the nearest box in that direction, Home and End to the first and last, Enter and Space open the detail, + - 0 1 f still zoom, the camera reveals the focused box, Escape goes to the canvas', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  await withTrustedPage(clean, chrome, { width: 1280, height: 800 }, async (page) => {
+    assert.equal(await page.eval(ROVING_HELPERS), true, 'the roving helpers installed');
+    const rv = () => page.eval('__rv()'), cam = () => page.eval('__cam()');
+    await page.eval('__toCanvas(60)');
+    // one tab stop: exactly one box has tabindex 0, the canvas has -1 (it stays focusable by Escape and by a click)
+    const s0 = await rv();
+    assert.equal(s0.stops.length, 1, `exactly one element of the figure has tabindex 0: ${JSON.stringify(s0.stops)}`);
+    assert.ok(s0.order.includes(s0.stops[0]), 'that element is a box of the graph');
+    assert.equal(s0.canvasTabindex, '-1', 'the canvas is not a second tab stop');
+    // Tab from before the figure enters at the roving box; the next Tab leaves the figure
+    assert.ok(await page.eval('__focusCanvas()'));
+    for (let i = 0; i < 12 && (await rv()).where !== 'outside'; i++) await press(page, 'Tab', MOD.shift);
+    assert.equal((await rv()).where, 'outside', 'Shift+Tab from the canvas leaves the figure');
+    let entered = null;
+    for (let i = 0; i < 12 && !entered; i++) { await press(page, 'Tab'); const s = await rv(); if (s.where !== 'outside') entered = s; }
+    assert.ok(entered, 'Tab reaches the figure');
+    assert.equal(entered.where, 'inside', 'Tab enters the figure at a box, not at the canvas');
+    assert.equal(entered.activeId, s0.stops[0], 'the box Tab enters at is the roving box');
+    await press(page, 'Tab');
+    assert.equal((await rv()).where, 'outside', 'the next Tab leaves the figure: one tab stop');
+    await page.eval(`__focusNode(${JSON.stringify(s0.stops[0])})`);
+    // arrows: focus moves to the nearest box in that direction; the roving tabindex follows; the page does not scroll
+    let moved = 0;
+    for (const dir of ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'ArrowUp']) {
+      const before = await rv(), from = before.nodes.find((n) => n.id === before.activeId);
+      const want = nearestIn(before.nodes, from, dir);
+      await press(page, dir);
+      const after = await rv();
+      assert.equal(after.scrollY, before.scrollY, `${dir}: the page did not scroll`);
+      assert.equal(after.where, 'inside', `${dir}: focus stays in the figure`);
+      assert.deepEqual(after.stops, [after.activeId], `${dir}: the focused box is the one box with tabindex 0`);
+      if (want) { assert.equal(after.activeId, want, `${dir} from ${before.activeId} goes to the nearest box in that direction`); moved++; }
+      else assert.equal(after.activeId, before.activeId, `${dir} from ${before.activeId}: nothing in that direction, focus stays`);
+    }
+    assert.ok(moved >= 6, `the arrow sequence moved focus ${moved} times`);
+    // Enter and Space open the detail of the focused box
+    const a1 = await rv();
+    await press(page, 'Enter');
+    const e1 = await rv();
+    assert.deepEqual(e1.selected, [a1.activeId], 'Enter opens the detail of the focused box');
+    assert.equal(e1.activeId, a1.activeId, 'Enter keeps focus on the box');
+    await press(page, 'Home');
+    const h = await rv();
+    assert.equal(h.activeId, h.order[0], 'Home goes to the first box');
+    assert.deepEqual(h.stops, [h.order[0]], 'Home moves the roving tabindex');
+    await press(page, 'End');
+    const en = await rv();
+    assert.equal(en.activeId, en.order[en.order.length - 1], 'End goes to the last box');
+    await press(page, ' ');
+    const sp = await rv();
+    assert.deepEqual(sp.selected, [en.activeId], 'Space opens the detail of the focused box');
+    assert.equal(sp.scrollY, en.scrollY, 'Space does not scroll the page');
+    // the zoom keys keep working from a box, and focus stays on it
+    await press(page, '0');
+    near((await rv()).k, 1, 0.002, 'key 0 from a box is 100%');
+    await press(page, '+');
+    const z1 = await rv();
+    near(z1.k, 1.1, 0.002, 'key + from a box steps the zoom');
+    assert.equal(z1.activeId, en.activeId, 'zooming keeps focus on the box');
+    await press(page, '-'); await press(page, '-');
+    near((await rv()).k, 0.9, 0.002, 'key - from a box steps the zoom');
+    await press(page, '1');
+    const fit = await cam();
+    near(fit.k, V.fitScale(fit.natW, fit.natH, fit.cw, fit.ch), 0.005, 'key 1 from a box is Fit');
+    await press(page, '0'); await press(page, 'f');
+    const ff = await cam();
+    near(ff.k, V.fitScale(ff.natW, ff.natH, ff.cw, ff.ch), 0.005, 'key f from a box is Fit');
+    assert.equal((await rv()).activeId, en.activeId, 'Fit keeps focus on the box');
+    // the camera reveals the focused box: zoomed in and scrolled away, every move brings the box into the visible canvas
+    for (let i = 0; i < 30 && (await cam()).k < 2.5; i++) await press(page, '+');
+    const big = await cam();
+    assert.ok(big.k >= 2.5 && big.sw > big.cw + 200, `zoomed in the drawing overflows the canvas (k ${big.k})`);
+    await page.eval('__scrollCanvas(0, 0)'); await page.frames(3);
+    for (const key of ['End', 'Home', 'ArrowDown', 'ArrowRight', 'End', 'ArrowUp', 'ArrowLeft']) {
+      await press(page, key); await page.frames(3);
+      const s = await rv();
+      assert.equal(s.activeInside, true, `after ${key} at ${Math.round(big.k * 100)}% the focused box ${s.activeId} is inside the visible canvas`);
+    }
+    // Escape: focus to the canvas (still the zoom keys' target); Tab from there goes back into the figure at the roving box
+    await press(page, 'Escape');
+    assert.equal((await rv()).where, 'canvas', 'Escape moves focus to the canvas');
+    await press(page, '0');
+    near((await rv()).k, 1, 0.002, 'key 0 on the canvas is 100%');
+    await press(page, 'Tab');
+    const back = await rv();
+    assert.equal(back.where, 'inside', 'Tab from the canvas goes to the boxes');
+    assert.equal(back.activeId, back.stops[0], 'and lands on the roving box');
+    // parity: the focused box isolates its connections as a hover does (same classes), and a blur ends it
+    await page.eval(`__focusNode(${JSON.stringify(back.stops[0])})`);
+    const par = await page.eval(`(function(){ var svg = document.getElementById('arch'), f = svg.querySelector('.node:focus');
+      return { focusing: svg.classList.contains('focusing'), hl: f ? f.classList.contains('hl') : null }; })()`);
+    assert.deepEqual(par, { focusing: true, hl: true }, 'a focused box is isolated like a hovered one');
+  });
+});
+
+test('v73 a real browser, trusted keys: in a grouped view the groups and count lines are boxes of the same roving focus (one tab stop); Enter opens a group and focus follows to a box inside it; Escape goes from there to the frame, then to the canvas; Enter on the frame closes the group and focus stays on its box', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const m = spreadModel();
+  const grouped = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  await withTrustedPage(grouped, chrome, { width: 1280, height: 800 }, async (page) => {
+    assert.equal(await page.eval(ROVING_HELPERS), true, 'the roving helpers installed');
+    const st = () => page.eval(`(function(){
+      var svg = document.getElementById('arch'), sc = svg.parentNode, a = document.activeElement, open = svg.querySelector('.grp.open');
+      var r = function(el){ var b = el.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
+      var item = a && a.closest ? a.closest('.grp,.node,.edge.agg') : null, ob = open ? r(open.querySelector('.gb')) : null, ab = item ? r(item.querySelector('.nb,.gb,.agg-b') || item) : null;
+      return { zeros: sc.querySelectorAll('[tabindex="0"]').length, canvasTabindex: sc.getAttribute('tabindex'), where: a === sc ? 'canvas' : (sc.contains(a) ? 'inside' : 'outside'),
+        kind: item ? (item.classList.contains('node') ? 'node' : item.classList.contains('grp') ? (item.classList.contains('open') ? 'frame' : 'group') : 'line') : null,
+        group: item && item.dataset.group || null, open: open ? open.dataset.group : null, expanded: item ? item.getAttribute('aria-expanded') : null,
+        within: !!(ob && ab && item !== open && ab.l >= ob.l - 0.5 && ab.r <= ob.r + 0.5 && ab.t >= ob.t - 0.5 && ab.b <= ob.b + 0.5), scrollY: window.scrollY,
+        groups: svg.querySelectorAll('.grp').length, lines: svg.querySelectorAll('.edge.agg').length };
+    })()`);
+    await page.eval('__toCanvas(60)');
+    const s0 = await st();
+    assert.ok(s0.groups > 1, `the grouped map draws closed groups (${s0.groups})`);
+    assert.equal(s0.zeros, 1, 'one tab stop in a grouped figure: exactly one box has tabindex 0');
+    assert.equal(s0.canvasTabindex, '-1', 'the canvas is no second tab stop');
+    // Home is the first box; an arrow moves between boxes (groups and count lines included) and keeps one tab stop
+    assert.ok(await page.eval(`document.querySelector('#arch .grp').focus(), document.activeElement.classList.contains('grp')`), 'a group box is focusable');
+    await press(page, 'Home');
+    assert.equal((await st()).kind, 'group', 'Home goes to the first box, a closed group');
+    for (const key of ['ArrowRight', 'ArrowDown', 'ArrowDown', 'ArrowLeft']) {
+      await press(page, key);
+      const s = await st();
+      assert.equal(s.zeros, 1, `after ${key} one box has tabindex 0`);
+      assert.equal(s.where, 'inside', `after ${key} focus stays in the figure`);
+    }
+    // open a group from the keyboard: focus follows into it
+    await page.eval(`document.querySelector('#arch .grp').focus()`);
+    const gid = (await page.eval(`document.activeElement.dataset.group`));
+    await press(page, 'Enter'); await page.frames(3);
+    const o = await st();
+    assert.equal(o.open, gid, 'Enter opened the group');
+    assert.equal(o.kind, 'node', `focus follows into the opened group, onto one of its boxes (it is on a ${o.kind})`);
+    assert.ok(o.within, 'that box lies inside the open frame');
+    assert.equal(o.zeros, 1, 'still one tab stop');
+    // Escape: to the frame, then to the canvas
+    await press(page, 'Escape');
+    const e1 = await st();
+    assert.equal(e1.kind, 'frame', 'Escape inside an open group goes to its frame');
+    assert.equal(e1.group, gid);
+    await press(page, 'Escape');
+    assert.equal((await st()).where, 'canvas', 'Escape on the frame goes to the canvas');
+    // Enter on the frame closes the group; focus stays on that group's box
+    await page.eval(`document.querySelector('#arch .grp.open').focus()`);
+    await press(page, 'Enter'); await page.frames(3);
+    const c = await st();
+    assert.equal(c.open, null, 'Enter on the frame closed the group');
+    assert.equal(c.kind, 'group', 'focus is on a closed group box');
+    assert.equal(c.group, gid, 'the box of the group that was closed');
+    assert.equal(c.zeros, 1, 'still one tab stop');
+    // a count line is a box too: reach one by End when the view draws any, and it has the same focus isolation as a hover
+    if (c.lines > 0) {
+      await press(page, 'End');
+      const l = await st();
+      assert.equal(l.kind, 'line', 'End goes to the last box, a count line');
+      assert.equal(l.zeros, 1);
+      assert.equal(await page.eval(`document.getElementById('arch').classList.contains('focusing')`), true, 'a focused count line isolates its relation like a hover');
+    }
+  });
+});
+
+// BF9.14 (BUG-84-7q7): the overflow edge shade of a canvas was mixed from the foreground colour, so in the dark theme (light
+// foreground) it showed as a light glow. A shade is a shadow: laid over the canvas surface it must come out darker than the
+// surface, in both themes. Measured in a real browser on the resolved colours: the shade composited over the surface.
+function edgeShadeProbe(out) {
+  function rgba(c) {
+    var n = c.match(/-?\d*\.?\d+(?:e-?\d+)?%?/g).map(function (x) { return x.slice(-1) === '%' ? parseFloat(x) / 100 : parseFloat(x); });
+    if (/^color\(/.test(c)) return { r: n[0] * 255, g: n[1] * 255, b: n[2] * 255, a: n.length > 3 ? n[3] : 1 };
+    return { r: n[0], g: n[1], b: n[2], a: n.length > 3 ? n[3] : 1 };
+  }
+  function lin(v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+  function lum(c) { return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b); }
+  var fig = document.querySelector('figure.cam');
+  out.edge = { found: !!fig };
+  if (!fig) return;
+  ['light', 'dark'].forEach(function (theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    var p = document.createElement('i');
+    p.style.cssText = 'position:absolute;width:1px;height:1px;background:var(--edge-shade);color:var(--surface)';
+    fig.appendChild(p);
+    var shade = rgba(getComputedStyle(p).backgroundColor), surface = rgba(getComputedStyle(p).color);
+    fig.removeChild(p);
+    var over = { r: shade.r * shade.a + surface.r * (1 - shade.a), g: shade.g * shade.a + surface.g * (1 - shade.a), b: shade.b * shade.a + surface.b * (1 - shade.a) };
+    out.edge[theme] = { shade: shade, surface: surface, alpha: shade.a, surfaceLum: lum(surface), overLum: lum(over) };
+  });
+}
+
+test('v74 a real browser: the overflow edge shade of a canvas is a visible shadow, darker than the canvas surface once laid over it, in the dark theme and in the light theme', (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const probed = probeInBrowser(clean, chrome, `try { (${edgeShadeProbe.toString()})(out); } catch (e) { out.probeError = String(e && e.stack); }`);
+  assert.ok(!probed.probeError, `the probe threw: ${probed.probeError}`);
+  assert.ok(probed.edge.found, 'the page draws a figure.cam canvas');
+  for (const theme of ['light', 'dark']) {
+    const m = probed.edge[theme];
+    assert.ok(m.alpha > 0.05, `${theme}: the edge shade is visible (alpha ${m.alpha})`);
+    assert.ok(m.overLum < m.surfaceLum, `${theme}: the edge shade over the surface is darker than the surface (luminance ${m.overLum} vs ${m.surfaceLum}; shade ${JSON.stringify(m.shade)})`);
+  }
+});
+
+// BF9.14: the pressed scale button (`.fig-scale .btn[data-scale][aria-pressed="true"]`) has its own hover rule; v27's list
+// does not name it, so its hover is measured here in the same real-browser way (its own box, in the mirrored hover state).
+test('v75 a real browser: the pressed zoom-row scale button changes its own computed style in the hover state', (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const sel = '.fig-scale .btn[data-scale][aria-pressed="true"]';
+  const page = clean.replace('</body>', `<script type="application/json" id="parity-controls">${JSON.stringify([{ sel }])}</script></body>`);
+  // BF10.1 (BUG-100): which scale button reads pressed at the opening depends on the window (a narrow one opens fitted to the
+  // panel, and the opening scale then equals neither Fit's nor 100%), so the probe presses one itself; both windows are measured.
+  for (const win of ['1440,900', '640,800']) {
+    const probed = probeInBrowser(page, chrome, `try { (${parityProbe.toString()})(out); } catch (e) { out.probeError = String(e && e.stack); }`, win);
+    assert.ok(!probed.probeError, `${win}: the probe threw: ${probed.probeError}`);
+    const r = probed.parity[sel];
+    assert.ok(r.found, `${win}: ${sel}: the page has no such control to measure`);
+    assert.ok(r.hover.restored, `${win}: the probe left the control in a different state than it found it`);
+    assert.ok(r.hover.n > 0, `${win}: ${sel} shows no computed-style change in the hover state`);
+  }
+});
+
+test('v77 gesturemap: gestureZoom maps the cumulative gesture scale onto the start zoom, and a scale that is missing, zero, negative or not finite leaves the zoom alone', () => {
+  assert.equal(typeof V.gestureZoom, 'function', 'the viewer exports gestureZoom');
+  assert.equal(V.gestureZoom(1, 1), 1, 'scale 1 is no change');
+  near(V.gestureZoom(1.5, 1.2), 1.8, 1e-12, 'the start zoom times the scale');
+  near(V.gestureZoom(0.5, 0.5), 0.25, 1e-12, 'a pinch in from 50%');
+  near(V.gestureZoom(V.gestureZoom(2, 1.5), 1 / 1.5), 2, 1e-12, 'a scale and its inverse return the start');
+  for (const bad of [undefined, null, 0, -1, NaN, Infinity, '2', {}]) assert.equal(V.gestureZoom(1.5, bad), 1.5, `scale ${String(bad)} leaves the zoom at the start`);
+});
+
+// BF9.15 (BUG-85): Safari reports a trackpad pinch as gesturestart / gesturechange / gestureend with a cumulative `scale` (1 at the
+// start) and the client point of the gesture. Chrome has no GestureEvent, so the page is driven with a plain Event that carries
+// scale, clientX and clientY, the properties the handler may read and nothing else (no pageX, no offsetX, no target-relative point).
+const GESTURE_HELPERS = `(function(){
+  var sc = document.getElementById('arch').parentNode;
+  window.__gesture = function(type, scale, x, y){
+    var ev = new Event(type, { bubbles: true, cancelable: true });
+    if (scale !== undefined) Object.defineProperty(ev, 'scale', { value: scale });
+    if (x !== undefined) { Object.defineProperty(ev, 'clientX', { value: x }); Object.defineProperty(ev, 'clientY', { value: y }); }
+    var notPrevented = sc.dispatchEvent(ev);
+    return { notPrevented: notPrevented, defaultPrevented: ev.defaultPrevented };
+  };
+  return true;
+})()`;
+
+test('v76 gesturezoom: a real browser, synthetic Safari gesture events: gesturechange zooms the canvas about the gesture point by start k x scale, the range is clamped, gestureend finishes it, and none of it scrolls or zooms the page', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  await withTrustedPage(clean, chrome, { width: 1280, height: 800 }, async (page) => {
+    assert.equal(await page.eval(GESTURE_HELPERS), true, 'the gesture helper installed');
+    const cam = () => page.eval('__cam()');
+    await page.eval('__toCanvas(60)');
+    assert.ok(await page.eval('__focusCanvas()'));
+    // 100%, then in to 150% so the drawing overflows and a point under the cursor can stay put
+    for (const key of ['0', '+', '+', '+']) await press(page, key);
+    await page.eval('__scrollCanvas((__cam().sw - __cam().cw) / 2, (__cam().sh - __cam().ch) / 2)'); await page.frames(3);
+    const k0 = (await cam()).k;
+    near(k0, 1.5, 0.002, 'the gesture starts from 150%');
+    const n = await page.eval('__node()');
+    assert.ok(n, 'a node is in view');
+    // gesturestart is ours: default-prevented (Safari would zoom the page), and k does not move by itself
+    const start = await page.eval(`__gesture('gesturestart', 1, ${n.x}, ${n.y})`);
+    assert.equal(start.defaultPrevented, true, 'gesturestart is default-prevented');
+    near((await cam()).k, k0, 1e-9, 'gesturestart alone does not zoom');
+    // gesturechange: k = k0 x scale (scale is cumulative since the start), the node under the gesture point stays under it
+    const before = await cam();
+    const ch = await page.eval(`__gesture('gesturechange', 1.2, ${n.x}, ${n.y})`);
+    assert.equal(ch.defaultPrevented, true, 'gesturechange is default-prevented');
+    await page.frames(2);
+    const a = await cam(), at = await page.eval(`__nodeAt(${JSON.stringify(n.id)})`);
+    near(a.k, k0 * 1.2, 0.002 * 1.2, 'scale 1.2 multiplies the start k by 1.2');
+    assert.ok(Math.hypot(at.x - n.x, at.y - n.y) < 1.5, `the node under the gesture point moved (${at.x - n.x}, ${at.y - n.y})`);
+    assert.equal(a.readout, Math.round(a.k * 100) + '%', 'the readout shows the zoom');
+    assert.equal(a.scrollY, before.scrollY, 'the page did not scroll');
+    assert.equal(a.vv, 1, 'the page did not zoom');
+    // a second change is relative to the START of the gesture, not to the previous change
+    await page.eval(`__gesture('gesturechange', 0.8, ${n.x}, ${n.y})`); await page.frames(2);
+    const b = await cam(), at2 = await page.eval(`__nodeAt(${JSON.stringify(n.id)})`);
+    near(b.k, k0 * 0.8, 0.002 * 0.8, 'scale 0.8 after 1.2 is 0.8 x the start k, not 0.96 x the previous k');
+    assert.ok(Math.hypot(at2.x - n.x, at2.y - n.y) < 1.5, `zooming out: the node under the gesture point moved (${at2.x - n.x}, ${at2.y - n.y})`);
+    // the range: a huge scale stops at the top, a tiny one at the floor, and the node still holds at the top
+    await page.eval(`__gesture('gesturechange', 100, ${n.x}, ${n.y})`); await page.frames(2);
+    const hi = await cam();
+    near(hi.k, V.clampScale(1e9, 0.25), 1e-9, 'a huge scale stops at 400%');
+    await page.eval(`__gesture('gesturechange', 0.0001, ${n.x}, ${n.y})`); await page.frames(2);
+    const lo = await cam();
+    near(lo.k, V.minScale(lo.natW, lo.natH, lo.cw, lo.ch), 1e-9, 'a tiny scale stops at the zoom floor');
+    assert.ok(lo.k <= 0.25 + 1e-9 && lo.k > 0, `the floor is at most 25% (${lo.k})`);
+    // a scale the browser cannot give (missing, zero, NaN, negative) is no zoom and no error
+    for (const bad of [undefined, 0, NaN, -1]) {
+      const k = (await cam()).k;
+      await page.eval(`__gesture('gesturechange', ${bad === undefined ? 'undefined' : String(bad)}, ${n.x}, ${n.y})`); await page.frames(1);
+      const kk = (await cam()).k;
+      assert.ok(Number.isFinite(kk) && kk > 0, `scale ${bad}: k stays a positive number (${kk})`);
+      assert.ok(kk === k || Math.abs(kk - lo.k) < 1e-9 || Math.abs(kk - k0) < 1e-9, `scale ${bad}: k is unchanged or at the start k, not a jump (${k} -> ${kk})`);
+    }
+    // gestureend is ours too, and ends the gesture: a change after it zooms nothing
+    const end = await page.eval(`__gesture('gestureend', 1, ${n.x}, ${n.y})`);
+    assert.equal(end.defaultPrevented, true, 'gestureend is default-prevented');
+    const kEnd = (await cam()).k;
+    await page.eval(`__gesture('gesturechange', 2, ${n.x}, ${n.y})`); await page.frames(2);
+    near((await cam()).k, kEnd, 1e-9, 'a gesturechange with no gesture in progress does not zoom');
+    // and the next gesture starts from the k it finds
+    await page.eval(`__gesture('gesturestart', 1, ${n.x}, ${n.y})`);
+    await page.eval(`__gesture('gesturechange', 1.1, ${n.x}, ${n.y})`); await page.frames(2);
+    near((await cam()).k, Math.min(4, kEnd * 1.1), 0.002 * kEnd, 'the next gesture starts from the current k');
+    await page.eval(`__gesture('gestureend', 1.1, ${n.x}, ${n.y})`);
+  });
+});
+
+// BF9.28 (BUG-85, BF9-R3): v76 is a real-browser case and skips without Chrome, and v77 tests only the pure gestureZoom. This case
+// runs everywhere: the real viewer script on the minimal DOM stub (flowRig with a canvas), the gesture listeners wireCamera put on
+// the canvas reached through the stub's recorded handlers, fed fake events that carry scale, clientX, clientY and preventDefault.
+test('v88 gesturestub: on a DOM stub with no browser, the canvas gets gesturestart, gesturechange and gestureend listeners; start and end are default-prevented, a change zooms the figure by start k x scale, a bad scale or a change with no gesture zooms nothing', () => {
+  const r = flowRig(viewerScriptOf(clean), clean, { canvas: true });
+  const { canvas, svg } = r;
+  for (const type of ['gesturestart', 'gesturechange', 'gestureend']) assert.equal((canvas.listeners[type] || []).length, 1, `the canvas has one ${type} listener`);
+  assert.ok(svg.__k > 0 && isFinite(svg.__k), `the stub figure was drawn at a scale (k=${svg.__k})`);
+  // a fake event: only scale, clientX, clientY and preventDefault, the properties the handlers may read
+  const fire = (type, scale, x = 300, y = 200) => {
+    const ev = { type, scale, clientX: x, clientY: y, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
+    canvas.dispatch(type, ev);
+    return ev;
+  };
+  const k0 = svg.__k;
+  // a change before any start zooms nothing (the pinch belongs to a gesture in progress), but is still ours: default-prevented
+  const stray = fire('gesturechange', 1.1);
+  assert.equal(stray.defaultPrevented, true, 'a stray gesturechange is default-prevented');
+  near(svg.__k, k0, 1e-12, 'a gesturechange with no gesture in progress does not zoom');
+  // start: default-prevented (Safari would zoom the page), and k does not move by itself
+  assert.equal(fire('gesturestart', 1).defaultPrevented, true, 'gesturestart is default-prevented');
+  near(svg.__k, k0, 1e-12, 'gesturestart alone does not zoom');
+  // change: k = start k x cumulative scale, as a free zoom
+  const hi = V.ZOOM_MAX;
+  const target = Math.min(hi, k0 * 1.2);
+  assert.equal(fire('gesturechange', 1.2).defaultPrevented, true, 'gesturechange is default-prevented');
+  near(svg.__k, target, 1e-9, 'gesturechange zooms by the scale from the start');
+  assert.equal(svg.__scale, 'manual', 'a pinch is a free zoom');
+  // a second change is relative to the START of the gesture, not to the previous change
+  fire('gesturechange', 0.9);
+  near(svg.__k, k0 * 0.9, 1e-9, 'a second change is relative to the start k, not to the previous change');
+  // a scale that is not a positive finite number maps to the gesture's start k (gestureZoom): the pinch is not applied
+  for (const bad of [undefined, null, 0, -1, NaN, Infinity, '2']) { fire('gesturechange', 0.9); fire('gesturechange', bad); near(svg.__k, k0, 1e-9, `scale ${String(bad)} returns k to the gesture's start`); }
+  fire('gesturechange', 1.2);
+  const kHeld = svg.__k;
+  // end: default-prevented, and it ends the gesture, so a later change zooms nothing
+  assert.equal(fire('gestureend', 1).defaultPrevented, true, 'gestureend is default-prevented');
+  fire('gesturechange', 2);
+  near(svg.__k, kHeld, 1e-12, 'a gesturechange after gestureend does not zoom');
+  // the next gesture starts from the k it finds
+  fire('gesturestart', 1); fire('gesturechange', 1.1);
+  near(svg.__k, Math.min(hi, kHeld * 1.1), 1e-9, 'the next gesture starts from the current k');
+  fire('gestureend', 1.1);
+});
+
+// BF9.16 (BUG-86): the print rules set the drawing to the page width, so a small drawing (3 nodes, a few hundred layout px wide)
+// was blown up to fill the page. A printed drawing is capped at its own layout width (one layout unit is one CSS pixel) and a
+// wider one is still fitted to the page.
+// (smallModel, defined earlier, opens on a view of four components in one zone)
+test('v78 a real browser in print media: a small view is drawn no wider than its layout width (not stretched to the page), and a wide view is still fitted to the page column at its own aspect ratio', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const sm = smallModel();
+  const small = renderHtml({ model: sm, layout: await layoutModel(sm), mode: 'clean' });
+  const probe = `(function(){
+    var svg = document.getElementById('arch'), sc = svg.parentNode, vb = svg.viewBox.baseVal, s = svg.getBoundingClientRect();
+    return { w: s.width, h: s.height, natW: vb.width, natH: vb.height, cw: sc.getBoundingClientRect().width };
+  })()`;
+  const inPrint = async (html) => withTrustedPage(html, chrome, { width: 1280, height: 800 }, async (page) => {
+    await page.send('Emulation.setEmulatedMedia', { media: 'print' });
+    await page.frames(3);
+    return page.eval(probe);
+  });
+  const s = await inPrint(small);
+  assert.ok(s.natW < s.cw - 100, `the small drawing (${s.natW}px) is narrower than the page column (${s.cw}px), so the test can tell stretched from capped`);
+  assert.ok(s.w <= s.natW + 1, `in print the small drawing is ${s.w}px wide, wider than its layout width ${s.natW}px (stretched to the page)`);
+  near(s.w / s.h, s.natW / s.natH, 0.02, 'the capped drawing keeps its aspect ratio');
+  const w = await inPrint(clean);
+  assert.ok(w.natW > w.cw, `the golden view (${w.natW}px) is wider than the page column (${w.cw}px), so it must be fitted`);
+  assert.ok(w.w <= w.cw + 1, `in print the wide drawing (${w.w}px) is wider than the page column (${w.cw}px)`);
+  assert.ok(w.w >= w.cw - 2, `in print the wide drawing (${w.w}px) is not fitted to the page column (${w.cw}px)`);
+  near(w.w / w.h, w.natW / w.natH, 0.02, 'the fitted drawing keeps its aspect ratio');
+});
+
+// BF9.16: the print rule sits in viewer.css next to the control rules; every control the sheet gives a hover rule (and the pressed
+// scale button) still changes its own box in the hover state, .ent, .node and .grp in the focus state too.
+test('v79 a real browser at 1280x800: every control with a hover rule (#qres li, .btn, .ent, .evchip, .fld, .grp, .ilink, .lnk, .node, .opb, .tab, a, nav.sections .navtab) and the pressed zoom-row scale button changes its own box in the hover state; .ent, .node and .grp in the focus state', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const m = spreadModel();
+  const grouped = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  const pressed = '.fig-scale .btn[data-scale][aria-pressed="true"]';
+  const focusOwed = ['.ent:not(.sel)', '.node:not(.sel)', '.grp[aria-expanded="false"]'];
+  const hoverOwed = [...PARITY_CONTROLS.map((c) => c.sel), 'a', '.grp[aria-expanded="false"]', pressed];
+  const probe = (page, controls) => {
+    const p = page.replace('</body>', `<script type="application/json" id="parity-controls">${JSON.stringify(controls)}</script></body>`);
+    const probed = probeInBrowser(p, chrome, `try { (${parityProbe.toString()})(out); } catch (e) { out.probeError = String(e && e.stack); }`, '1280,800');
+    assert.ok(!probed.probeError, `the probe threw: ${probed.probeError}`);
+    return probed.parity;
+  };
+  const res = { ...probe(internal, [...PARITY_CONTROLS, PARITY_ANCHORS, { sel: pressed }]), ...probe(grouped, [{ sel: '.grp[aria-expanded="false"]' }]) };
+  for (const sel of [...hoverOwed, ...focusOwed]) {
+    const r = res[sel];
+    assert.ok(r && r.found, `${sel}: the page has no such control to measure`);
+    assert.ok(r.hover.restored, `${sel}: the probe left the control in a different state than it found it`);
+    if (hoverOwed.includes(sel)) assert.ok(r.hover.n > 0, `${sel} (${r.picked}) shows no change of its own box in the hover state: ${JSON.stringify(r.hover.sample)}`);
+    if (focusOwed.includes(sel)) assert.ok(r.focusable && r.focus.n > 0, `${sel} (${r.picked}) shows no change of its own box in the focus state`);
+  }
+});
+
+// BF9.18 (BUG-88): the zoom row floats over the canvas corner, so the drawing started under it. The canvas reserves a band as high as
+// the row (measured from the row, at the top of every figure), the drawing sits outside it at the
+// opening position, and Fit shows the whole drawing outside it too. Measured on every figure the page draws, at two window sizes.
+const TOOLBAR_HELPERS = `(function(){
+  function rect(el){ var r = el.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; }
+  function meets(a, b){ return a.l < b.r - 0.5 && a.r > b.l + 0.5 && a.t < b.b - 0.5 && a.b > b.t + 0.5; }
+  function keyOf(s){ return s.id || s.getAttribute('aria-label'); }
+  // the figures the page shows now (a hidden panel has a canvas with no width)
+  window.__tbShown = function(){
+    return Array.prototype.filter.call(document.querySelectorAll('figure.cam .fig-scroll svg'), function(s){ return s.parentNode.clientWidth > 0; }).map(keyOf);
+  };
+  window.__tb = function(key, scale){
+    var svg = Array.prototype.filter.call(document.querySelectorAll('figure.cam .fig-scroll svg'), function(s){ return keyOf(s) === key && s.parentNode.clientWidth > 0; })[0];
+    var sc = svg.parentNode, fig = svg.closest('figure'), bar = fig.querySelector('.fig-scale');
+    if (scale) bar.querySelector('[data-scale="' + scale + '"]').click();
+    sc.scrollTop = 0; sc.scrollLeft = 0; sc.dispatchEvent(new Event('scroll'));
+    var b = rect(bar), c = rect(sc), s = rect(svg), hits = [];
+    var port = { l: c.l + sc.clientLeft, t: c.t + sc.clientTop }; port.r = port.l + sc.clientWidth; port.b = port.t + sc.clientHeight;
+    Array.prototype.forEach.call(svg.querySelectorAll('rect, text, path, circle, ellipse'), function(el){
+      var r = rect(el); if (r.r - r.l < 0.5 && r.b - r.t < 0.5) return;
+      if (meets(r, b)) hits.push((el.tagName + '.' + (el.getAttribute('class') || '') + ' ' + (el.textContent || '').slice(0, 24)).trim());
+    });
+    return { bar: b, port: port, svg: s, hits: hits.slice(0, 6), nHits: hits.length };
+  };
+  return true;
+})()`;
+
+test('v80 a real browser at 1280x800 and 1920x1080: at the opening position and after Fit, no box or label of any figure meets the zoom row; the drawing sits clear of it and Fit shows the whole drawing', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  for (const [width, height] of [[1280, 800], [1920, 1080]]) {
+    await withViewPage(clean, chrome, { width, height }, async (page) => {
+      assert.equal(await page.eval(TOOLBAR_HELPERS), true, 'the toolbar helpers installed');
+      const tabs = await page.eval(`Array.prototype.map.call(document.querySelectorAll('#navlist [data-tab]'), function(b){ return b.dataset.tab; })`);
+      const seen = [];
+      const check = async (where, scale) => {
+        for (const key of await page.eval('__tbShown()')) {
+          const m = await page.eval(`__tb(${JSON.stringify(key)}, ${JSON.stringify(scale)})`);
+          const w = `${width}x${height} ${where} ${key}${scale ? ' after ' + scale : ' at the opening position'}`;
+          seen.push(key);
+          assert.equal(m.nHits, 0, `${w}: ${m.nHits} drawn elements meet the zoom row (${m.hits.join('; ')}); row ${JSON.stringify(m.bar)}, drawing ${JSON.stringify(m.svg)}`);
+          // the band is as high as the row: the drawing starts below it
+          assert.ok(m.svg.t >= m.bar.b - 0.5, `${w}: the drawing starts at ${m.svg.t}, above the row's bottom ${m.bar.b}`);
+          if (scale === 'fit') {
+            assert.ok(m.svg.l >= m.port.l - 1 && m.svg.r <= m.port.r + 1, `${w}: Fit leaves the drawing wider than the canvas (${m.svg.l}..${m.svg.r} in ${m.port.l}..${m.port.r})`);
+            assert.ok(m.svg.t >= m.port.t - 1 && m.svg.b <= m.port.b + 1, `${w}: Fit leaves the drawing taller than the canvas (${m.svg.t}..${m.svg.b} in ${m.port.t}..${m.port.b})`);
+          }
+        }
+      };
+      for (const tab of tabs) {
+        await page.eval(`__nav(${JSON.stringify(tab)})`); await page.frames(3);
+        const views = tab === 'architecture' ? await page.eval('__views()') : [];
+        for (const v of views.length ? views : [null]) {
+          if (v) { await page.eval(`__view(${JSON.stringify(v)})`); await page.frames(3); }
+          await check(`${tab}${v ? '/' + v : ''}`, null);
+          await check(`${tab}${v ? '/' + v : ''}`, 'fit');
+        }
+      }
+      assert.ok(seen.length >= 3, `${width}x${height}: the test measured ${seen.length} figures (${seen.join(', ')})`);
+    });
+  }
+});
+
+// BF9.18 touches viewer.css: the state parity of every control the sheet gives a hover rule, measured at the large window with the
+// v27 probe (v79 does it at 1280x800), the pressed zoom-row scale button included; .ent, .node and .grp in the focus state too.
+test('v81 a real browser at 1920x1080: every control with a hover rule (#qres li, .btn, .ent, .evchip, .fld, .grp, .ilink, .lnk, .node, .opb, .tab, a, nav.sections .navtab) and the pressed zoom-row scale button changes its own box in the hover state; .ent, .node and .grp in the focus state', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const m = spreadModel();
+  const grouped = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  const pressed = '.fig-scale .btn[data-scale][aria-pressed="true"]';
+  const focusOwed = ['.ent:not(.sel)', '.node:not(.sel)', '.grp[aria-expanded="false"]'];
+  const hoverOwed = [...PARITY_CONTROLS.map((c) => c.sel), 'a', '.grp[aria-expanded="false"]', pressed];
+  const probe = (page, controls) => {
+    const p = page.replace('</body>', `<script type="application/json" id="parity-controls">${JSON.stringify(controls)}</script></body>`);
+    const probed = probeInBrowser(p, chrome, `try { (${parityProbe.toString()})(out); } catch (e) { out.probeError = String(e && e.stack); }`, '1920,1080');
+    assert.ok(!probed.probeError, `the probe threw: ${probed.probeError}`);
+    return probed.parity;
+  };
+  const res = { ...probe(internal, [...PARITY_CONTROLS, PARITY_ANCHORS, { sel: pressed }]), ...probe(grouped, [{ sel: '.grp[aria-expanded="false"]' }]) };
+  for (const sel of [...hoverOwed, ...focusOwed]) {
+    const r = res[sel];
+    assert.ok(r && r.found, `${sel}: the page has no such control to measure`);
+    assert.ok(r.hover.restored, `${sel}: the probe left the control in a different state than it found it`);
+    if (hoverOwed.includes(sel)) assert.ok(r.hover.n > 0, `${sel} (${r.picked}) shows no change of its own box in the hover state: ${JSON.stringify(r.hover.sample)}`);
+    if (focusOwed.includes(sel)) assert.ok(r.focusable && r.focus.n > 0, `${sel} (${r.picked}) shows no change of its own box in the focus state`);
+  }
+});
+
+// BF9.19 (BUG-89): opening the map at a section hash (file://...archmap.html#architecture) left the header half scrolled away above the
+// sticky nav - a dark band across the top of the window - because the page reserved 64px under the window top for the sticky nav,
+// which is about 41px high and is not stuck yet at that scroll position. The reserve is the nav's own height now, so the section
+// lands just below the nav with the nav stuck at the top of the window and the header scrolled off. Real browser, each tab's hash.
+const HASH_PANELS = ['architecture', 'er', 'crud', 'sequences', 'deployment', 'trust', 'issues'];
+const HASH_PROBE = `(function(){
+  function rect(el){ var r = el.getBoundingClientRect(); return { t: r.top, b: r.bottom, l: r.left, r: r.right }; }
+  var id = decodeURIComponent(location.hash.slice(1)), sec = document.getElementById(id), nav = document.querySelector('nav.sections');
+  if (!sec) return { id: id, found: false };
+  var h = sec.querySelector('h2') || sec, nr = rect(nav), hr = rect(h), sr = rect(sec), hd = rect(document.querySelector('header.top'));
+  function within(el, ancestors){ return ancestors.some(function(a){ return a && a.contains(el); }); }
+  // what is painted over the part of the window above the section: nothing but the nav and, if it has not all scrolled off, the header
+  var over = [];
+  [2, nr.t + 2, (nr.t + nr.b) / 2, nr.b - 2].forEach(function(y){
+    [20, 200, 640, 1000].forEach(function(x){
+      var e = document.elementFromPoint(x, y);
+      if (y <= nr.b && !within(e, [nav, document.querySelector('header.top')])) over.push(x + ',' + y + ':' + (e && e.tagName + '.' + e.className));
+    });
+  });
+  var mid = document.elementFromPoint((hr.l + hr.r) / 2 < 0 ? 40 : Math.min(hr.l + 40, 1200), (hr.t + hr.b) / 2);
+  return { id: id, found: true, hidden: sec.hidden, y: window.scrollY, max: document.documentElement.scrollHeight - window.innerHeight,
+    nav: nr, head: hr, sec: sr, header: hd, over: over, headCovered: !(mid && h.contains(mid)),
+    stuck: getComputedStyle(nav).position === 'sticky' };
+})()`;
+test('v82 a real browser at 1280x800: opening the map at each tab hash lands the section just below the stuck sticky nav, its heading at or below the nav, no band of the header above the nav and nothing laid over it', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const dir = mkdtempSync(join(tmpdir(), 'archmap-hash-'));
+  const file = join(dir, 'page.html');
+  writeFileSync(file, internal);
+  const seen = [];
+  try {
+    for (const id of HASH_PANELS) {
+      const page = await openPage(chrome, pathToFileURL(file).href + '#' + id, { width: 1280, height: 800 });
+      try {
+        // the hash scroll may be smooth: wait until the scroll position has held still
+        let last = -1, still = 0;
+        for (let i = 0; i < 100 && still < 8; i++) { await page.frames(2); const y = await page.eval('window.scrollY'); still = y === last ? still + 1 : 0; last = y; }
+        const r = await page.eval(HASH_PROBE);
+        assert.ok(r.found, `#${id}: the page has no such section`);
+        if (r.hidden) continue; // a tab this build does not offer falls back to the first one
+        seen.push(id);
+        const at = `#${id} at 1280x800 (scrollY ${r.y}, nav ${r.nav.t.toFixed(1)}..${r.nav.b.toFixed(1)}, section top ${r.sec.t.toFixed(1)}, heading top ${r.head.t.toFixed(1)}, header ${r.header.t.toFixed(1)}..${r.header.b.toFixed(1)})`;
+        assert.ok(r.stuck, 'the section nav is sticky');
+        assert.ok(r.head.t >= r.nav.b - 0.5, `${at}: the heading starts at or below the bottom of the nav`);
+        assert.deepEqual(r.over, [], `${at}: something other than the nav and header is painted across the top of the window`);
+        assert.ok(!r.headCovered, `${at}: the heading is covered by another element`);
+        if (r.y < r.max - 1) {
+          assert.ok(Math.abs(r.nav.t) <= 0.5, `${at}: the nav is stuck at the top of the window (not left under a band of the header)`);
+          assert.ok(r.header.b <= 0.5, `${at}: the header is scrolled off, none of it shows above the nav`);
+          assert.ok(Math.abs(r.sec.t - r.nav.b) <= 1, `${at}: the section starts just below the nav, not a gap of ${(r.sec.t - r.nav.b).toFixed(1)}px under it`);
+        }
+      } finally { await page.close(); }
+    }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+  assert.ok(seen.length >= 5, `the test measured ${seen.length} tab hashes (${seen.join(', ')})`);
+});
+
+// BF9.21 (BUG-91): the ER figure had every entity at tabindex 0 (20-odd tab stops). It takes the model of the graph figures (v112): one
+// roving entity is the tab stop, the canvas is -1, the arrows move to the nearest entity in that direction, Home and End to the first and
+// last, Enter and Space open the detail, Escape goes to the canvas. The sequence figure is one stop already (its svg, messages at -1, arrows
+// step the messages); deployment and trust are graph panes, so v112 and v73 hold for them.
+test('v84 a real browser, trusted keys: the ER figure is one tab stop (one roving entity); arrows move focus to the nearest entity in that direction, Home and End to the first and last, Enter and Space open the detail, Escape goes to the canvas', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  await withTrustedPage(clean, chrome, { width: 1280, height: 800 }, async (page) => {
+    await page.eval(`document.querySelector('#navlist [data-tab="er"]').click()`); await page.frames(3);
+    assert.equal(await page.eval(`(function(){
+      var svg = document.getElementById('ersvg'), sc = svg.parentNode;
+      function rect(el){ var r = el.getBoundingClientRect(); return { cx: (r.left + r.right) / 2, cy: (r.top + r.bottom) / 2 }; }
+      window.__er = function(){
+        var a = document.activeElement, act = a && a.closest ? a.closest('.ent') : null;
+        return { stops: Array.prototype.map.call(sc.querySelectorAll('[tabindex="0"]'), function(e){ return e.dataset.entity || e.tagName; }),
+          all: svg.querySelectorAll('.ent').length, canvasTabindex: sc.getAttribute('tabindex'), scrollY: window.scrollY,
+          where: a === sc ? 'canvas' : (sc.contains(a) ? 'inside' : 'outside'), activeId: act ? act.dataset.entity : null, onEnt: act === a,
+          nodes: Array.prototype.map.call(svg.querySelectorAll('.ent'), function(e){ var r = rect(e.querySelector('.eb')); return { id: e.dataset.entity, cx: r.cx, cy: r.cy }; }),
+          order: Array.prototype.map.call(svg.querySelectorAll('.ent'), function(e){ return e.dataset.entity; }),
+          selected: Array.prototype.map.call(svg.querySelectorAll('.ent.sel'), function(e){ return e.dataset.entity; }),
+          focusing: svg.classList.contains('focusing'), hl: act ? act.classList.contains('hl') : null };
+      };
+      window.__erTop = function(){ window.scrollTo({ top: window.scrollY + sc.getBoundingClientRect().top - 60, behavior: 'instant' }); return true; };
+      window.__erFocusCanvas = function(){ sc.focus({ preventScroll: true }); return document.activeElement === sc; };
+      window.__erFocus = function(id){ var e = svg.querySelector('.ent[data-entity="' + id + '"]'); e.focus({ preventScroll: true }); return document.activeElement === e; };
+      return true; })()`), true, 'the ER helpers installed');
+    const er = () => page.eval('__er()');
+    await page.eval('__erTop()');
+    const s0 = await er();
+    assert.ok(s0.all >= 5, `the ER draws the golden's entities (${s0.all})`);
+    assert.equal(s0.stops.length, 1, `exactly one element of the ER figure has tabindex 0, not one per entity: ${JSON.stringify(s0.stops)}`);
+    assert.ok(s0.order.includes(s0.stops[0]), 'that element is an entity');
+    assert.equal(s0.canvasTabindex, '-1', 'the ER canvas is no second tab stop');
+    // Tab enters the figure at the roving entity; the next Tab leaves it
+    assert.ok(await page.eval('__erFocusCanvas()'));
+    for (let i = 0; i < 12 && (await er()).where !== 'outside'; i++) await press(page, 'Tab', MOD.shift);
+    assert.equal((await er()).where, 'outside', 'Shift+Tab from the canvas leaves the figure');
+    let entered = null;
+    for (let i = 0; i < 12 && !entered; i++) { await press(page, 'Tab'); const s = await er(); if (s.where !== 'outside') entered = s; }
+    assert.ok(entered, 'Tab reaches the ER figure');
+    assert.equal(entered.where, 'inside', 'Tab enters at an entity, not at the canvas');
+    assert.equal(entered.activeId, s0.stops[0], 'the entity Tab enters at is the roving entity');
+    await press(page, 'Tab');
+    assert.equal((await er()).where, 'outside', 'the next Tab leaves the figure: one tab stop');
+    await page.eval(`__erFocus(${JSON.stringify(s0.stops[0])})`);
+    // arrows: nearest entity in that direction; the roving tabindex follows; the page does not scroll
+    let moved = 0;
+    for (const dir of ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'ArrowUp']) {
+      const before = await er(), from = before.nodes.find((n) => n.id === before.activeId);
+      const want = nearestIn(before.nodes, from, dir);
+      await press(page, dir);
+      const after = await er();
+      assert.equal(after.scrollY, before.scrollY, `${dir}: the page did not scroll`);
+      assert.equal(after.where, 'inside', `${dir}: focus stays in the figure`);
+      assert.deepEqual(after.stops, [after.activeId], `${dir}: the focused entity is the one with tabindex 0`);
+      if (want) { assert.equal(after.activeId, want, `${dir} from ${before.activeId} goes to the nearest entity in that direction`); moved++; }
+      else assert.equal(after.activeId, before.activeId, `${dir} from ${before.activeId}: nothing in that direction, focus stays`);
+    }
+    assert.ok(moved >= 4, `the arrow sequence moved focus ${moved} times`);
+    // a focused entity isolates its relations as a hover does
+    const par = await er();
+    assert.deepEqual([par.focusing, par.hl], [true, true], 'a focused entity is isolated like a hovered one');
+    // Home and End; Enter and Space open the detail of the focused entity
+    await press(page, 'Home');
+    const h = await er();
+    assert.equal(h.activeId, h.order[0], 'Home goes to the first entity');
+    assert.deepEqual(h.stops, [h.order[0]], 'Home moves the roving tabindex');
+    await press(page, 'End');
+    const en = await er();
+    assert.equal(en.activeId, en.order[en.order.length - 1], 'End goes to the last entity');
+    await press(page, 'Enter');
+    const e1 = await er();
+    assert.deepEqual(e1.selected, [en.activeId], 'Enter opens the detail of the focused entity');
+    assert.equal(e1.activeId, en.activeId, 'Enter keeps focus on the entity');
+    await press(page, 'Home'); await press(page, ' ');
+    const sp = await er();
+    assert.deepEqual(sp.selected, [sp.order[0]], 'Space opens the detail of the focused entity');
+    assert.equal(sp.scrollY, e1.scrollY, 'Space does not scroll the page');
+    // Escape: focus to the canvas; Tab from there goes back to the roving entity
+    await press(page, 'Escape');
+    assert.equal((await er()).where, 'canvas', 'Escape moves focus to the canvas');
+    await press(page, 'Tab');
+    const back = await er();
+    assert.equal(back.where, 'inside', 'Tab from the canvas goes to the entities');
+    assert.equal(back.activeId, back.stops[0], 'and lands on the roving entity');
+  });
+});
+
+// BF9.19 touches viewer.css (scroll-padding-top of the page): the state parity of every control the sheet gives a hover rule, measured
+// at the 1366x768 laptop window with the v27 probe (v79 does it at 1280x800, v81 at 1920x1080); .ent, .node and .grp in the focus state too.
+test('v83 a real browser at 1366x768: every control with a hover rule (#qres li, .btn, .ent, .evchip, .fld, .grp, .ilink, .lnk, .node, .opb, .tab, a, nav.sections .navtab) and the pressed zoom-row scale button changes its own box in the hover state; .ent, .node and .grp in the focus state', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const m = spreadModel();
+  const grouped = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  const pressed = '.fig-scale .btn[data-scale][aria-pressed="true"]';
+  const focusOwed = ['.ent:not(.sel)', '.node:not(.sel)', '.grp[aria-expanded="false"]'];
+  const hoverOwed = [...PARITY_CONTROLS.map((c) => c.sel), 'a', '.grp[aria-expanded="false"]', pressed];
+  const probe = (page, controls) => {
+    const p = page.replace('</body>', `<script type="application/json" id="parity-controls">${JSON.stringify(controls)}</script></body>`);
+    const probed = probeInBrowser(p, chrome, `try { (${parityProbe.toString()})(out); } catch (e) { out.probeError = String(e && e.stack); }`, '1366,768');
+    assert.ok(!probed.probeError, `the probe threw: ${probed.probeError}`);
+    return probed.parity;
+  };
+  const res = { ...probe(internal, [...PARITY_CONTROLS, PARITY_ANCHORS, { sel: pressed }]), ...probe(grouped, [{ sel: '.grp[aria-expanded="false"]' }]) };
+  for (const sel of [...hoverOwed, ...focusOwed]) {
+    const r = res[sel];
+    assert.ok(r && r.found, `${sel}: the page has no such control to measure`);
+    assert.ok(r.hover.restored, `${sel}: the probe left the control in a different state than it found it`);
+    if (hoverOwed.includes(sel)) assert.ok(r.hover.n > 0, `${sel} (${r.picked}) shows no change of its own box in the hover state: ${JSON.stringify(r.hover.sample)}`);
+    if (focusOwed.includes(sel)) assert.ok(r.focusable && r.focus.n > 0, `${sel} (${r.picked}) shows no change of its own box in the focus state`);
+  }
+});
+
+// BF9.23 (BUG-94): a link to an issue card (an ilink in a detail, or file://...archmap.html#issue-NF-06) landed the card about 70px
+// under the sticky nav: .finding carried scroll-margin-top:70px on top of the page's scroll-padding-top (the nav's own height,
+// BF9.19). The reserve is counted once. Real browser: following each link puts the card's top within 4px below the bottom of the nav.
+const CARD_PROBE = `(function(){
+  var id = decodeURIComponent(location.hash.slice(1)), card = document.getElementById(id), nav = document.querySelector('nav.sections');
+  if (!card) return { id: id, found: false };
+  var c = card.getBoundingClientRect(), n = nav.getBoundingClientRect();
+  return { id: id, found: true, y: window.scrollY, max: document.documentElement.scrollHeight - window.innerHeight,
+    cardTop: c.top, navTop: n.top, navBottom: n.bottom, stuck: getComputedStyle(nav).position === 'sticky',
+    margin: getComputedStyle(card).scrollMarginTop };
+})()`;
+test('v85 a real browser at 1280x800: following a link to an issue card (opening the hash, and clicking an in-page link) puts its top within 4px below the sticky nav', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const dir = mkdtempSync(join(tmpdir(), 'archmap-card-'));
+  const file = join(dir, 'page.html');
+  writeFileSync(file, internal);
+  const settle = async (page) => { let last = -1, still = 0; for (let i = 0; i < 100 && still < 8; i++) { await page.frames(2); const y = await page.eval('window.scrollY'); still = y === last ? still + 1 : 0; last = y; } };
+  const check = (r, how) => {
+    const at = `${how} #${r.id} (scrollY ${r.y}/${r.max}, nav ${r.navTop.toFixed(1)}..${r.navBottom.toFixed(1)}, card top ${r.cardTop.toFixed(1)}, scroll-margin-top ${r.margin})`;
+    assert.ok(r.found, `${how}: the page has no such card`);
+    assert.ok(r.stuck, `${at}: the section nav is sticky`);
+    if (r.y >= r.max - 1) return false; // the page ends before the card can reach the nav: nothing to measure
+    assert.ok(r.cardTop >= r.navBottom - 0.5, `${at}: the card starts at or below the bottom of the nav`);
+    assert.ok(r.cardTop - r.navBottom <= 4, `${at}: the card starts ${(r.cardTop - r.navBottom).toFixed(1)}px under the nav, more than 4px`);
+    return true;
+  };
+  let measured = 0;
+  try {
+    for (const id of ['NF-01', 'NF-03']) {
+      const page = await openPage(chrome, pathToFileURL(file).href + '#issue-' + id, { width: 1280, height: 800 });
+      try { await settle(page); if (check(await page.eval(CARD_PROBE), 'opening')) measured++; } finally { await page.close(); }
+    }
+    // an in-page link to a card, from the panel itself
+    const page = await openPage(chrome, pathToFileURL(file).href + '#issues', { width: 1280, height: 800 });
+    try {
+      await settle(page);
+      const href = await page.eval(`(function(){ var a = document.createElement('a'); a.setAttribute('href', '#issue-NF-04'); document.body.appendChild(a); a.click(); return a.getAttribute('href'); })()`);
+      assert.equal(href, '#issue-NF-04', 'an in-page link to an issue card was followed');
+      await settle(page);
+      if (check(await page.eval(CARD_PROBE), 'clicking the link to')) measured++;
+    } finally { await page.close(); }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+  assert.ok(measured >= 1, `the test measured ${measured} card landings`);
+});
+
+// BF9.25 (BUG-96): BF9.21 gave the ER figure roving keys, but only the graph panes said so. The ER panel carries a help line of its own,
+// in the style and wording of the graph panes' "How to read" help, that names Tab, the arrow keys, Home and End, Enter and Escape.
+test('v87 the ER panel help text names Tab, the arrow keys, Home/End, Enter and Escape, in the wording of the graph panes help', () => {
+  const panelOf = (html, id) => { const m = html.match(new RegExp(`<section\\b[^>]*\\bid="${id}"[^>]*>[\\s\\S]*?</section>`)); assert.ok(m, `no panel #${id}`); return m[0]; };
+  const textOf = (s) => s.replace(/<[^>]*>/g, ' ').replace(/&[a-z]+;/g, ' ').replace(/\s+/g, ' ');
+  for (const html of [clean, internal]) {
+    const er = panelOf(html, 'er');
+    const help = [...er.matchAll(/<div\b[^>]*\bclass="fighelp"[^>]*>[\s\S]*?<\/div>/g)].map((m) => ({ tag: m[0], text: textOf(m[0]) }));
+    assert.equal(help.length, 1, 'the ER panel has one "How to read" help region');
+    const line = help[0].text;
+    assert.match(line, /\bTab\b/, 'the help names Tab');
+    assert.match(line, /arrow keys/i, 'the help names the arrow keys');
+    assert.match(line, /Home and End/, 'the help names Home and End'); assert.match(line, /\bEnter\b/, 'the help names Enter'); assert.match(line, /\bEscape\b/, 'the help names Escape');
+    // a toggle button, as the graph panes have: "How to read", aria-expanded, aria-controls naming the folded region
+    const id = help[0].tag.match(/\bid="([^"]+)"/)[1];
+    assert.match(help[0].tag, /\bhidden\b/, 'the help is folded on load');
+    assert.match(er, new RegExp(`<button\\b[^>]*\\bclass="btn tgl"[^>]*\\baria-expanded="false"[^>]*\\baria-controls="${id}"[^>]*>How to read</button>`), 'a "How to read" toggle opens it');
+    // the graph panes say the same keys in the same words
+    const tail = 'the arrow keys then move between the';
+    assert.ok(viewerScriptOf(html).includes('Tab enters the diagram once: ' + tail + ' boxes, Home and End go to the first and last, Enter opens one and Escape steps back out.'), 'the graph panes help carries the key sentence');
+    assert.ok(line.includes('Tab enters the diagram once: ' + tail + ' entities, Home and End go to the first and last, Enter opens one and Escape steps back out.'), 'the ER help has the graph panes key sentence, with entities for boxes');
+  }
+});
+
+// BF9.23 touches viewer.css (the issue card's scroll margin): the state parity of every control the sheet gives a hover rule, measured
+// at the 1536x864 window with the v27 probe (v79 does it at 1280x800, v81 at 1920x1080, v83 at 1366x768); .ent, .node and .grp in the focus state too.
+test('v86 a real browser at 1536x864: every control with a hover rule (#qres li, .btn, .ent, .evchip, .fld, .grp, .ilink, .lnk, .node, .opb, .tab, a, nav.sections .navtab) and the pressed zoom-row scale button changes its own box in the hover state; .ent, .node and .grp in the focus state', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const m = spreadModel();
+  const grouped = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  const pressed = '.fig-scale .btn[data-scale][aria-pressed="true"]';
+  const focusOwed = ['.ent:not(.sel)', '.node:not(.sel)', '.grp[aria-expanded="false"]'];
+  const hoverOwed = [...PARITY_CONTROLS.map((c) => c.sel), 'a', '.grp[aria-expanded="false"]', pressed];
+  const probe = (page, controls) => {
+    const p = page.replace('</body>', `<script type="application/json" id="parity-controls">${JSON.stringify(controls)}</script></body>`);
+    const probed = probeInBrowser(p, chrome, `try { (${parityProbe.toString()})(out); } catch (e) { out.probeError = String(e && e.stack); }`, '1536,864');
+    assert.ok(!probed.probeError, `the probe threw: ${probed.probeError}`);
+    return probed.parity;
+  };
+  const res = { ...probe(internal, [...PARITY_CONTROLS, PARITY_ANCHORS, { sel: pressed }]), ...probe(grouped, [{ sel: '.grp[aria-expanded="false"]' }]) };
+  for (const sel of [...hoverOwed, ...focusOwed]) {
+    const r = res[sel];
+    assert.ok(r && r.found, `${sel}: the page has no such control to measure`);
+    assert.ok(r.hover.restored, `${sel}: the probe left the control in a different state than it found it`);
+    if (hoverOwed.includes(sel)) assert.ok(r.hover.n > 0, `${sel} (${r.picked}) shows no change of its own box in the hover state: ${JSON.stringify(r.hover.sample)}`);
+    if (focusOwed.includes(sel)) assert.ok(r.focusable && r.focus.n > 0, `${sel} (${r.picked}) shows no change of its own box in the focus state`);
   }
 });

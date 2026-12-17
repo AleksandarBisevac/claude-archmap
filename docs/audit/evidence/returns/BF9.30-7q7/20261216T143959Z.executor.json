@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "full suite: TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-16T14:44:06Z",
+    "basis": "`node --test --test-name-pattern=^l28 tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: TypeError: Cannot read properties of undefined (reading 'length'); run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "scripts/layout.mjs: added exported pure async helper searchErWrap(factors, aspectOf, baseAspect) -> {index, factor, passes} and exported ER_WRAP_FACTORS. It runs the existing bisection (stop near 16:9 within ER_ASPECT, keep nearest to 16:9, strict improvement over the first pass); if the bisection ends with no in-bounds (1.0..2.6) try and no stop, it sweeps the unvisited factors in ascending order with the same rules. elkErLayout's wide branch now calls it, keeping each pass's result in a Map keyed by factor. Monotone behaviour is unchanged (same visit order, same stop rule). tests/layout.test.mjs: added l28 (stubbed monotone sequence: 4 passes, no sweep; non-monotone: skipped in-bounds factor 1 found with order [5,2,0,1]; in-bounds-but-not-near try does not stop the sweep, nearest kept, 10 passes, no factor tried twice; nothing in bounds: 11 passes, nearest kept; nothing beats the first pass: index -1). Verification: node --test --test-name-pattern='^l2[1-8]' tests/layout.test.mjs -> pass 9 fail 0 (l21, l23, l26, l27 green, l27 chain bound of 5 passes holds, fixture output unchanged); full suite TMPDIR=<outside-repo> node --test --test-reporter=./tests/audit-reporter.mjs -> ALL PASS 773/773. Dependants (export.mjs, export/golden/issues-overlay/render/viewer tests, architecture model): still correct, only additive exports and a refactor of the wide branch with identical results for monotone input; golden/render tests green in the full run.",
+    "descriptive": "The wide-ER wrap search no longer misses an in-bounds factor when the aspect is not monotone in the correction factor."
+  },
+  "testsAdded": [
+    "l28: pure searchErWrap helper with stubbed aspect sequences - monotone stays at 4 passes, non-monotone finds the skipped in-bounds factor, nearest kept, exhaustive sweep, none-better returns -1"
+  ],
+  "casesAdded": [
+    "l28"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:4e262cad04e6a03b6f292fa8a265f958f66f9be72b2525257502dd8f8effa0d7\",\"dirtyDigest\":\"sha256:98ed8f29077448e85e12afd810d72b09a279586384742ce9e1fbf6ec68c8d0f5\",\"dirtyPaths\":{\"scripts/layout.mjs\":\"28fc3049e5e20ad5\",\"tests/layout.test.mjs\":\"911a262e7c0109a7\"},\"head\":\"59880c2\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/layout.mjs\",\"tests/layout.test.mjs\"],\"scopeDigest\":\"sha256:d78e1f2b88f5a87ea0c2de609c018e96a8fb4555a2b23cc536bfe9a82d15de95\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

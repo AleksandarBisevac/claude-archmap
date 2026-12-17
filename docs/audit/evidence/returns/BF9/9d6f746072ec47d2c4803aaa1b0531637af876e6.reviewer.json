@@ -1,0 +1,575 @@
+{
+  "findings": [
+    {
+      "file": "scripts/layout.mjs:434-446",
+      "id": 1,
+      "issue": "BF9.9 (BUG-78): the seeded branch of layoutGraph now ALWAYS runs a full fresh ELK layout (`const fresh = await elkGraphLayout(model, sizes)`) just to compare zone areas, for the global graph and for every view. Before, a seeded layout ran no ELK at all (kept nodes, parked new ones). The executor's outcome records the threshold but no timing; an earlier fix in this repo (P20-R6) was a layout cost regression, so this cost matters here. Not measured by me (reading only).",
+      "resolution": "Gate the fresh ELK run behind a cheap precheck, for example only when some zone box area exceeds SPARSE_RATIO times the summed area of its member node rects plus padding, so a seeded layout that is already compact still skips ELK. Record the before and after time on the self map.",
+      "severity": "low"
+    },
+    {
+      "file": "tests/layout.test.mjs:662",
+      "id": 2,
+      "issue": "BF9.17 (BUG-87): BUG-87 expects 'relations still routed', but l21 only asserts aspect, entity overlap and determinism. If every relation lost its sections, `pts` would be empty and the aspect would come from the entities alone, so the case would still pass.",
+      "resolution": "Assert `Object.keys(a.er.relations).length === 13` and that every relation has at least one section with finite start and end points, as l18 does.",
+      "severity": "low"
+    },
+    {
+      "file": "tests/viewer.test.mjs:3590-3655",
+      "id": 3,
+      "issue": "BF9.15 (BUG-85): the bug asks for a DOM-stub test of the gesture listeners, but v76 is a real-browser test that returns t.skip when no Chrome is found. The gesturestart, gesturechange and gestureend wiring in wireCamera is covered only by the pure gestureZoom cases (v77) on a Chrome-less runner.",
+      "resolution": "Add a Chrome-free DOM-stub case that builds a stub element, calls the wiring and dispatches gesturestart and gesturechange, or state in the test that the browser case is the only listener coverage.",
+      "severity": "low"
+    },
+    {
+      "file": "scripts/layout.mjs:263-269",
+      "id": 4,
+      "issue": "The wide-ER retry (BF9.22, BUG-93) now runs all 11 ER_WRAP_FACTORS passes through elkErOnce whenever the first pass is wider than aspect 2.6, with no early exit once a try lands inside 1.0..2.6 and near 16:9. The old wide branch cost one extra ELK pass; the executor reports about 2.8s for l23 on only 12 entities and measured aspect, not time, for chains of 40-100 entities. A recent audit fix in this repo (P20-R6) was a layout cost regression, so unbounded growth in pass count on a large wide ER is a known risk here.",
+      "resolution": "Stop the wide loop at the first try whose aspect is inside ER_ASPECT and within a fixed tolerance of the target (the factors are ordered), or time one 100-entity chain and record the cost in the task. Keep the nearest-to-16:9 selection.",
+      "severity": "low"
+    }
+  ],
+  "intent": {
+    "answer": "matches",
+    "inheritedTests": "not-asked",
+    "inheritedTestsBasis": "not-asked: tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no file argument and the worktree has no package.json, so it runs every *.test.mjs under tests/ (whole project); the question is bound to a named selection and there is none.",
+    "missing": [
+      "phase.request (not saved)",
+      "task description (empty for every task in this slice; judged against the BUG expected text)",
+      "task descriptions for BF9.1-BF9.8 (empty in the manifest and the brief)"
+    ],
+    "note": "slice 1: Slice 1 (BF9.1-BF9.8) against the phase desiredOutcome: figures are drawn at one layout unit per CSS px, open at min(1, fit) with the floor, Fit covers both axes capped at 100%, canvases are viewport-relative, Ctrl/Cmd+wheel and pinch zoom at the cursor, drag pans, + - 0 1 keys and the zoom row work with a plain wheel still scrolling, selections are revealed, and BUG-73 to BUG-77 print/ER/chrome/tab/title fixes are present. The mechanical scan over d1c18e3..9d6f746 gave zero leads (14 denylist terms, no external URLs, no non-builtin imports); I also matched every added line of the whole phase diff, docs/audit included (the scan excludes it), against the denylist: zero hits. The tracked manifest text names the gitignored path .private/graph-scale-zoom-research.md (BF9 request and a task outcome): a path only, no content, no client name; noted, not filed. tests/helpers/cdp.mjs spawns Chrome with an argument array, a temp profile removed on close, and skips when no Chrome is found. | slice 2: Against desiredOutcome, slice 2 delivers the BUG-78..81 part (re-compaction of sparse seeded views, 11px SVG text floor and light-theme contrast, one-tab-stop roving focus, badges and lines clear of boxes and the open frame title), the docs, and the BF9 follow-ups (edge shade, gesture zoom test, print cap at natural size, ER hub aspect bound). The shipped-as-1.3.3 version bump is not in this slice. archmap-review mechanical scan: no leads over the slice range. A separate check of added lines against .private/anonymise-denylist.txt found no hit, and I found no private or client material, external URL, new import or post-Node-18 API. | slice 3: Slice 3/3 (BF9.18-BF9.25) against the phase desiredOutcome (standard-size figures with zoom row, selection reveal, and the related layout, chrome, focus and print fixes): each task is a follow-up fix to the camera/layout work and none contradicts it. BF9.18 reserves a top band for the zoom row, BF9.19 and BF9.23 make the sticky-nav clearance single and measured, BF9.20 and BF9.24 fit zone boxes to labels without overlap, BF9.21 and BF9.25 give the ER figure roving focus and a key help line, BF9.22 tests and fixes the wide-ER retry. The task descriptions in the manifest are empty (description is ''), so each task was judged against the title and the linked BUG-88..BUG-96 expected text. Denylist scan (archmap-review scan.mjs, base e3d0509 to head b2ec354): 14 terms checked, 0 leads; no private or client names seen in the diffs read; no network, no new imports.",
+    "redFirst": "not-attempted",
+    "redFirstBasis": "mode: phase; red-first is graded per task by the verb (all eight computed as could-not-prove) and left out of the task entries."
+  },
+  "verdict": "findings",
+  "tasks": [
+    {
+      "answer": "cannot-tell",
+      "commit": "342efade8b44",
+      "id": "BF9.1",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "not-asked: tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no file argument and the worktree has no package.json, so it runs every *.test.mjs under tests/ (whole project); the question is bound to a named selection and there is none.",
+      "missing": [
+        "description (empty string in the manifest and in the brief's Task section; judged against the bug's expected text and the title instead)"
+      ],
+      "note": "Description empty. Against BUG-70 expected: viewer.js sizes the svg explicitly (sizeFigure, nat*k), opens at min(1, fit) via figureScale (FIT_TOLERANCE 0.02), Fit = fitScale on both axes capped at 1 (viewer.js applyFigureScale), canvasHeight is viewport-relative, dead min-width rules removed in viewer.css. Reads as matching. The filed outcome describes the diff (pure functions, button row, CSS); its 'Not done' note on check_figures is stated honestly. Red-first is computed (could-not-prove), so left out.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=^v(21|49|50|51|52|53|54|55)  tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.1/20261216T093800Z.executor.json, at 2026-12-16T09:51:05Z)"
+    },
+    {
+      "answer": "cannot-tell",
+      "commit": "12d9fdf8b10c",
+      "id": "BF9.2",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "not-asked: tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no file argument and the worktree has no package.json, so it runs every *.test.mjs under tests/ (whole project); the question is bound to a named selection and there is none.",
+      "missing": [
+        "description (empty string in the manifest and in the brief's Task section; judged against the bug's expected text and the title instead)"
+      ],
+      "note": "Description empty. Against BUG-71 expected: wireCamera adds Ctrl/Cmd+wheel and Safari gesture zoom at the cursor, drag pan past PAN_THRESHOLD with swallowed click, + - 0 1 f keys, one labelled tab stop, edge shadows, hint; a plain wheel is never preventDefault-ed. Reads as matching. Filed outcome matches the diff, including the tests/helpers/cdp.mjs scope addition (spawn with argument array, temp profile removed on close).",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.2/20261216T095317Z.executor.json, at 2026-12-16T10:08:02Z)"
+    },
+    {
+      "answer": "cannot-tell",
+      "commit": "cc1939193adb",
+      "id": "BF9.3",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "not-asked: tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no file argument and the worktree has no package.json, so it runs every *.test.mjs under tests/ (whole project); the question is bound to a named selection and there is none.",
+      "missing": [
+        "description (empty string in the manifest and in the brief's Task section; judged against the bug's expected text and the title instead)"
+      ],
+      "note": "Description empty. Against BUG-72 expected: revealEls/revealInFigure wired into goNode, pin, toggleGroup, showAnchor, flowApply and setStep; per-drawing camera memory (svg.__cams keyed 'view:<id>', 'er', 'seq:<id>') restored on tab switch and resize. Reads as matching. Filed outcome matches the diff. The recorded gate run says NO OVERLAP (it names none of this task's files), so the gate did not measure this work; the real-browser cases v59/v60 are the task's own evidence.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=^v(59|60)  tests/viewer.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: v59 (house FAIL), v60 (house FAIL) (v59 a real browser: after zooming in and scrolling away, a search hit, a path-finder result, an opened group and the current sequence step are brought into the visible canvas, keeping the zoom when they fit: the runner locates it in no declared test file; v60 a real browser: each graph view keeps its own zoom and scroll offset across a top tab switch, a view switch and a window resize; a view never zoomed opens by the opening rule: the runner locates it in no declared test file) - SELFTEST FAILED: 0/2 cases passed; --case v59, v60 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.3/20261216T101006Z.executor.json, at 2026-12-16T10:22:41Z)"
+    },
+    {
+      "answer": "cannot-tell",
+      "commit": "f4157017f835",
+      "id": "BF9.4",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "not-asked: tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no file argument and the worktree has no package.json, so it runs every *.test.mjs under tests/ (whole project); the question is bound to a named selection and there is none.",
+      "missing": [
+        "description (empty string in the manifest and in the brief's Task section; judged against the bug's expected text and the title instead)"
+      ],
+      "note": "Description empty. Against BUG-73 expected ('shows each figure whole at fit, hides controls and the Explorer'): the @media print block un-scrolls the canvas, sets the drawing to the page width, hides the zoom row, hint, edge shadow and path finder, and avoids a break inside a figure. No Explorer exists in this tree, so nothing to hide. The filed outcome states that a small drawing is stretched to the page width in print (not capped at 100%); that gap is owned by BF9.16-7q7 in this phase.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.4/20261216T102404Z.executor.json, at 2026-12-16T10:29:29Z)"
+    },
+    {
+      "answer": "cannot-tell",
+      "commit": "aa2d68ecfc1e",
+      "id": "BF9.5",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "not-asked: tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no file argument and the worktree has no package.json, so it runs every *.test.mjs under tests/ (whole project); the question is bound to a named selection and there is none.",
+      "missing": [
+        "description (empty string in the manifest and in the brief's Task section; judged against the bug's expected text and the title instead)"
+      ],
+      "note": "Description empty. Against BUG-74 expected (unconnected components packed to a target aspect, deterministic): ER_PACK sets separateConnectedComponents, aspectRatio 1.78 and componentComponent spacing on the ER root only; l18 asserts aspect 1.2-2.6, no overlap and byte-identical runs. Reads as matching. The executor's note that a single hub component stays one tall layer (aspect 0.62 on a real map) is a real residual; BF9.17-7q7 in this phase is the task for it. Executor's red basis names the pre-fix assertion text 'the ER drawing is 452 x 2752 (aspect 0.16)'; the verb computed could-not-prove only because no tally line was printed.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the ER drawing is 452 x 2752 (aspect 0.16), not near 16:9; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.5/20261216T103108Z.executor.json, at 2026-12-16T10:34:45Z)"
+    },
+    {
+      "answer": "cannot-tell",
+      "commit": "2139db30311c",
+      "id": "BF9.6",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "not-asked: tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no file argument and the worktree has no package.json, so it runs every *.test.mjs under tests/ (whole project); the question is bound to a named selection and there is none.",
+      "missing": [
+        "description (empty string in the manifest and in the brief's Task section; judged against the bug's expected text and the title instead)"
+      ],
+      "note": "Description empty. Against BUG-75 expected: the zoom row floats in the canvas corner (bottom-right in sequences), the path finder is behind a #pf-toggle button, each figure's help is behind a 'How to read' toggle, the header is compact; the generic disclosure wiring flips aria-expanded and hidden. The filed 342px figure top at 1280x800 is within the ~360px target and is asserted by v63. Reads as matching. The floating toolbar can cover the drawing's top-right corner; this is the design the bug asked for.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.6/20261216T103610Z.executor.json, at 2026-12-16T10:48:17Z)"
+    },
+    {
+      "answer": "cannot-tell",
+      "commit": "498463cd315e",
+      "id": "BF9.7",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "not-asked: tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no file argument and the worktree has no package.json, so it runs every *.test.mjs under tests/ (whole project); the question is bound to a named selection and there is none.",
+      "missing": [
+        "description (empty string in the manifest and in the brief's Task section; judged against the bug's expected text and the title instead)"
+      ],
+      "note": "Description empty. Against BUG-76 expected (one scrollable row with edge fades for view tabs and nav): .tabs is nowrap and scrolls, data-fade drives a mask-image, enhanceStrip keeps the selected tab in view and sets/clears the fade; print removes the mask. Reads as matching. The filed outcome notes the scope was widened to viewer.js by the coordinator; the diff matches.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`env TMPDIR=/tmp node --test tests/viewer.test.mjs --test-name-pattern=^v6[56] ` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.7/20261216T105010Z.executor.json, at 2026-12-16T11:00:01Z)"
+    },
+    {
+      "answer": "cannot-tell",
+      "commit": "16fd7119e6a2",
+      "id": "BF9.8",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "not-asked: tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no file argument and the worktree has no package.json, so it runs every *.test.mjs under tests/ (whole project); the question is bound to a named selection and there is none.",
+      "missing": [
+        "description (empty string in the manifest and in the brief's Task section; judged against the bug's expected text and the title instead)"
+      ],
+      "note": "Description empty. Against BUG-77 expected: sequence title y is 39 when there is no subtitle (31 otherwise); figureStartXY picks the densest window on both axes and placeFigure uses it; the fit tolerance was already added in BF9.1 and is only tested here (v67), as the filed outcome says. Reads as matching. The recorded gate run says NO OVERLAP for this task's files.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: v67 (house FAIL) (v67 a participant without a subtitle has its title vertically centred; figureStartXY picks the densest window on both axes; a fit within 0.02 of the floor counts as fitted: the runner locates it in no declared test file) - SELFTEST FAILED: 66/67 cases passed; --case v67 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.8/20261216T110145Z.executor.json, at 2026-12-16T11:12:16Z)"
+    },
+    {
+      "answer": "cannot-tell",
+      "commit": "fbec74b959ef",
+      "id": "BF9.9",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "tests.gate step `test` is `node --test --test-reporter=./tests/audit-reporter.mjs`, no file or name argument: the whole project is selected, so not-asked.",
+      "missing": [
+        "description"
+      ],
+      "note": "The task description is empty in the manifest (description is the empty string), so no clause can be quoted. Judged against its bug record BUG-78 (expected: 'a view whose zone box is mostly empty is re-compacted; bounded box size'): the diff adds SPARSE_RATIO=2 and a post-pass comparing each zone box with a fresh ELK layout, re-compacting with pins kept (layout.mjs 434-446), and l19 checks bounded box, pin, determinism and fixed point; that matches. The claim matches the diff. See finding 1 for the cost of the always-run fresh layout.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the zone box stayed 744876 units^2 against 46728 compact; run without CLAUDE_PROJECT_DIR; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.9/20261216T111413Z.executor.json, at 2026-12-16T11:18:50Z)"
+    },
+    {
+      "answer": "cannot-tell",
+      "commit": "096c547040f2",
+      "id": "BF9.10",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "tests.gate step `test` is `node --test --test-reporter=./tests/audit-reporter.mjs`, no file argument: whole project, so not-asked.",
+      "missing": [
+        "description"
+      ],
+      "note": "The description is empty in the manifest. Against BUG-79 expected (smallest SVG text 11px, zone colours 4.5:1 text and 3:1 borders, switched-off chip label at full contrast with strike-through): viewer.css raises every svg text rule to 11px (the remaining sub-11px rules are HTML chips, not SVG), darkens --zone-data and --zone-external, moves the opacity from the chip to its svg sample; v68, v69, v70 and v71 measure these. MIN_FONT_PX/SMALLEST_FIG_FONT and the entity and label width estimates were updated to match. The claim matches the diff.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.10/20261216T112039Z.executor.json, at 2026-12-16T11:37:33Z)"
+    },
+    {
+      "answer": "cannot-tell",
+      "commit": "1bc0bcca787c",
+      "id": "BF9.11",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "tests.gate step `test` is `node --test --test-reporter=./tests/audit-reporter.mjs`, no file argument: whole project, so not-asked.",
+      "missing": [
+        "description"
+      ],
+      "note": "The description is empty in the manifest. Against BUG-80 expected ('one tab stop per figure, arrow keys move between boxes (roving tabindex)'): wireRoving, roveInit and nearestBox in viewer.js give exactly one tabindex 0 box, a tabindex -1 canvas, arrows, Home, End, Enter, Escape, and reveal of the focused box; v72 and v73 drive trusted keys in a real browser. v56 was updated to the new tab order. The claim matches the diff.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-name-pattern=^v7[23] tests/viewer.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: one tab stop in a grouped figure: exactly one box has tabindex 0; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.11/20261216T113923Z.executor.json, at 2026-12-16T11:50:47Z)"
+    },
+    {
+      "answer": "cannot-tell",
+      "commit": "41cd1b53c923",
+      "id": "BF9.12",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "tests.gate step `test` is `node --test --test-reporter=./tests/audit-reporter.mjs`, no file argument: whole project, so not-asked.",
+      "missing": [
+        "description"
+      ],
+      "note": "The description is empty in the manifest. Against BUG-81 expected ('badges clear of boxes, lines and badges clear of the open frame title'): layout.mjs adds the open frame's title as an obstacle (label rect 'f:') to routeDetour and laneDetours, and placeBadges tries candidates shifted across the line by 3 and 6px, preferring a box-clear point; l20 checks badges against boxes and the title band and lines against the band. The l11 tolerance was widened by 6px to match the shift, consistent with the 8.5px pill half height. The claim matches the diff.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=l20 tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: l20 (house FAIL) (l20 in a grouped view with an open group no count badge overlaps a box and no line crosses the open frame's title band: the runner locates it in no declared test file) - SELFTEST FAILED: 0/1 cases passed; --case l20 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.12/20261216T115319Z.executor.json, at 2026-12-16T12:00:06Z)"
+    },
+    {
+      "answer": "matches",
+      "commit": "9d6f746072ec",
+      "id": "BF9.13",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "tests.gate step `test` is `node --test --test-reporter=./tests/audit-reporter.mjs`, no file argument: whole project, so not-asked.",
+      "missing": [],
+      "note": "Description: design.md section 7 sizing standard, native-scroll camera and input model, reveal and memory, print, other BF9 fixes; README viewer bullet mentions zoom and pan; CHANGELOG Unreleased entries naming BUG-70..BUG-81. The diff adds a 'Figure camera (bugfix batch 9)' block to design.md with each of those, a README sentence on zoom, pan and keys, and CHANGELOG Added/Changed/Fixed entries naming BUG-70..81 plus the 7q7 follow-ups, in generic wording; readme.test.mjs asserts the new text. The documented behaviour is the behaviour of the BF9 commits (including those already in head). Claim matches.",
+      "redFirst": "not-attempted",
+      "redFirstBasis": "tests.mode is regression with expectRedFirst false and tests.add empty: a documentation task that owes no red-first run (one existing readme test was updated to assert the new text)."
+    },
+    {
+      "answer": "cannot-tell",
+      "commit": "aa342c1815e3",
+      "id": "BF9.14-7q7",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "tests.gate step `test` is `node --test --test-reporter=./tests/audit-reporter.mjs`, no file argument: whole project, so not-asked.",
+      "missing": [
+        "description"
+      ],
+      "note": "The description is empty in the manifest. Against BUG-84-7q7 expected ('the edge shade darkens toward the surface in both themes'): --edge-shade becomes color-mix(in srgb,#000 32%,transparent); v74 measures the composited shade luminance against the surface in both themes; v75 adds the pressed scale button's hover parity. The claim matches the diff.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.14-7q7/20261216T120205Z.executor.json, at 2026-12-16T12:05:59Z)"
+    },
+    {
+      "answer": "cannot-tell",
+      "commit": "1c5566dc7db9",
+      "id": "BF9.15-7q7",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "tests.gate step `test` is `node --test --test-reporter=./tests/audit-reporter.mjs`, no file argument: whole project, so not-asked.",
+      "missing": [
+        "description"
+      ],
+      "note": "The description is empty in the manifest. Against BUG-85-7q7 expected (a pure gesture-scale-to-zoom function with node:test cases, and a DOM-stub test dispatching synthetic gesture events): gestureZoom is pure and exported, v77 covers it; the window.GestureEvent guard is removed so the listeners exist in every browser; v76 dispatches synthetic Events in a real browser rather than a DOM stub and skips without Chrome (finding 3). The claim matches the diff.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`env TMPDIR=/tmp node --test --test-name-pattern=^v7[67] tests/viewer.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: gesturestart is default-prevented; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.15-7q7/20261216T120750Z.executor.json, at 2026-12-16T12:14:23Z)"
+    },
+    {
+      "answer": "cannot-tell",
+      "commit": "b4c07a472f5c",
+      "id": "BF9.16-7q7",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "tests.gate step `test` is `node --test --test-reporter=./tests/audit-reporter.mjs`, no file argument: whole project, so not-asked.",
+      "missing": [
+        "description"
+      ],
+      "note": "The description is empty in the manifest. Against BUG-86-7q7 expected (viewer.js exposes the natural width as a CSS custom property, print uses min(100%, that width)): setFigureScale sets --nat-w, the print rule has max-width:min(100%,var(--nat-w,100%)); v78 measures a 3-node and a wide view in print media; v79 checks the hover and focus parity list. The claim matches the diff.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.16-7q7/20261216T121815Z.executor.json, at 2026-12-16T12:24:22Z)"
+    },
+    {
+      "answer": "cannot-tell",
+      "commit": "e3d050960f10",
+      "id": "BF9.17-7q7",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "tests.gate step `test` is `node --test --test-reporter=./tests/audit-reporter.mjs`, no file argument: whole project, so not-asked.",
+      "missing": [
+        "description"
+      ],
+      "note": "The description is empty in the manifest. Against BUG-87-7q7 expected (a hub component within an aspect bound near 16:9, deterministic, no overlaps, relations still routed): elkErLayout retries with COFFMAN_GRAHAM layer bounds (tall) or MULTI_EDGE wrapping (wide) and keeps the layout nearest 16:9 when the first is outside 1.0..2.6; l21 checks aspect, overlap and determinism but not that relations stay routed (finding 2). The claim matches the diff.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-name-pattern=^l21 tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the ER drawing is 1642 x 2378 (aspect 0.69), outside 1.0..2.6; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.17-7q7/20261216T122616Z.executor.json, at 2026-12-16T12:28:55Z)"
+    },
+    {
+      "answer": "matches",
+      "commit": "9040404955de",
+      "id": "BF9.18-7q7",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "tests.gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no file argument: the whole project suite.",
+      "missing": [
+        "task description (empty; judged against BUG-88 expected)"
+      ],
+      "note": "BUG-88 expected: the canvas reserves a top inset equal to the toolbar height and nothing is hidden at the opening position. The diff does so: viewer.css .fig-scroll padding-top/scroll-padding-top:var(--inset-t); viewer.js barInset(bar.offsetHeight) = height + 2*8, canvasAvail used by saveCamera, placeFigure, revealRect, canvasHeight and Fit; the sequence toolbar moves to the top-right so the same band applies; print sets padding:0. The claim describes this accurately (including the sequence move and the updated v53/v54). v80 measures every figure and view at two window sizes and would fail without the band; v81 duplicates the parity probe for a stylesheet change that does not touch the controls it measures.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.18-7q7/20261216T123043Z.executor.json, at 2026-12-16T12:43:57Z)"
+    },
+    {
+      "answer": "matches",
+      "commit": "777eb05cbd79",
+      "id": "BF9.19-7q7",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "tests.gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no file argument: the whole project suite.",
+      "missing": [
+        "task description (empty; judged against BUG-89 expected)"
+      ],
+      "note": "BUG-89 expected: the section heading lands just below the sticky nav (scroll-margin-top equals nav height). Diff: html{scroll-padding-top:var(--nav-h,41px)} replaces the fixed 64px, and keepNavHeight() sets --nav-h from nav.sections' measured height with a ResizeObserver. Claim matches (the dark band was the 64px reserve against a 40.5px nav). v82 loads each tab hash in real Chrome and checks nav stuck at 0, header scrolled off, section top within 1px of nav bottom.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.19-7q7/20261216T124751Z.executor.json, at 2026-12-16T12:53:58Z)"
+    },
+    {
+      "answer": "matches",
+      "commit": "900dea7373a0",
+      "id": "BF9.20-7q7",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "tests.gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no file argument: the whole project suite.",
+      "missing": [
+        "task description (empty; judged against BUG-90 expected)"
+      ],
+      "note": "BUG-90 expected: every zone box at least its label plus padding in every view. Diff: shared labelW/zoneLabelW; fresh ELK zones get elk.nodeSize.minimum=(labelW,0) with MINIMUM_SIZE; seeded Zones.boxes widens to minW; the memberless fallback box is max(200,minW). Claim matches, including removal of the grouped layout's local labelW. l22 checks the whole-system graph and every view of the golden fixture. The claim of a byte-identical self-map layout and HTML was not re-derived here.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: l22 (house FAIL) (l22 in every view of the golden fixture each zone box is at least its label width at 11px plus padding: the runner locates it in no declared test file) - SELFTEST FAILED: 21/22 cases passed; --case l22 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.20-7q7/20261216T125607Z.executor.json, at 2026-12-16T13:01:04Z)"
+    },
+    {
+      "answer": "matches",
+      "commit": "dea0089ce602",
+      "id": "BF9.21-7q7",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "tests.gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no file argument: the whole project suite.",
+      "missing": [
+        "task description (empty; judged against BUG-91 expected)"
+      ],
+      "note": "BUG-91 expected: the ER figure is one tab stop with arrow-key roving between entities. Diff: erMarkup writes tabindex=-1 on .ent; roveSel(svg) lets the graph's roving code (roveAll, itemOf, roveBox with .eb, roveKey 'e:', roveInit .ent.sel) serve the ER; drawEr sets erSvg.__roveSel='.ent', wireRoving and roveInit. Enter/Space stay the entity's own handler. Claim matches. v84 (trusted keys, real Chrome) checks one tabindex=0, Tab in/out, ten arrow moves against nearest-by-geometry, Home/End, Enter/Space, Escape.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-name-pattern=v84 tests/viewer.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: exactly one element of the ER figure has tabindex 0, not one per entity: [\"customers\",\"warehouses\",\"orders\",\"order_lines\",\"stock_levels\",\"carriers\",\"shipments\",\"parcels\",\"tracking_events\",\"daily_shipment_volume\",\"carrier_on_time_rate\",\"shipping_labels\"]; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.21-7q7/20261216T130527Z.executor.json, at 2026-12-16T13:11:23Z)"
+    },
+    {
+      "answer": "matches",
+      "commit": "ffeda7ff5430",
+      "id": "BF9.22-7q7",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "tests.gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no file argument: the whole project suite.",
+      "missing": [
+        "task description (empty; judged against BUG-93 expected)"
+      ],
+      "note": "BUG-93 expected: a wide ER first pass lands within ER_ASPECT 1.0..2.6, deterministic. The title says 'test the wide-ER retry', but the diff also changes production code: ER_WRAP_FACTORS replaces the single MULTI_EDGE try, because the new l23 failed at aspect 2.81 on the old code. That is within the bug's expected text, and the claim says so. l23 asserts aspect bounds, no overlap, finite route points and byte-identical runs. See finding 1 on the cost of 11 unconditional passes.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-name-pattern=^l23 tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the ER drawing is 3072 x 1092 (aspect 2.81), outside 1.0..2.6; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.22-7q7/20261216T131354Z.executor.json, at 2026-12-16T13:21:57Z)"
+    },
+    {
+      "answer": "matches",
+      "commit": "b4327e061d30",
+      "id": "BF9.23-7q7",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "tests.gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no file argument: the whole project suite.",
+      "missing": [
+        "task description (empty; judged against BUG-94 expected)"
+      ],
+      "note": "BUG-94 expected: the card top lands just below the sticky nav (within a few px). Diff removes .finding{scroll-margin-top:70px}, leaving html scroll-padding-top:var(--nav-h) as the only clearance. Claim matches. v85 opens #issue-NF-01 and #issue-NF-03 and follows an in-page link to #issue-NF-04, asserting 0..4px under the nav, and skips a landing only when the page ends first, guarded by measured>=1. v86 is a third copy of the parity probe at another window size, unrelated to the removed declaration.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-name-pattern=v85|v86 tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.23-7q7/20261216T132606Z.executor.json, at 2026-12-16T13:30:15Z)"
+    },
+    {
+      "answer": "matches",
+      "commit": "0e5520d0a81b",
+      "id": "BF9.24-7q7",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "tests.gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no file argument: the whole project suite.",
+      "missing": [
+        "task description (empty; judged against BUG-95 expected)"
+      ],
+      "note": "BUG-95 expected: zone boxes never overlap; the neighbour shifts or the widened box grows away from it. Diff: Zones.boxes widens right unless that meets an unrelated zone, else left; clash() and separate() shift the members of the right-hand (or left, if pinned) zone clear when both sides are taken, bounded loop, pins never move; layoutGraph's seeded pass calls separate. Claim matches. l24 and l25 build seeded layouts in the whole-system graph and a view and assert no overlap, label fit, nodes inside their zones and determinism (l25: fixed point). Overlap between two pinned zones is left, tracked as BUG-97.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=^l2[45]  tests/layout.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases l24 (house FAIL), l25 (house FAIL), but none is the task's own (l24 a seeded layout with a narrow zone of a long label beside another zone re-lays with no zone box overlap and the label fitting: the runner locates it in no declared test file; l25 a narrow long-labelled zone boxed in by a zone on each side re-lays with no zone box overlap, the label fitting and the nodes inside their zones: the runner locates it in no declared test file) - a case is the task's only when the runner locates it in a declared test file (tests/layout.test.mjs) whose named class defines it, with no identical def in HEAD's test files - SELFTEST FAILED: 0/2 cases passed; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.24-7q7/20261216T133310Z.executor.json, at 2026-12-16T13:44:38Z)"
+    },
+    {
+      "answer": "matches",
+      "commit": "b2ec3542d492",
+      "id": "BF9.25-7q7",
+      "inheritedTests": "not-asked",
+      "inheritedTestsBasis": "tests.gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no file argument: the whole project suite.",
+      "missing": [
+        "task description (empty; judged against BUG-96 expected)"
+      ],
+      "note": "BUG-96 expected: the ER panel help names Tab, arrows, Home/End, Enter and Escape as the graph panes do. Diff adds a folded keybar with a 'How to read' toggle and a .fighelp#er-help carrying the graph panes' key sentence (entities for boxes) to template.html; the existing button.tgl[aria-controls] wiring (viewer.js:1974) opens it. Claim matches. v87 is a static string check (one .fighelp, hidden on load, key words, same sentence as the viewer script); it does not click the toggle, but the wiring is the generic loop.",
+      "redFirst": "could-not-prove",
+      "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=v87 tests/viewer.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: v87 (house FAIL) (v87 the ER panel help text names Tab, the arrow keys, Home/End, Enter and Escape, in the wording of the graph panes help: the runner locates it in no declared test file) - SELFTEST FAILED: 0/1 cases passed; --case v87 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/BF9.25-7q7/20261216T134648Z.executor.json, at 2026-12-16T13:52:45Z)"
+    }
+  ],
+  "preExisting": [],
+  "skillsInvoked": [
+    "archmap-review"
+  ],
+  "computedAnswers": {
+    "BF9.1": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF9.2": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF9.3": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF9.4": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF9.5": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF9.6": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF9.7": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF9.8": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF9.9": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF9.10": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF9.11": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF9.12": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF9.14-7q7": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF9.15-7q7": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF9.16-7q7": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF9.17-7q7": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF9.18-7q7": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF9.19-7q7": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF9.20-7q7": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF9.21-7q7": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF9.22-7q7": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF9.23-7q7": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF9.24-7q7": [
+      "redFirst",
+      "redFirstBasis"
+    ],
+    "BF9.25-7q7": [
+      "redFirst",
+      "redFirstBasis"
+    ]
+  },
+  "shown": [
+    {
+      "id": "BF9.1",
+      "commit": "342efade8b44"
+    },
+    {
+      "id": "BF9.2",
+      "commit": "12d9fdf8b10c"
+    },
+    {
+      "id": "BF9.3",
+      "commit": "cc1939193adb"
+    },
+    {
+      "id": "BF9.4",
+      "commit": "f4157017f835"
+    },
+    {
+      "id": "BF9.5",
+      "commit": "aa2d68ecfc1e"
+    },
+    {
+      "id": "BF9.6",
+      "commit": "2139db30311c"
+    },
+    {
+      "id": "BF9.7",
+      "commit": "498463cd315e"
+    },
+    {
+      "id": "BF9.8",
+      "commit": "16fd7119e6a2"
+    },
+    {
+      "id": "BF9.9",
+      "commit": "fbec74b959ef"
+    },
+    {
+      "id": "BF9.10",
+      "commit": "096c547040f2"
+    },
+    {
+      "id": "BF9.11",
+      "commit": "1bc0bcca787c"
+    },
+    {
+      "id": "BF9.12",
+      "commit": "41cd1b53c923"
+    },
+    {
+      "id": "BF9.13",
+      "commit": "9d6f746072ec"
+    },
+    {
+      "id": "BF9.14-7q7",
+      "commit": "aa342c1815e3"
+    },
+    {
+      "id": "BF9.15-7q7",
+      "commit": "1c5566dc7db9"
+    },
+    {
+      "id": "BF9.16-7q7",
+      "commit": "b4c07a472f5c"
+    },
+    {
+      "id": "BF9.17-7q7",
+      "commit": "e3d050960f10"
+    },
+    {
+      "id": "BF9.18-7q7",
+      "commit": "9040404955de"
+    },
+    {
+      "id": "BF9.19-7q7",
+      "commit": "777eb05cbd79"
+    },
+    {
+      "id": "BF9.20-7q7",
+      "commit": "900dea7373a0"
+    },
+    {
+      "id": "BF9.21-7q7",
+      "commit": "dea0089ce602"
+    },
+    {
+      "id": "BF9.22-7q7",
+      "commit": "ffeda7ff5430"
+    },
+    {
+      "id": "BF9.23-7q7",
+      "commit": "b4327e061d30"
+    },
+    {
+      "id": "BF9.24-7q7",
+      "commit": "0e5520d0a81b"
+    },
+    {
+      "id": "BF9.25-7q7",
+      "commit": "b2ec3542d492"
+    }
+  ]
+}

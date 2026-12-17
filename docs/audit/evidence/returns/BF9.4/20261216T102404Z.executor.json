@@ -1,0 +1,42 @@
+{
+  "gates": {
+    "node --test --test-reporter=./tests/audit-reporter.mjs (full suite, TMPDIR=/tmp)": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-16T10:29:29Z",
+    "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "assets/viewer/viewer.css: replaced the one-line @media print rule with a block: figure.cam::after, .fig-scale (zoom row, hint) and .pathbar are display:none!important; figure gets break-inside:avoid; .fig-scroll is display:block, overflow:visible!important, height:auto!important; .fig-scroll svg is width:100%!important, height:auto!important, max-width:100%, max-height:90vh (the camera's inline px sizes are beaten by !important, the drawing follows its viewBox, whole at the page width). CSS cannot know the natural width, so a drawing smaller than the page is scaled to the page width in print, not capped at 100% (viewer.js is outside this task's files). Added v61 (static @media print rule check) and v62 (real Chrome, Emulation.setEmulatedMedia print, figure zoomed to 300% and scrolled: no overflow, no scroll offsets, drawing inside canvas at its aspect ratio, row/hint/::after/pathbar not rendered, break-inside avoid; screen sanity asserts the row and path finder are shown and the canvas overflows). Re-rendered docs/architecture/archmap.html with node scripts/render.mjs docs/architecture/architecture.model.json --layout docs/architecture/architecture.layout.json (exit 0). Full suite TMPDIR=<outside-repo>: ALL PASS 735/735; tests/export.test.mjs and scripts/export.mjs untouched. Parity entries (#qres li, .btn, .ent, .evchip, .fld, .grp, .ilink, .lnk, .node, .opb, .tab, a, nav.sections .navtab) are covered by the existing v58 (and v55) probe, which stays green; only print rules were touched, so no new parity case was added. Dependants: scripts/export.mjs and tests/export.test.mjs still correct (their output and goldens unchanged, suite green); viewer.js still correct (untouched; the print override is !important CSS over its inline sizes); render.mjs, CHANGELOG.md, docs/design.md still correct (no change needed by this task; changelog is a later task's); archmap.html re-rendered. DEVIATION: I appended the v61/v62 test block to tests/viewer.test.mjs with a Bash heredoc before re-reading the orchestrator's note to use only Edit/Write; all later edits used Edit. Same content either way.",
+    "descriptive": "Printing a viewer page shows each figure whole at the page width with no zoom controls, hint, edge shadows or path finder, and no page break inside a figure."
+  },
+  "testsAdded": [
+    "v61: the stylesheet's @media print rules hide the zoom row, path finder and edge shadow, unclip the canvas, size the drawing to the page width and avoid breaks in a figure",
+    "v62: real Chrome under print media with the figure zoomed to 300% and scrolled: nothing to scroll, drawing whole inside the canvas, controls not rendered",
+    "parity entries covered by existing v58/v55 (unchanged, green)"
+  ],
+  "casesAdded": [
+    [
+      "v61",
+      "v62"
+    ],
+    "v58",
+    "v58",
+    "v58",
+    "v58",
+    "v58",
+    "v58",
+    "v58",
+    "v58",
+    "v58",
+    "v58",
+    "v58",
+    "v58",
+    "v58"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:716b5500368d26dfe9ae40af960a533a0df98e04f1b5189911dea7791bc06349\",\"dirtyDigest\":\"sha256:dc3ae25fa18fd7ddf3c7f2105c97a4c276100d2b6589ac13c370e6639ad12a04\",\"dirtyPaths\":{\"assets/viewer/viewer.css\":\"ed22bf27c692793a\",\"docs/architecture/archmap.html\":\"c3b9b5183d6d7bda\",\"tests/viewer.test.mjs\":\"b00723ae9b3cae2f\"},\"head\":\"cc19391\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"assets/viewer/viewer.css\",\"docs/architecture/archmap.html\",\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:11585f33d2442c296d17843bc55a31fb99f07a08806544fd1e533df2a143d73d\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

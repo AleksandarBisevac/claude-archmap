@@ -61,8 +61,16 @@ const EPS = 0.01;
 // sizes (deterministic text metrics; no DOM)
 
 const ZONE_PAD = { top: 36, left: 18, right: 18, bottom: 18 };
+// BUG-90: a container (zone or open-group frame) is never narrower than its uppercase label plus padding, in every view
+const labelW = (text, pad) => up10(String(text).length * LABEL_CHAR + pad.left + 24);
+const zoneLabelW = (z) => labelW(z.label ?? z.id, ZONE_PAD);
 const NODE_GAP = 14; // clear space kept around a parked node
 const GRID = 20;
+// BUG-78: a seeded layout keeps a seed box that still holds its nodes, so a zone never shrinks; a zone whose box is more than
+// SPARSE_RATIO times the area of the same zone in a fresh layout of the view is mostly empty, and the view is laid out compactly
+// again (a pinned node keeps its place). The zones of the golden and the self model are 1.0 against their own fresh layout; 2 leaves
+// room for the ordinary growth of a parked node and still catches a 436 x 491 box around two nodes a fresh layout fits in 46,000.
+const SPARSE_RATIO = 2;
 const ENTITY_HEAD = 30;
 const ENTITY_ROW = 22;
 
@@ -74,9 +82,12 @@ function nodeSize(n) {
 
 function entitySize(e) {
   const fields = Array.isArray(e.fields) ? e.fields : [];
+  // BUG-79: the field name is drawn in 11.5px mono and its type in 11px mono (about 6.9 and 6.6 px a character), the entity kind in
+  // 11px mono capitals; a nullable type carries a "?". The estimates leave a gap of 10px or more between the name and the type.
   const widest = Math.max(
     String(e.name ?? e.id).length * 8.2 + 40,
-    ...fields.map((f) => (String(f.name).length + String(f.type ?? '').length) * 7.2 + 56),
+    String(e.name ?? e.id).length * 7.8 + String(e.kind ?? '').length * 7.4 + 40,
+    ...fields.map((f) => (String(f.name).length + String(f.type ?? '').length + (f.nullable ? 1 : 0)) * 7.6 + 60),
   );
   return { w: Math.max(190, up10(widest)), h: ENTITY_HEAD + ENTITY_ROW * fields.length + 6 };
 }
@@ -178,7 +189,11 @@ async function elkGraphLayout(model, sizes) {
   const zoneNode = new Map(
     zones.map((z) => [z.id, {
       id: `z:${z.id}`, children: [],
-      layoutOptions: { 'elk.padding': `[top=${ZONE_PAD.top},left=${ZONE_PAD.left},bottom=${ZONE_PAD.bottom},right=${ZONE_PAD.right}]` },
+      layoutOptions: {
+        'elk.padding': `[top=${ZONE_PAD.top},left=${ZONE_PAD.left},bottom=${ZONE_PAD.bottom},right=${ZONE_PAD.right}]`,
+        'elk.nodeSize.constraints': 'MINIMUM_SIZE',
+        'elk.nodeSize.minimum': `(${zoneLabelW(z)}, 0)`,
+      },
     }]),
   );
   const root = { id: 'root', layoutOptions: ELK_ROOT, children: [], edges: [] };
@@ -221,8 +236,103 @@ function portSides(model) {
   return sides;
 }
 
-async function elkErLayout(model, sizes, sides) {
-  const root = { id: 'root', layoutOptions: { ...ELK_ROOT, 'elk.hierarchyHandling': 'SEPARATE_CHILDREN', 'elk.spacing.nodeNode': '40' }, children: [], edges: [] };
+// unconnected entity clusters are packed side by side toward a 16:9 drawing instead of stacked in one tall column (BUG-74)
+const ER_PACK = { 'elk.separateConnectedComponents': 'true', 'elk.aspectRatio': '1.78', 'elk.spacing.componentComponent': '48' };
+
+// A connected component cannot be packed: one hub related to many entities lays out as two layers, the spokes in one tall
+// column (BUG-87). The drawing must stay within ER_ASPECT; when the first layout is outside it, the layout is retried with a
+// bound on the nodes per layer (a tall one) or with the layers wrapped (a wide one), and the nearest to 16:9 is kept.
+const ER_ASPECT = { min: 1.0, max: 2.6, target: 1.78 };
+// ELK's MULTI_EDGE wrapping with its default correction factor leaves a long chain in one row (3072 x 1092 for 12 entities);
+// how early it wraps depends on the chain length, so a spread of factors is searched (in ascending order, which ER_NEAR cuts short) and the nearest to 16:9 is kept (BUG-93).
+export const ER_WRAP_FACTORS = [null, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32];
+
+function erExtent(abs, routes, ids) {
+  const xs = [], ys = [];
+  for (const id of ids) { const r = abs.get(`en:${id}`); xs.push(r.x, r.x + r.w); ys.push(r.y, r.y + r.h); }
+  for (const secs of routes.values()) for (const s of secs) for (const p of [s.startPoint, ...(s.bendPoints ?? []), s.endPoint]) { xs.push(p.x); ys.push(p.y); }
+  return (Math.max(...xs) - Math.min(...xs)) / Math.max(1, Math.max(...ys) - Math.min(...ys));
+}
+
+// A retry that lands inside ER_ASPECT and within this ratio of the 16:9 target ends the retry (BF9-R4): each pass is a full ELK
+// layout, so the sweep is cut short instead of running every try. The tries are in a fixed order, so the pass that stops it is the
+// same on every run; a try inside ER_ASPECT but farther off does not stop it, and the nearest to 16:9 of the tries run is kept.
+const ER_NEAR = 1.3;
+
+async function elkErLayout(model, sizes, sides, stats) {
+  const ids = (model.entities ?? []).map((e) => e.id);
+  const pass = async (extra) => {
+    if (stats) stats.erPasses = (stats.erPasses ?? 0) + 1;
+    const got = await elkErOnce(model, sizes, sides, extra);
+    return { got, a: erExtent(got.abs, got.routes, ids) };
+  };
+  const { got: first, a: aspect } = await pass({});
+  if (ids.length < 2) return first;
+  if (aspect >= ER_ASPECT.min && aspect <= ER_ASPECT.max) return first;
+  let best = first;
+  let bestDist = Math.abs(Math.log(aspect / ER_ASPECT.target));
+  // true when the try ends the retry; keeps the nearest to 16:9 otherwise
+  const take = ({ got, a }) => {
+    const dist = Math.abs(Math.log(a / ER_ASPECT.target));
+    if (dist < bestDist) { best = got; bestDist = dist; }
+    return a >= ER_ASPECT.min && a <= ER_ASPECT.max && dist <= Math.log(ER_NEAR);
+  };
+  if (aspect < ER_ASPECT.min) {
+    // a bound on the nodes per layer: the tries are few, run in order up to the first near 16:9
+    for (const b of [2, 3, 4, 5, 6]) {
+      if (take(await pass({ 'elk.layered.layering.strategy': 'COFFMAN_GRAHAM', 'elk.layered.layering.coffmanGraham.layerBound': String(b) }))) break;
+    }
+  } else {
+    // wrapped layers: see searchErWrap; the result of each try is kept by factor so the chosen one can be returned
+    const tried = new Map();
+    const { factor, index } = await searchErWrap(ER_WRAP_FACTORS, async (c) => {
+      const t = await pass({ 'elk.layered.wrapping.strategy': 'MULTI_EDGE', ...(c === null ? {} : { 'elk.layered.wrapping.correctionFactor': String(c) }) });
+      tried.set(c, t.got);
+      return t.a;
+    }, aspect);
+    if (index >= 0) best = tried.get(factor);
+  }
+  return best;
+}
+
+// The wide-ER search over the wrap correction factors, pure so a stubbed aspect-of-factor function tests it (BUG-99). The aspect
+// grows with the factor (a plateau between factors), so the factors are first searched by bisection: at most ceil(log2(11)) = 4
+// passes however long the chain. That assumes the aspect is monotone in the factor; when the bisection ends without a try inside
+// ER_ASPECT, the factors it did not visit are swept in order, with the same stop-near-16:9 and keep-nearest rules. `baseAspect` is
+// the first pass's aspect: a factor is chosen only when it is nearer to 16:9 than that. Returns { index, factor, passes }; index
+// is -1 and factor undefined when no try beat the first pass.
+export async function searchErWrap(factors, aspectOf, baseAspect) {
+  const dist = (a) => Math.abs(Math.log(a / ER_ASPECT.target));
+  const inBounds = (a) => a >= ER_ASPECT.min && a <= ER_ASPECT.max;
+  let bestIndex = -1, bestDist = dist(baseAspect), passes = 0, found = false;
+  const visited = new Set();
+  // true when the try ends the search; keeps the nearest to 16:9 otherwise
+  const run = async (i) => {
+    visited.add(i);
+    passes++;
+    const a = await aspectOf(factors[i]);
+    const d = dist(a);
+    if (d < bestDist) { bestIndex = i; bestDist = d; }
+    if (inBounds(a)) found = true;
+    return { a, stop: inBounds(a) && d <= Math.log(ER_NEAR) };
+  };
+  let lo = 0, hi = factors.length - 1, stopped = false;
+  while (lo <= hi && !stopped) {
+    const mid = (lo + hi) >> 1;
+    const t = await run(mid);
+    if (t.stop) stopped = true;
+    else if (t.a < ER_ASPECT.target) lo = mid + 1; else hi = mid - 1;
+  }
+  if (!stopped && !found) {
+    for (let i = 0; i < factors.length && !stopped; i++) {
+      if (!visited.has(i)) stopped = (await run(i)).stop;
+    }
+  }
+  return { index: bestIndex, factor: bestIndex >= 0 ? factors[bestIndex] : undefined, passes };
+}
+
+async function elkErOnce(model, sizes, sides, extra) {
+  const root = { id: 'root', layoutOptions: { ...ELK_ROOT, 'elk.hierarchyHandling': 'SEPARATE_CHILDREN', 'elk.spacing.nodeNode': '40', ...ER_PACK, ...extra }, children: [], edges: [] };
   const port = (e, f) => `p:${e}.${f}`;
   for (const e of [...(model.entities ?? [])].sort(byId)) {
     const { w, h } = sizes.entities.get(e.id);
@@ -274,6 +384,7 @@ function park(size, prefer, ok, fallback) {
 class Zones {
   constructor(model) {
     this.ids = (model.zones ?? []).map((z) => z.id).sort();
+    this.minW = new Map((model.zones ?? []).map((z) => [z.id, zoneLabelW(z)]));
     this.parent = new Map();
     const known = new Set(this.ids);
     for (const z of model.zones ?? []) this.parent.set(z.id, z.parent !== undefined && known.has(z.parent) && z.parent !== z.id ? z.parent : null);
@@ -287,23 +398,77 @@ class Zones {
     return out;
   }
   related(a, b) { return this.chain(a).includes(b) || this.chain(b).includes(a); }
-  // zone boxes: required box = members' union + padding; a seed box that still holds it is kept
-  boxes(placed, nodeZone, seedZones) {
-    const out = new Map();
+  // zone boxes: required box = members' union + padding; a seed box that still holds it is kept. A box narrower than its label is
+  // widened to the label (BF9.20); BUG-95-7q7: the widening grows to the right unless that runs into another zone's box, then to the
+  // left, so it never reaches into a neighbour (when both sides are taken, separate() moves the neighbour's members).
+  boxes(placed, nodeZone, seedZones, labelFit = true) {
     const order = [...this.ids].sort((a, b) => this.chain(b).length - this.chain(a).length || (a < b ? -1 : 1));
-    for (const id of order) {
-      const parts = [];
-      for (const [nid, r] of placed) if (nodeZone.get(nid) === id) parts.push(r);
-      for (const [cid, r] of out) if (this.parent.get(cid) === id) parts.push(r);
-      const seed = seedRect(seedZones[id]);
-      if (parts.length === 0) {
-        if (seed) out.set(id, seed);
-        continue;
+    const build = (labelFit, base) => {
+      const out = new Map();
+      const free = (id, r) => {
+        for (const [zid, b] of base) if (!this.related(zid, id) && !(out.has(zid) && zid !== id) && overlaps(r, b)) return false;
+        for (const [zid, b] of out) if (zid !== id && !this.related(zid, id) && overlaps(r, b)) return false;
+        return true;
+      };
+      for (const id of order) {
+        const parts = [];
+        for (const [nid, r] of placed) if (nodeZone.get(nid) === id) parts.push(r);
+        for (const [cid, r] of out) if (this.parent.get(cid) === id) parts.push(r);
+        const seed = seedRect(seedZones[id]);
+        if (parts.length === 0) {
+          if (seed) out.set(id, seed);
+          continue;
+        }
+        const grown = growZone(union(parts));
+        const minW = labelFit ? this.minW.get(id) ?? 0 : 0;
+        let need = grown;
+        if (minW > grown.w) {
+          const right = { ...grown, w: minW };
+          const left = { ...grown, x: grown.x + grown.w - minW, w: minW };
+          need = free(id, right) || !free(id, left) ? right : left;
+        }
+        out.set(id, seed && contains(seed, need) ? seed : need);
       }
-      const need = growZone(union(parts));
-      out.set(id, seed && contains(seed, need) ? seed : need);
+      return out;
+    };
+    return build(labelFit, build(false, new Map()));
+  }
+  // the first pair of unrelated zone boxes that overlap in `boxes` but not in `ref`, or null
+  clash(boxes, ref) {
+    const ids = [...boxes.keys()].sort();
+    for (let i = 0; i < ids.length; i++) {
+      for (let j = i + 1; j < ids.length; j++) {
+        if (this.related(ids[i], ids[j]) || !overlaps(boxes.get(ids[i]), boxes.get(ids[j]))) continue;
+        if (!(ref.has(ids[i]) && ref.has(ids[j]) && overlaps(ref.get(ids[i]), ref.get(ids[j])))) return [ids[i], ids[j]];
+      }
     }
-    return out;
+    return null;
+  }
+  // BUG-95-7q7: zone boxes widened to a label can still meet a neighbour on both sides; move the members of the zone on the right
+  // (or of the left one when the right one holds a pin) clear of it, then rebuild the boxes. Only an overlap the label widening
+  // caused is resolved (boxes that overlap without it are the user's doing and stay as they are). Bounded; pins never move.
+  separate(placed, nodeZone, seedZones, pinned) {
+    let seeds = seedZones;
+    let boxes = this.boxes(placed, nodeZone, seeds);
+    for (let guard = 0; guard < 4 * this.ids.length + 4; guard++) {
+      const pair = this.clash(boxes, this.boxes(placed, nodeZone, seeds, false));
+      if (!pair) break;
+      const [a, b] = boxes.get(pair[0]).x <= boxes.get(pair[1]).x ? pair : [pair[1], pair[0]]; // a is the left one
+      const holds = (z) => [...placed.keys()].filter((nid) => this.chain(nodeZone.get(nid)).includes(z));
+      const pins = (z) => holds(z).some((nid) => pinned.has(nid));
+      const [mover, dir] = !pins(b) ? [b, 1] : !pins(a) ? [a, -1] : [null, 0];
+      if (!mover) break;
+      const ra = boxes.get(a), rb = boxes.get(b);
+      const dx = dir > 0 ? ra.x + ra.w + GRID - rb.x : rb.x - GRID - (ra.x + ra.w);
+      seeds = { ...seeds }; // the seed boxes of the zones that moved no longer fit; the others stay
+      for (const nid of holds(mover)) {
+        const r = placed.get(nid);
+        placed.set(nid, { ...r, x: r.x + dir * dx });
+        for (const z of this.chain(nodeZone.get(nid))) delete seeds[z];
+      }
+      boxes = this.boxes(placed, nodeZone, seeds);
+    }
+    return boxes;
   }
 }
 
@@ -370,7 +535,36 @@ function routePorts(s, sd, t, td) { // s,t points; sd,td = outward direction (-1
 // ---------------------------------------------------------------------------
 // graph view
 
-async function layoutGraph(model, seed) {
+// BF9-R1: a cheap estimate of the area a zone's box takes in a compact layout, so the fresh ELK run behind the BUG-78 check is made
+// only when a seeded zone box is clearly bigger than it. Every member node (its own and its descendant zones') is inflated by the
+// node spacing ELK keeps around it, and every zone in the subtree adds its padding ring (corners plus the strips along the content's
+// side); a zone is never smaller than its label wide and one padding high. Measured on the self map and on the golden fixture
+// (graph and every view), a seeded zone box is at most 2.6 times this estimate when nothing is wrong, so the check fires from
+// SPARSE_ESTIMATE_SLACK x SPARSE_RATIO (3) times it: a box 16 times a compact one (BUG-78) is far above that, and a box between 2 and 3
+// times a fresh layout is left as it is - the one place a seeded layout no longer matches an always-fresh comparison.
+const SPARSE_ESTIMATE_SLACK = 1.5;
+const NODE_SPACING = 32; // elk.spacing.nodeNode in ELK_ROOT
+function zoneAreaEstimate(sizes, zones, nodeZone) {
+  const px = ZONE_PAD.left + ZONE_PAD.right;
+  const py = ZONE_PAD.top + ZONE_PAD.bottom;
+  const acc = new Map(zones.ids.map((id) => [id, { s: 0 }]));
+  for (const [nid, size] of sizes.nodes) {
+    for (const id of zones.chain(nodeZone.get(nid))) {
+      const a = acc.get(id);
+      if (a) a.s += (size.w + NODE_SPACING) * (size.h + NODE_SPACING);
+    }
+  }
+  const subtree = new Map(zones.ids.map((id) => [id, 0]));
+  for (const id of zones.ids) for (const up of zones.chain(id)) if (subtree.has(up)) subtree.set(up, subtree.get(up) + 1);
+  const est = new Map();
+  for (const [id, a] of acc) {
+    const ring = subtree.get(id) * (px * py + (px + py) * Math.sqrt(a.s));
+    est.set(id, Math.max(a.s + ring, (zones.minW.get(id) ?? 0) * py));
+  }
+  return est;
+}
+
+async function layoutGraph(model, seed, stats) {
   const nodes = [...(model.nodes ?? [])].sort(byId);
   const nodeZone = new Map(nodes.map((n) => [n.id, n.zone]));
   const sizes = { nodes: new Map(nodes.map((n) => [n.id, nodeSize(n)])) };
@@ -388,33 +582,69 @@ async function layoutGraph(model, seed) {
     zoneRects = new Map((model.zones ?? []).map((z) => [z.id, abs.get(`z:${z.id}`)]));
     routes = new Map((model.edges ?? []).map((e) => [e.id, elkRoutes.get(`e:${e.id}`) ?? []]));
   } else {
-    const placed = new Map();
-    const pending = [];
-    for (const n of nodes) {
-      const s = seedRect(seed.nodes[n.id]);
-      const size = sizes.nodes.get(n.id);
-      if (s && pinned.has(n.id)) placed.set(n.id, { x: s.x, y: s.y, w: size.w, h: size.h });
-      else if (s && s.w === size.w && s.h === size.h) placed.set(n.id, s);
-      else pending.push({ n, size, prefer: s ? centre(s) : null });
+    // one seeded pass: kept nodes stay, pinned nodes stay exactly, new or resized nodes are parked (near `preferOf`, when given)
+    const seededPass = (sn, sz, se, preferOf) => {
+      const placed = new Map();
+      const pending = [];
+      for (const n of nodes) {
+        const s = seedRect(sn[n.id]);
+        const size = sizes.nodes.get(n.id);
+        if (s && pinned.has(n.id)) placed.set(n.id, { x: s.x, y: s.y, w: size.w, h: size.h });
+        else if (s && s.w === size.w && s.h === size.h) placed.set(n.id, s);
+        else pending.push({ n, size, prefer: s ? centre(s) : preferOf?.(n.id) ?? null });
+      }
+      const ctx = { zones, placed, nodeZone, seedZones: sz };
+      for (const { n, size, prefer } of pending) placed.set(n.id, parkNode(n.id, size, prefer, ctx));
+      const zr = zones.separate(placed, nodeZone, sz, pinned);
+      // zones without members and without a seed box: a small box below the drawing
+      for (const id of zones.ids) {
+        if (zr.has(id)) continue;
+        const all = union([...placed.values(), ...zr.values()].concat([{ x: 0, y: 0, w: 1, h: 1 }]));
+        zr.set(id, { x: all.x, y: all.y + all.h + 2 * GRID, w: Math.max(200, zones.minW.get(id) ?? 0), h: 80 });
+      }
+      const rt = new Map();
+      for (const e of model.edges ?? []) {
+        const a = placed.get(e.from);
+        const b = placed.get(e.to);
+        const prev = se[e.id]?.sections;
+        const keep = Array.isArray(prev) && prev.length > 0 && isObj(prev[0]?.startPoint) && isObj(prev.at(-1)?.endPoint) &&
+          onBorder(prev[0].startPoint, a) && onBorder(prev.at(-1).endPoint, b);
+        rt.set(e.id, keep ? prev : routeBetween(a, b));
+      }
+      return { nodeRects: placed, zoneRects: zr, routes: rt };
+    };
+    ({ nodeRects, zoneRects, routes } = seededPass(seed.nodes, seed.zones, seed.edges, null));
+
+    // BUG-78: a zone far larger than a fresh layout of the view needs is mostly empty; lay the view out compactly again. A zone that
+    // holds a pinned node (or contains one) is the user's doing and is left out of the comparison.
+    // BF9-R1: the fresh ELK run is the costly part, so it only runs when some zone box is clearly bigger than a compact layout of
+    // its members needs (zoneAreaEstimate); a compact seeded layout skips it.
+    const pinnedZones = new Set([...pinned].flatMap((id) => zones.chain(nodeZone.get(id))));
+    const estimate = zoneAreaEstimate(sizes, zones, nodeZone);
+    const maybeSparse = zones.ids.some((id) => {
+      const r = zoneRects.get(id);
+      return r && !pinnedZones.has(id) && r.w * r.h > SPARSE_RATIO * SPARSE_ESTIMATE_SLACK * estimate.get(id);
+    });
+    let fresh = null;
+    if (maybeSparse) {
+      fresh = await elkGraphLayout(model, sizes);
+      if (stats) stats.freshElkRuns = (stats.freshElkRuns ?? 0) + 1;
     }
-    const ctx = { zones, placed, nodeZone, seedZones: seed.zones };
-    for (const { n, size, prefer } of pending) placed.set(n.id, parkNode(n.id, size, prefer, ctx));
-    nodeRects = placed;
-    zoneRects = zones.boxes(placed, nodeZone, seed.zones);
-    // zones without members and without a seed box: a small box below the drawing
-    for (const id of zones.ids) {
-      if (zoneRects.has(id)) continue;
-      const all = union([...nodeRects.values(), ...zoneRects.values()].concat([{ x: 0, y: 0, w: 1, h: 1 }]));
-      zoneRects.set(id, { x: all.x, y: all.y + all.h + 2 * GRID, w: 200, h: 80 });
-    }
-    routes = new Map();
-    for (const e of model.edges ?? []) {
-      const a = nodeRects.get(e.from);
-      const b = nodeRects.get(e.to);
-      const prev = seed.edges[e.id]?.sections;
-      const keep = Array.isArray(prev) && prev.length > 0 && isObj(prev[0]?.startPoint) && isObj(prev.at(-1)?.endPoint) &&
-        onBorder(prev[0].startPoint, a) && onBorder(prev.at(-1).endPoint, b);
-      routes.set(e.id, keep ? prev : routeBetween(a, b));
+    const sparse = fresh !== null && zones.ids.some((id) => {
+      const f = fresh.abs.get(`z:${id}`);
+      const r = zoneRects.get(id);
+      return f && r && !pinnedZones.has(id) && r.w * r.h > SPARSE_RATIO * f.w * f.h;
+    });
+    if (sparse) {
+      if (pinned.size === 0) {
+        nodeRects = new Map(nodes.map((n) => [n.id, fresh.abs.get(`n:${n.id}`)]));
+        zoneRects = new Map((model.zones ?? []).map((z) => [z.id, fresh.abs.get(`z:${z.id}`)]));
+        routes = new Map((model.edges ?? []).map((e) => [e.id, fresh.routes.get(`e:${e.id}`) ?? []]));
+      } else {
+        // only the pins are seeded; every other node is parked at the place a fresh layout gave it
+        const onlyPins = Object.fromEntries([...pinned].map((id) => [id, seed.nodes[id]]));
+        ({ nodeRects, zoneRects, routes } = seededPass(onlyPins, {}, {}, (id) => centre(fresh.abs.get(`n:${id}`))));
+      }
     }
   }
 
@@ -461,11 +691,11 @@ export function viewProjection(model, view) {
 }
 
 // a view is laid out like the graph, over the view's projection, seeded from its previous entry (BF8-R1)
-const layoutView = (sub, prev) => layoutGraph(sub, {
+const layoutView = (sub, prev, stats) => layoutGraph(sub, {
   nodes: isObj(prev?.nodes) ? prev.nodes : {}, zones: isObj(prev?.zones) ? prev.zones : {}, edges: isObj(prev?.edges) ? prev.edges : {},
-});
+}, stats);
 
-async function layoutViews(drawn, seeds = {}) {
+async function layoutViews(drawn, seeds = {}, stats) {
   const views = (Array.isArray(drawn.views) ? drawn.views : []).filter((v) => isObj(v) && typeof v.id === 'string');
   const out = {};
   // views that project to the same zones, nodes and edges (a system, a deployment and a trust view over the same zones) have the
@@ -473,7 +703,7 @@ async function layoutViews(drawn, seeds = {}) {
   const groupsOf = new Map();
   for (const v of [...views].sort(byId)) {
     const sub = viewProjection(drawn, v);
-    out[v.id] = await layoutView(sub, seeds[v.id]);
+    out[v.id] = await layoutView(sub, seeds[v.id], stats);
     const key = JSON.stringify([sub.zones.map((z) => [z.id, z.label, z.parent]), sub.nodes.map((n) => [n.id, n.zone, n.title, n.sub, n.paths]), sub.edges.map((e) => [e.from, e.to, e.type])]);
     if (!groupsOf.has(key)) groupsOf.set(key, await layoutGroups(sub));
     const groups = groupsOf.get(key);
@@ -705,7 +935,7 @@ const groupBoxSize = (g) => nodeSize({ title: g.label, sub: [`${g.nodes.length} 
 export const PACK_W = 1460;
 const PACK_GAP = { x: 28, y: 60 };
 const PACK_ZONE_GAP = { x: 44, y: 56 };
-const LABEL_CHAR = 7.6; // a zone or frame label's width per character, so a container is never narrower than its label
+const LABEL_CHAR = 8.2; // a zone or frame label's width per character (11px capitals with letter spacing draw at 7.0-8.1), so a container is never narrower than its label
 const BOWS = [0, 24, 48, 80, 120]; // the bows a direct line tries, smallest first
 const PORT_STEP = 14; // the lines on one side of a box meet it this far apart where the side allows (BUG-67) ...
 const PORT_MIN = 5; // ... and never closer than this
@@ -1073,8 +1303,12 @@ function withExtra(base, extra) {
 function routeDetour(starts, goals, boxes, labels, used, avoid = null, work = null, lanes = null) {
   const ends = [...starts, ...goals].map((e) => ({ ...e, s: stubOf(e.p, e.side) }));
   const grid0 = gridOf(boxes);
-  let xs = withExtra(grid0.xs, ends.map((e) => r2(e.s.x))), ys = withExtra(grid0.ys, ends.map((e) => r2(e.s.y)));
+  // BUG-81: an open frame's title is no box, so the grid has no column beside it: its two sides get one, DETOUR_CLEAR out
+  const beside = labels.filter((r) => r.id.startsWith('f:')).flatMap((r) => [r2(r.x - DETOUR_CLEAR), r2(r.x + r.w + DETOUR_CLEAR)]);
+  let xs = withExtra(grid0.xs, [...ends.map((e) => r2(e.s.x)), ...beside]), ys = withExtra(grid0.ys, ends.map((e) => r2(e.s.y)));
   if (lanes) { xs = withExtra(xs, lanes.xs); ys = withExtra(ys, lanes.ys); }
+  // the rects a step's label cost tests: a zone label as it is, a frame title grown by LINE_CLEAR (BUG-81: kept off as keepOff has it)
+  const labelRects = labels.map((r) => (r.id.startsWith('f:') ? { x: r.x - LINE_CLEAR, y: r.y - LINE_CLEAR, w: r.w + 2 * LINE_CLEAR, h: r.h + 2 * LINE_CLEAR } : r));
   const nx = xs.length, ny = ys.length, at = (i, j) => ({ x: xs[i], y: ys[j] });
   const node = (pt) => xs.indexOf(r2(pt.x)) * ny + ys.indexOf(r2(pt.y));
   const startNodes = new Map(), goalNodes = new Map();
@@ -1124,7 +1358,7 @@ function routeDetour(starts, goals, boxes, labels, used, avoid = null, work = nu
           const cap = laneRoom(p, q);
           if (n >= cap) c += DETOUR_FULL * (n - cap + 1);
         }
-        if (labels.some((r) => segCrosses(p, q, r))) c += DETOUR_LABEL;
+        if (labelRects.some((r) => segCrosses(p, q, r))) c += DETOUR_LABEL;
         if (avoid) {
           // (runAlong's own first test, on the bounding boxes, made once per line instead of once per step and line)
           const sb = { x0: Math.min(p.x, q.x), y0: Math.min(p.y, q.y), x1: Math.max(p.x, q.x), y1: Math.max(p.y, q.y) };
@@ -1628,7 +1862,6 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth, capFlag 
   const members = new Set(open ? g.list.find((x) => x.id === open).nodes : []);
   const zones = [...sub.zones].sort(byId);
   const known = new Set(zones.map((z) => z.id));
-  const labelW = (text, pad) => up10(String(text).length * LABEL_CHAR + pad.left + 24);
   const root = { id: 'root', pad: { top: 0, left: 0, right: 0, bottom: 0 }, children: [], minW: 0 };
   const zoneNode = new Map(zones.map((z) => [z.id, { id: `z:${z.id}`, zone: z.id, pad: ZONE_PAD, children: [], minW: labelW(z.label ?? z.id, ZONE_PAD) }]));
   for (const z of zones) (z.parent !== undefined && known.has(z.parent) && z.parent !== z.id ? zoneNode.get(z.parent) : root).children.push(zoneNode.get(z.id));
@@ -1815,6 +2048,11 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth, capFlag 
     // detour (routeDetour) on the sides its cheapest detour leaves and enters by
     const boxes = leaves.map((l) => ({ id: l.id, ...box(l) }));
     const labels = zones.map((z) => { const r = out.zones[z.id]; return { id: `z:${z.id}`, x: r.x, y: r.y, w: Math.min(r.w, labelW(z.label ?? z.id, ZONE_PAD) - 12), h: ZONE_PAD.top - 8 }; });
+    // BUG-81: the open group's frame title (its label and node count, at the frame's top left) is kept clear like a zone label
+    if (frame) {
+      const r = out.nodes[frame.id], text = g.list.find((x) => x.id === open).label;
+      labels.push({ id: `f:${frame.id}`, x: r.x, y: r.y, w: Math.min(r.w, labelW(text, FRAME_PAD) - 12), h: FRAME_PAD.top - 2 });
+    }
     const obstacles = [...boxes, ...labels];
     const keepOff = (a, b) => ({ others: obstacles.filter((r) => r.id !== a && r.id !== b), own: boxes.filter((r) => r.id === a || r.id === b),
       grow: LINE_CLEAR + (PEER_GAP * (pairs.get(`${a}>${b}`).size - 1)) / 2 });
@@ -2229,7 +2467,9 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth, capFlag 
   const rowRoom = Math.floor(growth * baseH);
   if (capFlag) capFlag.baseH = baseH;
   for (let pass = 0; pass < WIDEN_PASSES && drawn.demands.length; pass++) {
-    const next = widen(wide, drawn.demands, bandsOf(), drawn.obstacles, heldOf(), rowRoom);
+    // (the open frame's title, which the lines keep clear of, is no box a channel's free width is measured to: counted as one, it
+    // widened the gaps under a tighter growth cap into a taller state than a looser cap drew, against l27b)
+    const next = widen(wide, drawn.demands, bandsOf(), drawn.obstacles.filter((r) => !r.id.startsWith('f:')), heldOf(), rowRoom);
     if (!next) break;
     wide = next;
     drawn = draw(wide);
@@ -2361,12 +2601,17 @@ export function crowdingOf(edges, typeN, isGroup) {
 // ports are) - whose pill keeps BADGE_GAP off every pill placed before it: of those, the one over the fewest other lines of the
 // state (BUG-74: a pill sitting on another line reads as that line's count; a line counted with the width the viewer spreads its
 // types over), then over the fewest of their middle lines, then off the boxes and zone labels, then the nearest the middle; failing
-// any clear of the pills, the one overlapping them least. A point is the route's (a bowed line's drawn curve, a detour's polyline)
+// any clear of the pills, the one overlapping them least. BUG-81: a point clear of the boxes, zone labels and the open frame's title
+// is taken first (moving a pill placed before when that clears one), and a pill on a box costs as much as a pill on another line:
+// the points are ranked by the lines and boxes they sit on together, then as above, and a pill's `lines` counts both, so the
+// residue pass moves a line to clear a pill off a box as it does to clear it off another line. A point is the route's (a bowed line's drawn curve, a detour's polyline)
 // at that share of its length, moved across it by the type's offset, as the viewer moves the line.
 const BADGE_H = 17;
 const BADGE_CHAR = 6.4;
 const BADGE_GAP = 4;
 const BADGE_STEP = 0.02;
+const BADGE_SHIFT = 3; // px: a badge may sit this far (or twice) across its line, never off it (BADGE_H / 2 keeps the line under the pill)
+const BADGE_SHIFTS = [0, BADGE_SHIFT, -BADGE_SHIFT, 2 * BADGE_SHIFT, -2 * BADGE_SHIFT];
 const badgeWidth = (count) => 10 + BADGE_CHAR * String(count).length; // the viewer's drawAgg pill
 function routeDrawn(route) {
   const s = route.sections[0], b = s.bendPoints ?? [];
@@ -2427,43 +2672,49 @@ function placeBadges(edges, typeN, groupIds, obstacles) {
   const best = (cands, ok) => {
     let b = null;
     for (const c of cands) {
-      if (ok(c) && (!b || (c.lines - b.lines || c.middles - b.middles || c.boxes - b.boxes) < 0)) b = c;
+      if (ok(c) && (!b || (c.lines + c.boxes - b.lines - b.boxes || c.lines - b.lines || c.middles - b.middles || c.boxes - b.boxes) < 0)) b = c;
       if (b && !b.lines && !b.boxes) break; // (BUG-93: none is cheaper than this one, and an equal one comes later)
     }
     return b;
   };
   for (const w of want) {
-    const pts = routeDrawn(edges[w.key]), bw = badgeWidth(w.count), lens = stretchLens(pts);
-    w.cands = shares.map((f) => {
-      const p = alongPoly(pts, f, lens), x = p.x + p.nx * w.off, y = p.y + p.ny * w.off;
+    const pts = routeDrawn(edges[w.key]), bw = badgeWidth(w.count), lens = stretchLens(pts), along = shares.map((f) => alongPoly(pts, f, lens));
+    // BUG-81: after every point on the line itself, the same points moved across it by BADGE_SHIFT or twice that, either way (a
+    // pill still touching its line): two lines between neighbouring boxes are closer than a pill is tall, and the pill of one can
+    // clear the boxes only by moving off the other's
+    w.cands = BADGE_SHIFTS.flatMap((shift) => along.map((p) => {
+      const x = p.x + p.nx * (w.off + shift), y = p.y + p.ny * (w.off + shift);
       const r = { x: x - bw / 2, y: y - BADGE_H / 2, w: bw, h: BADGE_H };
       // (BUG-93: what a point costs - the lines it sits on, their middle lines, the boxes - is worked out when first read, and `best`
       // stops at a point that costs nothing: no later point can beat it, a tie going to the earlier. The pick is the same)
       return new Point(x, y, r, w.key, tests);
-    });
-    let pick = best(w.cands, (c) => !clash(c.r));
+    }));
     // no free point: a point whose only clash is one pill placed before, when that pill has another point clear of the rest and of
-    // this one (two short lines between neighbouring boxes cannot both take the middle)
-    if (!pick) {
+    // this one (two short lines between neighbouring boxes cannot both take the middle). BUG-81: a point clear of the boxes comes
+    // first, by moving a pill or not; a point on a box only when none is
+    const moved = (clear) => {
       for (const c of w.cands) {
+        if (clear && c.boxes) continue;
         const hit = placed.filter((o) => pillOverlap(c.r, o.c.r, BADGE_GAP) > 0);
         if (hit.length !== 1) continue;
         const o = hit[0], free = (c2) => !clash(c2.r, o) && !pillOverlap(c2.r, c.r, BADGE_GAP);
-        const move = best(o.w.cands, free);
-        if (move) { o.c = move; pick = c; break; }
+        const move = best(o.w.cands, (c2) => free(c2) && !(clear && c2.boxes));
+        if (move) { o.c = move; return c; }
       }
-    }
-    pick ??= w.cands.reduce((m, c) => (clash(c.r) < clash(m.r) ? c : m));
+      return null;
+    };
+    let pick = best(w.cands, (c) => !c.boxes && !clash(c.r)) ?? moved(true) ?? best(w.cands, (c) => !clash(c.r)) ?? moved(false)
+      ?? w.cands.reduce((m, c) => (clash(c.r) < clash(m.r) ? c : m));
     // BUG-84: a free point still on another line, where a point on fewer lines is taken by one pill placed before: that pill
     // moves to another of its points clear of the rest and of this one, and on no more lines than where it was (the better
-    // points first)
+    // points first). (BUG-81: neither pill moves onto more boxes than it sat on)
     if (pick.lines && !clash(pick.r)) {
       const worse = (a, b) => (a.lines - b.lines || a.middles - b.middles || a.boxes - b.boxes) > 0;
-      const better = w.cands.filter((c) => worse(pick, c)).sort((a, b) => a.lines - b.lines || a.middles - b.middles || a.boxes - b.boxes);
+      const better = w.cands.filter((c) => worse(pick, c) && c.boxes <= pick.boxes).sort((a, b) => a.lines - b.lines || a.middles - b.middles || a.boxes - b.boxes);
       for (const c of better) {
         const hit = placed.filter((o) => pillOverlap(c.r, o.c.r, BADGE_GAP) > 0);
         if (hit.length !== 1) continue;
-        const o = hit[0], move = best(o.w.cands, (c2) => !clash(c2.r, o) && !pillOverlap(c2.r, c.r, BADGE_GAP) && !worse(c2, o.c));
+        const o = hit[0], move = best(o.w.cands, (c2) => !clash(c2.r, o) && !pillOverlap(c2.r, c.r, BADGE_GAP) && !worse(c2, o.c) && c2.boxes <= o.c.boxes);
         if (move) { o.c = move; pick = c; break; }
       }
     }
@@ -2476,8 +2727,8 @@ function placeBadges(edges, typeN, groupIds, obstacles) {
   for (const route of Object.values(edges)) {
     if (route.badges) route.badges = Object.fromEntries(Object.keys(route.badges).sort().map((t) => [t, route.badges[t]]));
   }
-  // (BUG-84) the pills as placed, and how many other lines each sits on, for the badge pass of the drawing
-  return placed.map(({ w, c }) => ({ key: w.key, type: w.type, off: w.off, w: badgeWidth(w.count), r: c.r, lines: c.lines }));
+  // (BUG-84) the pills as placed, and how many other lines and boxes each sits on (BUG-81), for the badge pass of the drawing
+  return placed.map(({ w, c }) => ({ key: w.key, type: w.type, off: w.off, w: badgeWidth(w.count), r: c.r, lines: c.lines + c.boxes }));
 }
 
 async function layoutGroups(sub) {
@@ -2493,7 +2744,7 @@ async function layoutGroups(sub) {
 // ---------------------------------------------------------------------------
 // ER view
 
-async function layoutEr(model, seed) {
+async function layoutEr(model, seed, stats) {
   const entities = [...(model.entities ?? [])].sort(byId);
   const sizes = { entities: new Map(entities.map((e) => [e.id, entitySize(e)])) };
   const sides = portSides(model);
@@ -2504,7 +2755,7 @@ async function layoutEr(model, seed) {
   let routes;
 
   if (!seeded) {
-    const { abs, routes: elkRoutes } = await elkErLayout(model, sizes, sides);
+    const { abs, routes: elkRoutes } = await elkErLayout(model, sizes, sides, stats);
     rects = new Map(entities.map((e) => [e.id, abs.get(`en:${e.id}`)]));
     routes = new Map(keyed.map(({ key }, i) => [key, elkRoutes.get(`r:${i}`) ?? []]));
   } else {
@@ -2572,10 +2823,12 @@ function portPoint(model, rectOf, side, sides) {
 /**
  * Lay out a model. The model is assumed valid (the CLI validates first).
  * @param {object} model parsed architecture.model.json
- * @param {{layout?: object}} [opts] layout = a previous architecture.layout.json, used as seeds
+ * @param {{layout?: object, stats?: {freshElkRuns?: number, erPasses?: number}}} [opts] layout = a previous architecture.layout.json, used as seeds;
+ *   stats = an observer object: stats.freshElkRuns is set to the number of fresh ELK runs a seeded layout needed (BUG-78 check),
+ *   stats.erPasses to the number of ELK passes the ER layout ran (BF9-R4)
  * @returns {Promise<object>} the architecture.layout.json content
  */
-export async function layoutModel(model, { layout } = {}) {
+export async function layoutModel(model, { layout, stats } = {}) {
   const seed = seedOf(layout);
   // a section node (BUG-22, `parent` set) is listed in its parent's detail panel and drawn in no view, so it takes no
   // room on the graph: no box of its own, and none in its zone
@@ -2583,11 +2836,12 @@ export async function layoutModel(model, { layout } = {}) {
   const drawn = sections.size
     ? { ...model, nodes: model.nodes.filter((n) => !sections.has(n.id)), edges: (model.edges ?? []).filter((e) => !sections.has(e.from) && !sections.has(e.to)) }
     : model;
-  const graph = await layoutGraph(drawn, seed);
-  const er = await layoutEr(model, seed);
+  if (stats) { stats.freshElkRuns = 0; stats.erPasses = 0; }
+  const graph = await layoutGraph(drawn, seed, stats);
+  const er = await layoutEr(model, seed, stats);
   const out = { schemaVersion: LAYOUT_SCHEMA_VERSION, graph, er };
   // each model view laid out on its own (BUG-51); a model without views keeps the old three-key file
-  if (Array.isArray(model.views) && model.views.length) out.views = await layoutViews(drawn, seed.views);
+  if (Array.isArray(model.views) && model.views.length) out.views = await layoutViews(drawn, seed.views, stats);
   return out;
 }
 

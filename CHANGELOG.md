@@ -13,6 +13,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The viewer's Explorer: a docked panel left of the graph, open by default, with an ARIA folding tree and Folder, Component and Flow lenses, coverage marks (read by an explorer, owned but not read, not mapped), cross-highlighting with the graph, file and folder detail, a Show files action on a component, file search and `#file=<path>` deep links. A map without an index still renders, with a tree derived from the model.
 - The committed map of this repository carries its file index, and `docs/architecture/archmap.html` is re-rendered with it.
 
+## [1.3.3] - 2026-12-16
+
+### Added
+
+- Zoom and pan on every figure: Ctrl/Cmd+wheel and pinch (Safari gestures included) zoom at the cursor, dragging pans past a 4px threshold, and the `+`, `-`, `0`, `1` and `f` keys step the zoom, show 100% and fit; a plain wheel still scrolls the page. The zoom row floats in the canvas corner over a band reserved for it (BUG-71, BUG-85-7q7, BUG-88-7q7).
+- A selection, search hit, pinned path, opened group or sequence step is revealed in the canvas by the least scroll, and each view keeps its own camera (BUG-72).
+- A print stylesheet: controls are hidden and a drawing prints whole, fitted to the page and never larger than its natural size (BUG-73, BUG-86-7q7).
+- Roving focus in graph and ER figures: one tab stop, arrow keys, Home, End and Escape, with the keys stated in the ER panel (BUG-80, BUG-91-7q7, BUG-96-7q7).
+
+### Changed
+
+- Figures are drawn at a standard size: one layout unit is one CSS pixel at 100%. A figure opens at the smaller of 100% and fit, with a legibility floor, and Fit covers both axes and is capped at 100%, so a small drawing is no longer magnified (BUG-70, BUG-77).
+- The canvas has a viewport-relative height, so the diagram starts above the fold; the path finder and help sit behind toggles, and the view tabs and section nav are single scrollable rows with edge fades (BUG-75, BUG-76).
+- The ER layout packs its components within an aspect bound, hub components included, instead of one tall strip (BUG-74, BUG-87-7q7, BUG-93-7q7).
+- A seeded per-view layout that leaves a small view mostly empty is re-compacted. As a noted trade-off, a cheap area estimate decides whether to re-compact, so a seeded zone between about two and three times its compact area keeps its seeded box, in return for no fresh ELK run per graph and view on every update (BUG-78, BUG-98-7q7).
+
+### Fixed
+
+- Small figure text and two low-contrast light-theme zone colours: every SVG text rule is at least 11px (BUG-79).
+- Count badges sit clear of box edges, and lines clear of an open group's frame title (BUG-81).
+- The canvas edge shade darkens in the dark theme instead of glowing light (BUG-84-7q7).
+- Opening the map at a section hash, and jumping to a finding card, land below the sticky nav instead of under it (BUG-89-7q7, BUG-94-7q7).
+- A zone box fits its label in ELK-laid views, and widening a seeded zone never overlaps a neighbouring zone (BUG-90-7q7, BUG-95-7q7).
+- Sequence participant titles are centred, and the opening position considers both axes (BUG-77).
+- The wide ER layout bisects its wrap factors on the assumption that the aspect ratio rises with the factor; where that does not hold and the bisection ends out of bounds, the remaining factors are swept, so an in-bounds layout is never missed (BUG-99-7q7).
+- The committed map is unchanged: 51 nodes, 41 edges, 1 entity, 4 sequences and 6 views; its viewer, `docs/architecture/archmap.html`, is re-rendered with the BF9 changes.
+
 ## [1.3.2] - 2026-12-15
 
 ### Added

@@ -1,0 +1,52 @@
+{
+  "gates": {
+    "test": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-16T09:51:05Z",
+    "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=^v(21|49|50|51|52|53|54|55)  tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "assets/viewer/viewer.js part (1): figureScale gets FIT_TOLERANCE 0.02 (N7: a fit within 0.02 of the floor opens fitted); new exported pure camera functions fitScale, minScale, clampScale, wheelZoom, zoomStep (ZOOM_STOPS ladder), panBounds, clampPan, zoomAt, cameraCentre, cameraFromCentre, revealRect, cameraKey, canvasHeight, scaleButtons (+ ZOOM_MAX/ZOOM_FLOOR/ZOOM_STOPS/FIT_TOLERANCE). Part (2): setFigureScale reads natH from the viewBox, resets a 'manual' zoom to 'auto' on a new drawing, and builds the row [- output +] | [Fit] [100%] (data-zoom in/out, output.zoom aria-live, data-scale fit/full kept, svg.dataset.scaleMode keeps fit/floor/full and gains manual). applyFigureScale is rewritten: explicit svg width/height = nat*k (sizeFigure, floored to 1/100px), canvas height = canvasHeight(natH, opening scale, innerHeight, innerWidth) held across zoom (a horizontal scrollbar is added below the drawing area, not taken from it), auto = figureScale opening rule (re-read once if a scrollbar narrowed the canvas), fit = fitScale on both axes capped at 1, full = k 1, manual = clamped zoom step; a scale change zooms about the canvas centre via zoomAt, a resize clamps the offsets; Fit/100% aria-pressed from scaleButtons(k, fit), +/- disabled at the range ends, readout round(k*100)%. placeFigure uses the opened scale for figureStart and resets scrollTop. The pressed-button inline styles moved to CSS. assets/viewer/viewer.css: .fig-scroll is overflow:auto + display:flex, svg flex:none + margin:auto (centres a small drawing without clipping an overflowing one); dead min-width:980px and mobile min-width:760px removed; rules for .fig-scale .btn[data-zoom], .zoom, .sep, and the pressed [data-scale] button with its own hover rule. tests/viewer.test.mjs: v8's source-text assertion on [\"fit\", \"Fit\"] removed (the built DOM is asserted in v53: two [data-scale] and two [data-zoom] buttons); v21 snap records the node's layout width and asserts an upper bound (nbw <= layout width + 0.5) in every state; new v49-v55. docs/architecture/archmap.html re-rendered with the given command. Visual check: self-map rendered to the scratchpad, screenshots at 1280x800 and 2560x1440 show the 4-node Subagent view at 100% with the same box width (~250px for 'archmap-synthesizer agent') at both widths, readout 100%, Fit and 100% both pressed. Gate: `TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs` from the project dir exit 0, 'ALL PASS: 728/728 cases passed'. Dependants: viewer.js -> render.mjs inlines it unchanged (render deterministic, same byte count twice); export.mjs does not load viewer.js and reads only the first :root block of viewer.css, which is untouched (export.test passes); readme.test, export.test, viewer.test pass; architecture.model.json only names the path, still correct; archmap.html regenerated. viewer.css -> CHANGELOG.md/docs/design.md name it by basename and describe no Fit/100%/min-width behaviour that this changes (grep for fit/100%/min-width found only an unrelated CHANGELOG line about BUG-16); archmap.html path dependants (evals.json, README.md, commands/render.md, SKILL.md, evals README, readme.test) are still correct, since the file is at the same path and was regenerated. Not done, outside this task's files: tests/visual/screenshots.py check_figures could gain 'drawn scale <= 1 on open' (research T2 lists it; it is not in BF9.1's files). Docs (design.md section 7, README, CHANGELOG) are T5 per the research. Design note: on platforms with classic scrollbars the canvas box shrinks by a scrollbar's height when Fit removes the horizontal overflow; the drawing area is held.",
+    "descriptive": "Figures now draw one layout unit per CSS px at 100% at every width: a small view is no longer magnified, Fit fits both axes and never enlarges, canvases have a viewport-relative height, and the row reads - 100% + | Fit | 100%."
+  },
+  "testsAdded": [
+    "v49 fitScale/minScale/clampScale and the figureScale fit tolerance",
+    "v50 wheelZoom, zoomStep ladder, cameraKey map, scaleButtons from k",
+    "v51 panBounds, clampPan, zoomAt (20 seeded cursor-anchoring cases plus bounds), cameraCentre/cameraFromCentre round trip and resize, revealRect",
+    "v52 canvasHeight hug, caps and phone rule",
+    "v53 real browser at 1280x800 and 2560x1440 on a 4-node view: node box equals its layout width, title 12.5 drawn px, Fit <= 100%, 100% is 100%, + and - step with readout and button state, same box size and canvas height at both widths, the built row has two [data-scale] and two [data-zoom] buttons",
+    "v54 real browser at 1280x800 and 2560x1440 on the 30-node map: opening rule, canvas height viewport-relative and held, Fit shows the whole drawing on both axes capped at 1, 100% true size",
+    "v21 extended: an upper bound on the drawn node width in every state",
+    "v55 real browser parity probe at 1280x800 and 2560x1440: every hover-ruled control incl. the new zoom buttons, .grp and .btn.allrel, focus for .ent/.node/.grp"
+  ],
+  "casesAdded": [
+    [
+      "v49",
+      "v50",
+      "v51",
+      "v52",
+      "v53",
+      "v54",
+      "v21"
+    ],
+    "v55",
+    "v55",
+    "v55",
+    "v55",
+    "v55",
+    "v55",
+    "v55",
+    "v55",
+    "v55",
+    "v55",
+    "v55",
+    "v55",
+    "v55"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:85cb60a7b26c9371d08fe389878eed9169b45d43253d776affdbea56bc351483\",\"dirtyDigest\":\"sha256:1bdd3afdc34f39d0a6cb56c318580631e632d33259b9c7091ff71809d560f2f3\",\"dirtyPaths\":{\"assets/viewer/viewer.css\":\"c66dee687b428aa7\",\"assets/viewer/viewer.js\":\"b41883824798c0b4\",\"docs/architecture/archmap.html\":\"de4d429e2be84378\",\"tests/viewer.test.mjs\":\"7e568a7a1d8924b5\"},\"head\":\"d1c18e3\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"assets/viewer/viewer.css\",\"assets/viewer/viewer.js\",\"docs/architecture/archmap.html\",\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:cd7473b6480c8baccfefc395cb6fc3215dc8f7c797ae5566b69777fe57c78681\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}

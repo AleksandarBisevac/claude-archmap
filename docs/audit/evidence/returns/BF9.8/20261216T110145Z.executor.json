@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "full suite: TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs": "pass"
+  },
+  "redFirst": {
+    "at": "2026-12-16T11:12:16Z",
+    "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/viewer.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: v67 (house FAIL) (v67 a participant without a subtitle has its title vertically centred; figureStartXY picks the densest window on both axes; a fit within 0.02 of the floor counts as fitted: the runner locates it in no declared test file) - SELFTEST FAILED: 66/67 cases passed; --case v67 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, PWD; no ignored dependency directory linked from the project root; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
+    "status": "could-not-prove",
+    "source": "red-first-helper"
+  },
+  "outcome": {
+    "technical": "viewer.js: new pure figureStartXY(items, avail, total) -> {x, y} (x from figureStart over all items, y from figureStart on the transposed boxes of the items in that x window); exported; placeFigure now sets scrollLeft and scrollTop from it for floor-opened figures (others open at 0,0); the three setFigureScale callers (graph view, ER, sequence has none) now pass y and h with each item; sequence participant title y is 39 (box centre) when p.sub is empty, 31 otherwise (N12). Fit tolerance (N7, FIT_TOLERANCE 0.02) was already in figureScale from BF9.1, so no code change; v67 adds a case with fit 0.888 vs floor 0.895. Re-rendered docs/architecture/archmap.html with node scripts/render.mjs docs/architecture/architecture.model.json --layout docs/architecture/architecture.layout.json (exit 0). Full suite 741/741 pass. Dependants: tests/readme.test.mjs checks archmap.html embeds the current viewer.js - still correct, re-rendered and the suite passes; viewer.css and export/render untouched - still correct; the v33/v66 hover/focus parity probes pass unchanged.",
+    "descriptive": "A participant box without a subtitle centres its title, floor-opened figures start on the densest window on both axes, and the near-floor fit rule is locked by a test."
+  },
+  "testsAdded": [
+    "v67: figureStartXY picks the densest window on both axes (empty top band, both axes, column-following y, no cut, empty and non-overflowing input); fit 888/1000 counts as fitted; real-browser check that a no-subtitle participant title is within 2px of the box centre while subtitled ones stay above"
+  ],
+  "casesAdded": [
+    "v67"
+  ],
+  "stamp": "audit-stamp: {\"content\":\"sha256:d6b306d4902c61c1fe22cc9555a52dd66f137d924ac157c312b1cb6892106b09\",\"dirtyDigest\":\"sha256:855a735e6af99fdbaab436a7d9bda317ce276fb7b2c5bb5c36d65478e7eda9c1\",\"dirtyPaths\":{\"assets/viewer/viewer.js\":\"1316b10f92f886cc\",\"docs/architecture/archmap.html\":\"263d3435f36afd01\",\"tests/viewer.test.mjs\":\"45ceef23715256af\"},\"head\":\"498463c\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"assets/viewer/viewer.js\",\"docs/architecture/archmap.html\",\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:0aab93292daf66d08cd6aa5f73dc6683992d7f11e4ced6f70467ef136aebe8df\",\"v\":2}",
+  "testsAddGaps": [],
+  "testsAddUnchecked": []
+}
