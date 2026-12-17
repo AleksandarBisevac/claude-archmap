@@ -28,6 +28,10 @@
     "dir": null,
     "strictManifestState": "off"
   },
+  "//executor": "Audit 4.0.0 runs each writing executor as its own claude -p session under this per-session budget; 2.5 USD chosen by the owner 2026-12-17 (plugin recommendation).",
+  "executor": {
+    "writerBudgetUsd": 2.5
+  },
   "//usage": "The repo is public: the ledger stays local (.gitignore) and records a hashed author, never an email.",
   "usage": {
     "enabled": true,
