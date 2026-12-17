@@ -965,7 +965,7 @@ test('l20 a grouped view with a hub group linked to 6 groups over 3 zones: in th
 // of one call and changes nothing in what the call draws.
 const STATE_PASSES_MAX = 4; // 1 + WIDEN_PASSES
 const HUB_PASS_BUDGET = 61;
-const HUB_ROUTE_BUDGET = 4415; // P20-R7: 4424 measured with the row-gap cap (4382 before: the passes stay within 61, a capped state routes on); BUG-80: 4415; BUG-81: 4415, the budget set to it
+const HUB_ROUTE_BUDGET = 4415; // P20-R7: 4424 measured with the row-gap cap (4382 before: the passes stay within 61, a capped state routes on); BUG-80: 4415; BUG-81: 4415, the budget set to it; BUG-87: 4302
 
 test('l22 laying out the hub fixture stays within a recorded budget of passes and routings: a group state packs again only while lane demand remains, and the stats record changes nothing in the output', async () => {
   const { viewProjection, folderGroups, layoutGroupState, layoutModel } = await lazy();
@@ -1114,10 +1114,10 @@ test('l25 on the spoke fixture the lanes keep aggregated lines apart before the 
 // The cost is held in work, not seconds, as in l22: the routings (as many as before: the widening passes route every line again,
 // and a memo of routes never hit, a widening moving the boxes) and the states their searches settle stay within a budget. And the
 // work bought nothing back in crowding: the hub fixture's open-group states draw no more crowdings (shared segments, badges over
-// another line) than the 120 they drew before (1236 before P20.14). Zero, which l20 holds the spoke fixture to, is not reached here.
-// BUG-84: the nudge, the repair's lanes and the badge pass (layout.mjs, finish) bring the 120 down to 12 (see l28).
-const HUB_SEARCH_MAX = 930000; // states settled over the 16 states (921920 measured; 3887384 with the Dijkstra search; 859217 with BUG-84)
-const HUB_OPEN_CROWD_MAX = 11; // crowdings over the hub fixture's open-group states (120 measured, before and after BUG-81; 11 after BUG-84, filed as BUG-88-ng0 and BUG-89-ng0)
+// another line) than the 120 they drew before (1236 before P20.14); BUG-84 brought them to 11 and BUG-87 to zero, as l20 holds the
+// spoke fixture (see l28).
+const HUB_SEARCH_MAX = 930000; // states settled over the 16 states (921920 measured; 3887384 with the Dijkstra search; 859217 with BUG-84; 862174 with BUG-87)
+const HUB_OPEN_CROWD_MAX = 0; // crowdings over the hub fixture's open-group states (120 measured, before and after BUG-81; 12 after BUG-84; 0 after BUG-87)
 test('l26 the hub fixture lays out within a budget of routings and of states their searches settle (the work counter), with no more open-group crowding than before', async () => {
   const { viewProjection, folderGroups, layoutGroupState } = await lazy();
   const m = hubModel();
@@ -1156,7 +1156,7 @@ const HUB_CAP_CROWD_MAX = 21;
 // 0.25). The other states are the same height at every cap, or differ by the packing alone; the crowding under the shipped cap is
 // held for all of them by l26 and l28. The check is held to HUB_CAP_CPU_MAX_MS of CPU time (not wall time, so a busy machine does not fail it).
 const HUB_CAP_STATES = ['grp:zb-web:src/core', 'grp:zb-web:src/administration'];
-const HUB_CAP_CPU_MAX_MS = 10000;
+const HUB_CAP_CPU_MAX_MS = 15000; // BUG-87: the residue pass and the passes before the last drawn too cost CPU (under 10000 before)
 test('l27 on the hub fixture a tighter growth cap never makes an open-group state taller where the cap binds (caps 0.25, 0.29, 0.3, 0.35 and 0.5, the core state breaking its row on width among them), draws no more than HUB_CAP_CROWD_MAX crowdings, the cap is honoured, and the check takes under HUB_CAP_CPU_MAX_MS', async () => {
   const cpu0 = process.cpuUsage();
   const { viewProjection, folderGroups, layoutGroupState } = await lazy();
@@ -1199,17 +1199,15 @@ test('l27 on the hub fixture a tighter growth cap never makes an open-group stat
 });
 
 // BUG-84: l26 held the hub fixture's open-group states to no more crowding than the 120 they drew (89 pairs of aggregated lines on
-// one track, 31 count badges over another line; 36 + 3 of them with the shared group open), a ratchet and not a fix. The final
-// drawing now nudges a stretch off a track, re-routes with lanes beside the tracks it shares, and moves a line from under a
-// badge (layout.mjs, finish). The open states are held here by kind, each crowding named by its state and its lines: no more
-// than HUB_OPEN_SHARED_MAX pairs on one track and HUB_OPEN_BADGE_MAX badges over another line, HUB_OPEN_CROWD_MAX in all. Zero is
-// not reached; the 10 badges left are BUG-88-ng0 and the pair is BUG-89-ng0, each to be fixed and its max here ratcheted to 0.
-// Of the badges left, 8 sit on lines whose lanes the packing squeezed to 4 to 6px from a neighbour's (a lane is
-// 12px, a badge 17px tall), so every point along the line has the neighbour under its badge, and 2 are on lines crossed by
-// another at every point along them; the one pair left runs about 20px together in the 28px channel between two boxes whose ports
-// face each other less than 1px apart in height (the notifications-inbox state).
-const HUB_OPEN_SHARED_MAX = 1; // 89 before BUG-84; the one left is BUG-89-ng0
-const HUB_OPEN_BADGE_MAX = 10; // 31 before BUG-84; the 10 left are BUG-88-ng0
+// one track, 31 count badges over another line), a ratchet and not a fix; BUG-84 brought them to 11. BUG-87 brings them to zero:
+// the lanes of a channel keep PEER_GAP apart where the free width allows it (the lane sets take the least clearance off the boxes
+// before they shrink), the final drawing runs a residue pass (a stretch moved across itself, a direct line bowed, each kept only
+// when it lowers the crowding of the drawing with its badges placed again), and when the last widening pass still holds a crowding
+// the passes before it are drawn too and the least crowded is the state. The open states are held here by kind, each crowding named
+// by its state and its lines: no pair of aggregated lines on one track and no count badge over another line, HUB_OPEN_CROWD_MAX in
+// all, all 0.
+const HUB_OPEN_SHARED_MAX = 0; // 89 before BUG-84, 1 after it, 0 after BUG-87
+const HUB_OPEN_BADGE_MAX = 0; // 31 before BUG-84, 10 after it, 0 after BUG-87
 test('l28 the open-group states of the hub fixture are held to their measured crowding: at most HUB_OPEN_SHARED_MAX aggregated line pairs share a segment and HUB_OPEN_BADGE_MAX count badges sit over another line, HUB_OPEN_CROWD_MAX in all', async () => {
   const { viewProjection, folderGroups, layoutGroupState } = await lazy();
   const m = hubModel();

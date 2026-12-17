@@ -1254,6 +1254,12 @@ const NUDGE_SHARE = TRACK_SHARE - TRACK_GAP;
 const NUDGE_STEPS = [DETOUR_LANE, 8, 6, 4];
 const NUDGE_ROUNDS = 2;
 const REPAIR_ROUNDS = 2;
+const RESIDUE_ROUNDS = 3; // BUG-87: the most rounds of the residue pass
+const RESIDUE_SLACK = 6; // BUG-87: how many crowdings over the best drawing so far a drawing may hold and still be taken through the residue pass
+const RESIDUE_EVALS = 30; // BUG-87: the most times it places the badges again in one drawing
+const BOW_STEP = 6; // BUG-87: how far (px) the residue pass bows a direct line by each try, out to BOW_REACH
+const BOW_REACH = 90;
+const RESIDUE_REACH = 60; // BUG-87: the furthest (px) the residue pass moves a stretch
 const BADGE_NUDGES = Array.from({ length: 47 }, (_, i) => i + 2); // every whole px from 2 to 48 (4, 6, 8, 12, ... left some tracks of the crowded channels out)
 // a detour's points without repeats (a jog's two points) and without the points inside a straight run: its corners, or null when
 // it is not orthogonal throughout
@@ -1313,12 +1319,13 @@ function laneDetours(routes, boxes, settle = false) {
       r.segs.push(s);
       if (i === 1 || i === pts.length - 1 || p === q) continue; // a jog stays at its port's stub
       // the free width beside the stretch: the nearest box on either side that overlaps it lengthwise
-      s.min = -Infinity; s.max = Infinity;
+      s.min = -Infinity; s.max = Infinity; s.minR = -Infinity; s.maxR = Infinity;
+      const MR = M - LINE_CLEAR; // BUG-87: the least clearance, the spread of the pair's types and a pixel
       for (const b of boxes) {
         const a0 = hor ? b.x : b.y, a1 = hor ? b.x + b.w : b.y + b.h, c0 = hor ? b.y : b.x, c1 = hor ? b.y + b.h : b.x + b.w;
         if (a1 <= s.lo - M || a0 >= s.hi + M) continue;
-        if (c1 <= s.c) s.min = Math.max(s.min, c1 + M - s.c);
-        else if (c0 >= s.c) s.max = Math.min(s.max, c0 - M - s.c);
+        if (c1 <= s.c) { s.min = Math.max(s.min, c1 + M - s.c); s.minR = Math.max(s.minR, c1 + MR - s.c); }
+        else if (c0 >= s.c) { s.max = Math.min(s.max, c0 - M - s.c); s.maxR = Math.min(s.maxR, c0 - MR - s.c); }
       }
       const k = hor ? 'h' : 'v';
       if (!byLine.has(k)) byLine.set(k, []);
@@ -1350,11 +1357,12 @@ function laneDetours(routes, boxes, settle = false) {
   const laneSet = (comp, lane) => {
     const n = comp.length;
     const L = Math.max(...lane) + 1, mid = (comp[0].c + comp[n - 1].c) / 2;
-    for (const f of [1, 0.75, 0.5, 1 / 3, 0.25]) {
+    for (const [f, relax] of [[1, false], [0.75, false], [0.75, true], [0.5, false], [1 / 3, false], [0.25, false]]) {
       // lane x lies at base + x * g; the bases that keep every stretch within its own free width, the one nearest centring the
-      // lanes on the middle of the set's lines
+      // lanes on the middle of the set's lines. BUG-87: a lane under PEER_GAP apart crowds the badge of one onto the other, so
+      // before the lanes shrink past it they take the free width left with the least clearance off the boxes (`relax`)
       const g = DETOUR_LANE * f;
-      const lo = Math.max(...comp.map((s, i) => s.c + s.min - lane[i] * g)), hi = Math.min(...comp.map((s, i) => s.c + s.max - lane[i] * g));
+      const lo = Math.max(...comp.map((s, i) => s.c + (relax ? s.minR : s.min) - lane[i] * g)), hi = Math.min(...comp.map((s, i) => s.c + (relax ? s.maxR : s.max) - lane[i] * g));
       if (hi < lo) continue;
       const base = Math.min(Math.max(mid - ((L - 1) / 2) * g, lo), hi);
       return comp.map((s, i) => base + lane[i] * g);
@@ -1400,7 +1408,11 @@ function laneDetours(routes, boxes, settle = false) {
       comp.sort((u, v) => u.c - v.c || (u.r.key < v.r.key ? -1 : u.r.key > v.r.key ? 1 : u.lo - v.lo));
       const pos = laneSet(comp, lanesOf(comp));
       if (pos) { comp.forEach((s, j) => { s.off = pos[j] - s.c; }); return; }
-      const [lo, hi] = shared(comp), n = comp.length;
+      let [lo, hi] = shared(comp);
+      const n = comp.length;
+      // BUG-87: the lanes' spacing stays PEER_GAP at the least where the free width less its margins holds it
+      const [loR, hiR] = [Math.max(...comp.map((s) => s.c + s.minR)), Math.min(...comp.map((s) => s.c + s.maxR))];
+      if (!(hi > lo) || Math.min(DETOUR_LANE, (hi - lo) / (n - 1)) < PEER_GAP) { if (hiR - loR >= (n - 1) * PEER_GAP) { lo = loR; hi = hiR; } }
       if (!(hi > lo)) return;
       const gap = Math.min(DETOUR_LANE, (hi - lo) / (n - 1));
       if (gap < 1.5) return;
@@ -1487,7 +1499,8 @@ function laneDetours(routes, boxes, settle = false) {
       const h = a.hor ? a : b, v = a.hor ? b : a;
       return { x: v.c + v.off, y: h.c + h.off };
     });
-    r.pts = hitsOf(pts, r.keep) <= hitsOf(r.core, r.keep) ? pts : r.core;
+    const slim = { ...r.keep, grow: r.keep.grow - LINE_CLEAR + 1 };
+    r.pts = hitsOf(pts, r.keep) <= hitsOf(r.core, r.keep) || hitsOf(pts, slim) <= hitsOf(r.core, slim) ? pts : r.core;
   }
   return demands;
 }
@@ -1839,7 +1852,9 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth }) {
     // the drawing of the packing the widening settles on (run once, on the last packing): the bows set again, the track repair,
     // the detours written out, the count badges. (P20-R6: none of it feeds the lane demand a widening pass reads, so a packing the
     // widening goes on from does none of it)
-    const finish = () => {
+    // BUG-87: `beat`, when given, is the crowding of a drawing this one is compared with: one that holds more than RESIDUE_SLACK
+    // over it after the passes before the residue pass is not taken further (the crowding it returns is then not final)
+    const finish = (beat = Infinity) => {
       // BUG-80: the lanes of the final drawing, set out again with their corners settled (laneDetours' `settle`)
       for (const d of detours) d.pts = d.orig;
       laneDetours(detours, obstacles, true);
@@ -1948,7 +1963,7 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth }) {
         out.edges[d.key] = { sections: [{ startPoint: p, endPoint: q, bendPoints: bends }] };
       }
       const groupIds = new Set(g.list.map((x) => x.id));
-      const pills = placeBadges(out.edges, typeN, groupIds, obstacles);
+      let pills = placeBadges(out.edges, typeN, groupIds, obstacles);
       // BUG-84: the badge pass. A count badge placeBadges could only put over another line (every point along its own line is on
       // one) is cleared by moving a line: its own, or one that runs under it. Each such line (in key order) tries a stretch moved
       // across itself by BADGE_NUDGES (a detour's stretches that run under a crowded badge), then a route of its own around the
@@ -2009,9 +2024,123 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth }) {
         }
         if (moved) {
           for (const r of Object.values(out.edges)) delete r.badges;
-          placeBadges(out.edges, typeN, groupIds, obstacles);
+          pills = placeBadges(out.edges, typeN, groupIds, obstacles);
         }
       }
+      // BUG-87: the residue pass. What the passes above leave (a badge over another line, a pair of aggregated lines on one track)
+      // is taken line by line: each line involved (in key order) has each stretch moved across itself a pixel at a time, the
+      // nearest first, and the first move that keeps it off every box and lowers the crowding of the drawing (the badges placed
+      // again for it) is drawn; a move that lowers nothing is undone. At most RESIDUE_ROUNDS rounds.
+      const isAgg = (k) => { const [a, b] = k.split('>'); return groupIds.has(a) || groupIds.has(b); };
+      const sharedWith = (k, pts, keys, all, bbs = null) => {
+        if (!isAgg(k)) return [];
+        const bb = boxOfPts(pts), out2 = [];
+        keys.forEach((o, j) => { if (o !== k && isAgg(o) && bboxNear(bb, bbs ? bbs[j] : boxOfPts(all[j]), TRACK_GAP) && tracksOf(pts, [all[j]])) out2.push(o); });
+        return out2;
+      };
+      const crowdNow = () => {
+        const ks = Object.keys(out.edges).sort(), al = ks.map((o) => routeDrawn(out.edges[o]));
+        return pills.reduce((n, b) => n + b.lines, 0) + ks.reduce((n, k, i) => n + sharedWith(k, al[i], ks, al).length, 0) / 2;
+      };
+      if (crowdNow() > beat + RESIDUE_SLACK) return crowdNow();
+      let evals = 0; // the badge placements the residue pass makes, at most RESIDUE_EVALS
+      const total0 = (ps) => ps.reduce((n, b) => n + b.lines, 0);
+      for (let round = 0; round < RESIDUE_ROUNDS; round++) {
+        const keys = Object.keys(out.edges).sort(), all = keys.map((o) => routeDrawn(out.edges[o]));
+        const movers = new Set();
+        for (const b of pills) {
+          if (!b.lines) continue;
+          movers.add(b.key);
+          keys.forEach((o, j) => { if (o !== b.key && polyEnters(all[j], b.r, (PEER_GAP * (typeN.get(o).size - 1)) / 2)) movers.add(o); });
+        }
+        keys.forEach((k, i) => { if (sharedWith(k, all[i], keys, all).length) movers.add(k); });
+        if (!movers.size) break;
+        const total = (ps) => ps.reduce((n, b) => n + b.lines, 0);
+        let better = 0;
+        for (const k of [...movers].sort()) {
+          const sec = out.edges[k].sections[0], l = lineOf.get(k);
+          const bent = (sec.bendPoints ?? []).length;
+          let c = bent > 1 ? cornersOf(routeDrawn(out.edges[k])) : null;
+          if (bent > 1 && (!c || c.length < 4)) continue;
+          const kp = keepOff(l.a, l.b), keep = { ...kp, grow: kp.grow - LINE_CLEAR + 1 }; // (the least clearance off the boxes: the spread and a pixel)
+          const live = () => {
+            const ks = Object.keys(out.edges).sort(), al = ks.map((o) => routeDrawn(out.edges[o]));
+            const bbs = al.map(boxOfPts), sp = ks.map((o) => (PEER_GAP * (typeN.get(o).size - 1)) / 2);
+            return { ks, al, bbs, sp, mine: sharedWith(k, routeDrawn(out.edges[k]), ks, al, bbs).length };
+          };
+          let cur = live(), score = total(pills) + cur.mine, old = routeDrawn(out.edges[k]), bb0 = bboxOf(old);
+          let hits = hitsOf(old, keep), was = out.edges[k], badges = Object.fromEntries(Object.entries(out.edges).map(([o, r]) => [o, r.badges]));
+          // draws the line k as `next` (a section) when that keeps it off the boxes and lowers the crowding of the drawing
+          const attempt = (next) => {
+            out.edges[k] = { sections: [next] };
+            const np = routeDrawn(out.edges[k]), nb = bboxOf(np), nl = stretchLens(np), sp = (PEER_GAP * (typeN.get(k).size - 1)) / 2;
+            let ok = false, fresh = null;
+            if (hitsOf(np, keep) <= hits) {
+              const near = sharedWith(k, np, cur.ks, cur.al, cur.bbs).length;
+              // cheap first: the move has to clear a crowded badge (of its own line: a point along it clear of the others) or
+              // lower the pairs on one track, before the badges are placed again
+              const clears = near < cur.mine || pills.some((b) => {
+                if (!b.lines) return false;
+                if (b.key !== k) return polyEnters(old, b.r, sp, bb0) && !polyEnters(np, b.r, sp, nb);
+                for (let f = 1; f * BADGE_STEP < 1 - 1e-9; f++) {
+                  const a = alongPoly(np, f * BADGE_STEP, nl), x = a.x + a.nx * b.off, y = a.y + a.ny * b.off;
+                  const r = { x: x - b.w / 2, y: y - BADGE_H / 2, w: b.w, h: BADGE_H };
+                  if (!cur.ks.some((o, j) => o !== k && polyEnters(cur.al[j], r, cur.sp[j], cur.bbs[j]))) return true;
+                }
+                return false;
+              });
+              if (clears && near <= cur.mine && evals < RESIDUE_EVALS) {
+                evals++;
+                for (const r of Object.values(out.edges)) delete r.badges;
+                fresh = placeBadges(out.edges, typeN, groupIds, obstacles);
+                ok = total(fresh) + near < score;
+              }
+            }
+            if (ok) {
+              pills = fresh; cur = live(); old = routeDrawn(out.edges[k]); bb0 = bboxOf(old); hits = hitsOf(old, keep); was = out.edges[k];
+              badges = Object.fromEntries(Object.entries(out.edges).map(([o, r]) => [o, r.badges])); score = total(pills) + cur.mine; better++;
+              return true;
+            }
+            out.edges[k] = was;
+            for (const [o, bd] of Object.entries(badges)) { if (bd) out.edges[o].badges = bd; else delete out.edges[o].badges; }
+            return false;
+          };
+          if (bent <= 1) {
+            // a direct line (straight or bowed): bowed, further each time, to either side, the nearest bow that helps
+            const p = sec.startPoint, q = sec.endPoint, L = Math.hypot(q.x - p.x, q.y - p.y);
+            if (L < 1) continue;
+            const mid = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }, nx = (q.y - p.y) / L, ny = -(q.x - p.x) / L;
+            const base = bent ? (sec.bendPoints[0].x - mid.x) * nx + (sec.bendPoints[0].y - mid.y) * ny : 0;
+            find: for (let step = BOW_STEP; step <= BOW_REACH; step += BOW_STEP) {
+              for (const d of [-step, step]) {
+                const dev = base + d;
+                if (attempt({ startPoint: p, endPoint: q, bendPoints: [pt({ x: mid.x + nx * dev, y: mid.y + ny * dev })] })) break find;
+              }
+            }
+            continue;
+          }
+          for (let i = 1; i + 2 < c.length && score; i++) {
+            let done = false;
+            for (let step = 1; step <= RESIDUE_REACH && !done; step++) {
+              for (const d of [-step, step]) {
+                const t = moveStretch(c, i, d);
+                if (!t) continue;
+                if (attempt({ startPoint: sec.startPoint, endPoint: sec.endPoint, bendPoints: t.slice(1, -1) })) { c = t; done = true; break; }
+              }
+            }
+          }
+        }
+        if (!better) break;
+      }
+      // the crowding left: the badges over another line and the pairs of aggregated lines on one track
+      const ks = Object.keys(out.edges).sort(), al = ks.map((o) => routeDrawn(out.edges[o]));
+      // the whole crowding first (as the viewer's spread of the types draws it is stricter than the drawing's lines: the lines
+      // themselves count in whole numbers, the spread's in hundredths)
+      const bbs = al.map(boxOfPts);
+      let plain = 0; // (a pill shrunk by a pixel: a line touching it is not under it)
+      for (const b of pills) ks.forEach((o, j) => { if (o !== b.key && polyEnters(al[j], b.r, -1, bbs[j])) plain++; });
+      const pairs = ks.reduce((n, k, i) => n + sharedWith(k, al[i], ks, al).length, 0) / 2;
+      return plain + pairs + Math.max(0, total0(pills) - plain) / 100;
     };
     return { out, unrouted, demands, obstacles, finish };
   };
@@ -2020,6 +2149,7 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth }) {
   // demand did not shrink, keeping the last or the least-demand packing, saved 4 of the hub fixture's 61 passes but put 3 or 6
   // crowdings back into l20's spoke fixture: a pass whose count of short channels grows still widens the gaps a later one needs
   let wide = new Map(), drawn = draw(wide);
+  const drawnAll = [drawn];
   const demand = [drawn.demands.length];
   const baseH = Math.max(0, ...Object.values(drawn.out.zones).map((z) => z.y + z.h));
   const rowRoom = Math.floor(growth * baseH);
@@ -2028,10 +2158,18 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth }) {
     if (!next) break;
     wide = next;
     drawn = draw(wide);
+    drawnAll.push(drawn);
     demand.push(drawn.demands.length);
   }
   if (stats) Object.assign(stats, { passes: demand.length, demand, baseHeight: baseH });
-  drawn.finish();
+  // BUG-87: the demand a pass leaves does not fall from pass to pass (the hub fixture's notifications-inbox state: 12, 4, 2, 9), and
+  // the last drawing is not always the least crowded. When it holds a crowding, the passes before it are drawn too (the later
+  // first) and the one with the fewest crowdings is the state, the later on a tie; a state with none is drawn as it was
+  let crowd = drawn.finish();
+  for (let i = drawnAll.length - 2; crowd && i >= 0; i--) {
+    const c = drawnAll[i].finish(crowd);
+    if (c + 0.5 < crowd) { drawn = drawnAll[i]; crowd = c; } // (a whole crowding fewer: the hundredths are the spread's)
+  }
   const { out, unrouted } = drawn;
   return { nodes: sorted(out.nodes), zones: sorted(out.zones), edges: sorted(out.edges), ...(unrouted.length ? { unrouted: unrouted.sort() } : {}) };
 }
