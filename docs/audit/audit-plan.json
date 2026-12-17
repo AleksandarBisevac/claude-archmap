@@ -22535,8 +22535,10 @@
             "severity": "med",
             "file": "docs/architecture/architecture.layout.json:1",
             "issue": "P20.46-ng0 and P20.47-ng0 each reported that the committed architecture.layout.json differs from a fresh layout of its model (P20.47: not regenerated for its change, which alters which sides detoured lines take in group states). Neither task logged it, and the diff shows no id for it. The file is in the phase diff and last changed at BF9.9, before P20's layout work. P20.47 also named l31 and other layout tests pinned to the exact hub output as a risk, again with no id.",
-            "resolution": "Log both under /audit:bug and regenerate the layout with the pipeline. Add a freshness check if the repo expects the committed layout to match.",
-            "fixTask": "P20.66-ng0"
+            "resolution": "fixed in P20.66-ng0 (7302b13): Log both under /audit:bug and regenerate the layout with the pipeline. Add a freshness check if the repo expects the committed layout to match.",
+            "fixTask": "P20.66-ng0",
+            "commit": "7302b13",
+            "status": "fixed"
           },
           {
             "id": "P20-R65",
@@ -22616,7 +22618,7 @@
             "resolution": "Cosmetic and changes no behaviour or assertion. Log it with an id and batch it into the phase's cleanup task rather than a fix task of its own."
           }
         ],
-        "outcome": "[findings: 75 - 0 high, 13 med, 62 low; 8 with a recorded fix commit]"
+        "outcome": "[findings: 75 - 0 high, 13 med, 62 low; 9 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -37341,7 +37343,7 @@
         {
           "id": "P20.66-ng0",
           "title": "Fix P20-R64: the committed layout is a fixed point of the seeded layout",
-          "status": "in_progress",
+          "status": "done",
           "description": "Phase review P20-R64 asked for a freshness check of docs/architecture/architecture.layout.json. Investigation (BUG-137-ng0): layout.mjs is seeded by design, so the seeded rerun is the freshness definition. Add a test that holds it.",
           "files": [
             "tests/readme.test.mjs",
@@ -37365,13 +37367,13 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "7302b13",
           "outcome": {
             "technical": null,
             "descriptive": null
           },
           "startedAt": "2026-12-17T17:03:25Z",
-          "completedAt": null,
+          "completedAt": "2026-12-17T17:08:18Z",
           "verifiedBy": [],
           "notes": [
             {
@@ -37391,11 +37393,11 @@
             "firstStartedAt": "2026-12-17T17:03:25Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-17T17:03:25Z",
-            "dirtyPaths": 2,
-            "record": "3fc1f0ccd81cd48d934cd5399b494533"
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "7302b13",
+            "at": "2026-12-17T17:08:18Z",
+            "basis": "fix task for phase finding P20-R64; the next phase review round reads it"
           }
         }
       ],
