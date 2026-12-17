@@ -763,7 +763,17 @@ function probeInBrowser(html, chrome, scenario, windowSize = '1440,900', frameWi
   try {
     const probe = `<script>(function(){
       var svg = document.getElementById('arch'), out = {};
+      // BUG-90-ng0: read the settled state, not a frame of the .15s opacity/transform transitions: under machine load the
+      // probe's style reads can land mid-transition. getAnimations() flushes style, so every transition the last change started
+      // is listed; finishing them jumps each to its end value (other animation kinds, e.g. the flow loop, are left alone).
+      function settle(){
+        if (typeof document.getAnimations !== 'function') return;
+        document.getAnimations().forEach(function(a){
+          if (typeof CSSTransition !== 'undefined' && a instanceof CSSTransition) { try { a.finish(); } catch (e) {} }
+        });
+      }
       function snap(label){
+        settle();
         var nodes = Array.prototype.slice.call(svg.querySelectorAll('.node'));
         var nb = nodes[0].querySelector('.nb').getBoundingClientRect();
         out[label] = { cls: svg.getAttribute('class') || '', mode: svg.dataset.scaleMode, nodes: nodes.length,
