@@ -22050,7 +22050,7 @@
     {
       "id": "P20",
       "title": "Explorer MVP: file index and folding tree",
-      "status": "in_progress",
+      "status": "done",
       "description": "Owner decisions: panel docked left of the graph and open by default; the index is a committed sidecar docs/architecture/architecture.files.json; tags in this phase are derived from the model only (component, zone, flow) - team tags file and AI features[] are later phases; no personal marks, no tag command. Maintainer choices: tracked files only, no author names, FILES_CAP = 5000, git only through execFileSync with an argument array, nothing scanned is executed. Index shape (schemaVersion 1): {schemaVersion, commit (= model meta.commit), scope, counts {files, listed, dirs, bytes, lines, skipped, unlisted}, dirs [{d, f: [[name, bytes, lines]], x}], skipped [{dir, files, reason}], collapsed [{dir, files, bytes, lines}], marks {entry, manifests, ci, containers}}; required schemaVersion, commit, counts, dirs; dirs sorted by d in code-unit order, root d is the empty string; f sorted by name; lines null when not read; x = unlisted files (binary, lockfile, minified, over 512 KB, symlink, submodule link); no additionalProperties false. Cap order: unmapped and uncited directories collapse first, largest first, ties by path; mapped and cited files survive. Already delivered by bugfix batch 8 and reused here: scripts/lib/owner.mjs nodeResolver (shared owner rule), aggregateEdges in viewer.js, the wide panel grid with its .dock slot in viewer.css, figureStart/fit. Test ids: use the next free id in each test file (v, r, pc series are partly used); new file tests/fileindex.test.mjs uses fi1.. .",
       "desiredOutcome": "A build writes a deterministic, committed architecture.files.json (tracked files at meta.commit, 5000-row cap with recorded per-folder summaries); render validates and embeds it; the viewer shows a docked Explorer panel left of the wide graph, open by default, with an ARIA folding tree, Folder/Component/Flow lenses, coverage marks, cross-highlighting with the graph, file and folder detail, file search and #file= deep links. Old maps without an index still render (fallback tree from the model). No model-schema change, no agent change, no new token cost.",
       "testGate": [
@@ -22059,7 +22059,7 @@
       "blockedBy": [],
       "baseRef": "d1c18e326da5f20fc1aa373985d3574ef159c42a",
       "branch": "audit/p20-explorer-mvp-file-index-and-fo",
-      "mergedAt": null,
+      "mergedAt": "2026-12-17T21:52:21Z",
       "review": {
         "tool": null,
         "model": "sonnet",
@@ -37957,77 +37957,6 @@
           "word": "sign-off",
           "reason": "Explorer MVP: a committed deterministic architecture.files.json from git ls-tree, an Explorer panel docked left of the wide graph with folder/component/flow lenses, cross-highlighting, file and folder detail, search and #file= links; old maps still render. Three review rounds; every confirmed finding fixed (P20.15-P20.66) or closed with a reason; owner accepted 12 historical intent answers on 2026-12-17. Gate ALL PASS 870/870.",
           "at": "2026-12-17T21:46:35Z"
-        },
-        "signOff": {
-          "answersAccepted": {
-            "keys": [
-              "returns/P20/5c8e11800e9f0882485ddd590b6d723a30bcea19.reviewer.json#P20.44-ng0#intent cannot-tell",
-              "returns/P20/5c8e11800e9f0882485ddd590b6d723a30bcea19.reviewer.json#P20.44-ng0#red-first not-proved",
-              "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json#P20.2#intent diverges",
-              "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json#P20.12-ng0#intent cannot-tell",
-              "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json#P20.13-ng0#intent cannot-tell",
-              "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json#P20.14-ng0#intent cannot-tell",
-              "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json#phase",
-              "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json#P20.23-ng0#intent diverges",
-              "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json#P20.25-ng0#intent diverges",
-              "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json#P20.26-ng0#intent diverges",
-              "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json#P20.37-ng0#intent diverges",
-              "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json#phase"
-            ],
-            "reasons": [
-              "Owner 2026-12-17: accept all 12. Each divergence was closed by a later fix task (P20.28 zero crowding, P20.60 growthRungs by construction, P20.37 own CPU bound, P20.44 merge); the final phase review is clean/matches. The agent edit and the additive thin-fragment meta.sources entry from BUG-70..73 are accepted and go in the 1.4.0 changelog."
-            ],
-            "signatures": [
-              {
-                "key": "returns/P20/5c8e11800e9f0882485ddd590b6d723a30bcea19.reviewer.json#P20.44-ng0#intent cannot-tell",
-                "sha256": "97ebfa8db9fa40a5700afa6d5c11fa1a4c9b5ec5c99511ee230f89e6db4d56e2"
-              },
-              {
-                "key": "returns/P20/5c8e11800e9f0882485ddd590b6d723a30bcea19.reviewer.json#P20.44-ng0#red-first not-proved",
-                "sha256": "97ebfa8db9fa40a5700afa6d5c11fa1a4c9b5ec5c99511ee230f89e6db4d56e2"
-              },
-              {
-                "key": "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json#P20.2#intent diverges",
-                "sha256": "5d39e3587a91ff4d475d89ca17706f2dbceb4708d8558752d2ec893845fb3c70"
-              },
-              {
-                "key": "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json#P20.12-ng0#intent cannot-tell",
-                "sha256": "5d39e3587a91ff4d475d89ca17706f2dbceb4708d8558752d2ec893845fb3c70"
-              },
-              {
-                "key": "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json#P20.13-ng0#intent cannot-tell",
-                "sha256": "5d39e3587a91ff4d475d89ca17706f2dbceb4708d8558752d2ec893845fb3c70"
-              },
-              {
-                "key": "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json#P20.14-ng0#intent cannot-tell",
-                "sha256": "5d39e3587a91ff4d475d89ca17706f2dbceb4708d8558752d2ec893845fb3c70"
-              },
-              {
-                "key": "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json#phase",
-                "sha256": "5d39e3587a91ff4d475d89ca17706f2dbceb4708d8558752d2ec893845fb3c70"
-              },
-              {
-                "key": "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json#P20.23-ng0#intent diverges",
-                "sha256": "19ec08c31fbd8963660c616c40b72326b9d07790c53c06f189ba0f347de1b29d"
-              },
-              {
-                "key": "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json#P20.25-ng0#intent diverges",
-                "sha256": "19ec08c31fbd8963660c616c40b72326b9d07790c53c06f189ba0f347de1b29d"
-              },
-              {
-                "key": "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json#P20.26-ng0#intent diverges",
-                "sha256": "19ec08c31fbd8963660c616c40b72326b9d07790c53c06f189ba0f347de1b29d"
-              },
-              {
-                "key": "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json#P20.37-ng0#intent diverges",
-                "sha256": "19ec08c31fbd8963660c616c40b72326b9d07790c53c06f189ba0f347de1b29d"
-              },
-              {
-                "key": "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json#phase",
-                "sha256": "19ec08c31fbd8963660c616c40b72326b9d07790c53c06f189ba0f347de1b29d"
-              }
-            ]
-          }
         }
       },
       "reviewerRecords": [
@@ -39029,7 +38958,8 @@
         "runId": "2026-12-17T21:51:53Z.2fc0e6",
         "status": "passed",
         "at": "2026-12-17T21:51:53Z"
-      }
+      },
+      "mergedHead": "6b9602504b3a55d63964f50ecb83c890d00c2d25"
     }
   ],
   "fileIndex": {
