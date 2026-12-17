@@ -1542,7 +1542,7 @@ function flowOrder(children, ends, holds) {
 // reset for each, and the grid a list of boxes gives is kept with that list, which a call makes for itself). `stats` (P20-R6), when
 // given, is an object of the caller's that the call fills with the work it did - `passes`, `demand` (the lane demand each pass
 // left), `routes` (the detour routings), `searched` (BUG-81: the states those routings' searches settled) and `baseHeight`
-// (P20-R7: the height of the first packing, before any gap was widened) - and draws nothing differently for.
+// (P20-R7: the height of the first packing, before any gap was widened), `repairs` (BUG-96: the lines the track repair re-routed in the drawing the state keeps) and `repairsTried` (the lines it re-routed over every drawing finished, kept or not, and every cap tried) - and draws nothing differently for.
 // BUG-82: `growth` (the cap on the row gaps' growth, WIDEN_GROWTH unless a test gives another) is a cap that never makes a state
 // taller by being tighter. The height of a packing is not monotone in the cap: a row gap held back leaves demand that the gaps
 // beside the boxes absorb, a container comes out a few px wider and no longer fits beside its neighbour, which goes into a row of
@@ -1554,12 +1554,13 @@ export async function layoutGroupState(sub, g, open, { route = routeDetour, stat
   const caps = [growth, ...GROWTH_STEPS.filter((r) => r > growth && r <= WIDEN_GROWTH)];
   if (caps.length === 1) return layoutGroupStateAt(sub, g, open, { route, stats, growth });
   let best = null;
-  const work = { routes: 0, searched: 0 };
+  const work = { routes: 0, searched: 0, repairsTried: 0 };
   for (const cap of caps) {
     const own = {};
     const st = await layoutGroupStateAt(sub, g, open, { route, stats: own, growth: cap });
     work.routes += own.routes;
     work.searched += own.searched;
+    work.repairsTried += own.repairsTried;
     const h = Math.max(0, ...Object.values(st.zones).map((z) => z.y + z.h));
     if (!best || h < best.h) best = { st, h, own };
   }
@@ -1571,7 +1572,7 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth }) {
   // (`stats.routes` counts the routings; BUG-81: `stats.searched`, the states their searches settled)
   if (stats) {
     const r = route;
-    Object.assign(stats, { routes: 0, searched: 0 });
+    Object.assign(stats, { routes: 0, searched: 0, repairs: 0, repairsTried: 0 });
     route = (starts, goals, boxes, labels, used, avoid = null, work = null, lanes = null) => { stats.routes++; return r(starts, goals, boxes, labels, used, avoid, stats, lanes); };
   }
   const of = g.of;
@@ -1854,6 +1855,7 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth }) {
     // widening goes on from does none of it)
     // BUG-87: `beat`, when given, is the crowding of a drawing this one is compared with: one that holds more than RESIDUE_SLACK
     // over it after the passes before the residue pass is not taken further (the crowding it returns is then not final)
+    const made = { repairs: 0 };
     const finish = (beat = Infinity) => {
       // BUG-80: the lanes of the final drawing, set out again with their corners settled (laneDetours' `settle`)
       for (const d of detours) d.pts = d.orig;
@@ -1953,7 +1955,8 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth }) {
         }
         if (repairs === was) break;
       }
-      if (stats) stats.repairs = repairs;
+      made.repairs = repairs; // (BUG-96: kept with this drawing; the state's stats.repairs is the chosen drawing's, set after the choice)
+      if (stats) stats.repairsTried += repairs;
       for (const d of detours) {
         const p = d.pts[0], q = d.pts[d.pts.length - 1], bends = d.pts.slice(1, -1).map(pt);
         // a detour has two or more bend points (one is a direct line's bow): an L-shaped one gets the middle of its last stretch, a
@@ -2142,7 +2145,7 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth }) {
       const pairs = ks.reduce((n, k, i) => n + sharedWith(k, al[i], ks, al).length, 0) / 2;
       return plain + pairs + Math.max(0, total0(pills) - plain) / 100;
     };
-    return { out, unrouted, demands, obstacles, finish };
+    return { out, unrouted, demands, obstacles, finish, made };
   };
   // P20-R6: a state packs again only while lane demand remains and the widening grows a gap; `stats`, an object of the caller's,
   // is given the passes made and the lane demand (the channels short of their lanes) each left. A rule that stopped once the
@@ -2171,6 +2174,7 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth }) {
     if (c + 0.5 < crowd) { drawn = drawnAll[i]; crowd = c; } // (a whole crowding fewer: the hundredths are the spread's)
   }
   const { out, unrouted } = drawn;
+  if (stats) stats.repairs = drawn.made.repairs; // BUG-96: the chosen drawing's repairs; `repairsTried` counts every drawing finished
   return { nodes: sorted(out.nodes), zones: sorted(out.zones), edges: sorted(out.edges), ...(unrouted.length ? { unrouted: unrouted.sort() } : {}) };
 }
 

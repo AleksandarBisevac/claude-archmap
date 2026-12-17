@@ -1248,3 +1248,31 @@ test('l28 the open-group states of the hub fixture are held to their measured cr
   assert.ok(badges.length <= HUB_OPEN_BADGE_MAX, `${badges.length} count badges sit over another line over the hub fixture's open-group states, over ${HUB_OPEN_BADGE_MAX} ${all}`);
   assert.ok(pairs.length + badges.length <= HUB_OPEN_CROWD_MAX, `${pairs.length + badges.length} crowdings over the hub fixture's open-group states, over ${HUB_OPEN_CROWD_MAX} ${all}`);
 });
+
+// BUG-96: finish runs once for each drawn widening pass (BUG-87), and the state keeps one of those drawings. `stats.repairs` was set
+// inside finish, so it held the repairs of whichever drawing finished last, kept or not, and l25's bound did not measure the shipped
+// drawing. It is now set after the choice, from the drawing kept; the lines every finished drawing re-routed (and every cap tried)
+// are `stats.repairsTried`. Checked against the drawing kept: a stand-in router that records its repair routings (the ones given
+// tracks to avoid) cannot tell the drawings apart, so the kept drawing is found by the stats instead - a state whose kept drawing is
+// the only one finished has repairs equal to repairsTried, and every other state has repairs within it.
+test('l29 stats.repairs is the repairs of the drawing each state keeps, and the work of the drawings tried is its own counter, stats.repairsTried', async () => {
+  const { viewProjection, folderGroups, layoutGroupState } = await lazy();
+  let tried = 0, kept = 0, split = 0;
+  for (const [label, build] of [['spoke', spokeModel], ['hub', hubModel]]) {
+    const m = build();
+    const sub = viewProjection(m, m.views[0]);
+    const g = folderGroups(sub.nodes);
+    for (const id of [null, ...g.list.map((x) => x.id)]) {
+      const name = `${label} ${id ? `open ${id}` : 'overview'}`;
+      const stats = {};
+      await layoutGroupState(sub, g, id, { stats });
+      assert.ok(Number.isInteger(stats.repairs) && Number.isInteger(stats.repairsTried), `${name}: both counters are counts (${JSON.stringify(stats)})`);
+      assert.ok(stats.repairs <= stats.repairsTried, `${name}: the kept drawing's repairs (${stats.repairs}) are within the work of all the drawings tried (${stats.repairsTried})`);
+      if (stats.passes === 1 && stats.runs === undefined) assert.equal(stats.repairs, stats.repairsTried, `${name}: one drawing, one set of repairs`);
+      tried += stats.repairsTried;
+      kept += stats.repairs;
+      if (stats.repairsTried > stats.repairs) split++;
+    }
+  }
+  assert.ok(split > 0, `some state finishes drawings it does not keep, so the two counters differ (${kept} kept of ${tried} tried)`);
+});
