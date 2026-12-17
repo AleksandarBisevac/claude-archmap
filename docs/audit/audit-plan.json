@@ -22473,9 +22473,16 @@
             "file": "tests/layout.test.mjs:963-970",
             "issue": "The new test 'l31 scans groups smallest first...' asserts on the `probed`/`kept` bookkeeping that the test file's own `l31Scan` helper builds (sorted order, last probed equals kept, no duplicates). Those hold by construction, so the test can fail only if the helper is edited. It checks no property of layout.mjs and does not bound the scan's cost, which was the bug.",
             "resolution": "Optional: bound the work in the scan, for example by asserting `probed.length` against a recorded ceiling, or fold the order checks into the helper as asserts. Otherwise accept as a guard on the helper's shape."
+          },
+          {
+            "id": "P20-R56",
+            "severity": "low",
+            "file": "tests/viewer.test.mjs:4018-4036",
+            "issue": "The new v99 test does not pin the height-limited case it names. `avail <= full + 1e-9` is a tautology (inset >= 0, fitScale monotonic) and there is no assertion that avail < full at 1280x520. The final bound `k >= avail - 0.005 && k <= 3.005` passes whenever the pair fits and k stays at 3, so it never exercises k between Fit of the available canvas and Fit of the full canvas, the case that distinguishes the old bound from the new one.",
+            "resolution": "Assert `avail < full - eps` so the height-limited premise is checked. Make the reveal produce a k in the zone between avail and full, for example a pair or group too large to keep 300% in the 520px window, and assert k >= avail - 0.005 there."
           }
         ],
-        "outcome": "[findings: 55 - 0 high, 10 med, 45 low; 8 with a recorded fix commit]"
+        "outcome": "[findings: 56 - 0 high, 10 med, 46 low; 8 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -33982,7 +33989,7 @@
         {
           "id": "P20.56-ng0",
           "title": "Fix BUG-126-ng0: faster l31 scan",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "tests/layout.test.mjs"
@@ -34005,14 +34012,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "56c5f5e2aaef",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches tests/layout.test.mjs; red-first not-attempted. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P20.56-ng0 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-17T14:48:31Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-17T14:59:40Z",
+          "verifiedBy": [
+            "tests/layout.test.mjs: l31 scans groups smallest first, stops at the first qualifying one, and still finds a pruned-and-kept state"
+          ],
           "bugId": "BUG-126-ng0",
           "notes": [
             {
@@ -34081,17 +34090,17 @@
                 "ms": 22044,
                 "round": 1,
                 "startedAt": "2026-12-17T14:59:10Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit 56c5f5e2aaef",
+                "kind": "commit",
+                "ms": 643,
+                "startedAt": "2026-12-17T14:59:39Z"
               }
             ],
             "firstStartedAt": "2026-12-17T14:48:31Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-17T14:48:31Z",
-            "dirtyPaths": 2,
-            "record": "1d1b0b33476e9d50180e425c6a16c7e8"
-          },
           "sessions": [
             {
               "role": "writer",
@@ -34254,17 +34263,29 @@
                 "returnDigest": "sha256:12d084e316e275fe16b5387ab2830aacc394895146b65cf39dc7824f5bccde07"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "56c5f5e2aaef",
+            "at": "2026-12-17T14:59:40Z"
+          },
+          "redFirst": {
+            "at": "2026-12-17T14:55:00Z",
+            "basis": "tests.mode regression: only a tdd task owes a red-first proof",
+            "head": "8e18aa676b0f96342d77e2de2b707ff0596b3b61",
+            "status": "not-attempted"
           }
         },
         {
           "id": "P20.57-ng0",
           "title": "Fix BUG-128-ng0: v99 bound on the available canvas",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "tests/viewer.test.mjs",
             "assets/viewer/viewer.js",
-            "docs/architecture/archmap.html"
+            "docs/architecture/archmap.html",
+            "tests/readme.test.mjs"
           ],
           "tests": {
             "mode": "regression",
@@ -34282,14 +34303,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-17T15:00:03Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-128-ng0",
@@ -34297,8 +34318,286 @@
             {
               "at": "2026-12-17T14:45:48Z",
               "text": "regression, not tdd: every file BUG-128-ng0 names is a test file (tests/viewer.test.mjs), so the defect is in the test itself and a red-first run at HEAD would pass with the fixed test; the gate proves it by the suite running"
+            },
+            {
+              "at": "2026-12-17T14:59:56Z",
+              "reader": "tests/readme.test.mjs",
+              "reads": "assets/viewer/viewer.js",
+              "text": "declared to answer a reading: tests/readme.test.mjs reads assets/viewer/viewer.js - quotes its text beside its path: 'Play on graph'"
+            },
+            {
+              "at": "2026-12-17T15:00:05Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-17T15:00:03Z over scope cd521409042e"
+            },
+            {
+              "at": "2026-12-17T15:04:37Z",
+              "text": "writer session bcb38e45-4b49-4148-a714-f2bcf617b787 round 0: total_cost_usd=0.2244967 (from its own result; stream P20.57-ng0.writer.20261217T150007Z.35976.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-17T15:08:35Z",
+              "text": "drive mark: measured for the start of 2026-12-17T15:00:03Z: \"2026-12-17T15:08:34Z.2de328:sha256-2a3aaefb12dbce13809f7b9de3d0c202\""
+            },
+            {
+              "at": "2026-12-17T15:08:39Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-17T15:00:03Z over round {\"at\":\"2026-12-17T15:08:37Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-17T15:09:09Z",
+              "text": "reviewer session 9deec474-544e-410e-83d6-29c6e099c56b round 0: total_cost_usd=0.10163860000000001 (from its own result; stream P20.57-ng0.reviewer.20261217T150841Z.67994.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
             }
-          ]
+          ],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P20.57-ng0.20261217T150003Z.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-17T15:00:06Z"
+              },
+              {
+                "basis": "durationMs in session record P20.57-ng0.20261217T150003Z.0.jsonl",
+                "kind": "writer",
+                "ms": 267109,
+                "round": 1,
+                "startedAt": "2026-12-17T15:00:07Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-17T15:04:38Z",
+                "ms": 319,
+                "basis": "selectionMs in run 2026-12-17T15:08:34Z.2de328's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-17T15:08:34Z.2de328"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-17T15:04:39Z",
+                "ms": 234872,
+                "basis": "durationMs in run 2026-12-17T15:08:34Z.2de328's record (run-test-gate --record)",
+                "runId": "2026-12-17T15:08:34Z.2de328"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P20.57-ng0.20261217T150003Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-17T15:08:40Z"
+              },
+              {
+                "basis": "durationMs in session record P20.57-ng0.20261217T150003Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 24442,
+                "round": 1,
+                "startedAt": "2026-12-17T15:08:41Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-17T15:00:03Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-17T15:00:03Z",
+            "dirtyPaths": 2,
+            "record": "800ee21ddb99873b24d40a5af41e2aa5"
+          },
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261217T150003Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "bcb38e45-4b49-4148-a714-f2bcf617b787",
+              "record": ".claude/state/sessions/drive/P20.57-ng0.20261217T150003Z.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.2244967,
+              "stream": ".claude/state/sessions/P20.57-ng0.writer.20261217T150007Z.35976.jsonl",
+              "head": "56c5f5e2aaef81f5c61e104275ba6291cb369f13",
+              "startedAt": "2026-12-17T15:00:07Z",
+              "ms": 267109
+            },
+            {
+              "role": "reviewer",
+              "start": "20261217T150003Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "9deec474-544e-410e-83d6-29c6e099c56b",
+              "record": ".claude/state/sessions/drive/P20.57-ng0.20261217T150003Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.10163860000000001,
+              "stream": ".claude/state/sessions/P20.57-ng0.reviewer.20261217T150841Z.67994.jsonl",
+              "head": "56c5f5e2aaef81f5c61e104275ba6291cb369f13",
+              "startedAt": "2026-12-17T15:08:41Z",
+              "ms": 24442
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-17T15:08:34Z.2de328",
+            "status": "passed",
+            "durationMs": 234872,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+              "treeMutated": [],
+              "treeBasis": "git described the tree before and after",
+              "coverage": [],
+              "coverageBasis": "the runner named 142 path(s); the work under test declares 4 file(s); 1 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 132 more; declared but not named by the run: assets/viewer/viewer.js, docs/architecture/archmap.html, tests/readme.test.mjs, tests/viewer.test.mjs; breadth: the run named 5 suite path(s) and this task declares 4 file(s), and 5 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json, tests/manifest.test.mjs) - this gate asks more than the task changed; that is reported, not refused"
+            },
+            "banners": [
+              "NO OVERLAP WITH THIS WORK"
+            ],
+            "recorderHeld": true,
+            "gateReach": {
+              "gaps": [
+                {
+                  "path": "tests/viewer.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/viewer.test.mjs - no related listing answered for it, and it is not Python, [truncated]"
+                },
+                {
+                  "path": "assets/viewer/viewer.js",
+                  "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                  "suites": [
+                    "tests/fixtures/e2e/fragments/books.json",
+                    "tests/fixtures/e2e/fragments/express.json",
+                    "tests/fixtures/e2e/fragments/queues.json",
+                    "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                    "tests/fixtures/e2e/pipeline/fragments/root.json",
+                    "tests/fixtures/e2e/pipeline/fragments/src.json",
+                    "tests/fixtures/e2e/synth.json",
+                    "tests/fixtures/e2e/update/books.json"
+                  ]
+                },
+                {
+                  "path": "docs/architecture/archmap.html",
+                  "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                  "suites": [
+                    "tests/fixtures/e2e/fragments/books.json",
+                    "tests/fixtures/e2e/fragments/express.json",
+                    "tests/fixtures/e2e/fragments/queues.json",
+                    "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                    "tests/fixtures/e2e/pipeline/fragments/root.json",
+                    "tests/fixtures/e2e/pipeline/fragments/src.json",
+                    "tests/fixtures/e2e/synth.json",
+                    "tests/fixtures/e2e/update/books.json"
+                  ]
+                },
+                {
+                  "path": "tests/readme.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/readme.test.mjs - no related listing answered for it, and it is not Python, [truncated]"
+                }
+              ]
+            },
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:ac76eb03c9e6d835ad86b79ecb62d37b2e959290601902f4aa31e2359e7212df",
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "c98681cc-0766-404b-8f47-f87041136b51",
+            "startedAt": "2026-12-17T15:04:39Z",
+            "selectionMs": 319,
+            "at": "2026-12-17T15:08:34Z",
+            "testedState": {
+              "head": "56c5f5e",
+              "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+              "scopeDigest": "sha256:fd5efbe5bbbd1beee84716f36eac82d96cb16f6b9da74132606ecdecaf6f2ff5",
+              "scopeBasis": "4 declared file(s); 4 read, 0 missing",
+              "scopeListDigest": "sha256:e4e79398f2368008f508ae1decee3bf3564de455abd7ce89fd9b1d183e5586b2",
+              "dirtyDigest": "sha256:b645a79753511f5855d5200cdb8faa2a7758e889edda6975133b2dca128078cd",
+              "dirtyBasis": "git described the tree before the run; 3 dirty path(s)"
+            },
+            "steps": [
+              {
+                "name": "test",
+                "exit": 0,
+                "ran": null,
+                "measured": "not-knowable",
+                "durationMs": 234819,
+                "suiteReader": "none",
+                "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+              }
+            ],
+            "machine": "this run had the machine to itself"
+          },
+          "testEvidence": {
+            "runId": "2026-12-17T15:08:34Z.2de328",
+            "status": "passed",
+            "at": "2026-12-17T15:08:34Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-17T15:00:03Z",
+            "round": 1,
+            "at": "2026-12-17T15:08:37Z",
+            "scopeDigest": "sha256:fd5efbe5bbbd1beee84716f36eac82d96cb16f6b9da74132606ecdecaf6f2ff5",
+            "scope": [
+              "tests/viewer.test.mjs",
+              "assets/viewer/viewer.js",
+              "docs/architecture/archmap.html",
+              "tests/readme.test.mjs"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches tests/viewer.test.mjs; red-first not-attempted. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P20.57-ng0 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [
+                "tests/viewer.test.mjs: v99 bounds the reveal zoom by Fit of the available canvas (clientHeight less the zoom-row inset), read from the viewer"
+              ],
+              "redFirst": {
+                "at": "2026-12-17T15:04:38Z",
+                "basis": "tests.mode regression: only a tdd task owes a red-first proof",
+                "head": "56c5f5e2aaef81f5c61e104275ba6291cb369f13",
+                "status": "not-attempted"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:f3311abc882edeb1c6701402b72c4cd0f9e393eb5f421a171a89bf2a76bb76b4\",\"dirtyDigest\":\"sha256:f80cf7d63f1503b9671cca4b716012d55137a7d3fcafd3ee97dac18779e7fe53\",\"dirtyPaths\":{\"tests/viewer.test.mjs\":\"880334d7b4abc9f0\"},\"head\":\"56c5f5e\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"assets/viewer/viewer.js\",\"docs/architecture/archmap.html\",\"tests/readme.test.mjs\",\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:fd5efbe5bbbd1beee84716f36eac82d96cb16f6b9da74132606ecdecaf6f2ff5\",\"v\":2}",
+              "writerClaim": "`tests/viewer.test.mjs` now bounds the v99 reveal zoom by Fit of the available canvas (clientHeight less the zoom-row inset). The change is test-only. `assets/viewer/viewer.js` already fits against `canvasAvail`, so it needed no edit. The whole `tests/viewer.test.mjs` file ran (the name filter didn't narrow it): 115 tests, 0 failures, 0 skipped.\n\nIn the test file:\n- **`__fig` helper:** it now also reports `inset`, read from the viewer's `svg.__inset`.\n- **`fitAvail(s)`:** a new test helper that returns `fitScale(natW, natH, cw, ch - inset)`. The two existing v99 lower-bound checks (path finder, opened group) now use it instead of full-canvas Fit.\n- **New v99 test:** it runs a 1280x520 window, so the drawing is height-limited. It asserts `inset > 0` and that Fit of the available canvas is no larger than Fit of the full canvas. It also asserts that the path-finder reveal keeps k between Fit of the available canvas and 300%.\n\nI did not run `node --test --test-reporter=./tests/audit-reporter.mjs`, as instructed. I did not commit.\n\nDependants:\n- `tests/viewer.test.mjs`: changed. The `__fig` helper reports `inset`, and a `fitAvail` helper now sets the two v99 bounds. A new v99 test covers the height-limited case.\n  - `docs/architecture/architecture.files.json` and `docs/architecture/archmap.html`, which reference it by basename, are still correct. Neither embeds test content.\n  - `tests/glob.test.mjs`, also a basename reference, is still correct. It only matches file names.\n- `assets/viewer/viewer.js`: unchanged and still correct, because it already fits against `canvasAvail`.\n  - Its dependants (`architecture.model.json`, `archmap.html`, `readme.test.mjs`, `viewer.test.mjs`, `viewer.css`, `architecture.files.json`, `export.mjs`, `render.mjs`) are still correct. The embedded viewer in `archmap.html` still matches `viewer.js`, so `readme.test.mjs`'s check that the two agree still holds.\n- `docs/architecture/archmap.html`: unchanged and still correct. It embeds `viewer.js`, which I did not touch. Its dependants (the model, evals, `readme.test.mjs`, `CHANGELOG.md`, `README.md`, `commands/render.md`, `SKILL.md`, the evals README) are still correct for the same reason.\n- `tests/readme.test.mjs`: unchanged and still correct. It checks that the committed viewer embeds the current `viewer.js`, and that still holds. `README.md`, `architecture.files.json` and `archmap.html` are still correct, since nothing they reference changed.\n\n{\"1\": {\"delivered\": true, \"file\": \"tests/viewer.test.mjs\", \"line\": 4016}}",
+              "diffPaths": [
+                "tests/viewer.test.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [
+                "tests/viewer.test.mjs: v99 bounds the reveal zoom by Fit of the available canvas (clientHeight less the zoom-row inset), read from the viewer - no case id bound (`casesAdded[0]` is absent or not an id)"
+              ],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-17T15:00:03Z",
+            "at": "2026-12-17T15:09:10Z",
+            "return": {
+              "findings": [
+                {
+                  "id": 1,
+                  "severity": "low",
+                  "file": "tests/viewer.test.mjs:4018-4036",
+                  "issue": "The new v99 test does not pin the height-limited case it names. `avail <= full + 1e-9` is a tautology (inset >= 0, fitScale monotonic) and there is no assertion that avail < full at 1280x520. The final bound `k >= avail - 0.005 && k <= 3.005` passes whenever the pair fits and k stays at 3, so it never exercises k between Fit of the available canvas and Fit of the full canvas, the case that distinguishes the old bound from the new one.",
+                  "resolution": "Assert `avail < full - eps` so the height-limited premise is checked. Make the reveal produce a k in the zone between avail and full, for example a pair or group too large to keep 300% in the 520px window, and assert k >= avail - 0.005 there."
+                }
+              ],
+              "preExisting": [],
+              "intent": {
+                "answer": "matches",
+                "note": "Task clause: 'the test bound uses the same available canvas as the viewer'. The diff adds `fitAvail(s) = V.fitScale(natW, natH, cw, ch - inset)`, with `inset` read from `svg.__inset` through `__fig`. viewer.js `canvasAvail` (line 1634) is `clientHeight - __inset` and `revealInFigure` (line 1676) floors at Fit of that available canvas, so test and viewer now agree. Both existing v99 lower bounds use `fitAvail`, and a 1280x520 test is added. The claim (test-only change, viewer.js unchanged, dependants still correct) describes the diff. The new test's discriminating power is weak (finding 1).",
+                "missing": [],
+                "redFirst": "not-attempted",
+                "redFirstBasis": "Filed `not-attempted` with basis 'tests.mode regression: only a tdd task owes a red-first proof'. The task is a regression-mode test-bound fix, so no red-first proof is owed and the basis holds.",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project, so the question does not reach a bounded set of tests."
+              },
+              "verdict": "findings",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-17T15:00:03Z",
+                "round": 1,
+                "tag": "2026-12-17T15:00:03Z round 1 sha256:871fc250f0edf28559a742d52ec74c0413f593d06fa4461b57b98aabb3210b81",
+                "returnDigest": "sha256:2a729ca3d2825d2034a4cd231c62597be2504755174f70272267dc6b60e703d2"
+              }
+            }
+          }
         },
         {
           "id": "P20.58-ng0",
@@ -34339,6 +34638,48 @@
             {
               "at": "2026-12-17T14:45:52Z",
               "text": "regression, not tdd: every file BUG-129-ng0 names is a test file (tests/viewer.test.mjs), so the defect is in the test itself and a red-first run at HEAD would pass with the fixed test; the gate proves it by the suite running"
+            }
+          ]
+        },
+        {
+          "id": "P20.59-ng0",
+          "title": "Fix BUG-130-ng0: l31 scan test checks the layout",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "tests/layout.test.mjs"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [
+              "tests/layout.test.mjs: the l31 scan test bounds the groups probed and asserts the found state is pruned-and-kept by the layout stats, dropping the helper-order asserts"
+            ],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-130-ng0",
+          "notes": [
+            {
+              "at": "2026-12-17T14:59:59Z",
+              "text": "regression, not tdd: every file BUG-130-ng0 names is a test file (tests/layout.test.mjs), so the defect is in the test itself and a red-first run at HEAD would pass with the fixed test; the gate proves it by the suite running"
             }
           ]
         }
@@ -35003,7 +35344,8 @@
       "P20.51-ng0",
       "P20.52-ng0",
       "P20.55-ng0",
-      "P20.56-ng0"
+      "P20.56-ng0",
+      "P20.59-ng0"
     ],
     "assets/viewer/template.html": [
       "P2.3",
@@ -36272,7 +36614,8 @@
       "P20.7",
       "P20.44-ng0",
       "P20.53-ng0",
-      "P20.49-ng0"
+      "P20.49-ng0",
+      "P20.57-ng0"
     ],
     "docs/architecture": [
       "P11.6",
@@ -39555,7 +39898,7 @@
     {
       "id": "BUG-126-ng0",
       "title": "l31 prune scan takes about 21 s",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-17T14:19:38Z",
       "reportedBy": null,
@@ -39567,7 +39910,7 @@
         "tests/layout.test.mjs"
       ],
       "taskId": "P20.56-ng0",
-      "fixedIn": null,
+      "fixedIn": "56c5f5e2aaef",
       "notes": null
     },
     {
@@ -39621,6 +39964,24 @@
         "tests/viewer.test.mjs"
       ],
       "taskId": "P20.58-ng0",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-130-ng0",
+      "title": "l31 scan test asserts its own helper bookkeeping",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-17T14:59:57Z",
+      "reportedBy": null,
+      "description": "The new l31 scan test checks probed/kept order built by the test file own l31Scan helper, which holds by construction; it checks nothing in layout.mjs and does not bound the scan cost.",
+      "repro": null,
+      "expected": "the test bounds the scan (groups probed, time) and checks a layout property",
+      "actual": "tautological assertions",
+      "files": [
+        "tests/layout.test.mjs"
+      ],
+      "taskId": "P20.59-ng0",
       "fixedIn": null,
       "notes": null
     }

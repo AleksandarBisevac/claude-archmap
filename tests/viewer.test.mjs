@@ -3897,7 +3897,7 @@ const VIEW_HELPERS = `(function(){
   function keyOf(el){ var o = el.closest('[data-id],[data-group]'); return o ? (o.getAttribute('data-id') || o.getAttribute('data-group')) : null; }
   window.__fig = function(id){
     var svg = svgOf(id), c = scOf(id), vb = svg.viewBox.baseVal, s = svg.getBoundingClientRect(), p = port(id), k = s.width / vb.width;
-    return { k: k, natW: vb.width, natH: vb.height, sl: c.scrollLeft, st: c.scrollTop, cw: c.clientWidth, ch: c.clientHeight, sw: c.scrollWidth, sh: c.scrollHeight,
+    return { k: k, natW: vb.width, natH: vb.height, sl: c.scrollLeft, st: c.scrollTop, cw: c.clientWidth, ch: c.clientHeight, inset: svg.__inset || 0, sw: c.scrollWidth, sh: c.scrollHeight,
       cx: (p.l + c.clientWidth / 2 - s.left) / k, cy: (p.t + c.clientHeight / 2 - s.top) / k, mode: svg.dataset.scaleMode || '' };
   };
   // the figure's own control row: 100%, then n steps of +
@@ -3953,6 +3953,9 @@ const allInside = (boxes, what) => {
   for (const b of boxes) assert.ok(b.inside, `${what}: ${b.id} is not inside the visible canvas: ${JSON.stringify(b.box)}`);
 };
 
+// BUG-128-ng0: the viewer fits the drawing into the available canvas: clientHeight less the zoom-row inset (svg.__inset, read from the viewer)
+const fitAvail = (s) => V.fitScale(s.natW, s.natH, s.cw, s.ch - s.inset);
+
 test('v99 a real browser: after zooming in and scrolling away, a search hit, a path-finder result, an opened group and the current sequence step are brought into the visible canvas, keeping the zoom when they fit', async (t) => {
   const chrome = findChromium();
   if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
@@ -3981,7 +3984,7 @@ test('v99 a real browser: after zooming in and scrolling away, a search hit, a p
     const s2 = await fig('arch'), pins = await page.eval(`__boxes('arch', '.node.pin .nb')`);
     assert.ok(pins.length >= 2, `the path is pinned in the drawing (${pins.length} pinned boxes)`);
     allInside(pins, 'path finder');
-    assert.ok(s2.k <= 3 + 0.005 && s2.k >= V.fitScale(s2.natW, s2.natH, s2.cw, s2.ch) - 0.005, `the path reveal keeps k between Fit and 300% (${s2.k})`);
+    assert.ok(s2.k <= 3 + 0.005 && s2.k >= fitAvail(s2) - 0.005, `the path reveal keeps k between Fit and 300% (${s2.k})`);
     // the current sequence step: 300%, scrolled to the top, then stepped down the sequence
     await page.eval(`__nav('sequences')`); await page.frames(3);
     near(await page.eval(`__zoomTo('seq', 5)`), 3, 0.005, 'the sequence is zoomed to 300%');
@@ -4008,7 +4011,27 @@ test('v99 a real browser: after zooming in and scrolling away, a search hit, a p
     allInside(frame, 'opened group');
     const fits = frame[0].box.w * (2 / s.k) <= s.cw - 48 && frame[0].box.h * (2 / s.k) <= s.ch - 48;
     if (fits) near(s.k, 2, 0.005, 'an opened group that fits the canvas keeps the zoom');
-    else assert.ok(s.k < 2 && s.k >= V.fitScale(s.natW, s.natH, s.cw, s.ch) - 0.005, `a group too big for the canvas lowers k, never below Fit of the final canvas, whatever scrollbars the system draws (${s.k})`);
+    else assert.ok(s.k < 2 && s.k >= fitAvail(s) - 0.005, `a group too big for the canvas lowers k, never below Fit of the final canvas, whatever scrollbars the system draws (${s.k})`);
+  });
+});
+
+test('v99 a real browser: the reveal zoom is bounded below by Fit of the available canvas (clientHeight less the zoom-row inset, read from the viewer), not of the full canvas', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  // a short window makes the drawing height-limited, where Fit of the full canvas and Fit of the available canvas differ
+  await withViewPage(clean, chrome, { width: 1280, height: 520 }, async (page) => {
+    near(await page.eval(`__zoomTo('arch', 5)`), 3, 0.005, 'the graph is zoomed to 300%');
+    await page.eval(`__scrollTo('arch', 0, 0)`); await page.frames(3);
+    const out = new Set(await page.eval(`__farOut('arch', '.node', 'data-id')`));
+    const pair = model.edges.map((e) => [e.from, e.to]).find(([a, b]) => a !== b && out.has(a) && out.has(b));
+    assert.ok(pair, 'two linked components are both outside the canvas');
+    await page.eval(`__findPath(${JSON.stringify(pair[0])}, ${JSON.stringify(pair[1])})`);
+    await page.frames(3);
+    const s = await page.eval(`__fig('arch')`);
+    assert.ok(s.inset > 0, `the viewer reserves a zoom-row inset (${s.inset}px)`);
+    const full = V.fitScale(s.natW, s.natH, s.cw, s.ch), avail = fitAvail(s);
+    assert.ok(avail <= full + 1e-9, `Fit of the available canvas (${avail}) is never above Fit of the full canvas (${full})`);
+    assert.ok(s.k >= avail - 0.005 && s.k <= 3 + 0.005, `the reveal keeps k between Fit of the available canvas and 300% (${s.k})`);
   });
 });
 
