@@ -78,7 +78,7 @@ p{margin:0}
 /* header */
 header.top{background:var(--surface);border-bottom:1px solid var(--line)}
 /* BUG-75: a compact header, so the first figure starts above the fold on a laptop; from 900px the search sits beside the title */
-header.top .wrap{padding-block:16px 14px;display:grid;gap:6px 28px}
+header.top .wrap{padding-block:12px 10px;display:grid;gap:6px 28px}
 @media (min-width:900px){
   header.top .wrap{grid-template-columns:minmax(0,1fr) auto;align-items:end}
   header.top .eyebrow,header.top h1{grid-column:1}
@@ -109,7 +109,7 @@ nav.sections .navtab[aria-selected="true"]{color:var(--fg);border-bottom-color:v
 nav.sections .navtab:focus-visible{outline-offset:-3px}
 nav.sections li[hidden],nav.sections .navtab[hidden]{display:none}
 
-section.block{padding-block:22px 8px}
+section.block{padding-block:14px 8px}
 section.block > .wrap{display:grid;gap:12px;max-width:max(1280px,80vw)}
 .shead{display:grid;gap:4px;max-width:80ch}
 .shead p{color:var(--muted);font-size:14px;line-height:1.5}
@@ -222,10 +222,10 @@ section.block > .wrap:has(> .panel.has-dock){max-width:calc(max(1280px,80vw) + v
   .dock-collapsed .xtitle{writing-mode:horizontal-tb;letter-spacing:.09em}
   .dock-collapsed .xmeta{display:block}
 }
-.panel-bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--line)}
+.panel-bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:6px 12px;border-bottom:1px solid var(--line)}
 /* BUG-75: the key row - the zone swatches on the left, the path finder and help toggles on the right; the regions they open (the path
    finder, the figure's help) sit folded under it until asked for */
-.keybar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;padding:5px 12px;border-bottom:1px solid var(--line)}
+.keybar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;padding:3px 12px;border-bottom:1px solid var(--line)}
 .keytools{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
 .tgl{display:inline-flex;align-items:center;gap:7px}
 .tgl::after{content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);opacity:.7}

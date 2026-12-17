@@ -4006,9 +4006,12 @@ test('v99 a real browser: after zooming in and scrolling away, a search hit, a p
     const s = await page.eval(`__fig('arch')`), frame = await page.eval(`__boxes('arch', ${JSON.stringify(`.grp.open[data-group="${far[0]}"] > .gb`)})`);
     assert.equal(frame.length, 1, `the group ${far[0]} is drawn open`);
     allInside(frame, 'opened group');
+    // the zoom was lowered while the 200% canvas still had its scrollbars, so Fit is read from the canvas less one scrollbar's thickness
+    // (a classic scrollbar is 15px, an overlay one 0): the fit is not below what the canvas held when the group was placed
+    const sbw = await page.eval(`(function(){ var d = document.createElement('div'); d.style.cssText = 'position:absolute;visibility:hidden;width:100px;height:100px;overflow:scroll'; document.body.appendChild(d); var w = d.offsetWidth - d.clientWidth; d.remove(); return w; })()`);
     const fits = frame[0].box.w * (2 / s.k) <= s.cw - 48 && frame[0].box.h * (2 / s.k) <= s.ch - 48;
     if (fits) near(s.k, 2, 0.005, 'an opened group that fits the canvas keeps the zoom');
-    else assert.ok(s.k < 2 && s.k >= V.fitScale(s.natW, s.natH, s.cw, s.ch) - 0.005, `a group too big for the canvas lowers k, never below Fit (${s.k})`);
+    else assert.ok(s.k < 2 && s.k >= V.fitScale(s.natW, s.natH, s.cw - sbw, s.ch - sbw) - 0.005, `a group too big for the canvas lowers k, never below Fit (${s.k})`);
   });
 });
 
@@ -4156,7 +4159,8 @@ const FOLD_HELPERS = `(function(){
   };
   window.__fold = function(){
     var svg = document.getElementById('arch'), sc = svg.parentNode, fig = svg.closest('figure'), row = fig.querySelector('.fig-scale');
-    return { scrollY: window.scrollY, vh: innerHeight, vw: innerWidth, figTop: fig.getBoundingClientRect().top, canvasTop: sc.getBoundingClientRect().top,
+    var ex = document.getElementById('explorer'), fr = ex ? ex.getBoundingClientRect() : null;
+    return { docked: !!(fr && shown(ex) && fr.width > 100 && fr.right <= fig.getBoundingClientRect().left + 1), scrollY: window.scrollY, vh: innerHeight, vw: innerWidth, figTop: fig.getBoundingClientRect().top, canvasTop: sc.getBoundingClientRect().top,
       row: row ? { shown: shown(row), top: row.getBoundingClientRect().top, bottom: row.getBoundingClientRect().bottom } : null,
       pfFrom: shown(document.getElementById('pf-from')) };
   };
@@ -4165,6 +4169,8 @@ const FOLD_HELPERS = `(function(){
   return true;
 })()`;
 const FOLD_TOP_MAX = 360;
+// BUG-114-ng0: the bound is met with room to spare, so a font change does not tip the figure past the fold (it stood 3px under it)
+const FOLD_MARGIN_MIN = 24;
 const SPACE = ['Space', 32];
 const pressSpace = (page) => page.key(' ', { code: SPACE[0], keyCode: SPACE[1] });
 
@@ -4178,7 +4184,9 @@ test('v103 a real browser at 1280x800: the Graph figure starts within 360px of t
       assert.equal(await page.eval(FOLD_HELPERS), true, 'the fold helpers installed');
       const f = await page.eval('__fold()');
       assert.equal(f.scrollY, 0, `${name}: the page opens at its top`);
+      assert.ok(f.docked, `${name}: the Explorer is docked beside the figure`);
       assert.ok(f.figTop <= FOLD_TOP_MAX, `${name}: the figure starts ${Math.round(f.figTop)}px down the 800px window (want at most ${FOLD_TOP_MAX})`);
+      assert.ok(f.figTop <= FOLD_TOP_MAX - FOLD_MARGIN_MIN, `${name}: with the Explorer docked the figure starts ${Math.round(f.figTop)}px down the window, ${Math.round(FOLD_TOP_MAX - f.figTop)}px under the ${FOLD_TOP_MAX}px bound (want at least ${FOLD_MARGIN_MIN})`);
       assert.ok(f.canvasTop <= FOLD_TOP_MAX, `${name}: the canvas starts ${Math.round(f.canvasTop)}px down the 800px window (want at most ${FOLD_TOP_MAX})`);
       assert.ok(f.row && f.row.shown && f.row.bottom <= f.vh, `${name}: the zoom controls are shown above the fold: ${JSON.stringify(f.row)}`);
       // the path finder: folded on load, opened and closed by a button from the keyboard
@@ -4217,6 +4225,53 @@ test('v103 a real browser at 1280x800: the Graph figure starts within 360px of t
       assert.equal((await page.eval('__toggles()')).find((b) => b.id === help.id).expanded, 'false', 'a second Space folds the help');
       assert.equal(await page.eval(`__rendered('#architecture', ${JSON.stringify(NEEDLE)})`), false, 'the grouped-view explanation is folded again');
     });
+  }
+});
+
+// BUG-114-ng0 touches viewer.css (the header, the section and the panel's padding): the state parity of every control the sheet gives a
+// hover rule is measured again with the v27 probe at 1280x800 with the Explorer docked, the Explorer's own controls (filter, tree, rail,
+// rows, toolbar buttons, the clear button) and the opened path finder toggle included; .ent, .node, .grp and the Explorer row in the focus state too
+test('v103b a real browser at 1280x800 with the Explorer docked: every control with a hover rule changes its own box in the hover state (#qres li, .btn, .ent, .evchip, .fld, .grp, .ilink, .lnk, .node, .opb, .tab, a, nav.sections .navtab, the pressed scale button, the open .tgl, .xbtn, .xclear, .xfilter, .xrail, .xrow, .xtree); .ent, .node, .grp and .xrow in the focus state', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  const m = spreadModel();
+  const grouped = renderHtml({ model: m, layout: await layoutModel(m), mode: 'clean' });
+  const withIdx = renderHtml({ model, layout, issues, mode: 'internal', files: explIndex() });
+  const pressed = '.fig-scale .btn[data-scale][aria-pressed="true"]';
+  const open = '.tgl[aria-expanded="true"]';
+  const probe = (page, controls, prep = '') => {
+    const p = page.replace('</body>', `<script type="application/json" id="parity-controls">${JSON.stringify(controls)}</script></body>`);
+    const probed = probeInBrowser(p, chrome, `try { ${prep} (${parityProbe.toString()})(out); } catch (e) { out.probeError = String(e && e.stack); }`, '1280,800');
+    assert.ok(!probed.probeError, `the probe threw: ${probed.probeError}`);
+    return probed.parity;
+  };
+  const res = {
+    ...probe(withIdx, [...PARITY_CONTROLS, PARITY_ANCHORS, { sel: pressed }, ...EXPLORER_CONTROLS, { sel: '.xfilter' }]),
+    // the path finder toggle is opened first, so the control the sheet styles in its open state exists
+    ...probe(withIdx, [{ sel: open }], `document.getElementById('pf-toggle').click();`),
+    // a node's Show files filters the tree to the files it owns, and the note beside the filter then holds the clear button
+    ...probe(withIdx, [{ sel: '.xclear' }], `document.querySelector('#arch .node').dispatchEvent(new MouseEvent('click', { bubbles: true })); var sf = document.querySelector('#arch-detail .showfiles'); if (sf) sf.click();`),
+    ...probe(grouped, [{ sel: '.grp[aria-expanded="false"]' }]),
+  };
+  // the tree's hover rule paints its descendants (the indent guides brighten), the list's own box has nothing to change: the guide is read in both states
+  const xt = probeInBrowser(withIdx.replace('</body>', '<script type="application/json" id="parity-controls">[]</script></body>'), chrome, `try { (${parityProbe.toString()})(out);
+    var tree = document.getElementById('xtree');
+    for (var n = 0; n < 6 && !tree.querySelector('.xind i'); n++) { var f = tree.querySelector('[aria-expanded="false"]'); if (!f) break; f.click(); }
+    var i = tree.querySelector('.xind i'), rest = getComputedStyle(i, '::before').borderLeftColor;
+    tree.classList.add('__st_hover'); var hov = getComputedStyle(i, '::before').borderLeftColor; tree.classList.remove('__st_hover');
+    out.guide = { rest: rest, hover: hov, restored: getComputedStyle(i, '::before').borderLeftColor === rest };
+  } catch (e) { out.probeError = String(e && e.stack); }`, '1280,800');
+  assert.ok(!xt.probeError, `the probe threw: ${xt.probeError}`);
+  assert.ok(xt.guide.restored, '.xtree: the probe left the tree in a different state than it found it');
+  assert.notEqual(xt.guide.hover, xt.guide.rest, `.xtree shows no change in the hover state (indent guide ${xt.guide.rest})`);
+  const focusOwed = ['.ent:not(.sel)', '.node:not(.sel)', '.grp[aria-expanded="false"]', '.xrow:not([aria-selected="true"])'];
+  const hoverOwed = [...PARITY_CONTROLS.map((c) => c.sel), 'a', pressed, open, ...EXPLORER_CONTROLS.map((c) => c.sel), '.xfilter', '.xclear', '.grp[aria-expanded="false"]'];
+  for (const sel of [...hoverOwed, ...focusOwed]) {
+    const r = res[sel];
+    assert.ok(r && r.found, `${sel}: the page has no such control to measure`);
+    assert.ok(r.hover.restored, `${sel}: the probe left the control in a different state than it found it`);
+    if (hoverOwed.includes(sel)) assert.ok(r.hover.n > 0, `${sel} (${r.picked}) shows no change of its own box in the hover state: ${JSON.stringify(r.hover.sample)}`);
+    if (focusOwed.includes(sel)) assert.ok(r.focusable && r.focus.n > 0, `${sel} (${r.picked}) shows no change of its own box in the focus state`);
   }
 });
 
