@@ -18,8 +18,13 @@
   "bypassKeyword": "#no-plan",
   "tddReminder": {
     "enabled": true,
-    "sourceGlobs": ["scripts/**/*.mjs", "assets/viewer/**/*.js"],
-    "testGlobs": ["tests/**"],
+    "sourceGlobs": [
+      "scripts/**/*.mjs",
+      "assets/viewer/**/*.js"
+    ],
+    "testGlobs": [
+      "tests/**"
+    ],
     "throttleMinutes": 10,
     "inProgressPolicy": "skip-gate-only"
   },
@@ -39,5 +44,9 @@
     "authorMode": "hash",
     "showCost": true,
     "backfillOnFirstRun": true
+  },
+  "//review": "review.maxRounds raised from the default 2 to 3 on 2026-12-17 to fix the three confirmed P20 phase-review findings (P20-R38, R60, R61) instead of accepting them open.",
+  "review": {
+    "maxRounds": 3
   }
 }

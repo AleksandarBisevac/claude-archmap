@@ -22501,9 +22501,72 @@
             "file": "tests/layout.test.mjs:940-942",
             "issue": "The 15000ms wall-time bound is a weak guard. The scan measured 6.4s and the old scan 21s, so the bound only catches a regression to about the old cost, and a loaded machine can still flake it. The probe-count bound of 10 against 8 measured is the real bound, and it depends on the layout's own results.",
             "resolution": "Accept as is, or drop the wall-time assert and keep the probe count. No behaviour change is needed."
+          },
+          {
+            "id": "P20-R60",
+            "severity": "med",
+            "file": "scripts/layout.mjs:2495-2514",
+            "issue": "BUG-112-ng0's WIDEN_EXTRA loop (up to two more widening passes while the chosen drawing still holds a crowding) is not exercised by any fixture after P20.47-ng0. P20.47's own claim says no hub state holds a crowding after its four passes, so the extra passes never run there. STATE_PASSES_MAX = 6 (tests/layout.test.mjs:1019) is never reached. l28 at HUB_OPEN_CROWD_MAX/HUB_OPEN_BADGE_MAX = 0 would still pass if the loop were deleted, since BUG-113's side memo is what brought the crowding to zero.",
+            "resolution": "Add a fixture or a direct call where a state keeps a crowding after four passes and assert the extra passes reduce it. Otherwise remove WIDEN_EXTRA and return STATE_PASSES_MAX to 4."
+          },
+          {
+            "id": "P20-R61",
+            "severity": "med",
+            "file": "tests/viewer.test.mjs:4011-4037",
+            "issue": "P20.57-ng0's new v99 test is titled 'bounded below by Fit of the available canvas ... not of the full canvas', but it cannot tell the two apart. It asserts s.k >= fitAvail(s) - 0.005 and that avail <= full. Any zoom at or above Fit of the full canvas also satisfies the first, and the second is true by construction (a smaller canvas never fits larger). A viewer that fitted against the full canvas would pass.",
+            "resolution": "Assert something only the available-canvas fit satisfies: for example, that k is below Fit of the full canvas by the inset in the height-limited window, or that k equals the viewer's own canvasAvail fit."
+          },
+          {
+            "id": "P20-R62",
+            "severity": "low",
+            "file": "tests/layout.test.mjs:934-980",
+            "issue": "P20.56-ng0's new test 'l31 scans groups smallest first, stops at the first qualifying one' tests the l31Scan helper that is defined in the same test file. Its ordering, no-duplicate and last-probed checks are true by construction of the loop, so it can only fail if the test helper is edited. It checks no production code.",
+            "resolution": "Fold the helper's invariants into the l31 behaviour test, or drop this test. The scan's cost is better held by the existing CPU bounds."
+          },
+          {
+            "id": "P20-R63",
+            "severity": "low",
+            "file": "tests/viewer.test.mjs:4168-4195",
+            "issue": "P20.54-ng0 pins the v103 figure top to within 2px of a value measured on one machine (FOLD_FIG_TOP_MEASURED 326.92 and 260.92, from Chrome at 1280x800). The figure top depends on the system font stack's line heights, so a CI runner with different fonts fails on font metrics alone. The 24px floor and 8px spare are already the real guard.",
+            "resolution": "Keep the floor and spare assertions. Make the recorded-top check advisory, or give it a tolerance sized to the font-metric spread."
+          },
+          {
+            "id": "P20-R64",
+            "severity": "med",
+            "file": "docs/architecture/architecture.layout.json:1",
+            "issue": "P20.46-ng0 and P20.47-ng0 each reported that the committed architecture.layout.json differs from a fresh layout of its model (P20.47: not regenerated for its change, which alters which sides detoured lines take in group states). Neither task logged it, and the diff shows no id for it. The file is in the phase diff and last changed at BF9.9, before P20's layout work. P20.47 also named l31 and other layout tests pinned to the exact hub output as a risk, again with no id.",
+            "resolution": "Log both under /audit:bug and regenerate the layout with the pipeline. Add a freshness check if the repo expects the committed layout to match."
+          },
+          {
+            "id": "P20-R65",
+            "severity": "low",
+            "file": "tests/viewer.test.mjs:4241",
+            "issue": "Cosmetic: after P20.57-ng0 the v99 assertion message still says 'never below Fit of the final canvas, whatever scrollbars the system draws', but the bound is now fitAvail (clientHeight less the zoom-row inset).",
+            "resolution": "Reword the message; batch it into the phase's cosmetic cleanup task."
+          },
+          {
+            "id": "P20-R66",
+            "severity": "low",
+            "file": "tests/viewer.test.mjs:4006-4012",
+            "issue": "P20.48-ng0 changed the v99 scrollbar allowance (a measured scrollbar width subtracted from Fit), which is outside its description (fold margin). It lowered a bound without a logged finding at the time; the executor named BUG-121-ng0 only afterwards. P20.53 then replaced it with a viewer fix.",
+            "resolution": "No code action: the change was superseded by P20.53-ng0. Confirm BUG-121-ng0 reads fixed with its commit."
+          },
+          {
+            "id": "P20-R67",
+            "severity": "low",
+            "file": "tests/layout.test.mjs:966-973",
+            "issue": "Contradicts task clause: BUG-130-ng0 expected 'checks a layout property' and called the old assertions 'tautological', but most of the new ones also hold by construction. `keptOverLegacy(stats)` (l.966) re-runs the predicate that set `kept`. `hit.length > 0` (l.968) is that predicate again. `stats.slack === slack` (l.967) echoes the knob the scan passed in. The finite-number checks (l.969) add little. Only the `kept` non-null check and `stats.crowding` integer check (l.970) depend on layout output, and the integer check is already covered by the earlier crowding test.",
+            "resolution": "Drop the re-runs of the predicate and the slack echo. Assert one independent layout property of the found state. For example, compare `stats.crowding` with the crowding of the drawing the test counts itself with `crowding(m, g, st, id)`, or assert `stats.crowding <= p.beat + p.slack` for a pruned-and-kept prune."
+          },
+          {
+            "id": "P20-R68",
+            "severity": "low",
+            "file": "tests/layout.test.mjs:940-943,958-963",
+            "issue": "Both new bounds can fail with no layout bug, so the test can flake. L31_SCAN_MS_MAX is a wall-clock limit set at about 2.3 times the 6.4s the writer measured (only the writer's claim, which I did not run), so a loaded CI machine can exceed it. L31_PROBE_MAX = 10 is tied to this fixture's group sizes and its pruning behaviour, and the file's own comments record that routing changes repacked the fixture and moved the prunes at least three times (BUG-113-ng0, BUG-120-ng0, the 1.3.3 merge). The writer measured 8 probes, leaving a margin of 2. A later repack that moves the first qualifying group beyond 10 would fail this test without any real regression.",
+            "resolution": "Keep the probe bound as the main check and compare it with the group count rather than a literal 10, for example at most the number of groups or half of them. Either drop the wall-clock assertion or raise it far enough that only a return to the old scan, which took about 21s, trips it."
           }
         ],
-        "outcome": "[findings: 59 - 0 high, 10 med, 49 low; 8 with a recorded fix commit]"
+        "outcome": "[findings: 68 - 0 high, 13 med, 55 low; 8 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -23547,7 +23610,13 @@
             "basis": "`node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=^l20 tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: l20 (house FAIL) (l20 a grouped view with a hub group linked to 6 groups over 3 zones: the overview has no aggregated line pair sharing a segment and no count badge over another line, the open-group states keep under OPEN_CROWD_MAX such crowdings, and every state is deterministic and stays within PACK_W wide and STATE_H_MAX tall: the runner locates it in no declared test file) - SELFTEST FAILED: 0/1 cases passed; --case l20 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
             "status": "could-not-prove",
             "source": "red-first-helper"
-          }
+          },
+          "notes": [
+            {
+              "at": "2026-12-17T15:37:09Z",
+              "text": "review round 3 of 2 spent with the confirmed finding(s) still open on this task's lines: P20-R38 med scripts/layout.mjs:1495 - contradicts task clause: BUG-82 expects 'a tighter cap never makes a state ta..."
+            }
+          ]
         },
         {
           "id": "P20.15-ng0",
@@ -24301,7 +24370,13 @@
             "basis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: l27 (house FAIL) (l27 on the hub fixture a tighter growth cap never makes an open-group state taller (caps 0.25, 0.29, 0.3, 0.35 and 0.5), draws no crowding beyond l26's bound, and the cap is honoured: the runner locates it in no declared test file) - SELFTEST FAILED: 26/27 cases passed; --case l27 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from",
             "status": "could-not-prove",
             "source": "red-first-helper"
-          }
+          },
+          "notes": [
+            {
+              "at": "2026-12-17T15:37:10Z",
+              "text": "review round 3 of 2 spent with the confirmed finding(s) still open on this task's lines: P20-R38 med scripts/layout.mjs:1495 - contradicts task clause: BUG-82 expects 'a tighter cap never makes a state ta..."
+            }
+          ]
         },
         {
           "id": "P20.26-ng0",
@@ -31642,6 +31717,10 @@
             {
               "at": "2026-12-17T13:34:49Z",
               "text": "reviewer session ee5e4690-80c4-43a8-afbd-6573a35f2686 round 0: total_cost_usd=0.3227194 (from its own result; stream P20.49-ng0.reviewer.20261217T133358Z.59566.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-17T15:37:11Z",
+              "text": "review round 3 of 2 spent with the confirmed finding(s) still open on this task's lines: P20-R38 med scripts/layout.mjs:1495 - contradicts task clause: BUG-82 expects 'a tighter cap never makes a state ta..."
             }
           ],
           "timing": {
@@ -34934,7 +35013,7 @@
         {
           "id": "P20.59-ng0",
           "title": "Fix BUG-130-ng0: l31 scan test checks the layout",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "tests/layout.test.mjs"
@@ -34957,14 +35036,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "5c8e11800e9f",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches tests/layout.test.mjs; red-first not-attempted. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P20.59-ng0 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-17T15:26:38Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-17T15:32:33Z",
+          "verifiedBy": [
+            "tests/layout.test.mjs: the l31 scan test bounds the groups probed and asserts the found state is pruned-and-kept by the layout stats, dropping the helper-order asserts"
+          ],
           "bugId": "BUG-130-ng0",
           "notes": [
             {
@@ -35033,17 +35114,17 @@
                 "ms": 26417,
                 "round": 1,
                 "startedAt": "2026-12-17T15:31:58Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit 5c8e11800e9f",
+                "kind": "commit",
+                "ms": 687,
+                "startedAt": "2026-12-17T15:32:31Z"
               }
             ],
             "firstStartedAt": "2026-12-17T15:26:38Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-17T15:26:38Z",
-            "dirtyPaths": 2,
-            "record": "c21609646ac859ce7397d54caec09df9"
-          },
           "sessions": [
             {
               "role": "writer",
@@ -35213,7 +35294,271 @@
                 "returnDigest": "sha256:98494c1c0ae8fcdbb706a560997f84e989a8efb68eee6753d93980fb9d8108af"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "5c8e11800e9f",
+            "at": "2026-12-17T15:32:33Z"
+          },
+          "redFirst": {
+            "at": "2026-12-17T15:27:55Z",
+            "basis": "tests.mode regression: only a tdd task owes a red-first proof",
+            "head": "64ad70a8432a7fc60ef3b48e3bac6b49cae8be5a",
+            "status": "not-attempted"
           }
+        },
+        {
+          "id": "P20.60-ng0",
+          "title": "Fix BUG-131-ng0: cap monotonic by construction",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "scripts/layout.mjs",
+            "tests/layout.test.mjs",
+            "docs/architecture/architecture.layout.json"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/layout.test.mjs: for off-grid caps (0.29, 0.295, 0.42, 0.5) on the hub fixture a tighter cap is never taller, and the run set of a tighter cap includes every rung the looser cap runs"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-131-ng0"
+        },
+        {
+          "id": "P20.61-ng0",
+          "title": "Fix BUG-132-ng0: WIDEN_EXTRA covered or removed",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "scripts/layout.mjs",
+            "tests/layout.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/layout.test.mjs: a fixture state that still crowds after the regular passes takes the extra widening passes and ends with less crowding (or the loop is removed and golden output unchanged)"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-132-ng0"
+        },
+        {
+          "id": "P20.62-ng0",
+          "title": "Fix BUG-133-ng0: v99 distinguishes the two Fits",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "tests/viewer.test.mjs"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [
+              "tests/viewer.test.mjs: v99 at a height-limited size asserts fitAvail < fitFull and that the reveal zoom equals fitAvail (not fitFull) when the group is too tall"
+            ],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-133-ng0",
+          "notes": [
+            {
+              "at": "2026-12-17T15:38:20Z",
+              "text": "regression, not tdd: every file BUG-133-ng0 names is a test file (tests/viewer.test.mjs), so the defect is in the test itself and a red-first run at HEAD would pass with the fixed test; the gate proves it by the suite running"
+            }
+          ]
+        },
+        {
+          "id": "P20.63-ng0",
+          "title": "Fix BUG-134-ng0: v103 spare",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "tests/viewer.test.mjs",
+            "assets/viewer/viewer.css",
+            "docs/architecture/archmap.html",
+            "tests/readme.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/viewer.test.mjs: v103 keeps the figure top at least 8px under its asserted limit at 1280x800 with the Explorer docked",
+              "assets/viewer/viewer.css: #qres li interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .btn interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .ent interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .evchip interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .fig-scale .btn[data-scale][aria-pressed=\"true\"] interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .fld interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .grp interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .ilink interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .lnk interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .node interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .opb interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .tab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .tgl[aria-expanded=\"true\"] interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .xbtn interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .xclear interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .xfilter interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .xrail interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: .xrow interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its focus and hover state, not only rest",
+              "assets/viewer/viewer.css: .xtree interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: a interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest",
+              "assets/viewer/viewer.css: nav.sections .navtab interaction-state parity - a clipped snapshot (or a computed-style assertion) of its OWN box in its hover state, not only rest"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-134-ng0"
+        },
+        {
+          "id": "P20.64-ng0",
+          "title": "Fix BUG-135-ng0: l31 scan test without tautologies",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "tests/layout.test.mjs"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [
+              "tests/layout.test.mjs: the l31 scan test drops the echo of its own slack and the wall-clock bound, keeping the probe-count bound and the pruned-and-kept check from layout stats"
+            ],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-135-ng0",
+          "notes": [
+            {
+              "at": "2026-12-17T15:38:25Z",
+              "text": "regression, not tdd: every file BUG-135-ng0 names is a test file (tests/layout.test.mjs), so the defect is in the test itself and a red-first run at HEAD would pass with the fixed test; the gate proves it by the suite running"
+            }
+          ]
+        },
+        {
+          "id": "P20.65-ng0",
+          "title": "Cleanup: cosmetic findings of P20",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "tests/viewer.test.mjs"
+          ],
+          "tests": {
+            "mode": "gate-only",
+            "add": [],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-136-ng0"
         }
       ],
       "area": "viewer",
@@ -35244,8 +35589,8 @@
             "P20.26-ng0 intent diverges: P20.26 cut hub open-state crowding from 120 to 11 and ratcheted the bound; the residue is filed as BUG-87-ng0 with fix task P20.28-ng0, which drives it to zero.",
             "P20.37-ng0 intent diverges: The coverage asked for is delivered (every open state from 0.5 down); the separate 12000 ms bound for l27b is a recorded decision (bug closed not_a_bug with the measurement), and the stale comments have fix task of their own."
           ],
-          "reviewHead": "653d01c6f93abf7f9b823833df67f763e1fc16f2",
-          "findingsAt": "653d01c6f93abf7f9b823833df67f763e1fc16f2"
+          "reviewHead": "5c8e11800e9f0882485ddd590b6d723a30bcea19",
+          "findingsAt": "5c8e11800e9f0882485ddd590b6d723a30bcea19"
         }
       },
       "reviewerRecords": [
@@ -35692,6 +36037,341 @@
               }
             ]
           }
+        },
+        {
+          "head": "5c8e11800e9f0882485ddd590b6d723a30bcea19",
+          "at": "2026-12-17T15:35:44Z",
+          "return": {
+            "findings": [
+              {
+                "file": "scripts/layout.mjs:2495-2514",
+                "id": 1,
+                "issue": "BUG-112-ng0's WIDEN_EXTRA loop (up to two more widening passes while the chosen drawing still holds a crowding) is not exercised by any fixture after P20.47-ng0. P20.47's own claim says no hub state holds a crowding after its four passes, so the extra passes never run there. STATE_PASSES_MAX = 6 (tests/layout.test.mjs:1019) is never reached. l28 at HUB_OPEN_CROWD_MAX/HUB_OPEN_BADGE_MAX = 0 would still pass if the loop were deleted, since BUG-113's side memo is what brought the crowding to zero.",
+                "resolution": "Add a fixture or a direct call where a state keeps a crowding after four passes and assert the extra passes reduce it. Otherwise remove WIDEN_EXTRA and return STATE_PASSES_MAX to 4.",
+                "severity": "med"
+              },
+              {
+                "file": "tests/viewer.test.mjs:4011-4037",
+                "id": 2,
+                "issue": "P20.57-ng0's new v99 test is titled 'bounded below by Fit of the available canvas ... not of the full canvas', but it cannot tell the two apart. It asserts s.k >= fitAvail(s) - 0.005 and that avail <= full. Any zoom at or above Fit of the full canvas also satisfies the first, and the second is true by construction (a smaller canvas never fits larger). A viewer that fitted against the full canvas would pass.",
+                "resolution": "Assert something only the available-canvas fit satisfies: for example, that k is below Fit of the full canvas by the inset in the height-limited window, or that k equals the viewer's own canvasAvail fit.",
+                "severity": "med"
+              },
+              {
+                "file": "tests/layout.test.mjs:934-980",
+                "id": 3,
+                "issue": "P20.56-ng0's new test 'l31 scans groups smallest first, stops at the first qualifying one' tests the l31Scan helper that is defined in the same test file. Its ordering, no-duplicate and last-probed checks are true by construction of the loop, so it can only fail if the test helper is edited. It checks no production code.",
+                "resolution": "Fold the helper's invariants into the l31 behaviour test, or drop this test. The scan's cost is better held by the existing CPU bounds.",
+                "severity": "low"
+              },
+              {
+                "file": "tests/viewer.test.mjs:4168-4195",
+                "id": 4,
+                "issue": "P20.54-ng0 pins the v103 figure top to within 2px of a value measured on one machine (FOLD_FIG_TOP_MEASURED 326.92 and 260.92, from Chrome at 1280x800). The figure top depends on the system font stack's line heights, so a CI runner with different fonts fails on font metrics alone. The 24px floor and 8px spare are already the real guard.",
+                "resolution": "Keep the floor and spare assertions. Make the recorded-top check advisory, or give it a tolerance sized to the font-metric spread.",
+                "severity": "low"
+              },
+              {
+                "file": "docs/architecture/architecture.layout.json:1",
+                "id": 5,
+                "issue": "P20.46-ng0 and P20.47-ng0 each reported that the committed architecture.layout.json differs from a fresh layout of its model (P20.47: not regenerated for its change, which alters which sides detoured lines take in group states). Neither task logged it, and the diff shows no id for it. The file is in the phase diff and last changed at BF9.9, before P20's layout work. P20.47 also named l31 and other layout tests pinned to the exact hub output as a risk, again with no id.",
+                "resolution": "Log both under /audit:bug and regenerate the layout with the pipeline. Add a freshness check if the repo expects the committed layout to match.",
+                "severity": "med"
+              },
+              {
+                "file": "tests/viewer.test.mjs:4241",
+                "id": 6,
+                "issue": "Cosmetic: after P20.57-ng0 the v99 assertion message still says 'never below Fit of the final canvas, whatever scrollbars the system draws', but the bound is now fitAvail (clientHeight less the zoom-row inset).",
+                "resolution": "Reword the message; batch it into the phase's cosmetic cleanup task.",
+                "severity": "low"
+              },
+              {
+                "file": "tests/viewer.test.mjs:4006-4012",
+                "id": 7,
+                "issue": "P20.48-ng0 changed the v99 scrollbar allowance (a measured scrollbar width subtracted from Fit), which is outside its description (fold margin). It lowered a bound without a logged finding at the time; the executor named BUG-121-ng0 only afterwards. P20.53 then replaced it with a viewer fix.",
+                "resolution": "No code action: the change was superseded by P20.53-ng0. Confirm BUG-121-ng0 reads fixed with its commit.",
+                "severity": "low"
+              },
+              {
+                "file": "tests/layout.test.mjs:966-973",
+                "id": 8,
+                "issue": "Contradicts task clause: BUG-130-ng0 expected 'checks a layout property' and called the old assertions 'tautological', but most of the new ones also hold by construction. `keptOverLegacy(stats)` (l.966) re-runs the predicate that set `kept`. `hit.length > 0` (l.968) is that predicate again. `stats.slack === slack` (l.967) echoes the knob the scan passed in. The finite-number checks (l.969) add little. Only the `kept` non-null check and `stats.crowding` integer check (l.970) depend on layout output, and the integer check is already covered by the earlier crowding test.",
+                "resolution": "Drop the re-runs of the predicate and the slack echo. Assert one independent layout property of the found state. For example, compare `stats.crowding` with the crowding of the drawing the test counts itself with `crowding(m, g, st, id)`, or assert `stats.crowding <= p.beat + p.slack` for a pruned-and-kept prune.",
+                "severity": "low"
+              },
+              {
+                "file": "tests/layout.test.mjs:940-943,958-963",
+                "id": 9,
+                "issue": "Both new bounds can fail with no layout bug, so the test can flake. L31_SCAN_MS_MAX is a wall-clock limit set at about 2.3 times the 6.4s the writer measured (only the writer's claim, which I did not run), so a loaded CI machine can exceed it. L31_PROBE_MAX = 10 is tied to this fixture's group sizes and its pruning behaviour, and the file's own comments record that routing changes repacked the fixture and moved the prunes at least three times (BUG-113-ng0, BUG-120-ng0, the 1.3.3 merge). The writer measured 8 probes, leaving a margin of 2. A later repack that moves the first qualifying group beyond 10 would fail this test without any real regression.",
+                "resolution": "Keep the probe bound as the main check and compare it with the group count rather than a literal 10, for example at most the number of groups or half of them. Either drop the wall-clock assertion or raise it far enough that only a return to the old scan, which took about 21s, trips it.",
+                "severity": "low"
+              }
+            ],
+            "intent": {
+              "answer": "matches",
+              "inheritedTests": "not-asked",
+              "inheritedTestsBasis": "Every task's tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no path argument, so the gate runs the whole project and the question is not asked.",
+              "missing": [
+                "executor return for P20.44-ng0",
+                "recorded gate run for P20.44-ng0"
+              ],
+              "note": "slice 1: Each fix task's diff does what its bug text asked. P20.45 renames the second l29 to l44. P20.46 adds WIDEN_EXTRA and sets HUB_OPEN_CROWD_MAX and HUB_OPEN_BADGE_MAX back to 0. P20.47 adds a per-state side memo and holds HUB_ROUTE_BUDGET 3294 <= 4415 and HUB_SEARCH_MAX 760000 <= 930000. P20.48 trims header, section and panel padding, and adds the docked-Explorer fold margin check and the v103b hover parity probe. P20.49 only rewrites bug ids in comments: 193 lines removed and 193 added, equal once ids are normalised. P20.50 splits l27b into l27b, l27d and l27e at 70% headroom, which covers every cap pair. P20.51 and P20.55 are comment-only. P20.52 and P20.56 make l31 scan for its prune state. P20.53 raises the reveal zoom to Fit in `revealInFigure`. P20.54 trims the header padding again and records the fold measurement. P20.57 bounds v99 by Fit of the available canvas. The P20.44 merge restores both sides, but its filed claim is missing (see tasks[0]). Findings 1 to 3 are tests that cannot fail on the behaviour they name. Finding 5 is two executor-reported problems with no id. | slice 2: P20.58-ng0 does what its clause asked: it removes the absolute pixel pins 326.92 and 260.92 and keeps the relative margin to the fold bound. The claim describes that diff. P20.59-ng0 does what BUG-130-ng0 expected on both parts: it adds the probe-count and time bounds on the scan, and it asserts layout-reported stats instead of helper ordering. Part of the layout checking is still self-evident, which is finding 1. The claim's remark that the changes are uncommitted is stale, because the commit exists. Otherwise the claim fits the diff.",
+              "redFirst": "could-not-prove",
+              "redFirstBasis": "Per task: P20.45, 49, 50, 51, 52, 53, 55, 56, 57 are not-attempted (tests.mode gate-only or regression). P20.46, 47, 48 and 54 are could-not-prove (no command named tests/layout.test.mjs or tests/viewer.test.mjs). P20.44 has no executor return, so it is not-proved. The phase echoes could-not-prove."
+            },
+            "verdict": "findings",
+            "tasks": [
+              {
+                "answer": "cannot-tell",
+                "commit": "a3a8772",
+                "id": "P20.44-ng0",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no path argument, so it runs the whole project.",
+                "missing": [
+                  "executor return",
+                  "recorded gate run"
+                ],
+                "note": "The merge keeps the BF9 camera, BUG-81 frame-title clearance and the P20 layout work, and the self-map viewer is re-rendered (archmap.html is listed as generated). The description says 'no P20 or BF9 bound loosened without a logged finding'. The commit loosened HUB_PASS_BUDGET 61->62, HUB_ROUTE_BUDGET 4415->4602, HUB_SEARCH_MAX 930000->1160000, HUB_OPEN_CROWD_MAX 0->2 and HUB_OPEN_BADGE_MAX 0->2. BUG-112-ng0 and BUG-113-ng0 later cover them, and P20.46 and P20.47 restored them. No executor return is filed and no gate run is recorded for this task, so 'gate green' cannot be confirmed. The parity entries in tests.add have no case id.",
+                "redFirst": "not-proved",
+                "redFirstBasis": "No executor return is filed. Nothing handed shows a red for the parity tests it declares."
+              },
+              {
+                "answer": "matches",
+                "commit": "7e0439a26fc9",
+                "id": "P20.45-ng0",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate runs the whole project: `node --test` with no path.",
+                "missing": [],
+                "note": "Description: 'unique test ids'. The diff renames the second l29 (tests/layout.test.mjs:1332) to l44. The claim describes it accurately. A recorded gate run passed, but the gate named none of this task's files.",
+                "redFirst": "not-attempted",
+                "redFirstBasis": "tests.mode gate-only: only a tdd task owes a red-first proof"
+              },
+              {
+                "answer": "matches",
+                "commit": "e3bdc138fc7f",
+                "id": "P20.46-ng0",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate runs the whole project: `node --test` with no path.",
+                "missing": [],
+                "note": "Description: zero badges on boxes and over lines. WIDEN_EXTRA = 2 adds up to two widening passes while a chosen drawing holds a crowding. HUB_OPEN_CROWD_MAX and HUB_OPEN_BADGE_MAX are back to 0, and the work budgets were raised to the measured values (HUB_CAP_ALL_CPU_MAX_MS 12000->14000, which P20.50 later makes room for). The claim matches the diff. Finding 1: after P20.47 the extra passes never run on the fixture, so l28 no longer exercises this change.",
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "tests/layout.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths"
+              },
+              {
+                "answer": "matches",
+                "commit": "1ebcf93e21d5",
+                "id": "P20.47-ng0",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate runs the whole project: `node --test` with no path.",
+                "missing": [],
+                "note": "Description: budgets back near the P20 figures. sideMemo in layoutGroupStateAt keeps a line's detour sides across widening passes. Routings fall 4896->3294 and searches 1232094->757276, both under 4415 and 930000. l26 now asserts the two constants are at or under those figures. l31's PRUNE_STATES moved to order-management because the repack removed the old case, which the claim says. The claim also names two issues with no id (l31 pinned to exact hub output, committed layout.json not regenerated): finding 5.",
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "tests/layout.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths"
+              },
+              {
+                "answer": "matches",
+                "commit": "09cfbe518b0b",
+                "id": "P20.48-ng0",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate runs the whole project: `node --test` with no path.",
+                "missing": [],
+                "note": "Description: comfortable margin under the 360px fold bound. Padding on the header, section.block, .panel-bar and .keybar is trimmed. v103 now asserts the Explorer is docked and the figure is at least 24px under the bound. v103b is the hover and focus parity probe over the listed controls. The diff also adds a scrollbar-width allowance to v99, which is outside this description (finding 7).",
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "tests/viewer.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths"
+              },
+              {
+                "answer": "matches",
+                "commit": "4f1c771d0dd2",
+                "id": "P20.49-ng0",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate runs the whole project: `node --test` with no path.",
+                "missing": [],
+                "note": "Description: comments cite the full manifest id. Across layout.mjs, viewer.js and the three test files, 193 lines were removed and 193 added; once bug ids are normalised the sets are equal, bar one comment that now reads 'BUG-x (BUG-x-ng0)'. The re-rendered archmap.html embeds the new viewer.js. The claim describes this.",
+                "redFirst": "not-attempted",
+                "redFirstBasis": "tests.mode gate-only: only a tdd task owes a red-first proof"
+              },
+              {
+                "answer": "matches",
+                "commit": "bcf97f3b2099",
+                "id": "P20.50-ng0",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate runs the whole project: `node --test` with no path.",
+                "missing": [],
+                "note": "Description: l27b trimmed or split so its bound keeps 30% headroom. l27b (caps 0.5 and 0.35 over every state) plus l27d and l27e (0.35, 0.3, 0.25 over each half) cover every adjacent cap pair for every state, and each is held to 0.7 x 14000ms. The claim matches.",
+                "redFirst": "not-attempted",
+                "redFirstBasis": "tests.mode regression: only a tdd task owes a red-first proof"
+              },
+              {
+                "answer": "matches",
+                "commit": "878014da65ef",
+                "id": "P20.51-ng0",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate runs the whole project: `node --test` with no path.",
+                "missing": [],
+                "note": "Description: each figure once, in order. The diff drops the doubled '65 measured' and '4896 measured, the budget set to it' in comments only. The claim matches.",
+                "redFirst": "not-attempted",
+                "redFirstBasis": "tests.mode gate-only: only a tdd task owes a red-first proof"
+              },
+              {
+                "answer": "matches",
+                "commit": "fe3cdd656f10",
+                "id": "P20.52-ng0",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate runs the whole project: `node --test` with no path.",
+                "missing": [],
+                "note": "Description: l31 finds its prune states by scanning the fixture. The hard-coded PRUNE_STATES is replaced by a scan of every group at growth 0.25 and slack 3 then 1, keeping groups where legacy > beat + slack and crowd <= beat + slack, with an assertion that one is found. The claim matches. stats.prunes carries legacy, beat, slack and crowd (scripts/layout.mjs:2371).",
+                "redFirst": "not-attempted",
+                "redFirstBasis": "tests.mode regression: only a tdd task owes a red-first proof"
+              },
+              {
+                "answer": "matches",
+                "commit": "0b5a7a75e08b",
+                "id": "P20.53-ng0",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate runs the whole project: `node --test` with no path.",
+                "missing": [],
+                "note": "Description: the check holds under classic and overlay scrollbars. revealInFigure now raises the zoom to Fit of the final canvas (fitNow) when the scrollbar has gone, and v99 drops the measured scrollbar allowance and compares against Fit of the final canvas. archmap.html is re-rendered to embed the new viewer.js. The writer saw no classic-scrollbar failure on its machine, so the test's ability to fail is unconfirmed. The claim's note that archmap.html is stale describes an earlier state; the final commit includes it.",
+                "redFirst": "not-attempted",
+                "redFirstBasis": "tests.mode regression: only a tdd task owes a red-first proof"
+              },
+              {
+                "answer": "matches",
+                "commit": "6a83ff022cc5",
+                "id": "P20.54-ng0",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate runs the whole project: `node --test` with no path.",
+                "missing": [],
+                "note": "Description: measured figTop and floor rationale recorded; margin comfortably above the floor. The header padding goes from 12px 10px to 9px 7px. The measured tops (326.92, grouped 260.92) and the rationale for 24px are recorded as comments, and v103 asserts at least 8px spare and a 2px pin to the record. The filed diffPaths also lists .claude/rules/findings.md and .claude/skills/finding-closure/SKILL.md, which are outside this task's declared files; they are not in the commit's file list (git show --stat 6a83ff022cc5), so the claim over-lists them. The 2px pin is finding 4.",
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "tests/viewer.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths"
+              },
+              {
+                "answer": "matches",
+                "commit": "8e18aa676b0f",
+                "id": "P20.55-ng0",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate runs the whole project: `node --test` with no path.",
+                "missing": [],
+                "note": "Description: comments name l27b, l27d, l27e and the split. The comment-only diff does this. The claim matches.",
+                "redFirst": "not-attempted",
+                "redFirstBasis": "tests.mode gate-only: only a tdd task owes a red-first proof"
+              },
+              {
+                "answer": "matches",
+                "commit": "56c5f5e2aaef",
+                "id": "P20.56-ng0",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate runs the whole project: `node --test` with no path.",
+                "missing": [],
+                "note": "Description: scan stops at the first qualifying group, smallest first. l31Scan sorts groups by size, stops at the first hit, and is memoised so the two l31 tests share one scan. The claim matches. The new l31 'scans smallest first' test checks only the test file's own helper (finding 3).",
+                "redFirst": "not-attempted",
+                "redFirstBasis": "tests.mode regression: only a tdd task owes a red-first proof"
+              },
+              {
+                "answer": "matches",
+                "commit": "aa113218ea7f",
+                "id": "P20.57-ng0",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate runs the whole project: `node --test` with no path.",
+                "missing": [],
+                "note": "Description: the test bound uses the same available canvas as the viewer. __fig now reports svg.__inset, and fitAvail(s) = fitScale(natW, natH, cw, ch - inset) replaces the full-canvas Fit in both v99 lower bounds. The claim says viewer.js is unchanged, which matches the diff. The new 1280x520 test cannot tell available-canvas Fit from full-canvas Fit (finding 2).",
+                "redFirst": "not-attempted",
+                "redFirstBasis": "tests.mode regression: only a tdd task owes a red-first proof"
+              },
+              {
+                "answer": "matches",
+                "commit": "64ad70a8432a",
+                "id": "P20.58-ng0",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate `node --test --test-reporter=./tests/audit-reporter.mjs` runs the whole project, so the question does not apply.",
+                "missing": [],
+                "note": "The diff removes `FOLD_FIG_TOP_MEASURED` and the `Math.abs(figTop - measured) < 2` assertion, so no absolute figure-top pixel value is pinned any more (tests/viewer.test.mjs, v103). The remaining assertions are relative: `figTop <= FOLD_TOP_MAX - FOLD_MARGIN_MIN - FOLD_MARGIN_SPARE`. The comment is updated to match. The claim describes the diff. The writer did not read v103's own result line, but the recorded gate exited 0. The three nested margin asserts are partly redundant, which is harmless. I found no bug in the diff.",
+                "redFirst": "not-attempted",
+                "redFirstBasis": "tests.mode regression: only a tdd task owes a red-first proof. This is a removal of a brittle assertion, so no red was owed."
+              },
+              {
+                "answer": "matches",
+                "commit": "5c8e11800e9f",
+                "id": "P20.59-ng0",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate `node --test --test-reporter=./tests/audit-reporter.mjs` runs the whole project, so the question does not apply.",
+                "missing": [],
+                "note": "The BUG-130-ng0 clause 'the test bounds the scan (groups probed, time) and checks a layout property' is met in form: the new `L31_PROBE_MAX` and `L31_SCAN_MS_MAX` bounds, and assertions on the `stats` returned by `layoutGroupState` for the found state. Finding 1 (low) notes that several of those assertions restate the predicate or echo the input, so they hold by construction. Finding 2 (low) notes the flake risk of the wall-clock bound and the fixture-specific probe count. The claim describes the diff, apart from the stale 'uncommitted' remark.",
+                "redFirst": "not-attempted",
+                "redFirstBasis": "tests.mode regression: only a tdd task owes a red-first proof. By reading, the test can fail without the change: it fails if pruning is deleted (`kept` is null) or if the scan probes more than 10 groups."
+              }
+            ],
+            "preExisting": [],
+            "skillsInvoked": [
+              "archmap-review"
+            ],
+            "shown": [
+              {
+                "id": "P20.44-ng0",
+                "commit": "a3a8772"
+              },
+              {
+                "id": "P20.45-ng0",
+                "commit": "7e0439a26fc9"
+              },
+              {
+                "id": "P20.46-ng0",
+                "commit": "e3bdc138fc7f"
+              },
+              {
+                "id": "P20.47-ng0",
+                "commit": "1ebcf93e21d5"
+              },
+              {
+                "id": "P20.48-ng0",
+                "commit": "09cfbe518b0b"
+              },
+              {
+                "id": "P20.49-ng0",
+                "commit": "4f1c771d0dd2"
+              },
+              {
+                "id": "P20.50-ng0",
+                "commit": "bcf97f3b2099"
+              },
+              {
+                "id": "P20.51-ng0",
+                "commit": "878014da65ef"
+              },
+              {
+                "id": "P20.52-ng0",
+                "commit": "fe3cdd656f10"
+              },
+              {
+                "id": "P20.53-ng0",
+                "commit": "0b5a7a75e08b"
+              },
+              {
+                "id": "P20.54-ng0",
+                "commit": "6a83ff022cc5"
+              },
+              {
+                "id": "P20.55-ng0",
+                "commit": "8e18aa676b0f"
+              },
+              {
+                "id": "P20.56-ng0",
+                "commit": "56c5f5e2aaef"
+              },
+              {
+                "id": "P20.57-ng0",
+                "commit": "aa113218ea7f"
+              },
+              {
+                "id": "P20.58-ng0",
+                "commit": "64ad70a8432a"
+              },
+              {
+                "id": "P20.59-ng0",
+                "commit": "5c8e11800e9f"
+              }
+            ]
+          }
         }
       ]
     }
@@ -35811,7 +36491,9 @@
       "P20.47-ng0",
       "P20.49-ng0",
       "P20.50-ng0",
-      "P20.52-ng0"
+      "P20.52-ng0",
+      "P20.60-ng0",
+      "P20.61-ng0"
     ],
     "tests/layout.test.mjs": [
       "P2.2",
@@ -35877,7 +36559,10 @@
       "P20.52-ng0",
       "P20.55-ng0",
       "P20.56-ng0",
-      "P20.59-ng0"
+      "P20.59-ng0",
+      "P20.60-ng0",
+      "P20.61-ng0",
+      "P20.64-ng0"
     ],
     "assets/viewer/template.html": [
       "P2.3",
@@ -35922,7 +36607,8 @@
       "P20.12-ng0",
       "P20.44-ng0",
       "P20.48-ng0",
-      "P20.54-ng0"
+      "P20.54-ng0",
+      "P20.63-ng0"
     ],
     "assets/viewer/viewer.js": [
       "P2.3",
@@ -36057,7 +36743,10 @@
       "P20.53-ng0",
       "P20.54-ng0",
       "P20.57-ng0",
-      "P20.58-ng0"
+      "P20.58-ng0",
+      "P20.62-ng0",
+      "P20.63-ng0",
+      "P20.65-ng0"
     ],
     "tests/visual/screenshots.py": [
       "P2.5",
@@ -37147,7 +37836,8 @@
       "P20.44-ng0",
       "P20.53-ng0",
       "P20.49-ng0",
-      "P20.57-ng0"
+      "P20.57-ng0",
+      "P20.63-ng0"
     ],
     "docs/architecture": [
       "P11.6",
@@ -37284,7 +37974,8 @@
       "P20.12-ng0",
       "P20.14-ng0",
       "P20.17-ng0",
-      "P20.19-ng0"
+      "P20.19-ng0",
+      "P20.60-ng0"
     ],
     "docs/architecture/archmap.html": [
       "BF2.2-8q4",
@@ -37346,7 +38037,8 @@
       "P20.49-ng0",
       "P20.53-ng0",
       "P20.54-ng0",
-      "P20.57-ng0"
+      "P20.57-ng0",
+      "P20.63-ng0"
     ],
     "scripts/lib/prescan/containers.mjs": [
       "P13.1",
@@ -40502,7 +41194,7 @@
     {
       "id": "BUG-130-ng0",
       "title": "l31 scan test asserts its own helper bookkeeping",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-17T14:59:57Z",
       "reportedBy": null,
@@ -40514,6 +41206,117 @@
         "tests/layout.test.mjs"
       ],
       "taskId": "P20.59-ng0",
+      "fixedIn": "5c8e11800e9f",
+      "notes": null
+    },
+    {
+      "id": "BUG-131-ng0",
+      "title": "Growth cap monotonicity holds only on the 0.05 grid (P20-R38)",
+      "status": "in_progress",
+      "severity": "med",
+      "reportedAt": "2026-12-17T15:38:12Z",
+      "reportedBy": null,
+      "description": "layoutGroupState runs caps = [growth, ...GROWTH_STEPS above it up to WIDEN_GROWTH]; caps above 0.35 get one run and off-grid caps (0.29, 0.295) get unordered sets, so tighter-is-never-taller is measured, not by construction.",
+      "repro": null,
+      "expected": "a tighter cap never draws a taller state, for any cap value",
+      "actual": "grid caps only",
+      "files": [
+        "scripts/layout.mjs",
+        "tests/layout.test.mjs"
+      ],
+      "taskId": "P20.60-ng0",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-132-ng0",
+      "title": "WIDEN_EXTRA loop is never exercised (P20-R60)",
+      "status": "in_progress",
+      "severity": "med",
+      "reportedAt": "2026-12-17T15:38:15Z",
+      "reportedBy": null,
+      "description": "The extra widening passes of BUG-112-ng0 (scripts/layout.mjs WIDEN_EXTRA loop) run only while the chosen drawing still holds a crowding; after P20.47 no fixture reaches it and no test calls it.",
+      "repro": null,
+      "expected": "the loop is covered by a test or removed",
+      "actual": "dead in every fixture",
+      "files": [
+        "scripts/layout.mjs",
+        "tests/layout.test.mjs"
+      ],
+      "taskId": "P20.61-ng0",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-133-ng0",
+      "title": "v99 cannot tell Fit of the available canvas from Fit of the full canvas (P20-R61)",
+      "status": "in_progress",
+      "severity": "med",
+      "reportedAt": "2026-12-17T15:38:18Z",
+      "reportedBy": null,
+      "description": "v99 asserts avail <= full (true by construction) and k >= avail; a viewer fitting the full canvas also passes, so the title claim is untested.",
+      "repro": null,
+      "expected": "a height-limited size where avail < full, and k checked against both",
+      "actual": "no distinction",
+      "files": [
+        "tests/viewer.test.mjs"
+      ],
+      "taskId": "P20.62-ng0",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-134-ng0",
+      "title": "v103 fold check keeps about 1px headroom",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-17T15:38:21Z",
+      "reportedBy": null,
+      "description": "After P20.58 v103 asserts figTop <= 328 against 326.92 measured, about 1px of spare.",
+      "repro": null,
+      "expected": "at least 8px of measured spare",
+      "actual": "1px",
+      "files": [
+        "tests/viewer.test.mjs",
+        "assets/viewer/viewer.css"
+      ],
+      "taskId": "P20.63-ng0",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-135-ng0",
+      "title": "l31 scan test keeps tautologies and a wall-clock bound",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-17T15:38:24Z",
+      "reportedBy": null,
+      "description": "P20.59 asserts stats.slack equals the slack it passed in and hit.length > 0, and bounds the scan by 15000 ms wall time, which can flake under load.",
+      "repro": null,
+      "expected": "only the probe-count bound and layout-derived checks",
+      "actual": "tautology and wall clock",
+      "files": [
+        "tests/layout.test.mjs"
+      ],
+      "taskId": "P20.64-ng0",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-136-ng0",
+      "title": "Cosmetic: v99 message and v103 comment stale",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-17T15:38:26Z",
+      "reportedBy": null,
+      "description": "v99 assertion message still says Fit of the final canvas; the v103 comment says the spare keeps room for drift while the spare is asserted.",
+      "repro": null,
+      "expected": "accurate text",
+      "actual": "stale text",
+      "files": [
+        "tests/viewer.test.mjs"
+      ],
+      "taskId": "P20.65-ng0",
       "fixedIn": null,
       "notes": null
     }
