@@ -29998,7 +29998,7 @@
         {
           "id": "P20.44-ng0",
           "title": "Reconcile P20 with main (1.3.3: BF9, BF10, P21)",
-          "status": "in_progress",
+          "status": "done",
           "description": "Merge main into the P20 branch. Keep both sides behaviour: BF9 viewer camera, BUG-81 frame-title clearance, BUG-87/90/93/95/99-7q7 layout fixes from main, and every P20 layout change (A* routing, growth cap, run cache, lanes, residue pass, one crowding measure). Re-render the self-map. Gate green, with no P20 or BF9 bound loosened without a logged finding.",
           "files": [
             "CHANGELOG.md",
@@ -30049,13 +30049,13 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "a3a8772",
           "outcome": {
             "technical": null,
             "descriptive": null
           },
           "startedAt": "2026-12-17T10:48:06Z",
-          "completedAt": null,
+          "completedAt": "2026-12-17T11:28:41Z",
           "verifiedBy": [],
           "notes": [
             {
@@ -30076,11 +30076,10 @@
             "firstStartedAt": "2026-12-17T10:48:06Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-17T10:48:06Z",
-            "dirtyPaths": 61,
-            "record": "05983427eb3f0cc38d68add7754446e1"
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "a3a8772",
+            "at": "2026-12-17T11:28:41Z"
           }
         },
         {
