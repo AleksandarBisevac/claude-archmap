@@ -77,8 +77,10 @@ p{margin:0}
 
 /* header */
 header.top{background:var(--surface);border-bottom:1px solid var(--line)}
-/* BUG-75: a compact header, so the first figure starts above the fold on a laptop; from 900px the search sits beside the title */
-header.top .wrap{padding-block:12px 10px;display:grid;gap:6px 28px}
+/* BUG-75: a compact header, so the first figure starts above the fold on a laptop; from 900px the search sits beside the title.
+   BUG-122-ng0: measured at 1280x800 with the Explorer docked the figure stood 332.9px down (27.1px under the 360px fold bound, 3px over the
+   24px floor); 3px off each side of this padding puts it at 326.9px (33.1px under the bound, 9px over the floor) */
+header.top .wrap{padding-block:9px 7px;display:grid;gap:6px 28px}
 @media (min-width:900px){
   header.top .wrap{grid-template-columns:minmax(0,1fr) auto;align-items:end}
   header.top .eyebrow,header.top h1{grid-column:1}
