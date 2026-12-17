@@ -22063,7 +22063,7 @@
       "review": {
         "tool": null,
         "model": "sonnet",
-        "status": "pending",
+        "status": "passed",
         "findings": [
           {
             "id": "P20-R1",
@@ -22150,385 +22150,495 @@
             "severity": "low",
             "file": "docs/audit/audit-plan.json (P20.12-ng0, P20.13-ng0, P20.14-ng0)",
             "issue": "Every task here has an empty description, so intent has no clause to quote; files also lists viewer.js, viewer.css, archmap.html and tests/viewer.test.mjs that the commits do not touch.",
-            "resolution": "Give fix tasks a description copied from the bug's expected text and trim files to what the work touched."
+            "resolution": "Give fix tasks a description copied from the bug's expected text and trim files to what the work touched.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R10",
             "severity": "low",
             "file": "tests/layout.test.mjs:1113,1134,1206",
             "issue": "l26 (crowded.length <= HUB_OPEN_CROWD_MAX) and the third assertion in l28 (pairs + badges <= HUB_OPEN_CROWD_MAX) check the same count over the same states. The total is therefore asserted twice. l27 is loosened to its own HUB_CAP_CROWD_MAX = 21, a separate bound that also has to be ratcheted down later.",
-            "resolution": "Keep the total bound in one test, or ratchet l26, l27 and l28 together when the residue is fixed."
+            "resolution": "Keep the total bound in one test, or ratchet l26, l27 and l28 together when the residue is fixed.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R11",
             "severity": "med",
             "file": "tests/layout.test.mjs:1113,1181-1207",
             "issue": "contradicts task clause: the bug's Expected says \"zero crowding in every hub-fixture open-group state, as for the spoke fixture\", and tests.add says \"HUB_OPEN_CROWD_MAX ratcheted to 0\". The diff ratchets it to 12 instead. l28 allows HUB_OPEN_SHARED_MAX = 1 and HUB_OPEN_BADGE_MAX = 11, and its own comment says \"Zero is not reached\". Nine badges sit on lines whose lanes the packing squeezed to 4-6px, 2 on lines crossed at every point, and 1 shared pair runs about 20px. The executor's outcome lists these as \"Residue (12, not 0, to be filed)\", but no bug or task id is given. The other open-group states of the hub fixture are at zero, but the 8 states that still draw crowding are not.",
-            "resolution": "File the 12 remaining crowdings as bug(s) with ids, per .claude/rules/findings.md, and drive them to fixed. The causes the executor names are lane spacing of at least 9px where badges sit (capacity in the packing) and ports placed together with their lanes. Then ratchet HUB_OPEN_SHARED_MAX, HUB_OPEN_BADGE_MAX and HUB_OPEN_CROWD_MAX to 0. Until then BUG-84 is only partly done and should not be closed as fixed."
+            "resolution": "File the 12 remaining crowdings as bug(s) with ids, per .claude/rules/findings.md, and drive them to fixed. The causes the executor names are lane spacing of at least 9px where badges sit (capacity in the packing) and ports placed together with their lanes. Then ratchet HUB_OPEN_SHARED_MAX, HUB_OPEN_BADGE_MAX and HUB_OPEN_CROWD_MAX to 0. Until then BUG-84 is only partly done and should not be closed as fixed.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - the validation pass withdrew it at ba2f8666d24c: tests/layout.test.mjs:1167 and 1375-1376 now read HUB_OPEN_CROWD_MAX = 0, HUB_OPEN_SHARED_MAX = 0 and HUB_OPEN_BADGE_MAX = 0. Their comments record that BUG-87-ng0 and BUG-112-ng0/113 brought them ..."
           },
           {
             "id": "P20-R12",
             "severity": "low",
             "file": "tests/layout.test.mjs:1113,1134,1206",
             "issue": "l26 (crowded.length <= HUB_OPEN_CROWD_MAX) and the third assertion in l28 (pairs + badges <= HUB_OPEN_CROWD_MAX) check the same count over the same states. The total is therefore asserted twice. l27 is loosened to its own HUB_CAP_CROWD_MAX = 21, a separate bound that also has to be ratcheted down later.",
-            "resolution": "Keep the total bound in one test, or ratchet l26, l27 and l28 together when the residue is fixed."
+            "resolution": "Keep the total bound in one test, or ratchet l26, l27 and l28 together when the residue is fixed.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R13",
             "severity": "low",
             "file": "tests/layout.test.mjs:1150-1197",
             "issue": "l27 now checks only two states, so the claim that the others are the same height at every cap, or differ by packing alone, rests on a comment. Nothing asserts it, and a regression that makes another open state taller under a tighter cap is no longer caught. HUB_CAP_CROWD_MAX = 21 was sized for the sum over all states but now bounds only the crowding of two states, so it is far looser than before.",
-            "resolution": "Re-measure the crowding of the two checked states at each cap and ratchet HUB_CAP_CROWD_MAX down to that figure. Optionally keep a cheap height-only monotonicity pass over all states, since heights come from layout alone and `crowding` was the slow part."
+            "resolution": "Re-measure the crowding of the two checked states at each cap and ratchet HUB_CAP_CROWD_MAX down to that figure. Optionally keep a cheap height-only monotonicity pass over all states, since heights come from layout alone and `crowding` was the slow part.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R14",
             "severity": "low",
             "file": "tests/layout.test.mjs:1195-1196",
             "issue": "The new core-specific assertion (core at 0.29 no taller than at 0.3) repeats what the `taller` loop already covers for the core state at the adjacent caps 0.3 and 0.29. It adds no new coverage, only a clearer failure message.",
-            "resolution": "Keep it as a named regression guard for BUG-82, or drop it. No behavioural change is needed."
+            "resolution": "Keep it as a named regression guard for BUG-82, or drop it. No behavioural change is needed.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R15",
             "severity": "low",
             "file": "scripts/layout.mjs:1603-1700 (finish, residue pass)",
             "issue": "The residue pass defines two helpers that do almost the same job: `total0` and the inner `total`. The shared-pair counting is also written three times (`crowdNow`, `live`, and the final measure), each recomputing `routeDrawn` and `boxOfPts` for every edge. `const pairs` in `finish` shadows the outer `pairs` Map of `layoutGroupStateAt`. This is safe today because `finish` never reads the Map, but a later edit could hit a temporal-dead-zone error. `finish` now returns the crowding as a mixed float (`plain + pairs + hundredths`), and the `beat` early return computes it a second way through `crowdNow()`.",
-            "resolution": "Fold the helpers into one crowding function and rename the local `pairs` to `sharedPairs`."
+            "resolution": "Fold the helpers into one crowding function and rename the local `pairs` to `sharedPairs`.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R16",
             "severity": "low",
             "file": "scripts/layout.mjs:finish (stats.repairs assignment)",
             "issue": "finish now runs once per drawn pass, and stats.repairs is set inside it, so the stat holds the repairs of whichever finish ran last, not of the drawing chosen as the state. stats.routes/searched also include routings of drawings not kept. l25 asserts stats.repairs <= SPOKE_REPAIRS_MAX against this stat, so it may no longer measure the shipped drawing.",
-            "resolution": "Record stats.repairs for the chosen drawing only (return it from finish and set it after the choice), or document that the stat covers all tried drawings; log as a bug."
+            "resolution": "Record stats.repairs for the chosen drawing only (return it from finish and set it after the choice), or document that the stat covers all tried drawings; log as a bug.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R17",
             "severity": "low",
             "file": "tests/layout.test.mjs:1159",
             "issue": "HUB_CAP_CPU_MAX_MS was raised from 10000 to 15000 while about 13.7s is measured, leaving about 9% headroom on a CPU-time assertion, so it may be flaky. The executor logged the growth as BUG-93-ng0.",
-            "resolution": "Fix BUG-93-ng0 (cut the residue pass cost, or cache the badge placement) and restore a tighter bound."
+            "resolution": "Fix BUG-93-ng0 (cut the residue pass cost, or cache the badge placement) and restore a tighter bound.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R18",
             "severity": "low",
             "file": "tests/layout.test.mjs:1162",
             "issue": "The l27 title still says the check runs 'where the cap binds' and does not mention the all-states height pass. The new coverage (15 states, three caps) cannot be found from the title or the case label. The task's testsAdded entry also has no case id bound.",
-            "resolution": "Reword the title to include the height-only pass over every open state, and bind the case id when filing."
+            "resolution": "Reword the title to include the height-only pass over every open state, and bind the case id when filing.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R19",
             "severity": "low",
             "file": "tests/layout.test.mjs:1161",
             "issue": "HUB_CAP_CPU_MAX_MS = 25000 against a measured ~20500ms CPU for l27 leaves about 18% headroom; a slower or contended machine (CPU time inflates under contention/throttling) could fail the check spuriously.",
-            "resolution": "Raise the limit with more headroom (e.g. 35000), or lower the cost by trimming the height-only pass to two caps for the 13 non-binding states."
+            "resolution": "Raise the limit with more headroom (e.g. 35000), or lower the cost by trimming the height-only pass to two caps for the 13 non-binding states.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R20",
             "severity": "low",
             "file": "tests/layout.test.mjs:1162",
             "issue": "The l27 title still says 'never makes an open-group state taller where the cap binds', but the test now asserts monotonicity over every open state. The title no longer describes the all-states height pass or the BUG-91 bound of 0.",
-            "resolution": "Reword the title to cover every open state and the zero crowding bound on the two checked states."
+            "resolution": "Reword the title to cover every open state and the zero crowding bound on the two checked states.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R21",
             "severity": "low",
             "file": "tests/layout.test.mjs:1258-1277",
             "issue": "l29 does not show that `stats.repairs` comes from the kept drawing, which is the point of BUG-96's 'set after the choice'. It checks that both counters are integers, that repairs <= repairsTried, that they are equal when one drawing was made, and that at least one state has them differ. Code that set `stats.repairs` from a different drawing than the kept one, such as the first finished or the last finished, would still pass whenever it differed from repairsTried. The test's own comment concedes this. It can fail on the old code only because `repairsTried` does not exist there, and no red run was seen.",
-            "resolution": "Assert the kept drawing's repairs directly. One way is to compare `stats.repairs` with the repairs counted from a drawing whose output equals the returned layout. Another is to expose `made` per finished drawing in the stats record and assert that the kept index matches. Alternatively, accept the weaker check and say so in the test title."
+            "resolution": "Assert the kept drawing's repairs directly. One way is to compare `stats.repairs` with the repairs counted from a drawing whose output equals the returned layout. Another is to expose `made` per finished drawing in the stats record and assert that the kept index matches. Alternatively, accept the weaker check and say so in the test title.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R22",
             "severity": "low",
             "file": "scripts/layout.mjs:1511",
             "issue": "The doc comment for `stats` grew one very long line (about 230 characters) that adds `repairs` and `repairsTried`. The rest of the block wraps at about 130 characters. The comment on `routes` and `searched` still says nothing about those two being all-drawings counts, which the bug title named. The comment about the repair count inside finish ('`stats.repairs` counts the lines this re-routes') now describes `repairsTried` more than `repairs`.",
-            "resolution": "Wrap the line. Note that `routes` and `searched` cover every drawing tried. Update the inner comment to name `repairsTried`."
+            "resolution": "Wrap the line. Note that `routes` and `searched` cover every drawing tried. Update the inner comment to name `repairsTried`.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R23",
             "severity": "low",
             "file": "tests/layout.test.mjs:1160",
             "issue": "The cap list for the height-only pass changed from [0.5, 0.3, 0.25] to [0.35, 0.3, 0.25]. The 0.5 against 0.35 monotonicity check is now run only for the 2 states in HUB_CAP_STATES, no longer for all 15 open states. The task asked for CPU to come back under 10s by skipping passes that cannot beat the best drawing. It did not ask to narrow what the test checks. The task's `description` does not mention this narrowing. The executor's note discloses it and gives a reason: 0.35 is the real WIDEN_GROWTH. Because 0.5 is above WIDEN_GROWTH, `caps` for it is just [0.5], so that run is the loosest shipped-style layout. The 13 other states lose that comparison.",
-            "resolution": "Either restore 0.5 in HUB_CAP_ALL_CAPS and measure whether the new code stays under 10000, or record the dropped coverage. For example, show that a state laid out at a cap above 0.35 is never taller than the one at 0.35, and add that check cheaply."
+            "resolution": "Either restore 0.5 in HUB_CAP_ALL_CAPS and measure whether the new code stays under 10000, or record the dropped coverage. For example, show that a state laid out at a cap above 0.35 is never taller than the one at 0.35, and add that check cheaply.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R24",
             "severity": "low",
             "file": "scripts/layout.mjs:1577-1612",
             "issue": "The new cross-call run cache (`runsKept`, `runAt`, the `capped`/`used`/`baseH` reuse rule) and the early `break` on an uncapped run change behaviour. Their correctness rests on the claim that output is byte-identical, and the executor checked that with an ad-hoc comparison of 96 layouts. No test pins the claim. l27 now partly measures cache hits, because it passes the same `sub` and `g` for every cap. A wrong reuse condition would be caught only if it changed the golden or monotonicity results.",
-            "resolution": "Add a test that lays out a hub state at several caps with and without the cache (a fresh `g` against a reused one) and asserts the JSON is equal. The `stats` path bypasses the cache and would serve as the fresh baseline."
+            "resolution": "Add a test that lays out a hub state at several caps with and without the cache (a fresh `g` against a reused one) and asserts the JSON is equal. The `stats` path bypasses the cache and would serve as the fresh baseline.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R25",
             "severity": "low",
             "file": "tests/layout.test.mjs:880-905",
             "issue": "Test l30 mostly checks that the code is shared. `stats.crowding` is returned from `crowdingOf` on the chosen drawing, and the test recomputes the same function on the returned state. The equality therefore holds almost by construction. It would not catch a wrong choice between drawings, which is the behaviour BUG-94 describes. The task did not name an extra test for that, but nothing pins the choice rule (fewest crowdings, later pass on a tie).",
-            "resolution": "Add a case that checks the chosen drawing's crowding is no more than that of every other pass's finished drawing on the hub-open state beside alpha and bravo. This needs a way to expose the per-pass crowdings, for example `stats.crowdings`."
+            "resolution": "Add a case that checks the chosen drawing's crowding is no more than that of every other pass's finished drawing on the hub-open state beside alpha and bravo. This needs a way to expose the per-pass crowdings, for example `stats.crowdings`.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R26",
             "severity": "med",
             "file": "scripts/layout.mjs:2103-2118",
             "issue": "The diff goes beyond BUG-94-ng0's description. It also changes the early prune (BUG-99-ng0) and adds the opt-in `stats.exhaustive`, `stats.slack`, `stats.prunes` and `stats.passCrowding` hooks. The writer's claim says BUG-99-ng0 is still `open` in the manifest with no fix task attached. A finding without a task or commit is not done under .claude/rules/findings.md.",
-            "resolution": "Attach a fix task to BUG-99-ng0 and mark it fixed with this commit, or fold it into this task's closure. The bug id has to appear in the done report."
+            "resolution": "Attach a fix task to BUG-99-ng0 and mark it fixed with this commit, or fold it into this task's closure. The bug id has to appear in the done report.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - the validation pass withdrew it at ba2f8666d24c: docs/audit/audit-plan.json shows BUG-99-ng0 with status fixed, fixedIn c9279fd (P20.33-ng0). Its note says the prune now compares on crowdingOf and l31 checks it. The bug has a fix task and a commi..."
           },
           {
             "id": "P20-R27",
             "severity": "low",
             "file": "tests/layout.test.mjs:889-908",
             "issue": "l30, the test the task declares, would pass with two measures in place. `assert.equal(exported, crowdingOf)` compares the layout's export with itself, because the test imports it from `layout.mjs`. `stats.crowding` is set from `crowdingOf` on the drawing the layout returns. So the equality check cannot fail if the layout chooses between drawings by a different measure. Only l31 checks that the chosen drawing is the best of the passes, and it covers just three hub-fixture states.",
-            "resolution": "Make l30 also assert that `stats.crowding` is at most the crowding of every other pass. Use `stats.exhaustive` and `passCrowding` on the spoke fixture, including the hub-open state."
+            "resolution": "Make l30 also assert that `stats.crowding` is at most the crowding of every other pass. Use `stats.exhaustive` and `passCrowding` on the spoke fixture, including the hub-open state.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R28",
             "severity": "low",
             "file": "tests/layout.test.mjs:910-946",
             "issue": "l31 asserts `p.crowd <= p.legacy` for every prune. Nothing in the code guarantees that inequality, so it is an empirical property of this fixture, and a later layout change could break the test without any regression. The test also takes about 22s, which lengthens the whole-project gate.",
-            "resolution": "Drop or soften the `crowd <= legacy` assertion. Keep the `beaten > 0` and best-of-passes assertions, which carry the behaviour."
+            "resolution": "Drop or soften the `crowd <= legacy` assertion. Keep the `beaten > 0` and best-of-passes assertions, which carry the behaviour.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R29",
             "severity": "low",
             "file": "scripts/layout.mjs:1558-1560",
             "issue": "The new doc comment says `passes`, `demand` and `baseHeight` \"describe the drawing the state keeps\". In the code, `passes` and `demand` are the widening passes of the kept cap's run (`stats.passes = demand.length`, line ~2215), and the kept drawing is only one of those passes. So the wording is slightly imprecise. With several caps, they describe the kept cap's run, not one drawing.",
-            "resolution": "Reword to say `passes` and `demand` cover the widening passes of the run the state keeps (the cap drawn). Say that `baseHeight` is the first packing's height in that run, and that `repairs` alone is the one chosen drawing's."
+            "resolution": "Reword to say `passes` and `demand` cover the widening passes of the run the state keeps (the cap drawn). Say that `baseHeight` is the first packing's height in that run, and that `repairs` alone is the one chosen drawing's.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R30",
             "severity": "low",
             "file": "tests/layout.test.mjs:1262-1290",
             "issue": "The test's ability to catch a wrong-drawing mutation is unproven. The `told` guard only requires some state whose passes differ in repairs. It does not require the kept pass to differ from the pass a mutation would pick (for example the last finished). If the kept drawing is the last one in every state where repairs differ, a `repairs` taken from the last drawing would still pass. The executor never mutated `layout.mjs` to see it fail.",
-            "resolution": "Count the states where the kept pass's repairs differ from the last pass's repairs and from the first pass's repairs, and assert each count is above 0. Or mutate `layout.mjs` once to take repairs from a non-kept drawing and confirm the test goes red."
+            "resolution": "Count the states where the kept pass's repairs differ from the last pass's repairs and from the first pass's repairs, and assert each count is above 0. Or mutate `layout.mjs` once to take repairs from a non-kept drawing and confirm the test goes red.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R31",
             "severity": "low",
             "file": "tests/layout.test.mjs:1262",
             "issue": "The declared test has no case id bound (`casesAdded[0]` is absent).",
-            "resolution": "The drive binds a case id to the tests.add entry."
+            "resolution": "The drive binds a case id to the tests.add entry.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R32",
             "severity": "low",
             "file": "tests/layout.test.mjs:1143",
             "issue": "The comment above HUB_CAP_STATES still says the other states are held by BUG-91's height-only pass 'three caps'. The pass now runs two caps.",
-            "resolution": "Update the comment to match HUB_CAP_ALL_CAPS."
+            "resolution": "Update the comment to match HUB_CAP_ALL_CAPS.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R33",
             "severity": "low",
             "file": "tests/layout.test.mjs:1146",
             "issue": "The writerClaim says it 'recorded the three measurements in the constant's comment'. The comment records only the failing figures, about 10500ms for [0.5, 0.3, 0.25] and about 11000ms for [0.5, 0.25]. It does not record the CPU time of the kept [0.5, 0.3] pass, so the headroom under the 10000ms bound cannot be read from the file. A CPU-time assertion with unknown headroom may be flaky. Earlier reviews flagged the same risk (audit-plan.json:19667, 19681).",
-            "resolution": "Record the measured CPU time of the kept configuration in the comment, and state the headroom."
+            "resolution": "Record the measured CPU time of the kept configuration in the comment, and state the headroom.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R34",
             "severity": "med",
             "file": "tests/layout.test.mjs:1193",
             "issue": "contradicts task clause: the bug's Expected reads 'every open state checked from 0.5 down, under the CPU bound', and the tests.add entry reads 'within HUB_CAP_CPU_MAX_MS'. The diff adds a second bound, HUB_CAP_ALL_CPU_MAX_MS = 12000, which is looser than HUB_CAP_CPU_MAX_MS = 10000. The all-state pass is held to 12000ms, not the existing 10000ms bound. The executor's writerClaim admits this deviation. Its stated reason is that the measured 8.8-9.3s left too thin a margin under 10000. The 12000 bound is also bigger than the measured ~9000ms, so a CPU regression of up to about 30% would pass unnoticed.",
-            "resolution": "Hold l27b to HUB_CAP_CPU_MAX_MS as the task says, or record the owner-visible decision to loosen the bound. A cheaper option is to cut the cost of the pass and keep the 10000 bound. If the separate 12000 bound stays, change the task's tests.add wording to match, so the clause and the code agree."
+            "resolution": "Hold l27b to HUB_CAP_CPU_MAX_MS as the task says, or record the owner-visible decision to loosen the bound. A cheaper option is to cut the cost of the pass and keep the 10000 bound. If the separate 12000 bound stays, change the task's tests.add wording to match, so the clause and the code agree.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - the validation pass withdrew it at ba2f8666d24c: tests/layout.test.mjs:1217-1257 holds l27 to HUB_CAP_CPU_MAX_MS = 10000. The all-states pass is now split into l27b, l27d and l27e (1268-1307). Each one is held to HUB_CAP_ALL_CPU_MAX_MS 14000 × H..."
           },
           {
             "id": "P20-R35",
             "severity": "low",
             "file": "tests/layout.test.mjs:1143-1147",
             "issue": "The comment on HUB_CAP_CPU_MAX_MS (BUG-91, 'height-only pass over the other 13 states at three caps added about 13000') and the paragraph above it still describe a single combined CPU budget. The all-states pass now has its own bound in l27b, so the history in these comments is stale. The comment on HUB_CAP_ALL_CAPS is also a very long run-on line.",
-            "resolution": "Rewrite these comments so HUB_CAP_CPU_MAX_MS is described as l27's bound only, and the two-bound split is stated once."
+            "resolution": "Rewrite these comments so HUB_CAP_CPU_MAX_MS is described as l27's bound only, and the two-bound split is stated once.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R36",
             "severity": "low",
             "file": "tests/layout.test.mjs:929",
             "issue": "The new comment says the two light states take 'about 5s'. I ran l31 once and it took 8.2 s wall time (8.3 s with startup). The writer's own runs were 6.9 s and 17.8 s on a loaded machine. The comment understates the cost. The task asked for 'a few seconds', and l31 is still the slowest state-pair test. The comment also says `shared` 'adds no prune the others lack', but that is not asserted anywhere. The writer's evidence is only that billing-invoices alone makes `beaten > 0` hold.",
-            "resolution": "Change the comment to 'about 7-8s'. Optionally drop the unasserted claim about `shared`, or word it as a measurement."
+            "resolution": "Change the comment to 'about 7-8s'. Optionally drop the unasserted claim about `shared`, or word it as a measurement.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R37",
             "severity": "med",
             "file": "tests/layout.test.mjs:1082",
             "issue": "contradicts task clause: BUG-80's Expected reads 'laneDetours assigns lanes so no two stretches share a track after corner offsets; the repair pass finds nothing to repair', and tests.add asks for zero shared segments before the repair. The diff leaves the repair pass doing real work: SPOKE_REPAIRS_MAX = 2, with 2 lines still re-routed in the alpha-open state. The hub fixture is 94 repairs, down from 103. The executor's filed return admits it ('The tests.add entry asked for 0; 0 was not reachable'). The test ratchets the residue instead of removing the cause.",
-            "resolution": "Log the remaining alpha-open repairs as a bug with its own fix task (place ports together with their lanes) and ratchet SPOKE_REPAIRS_MAX to 0 there, or close BUG-80 as partial with an owner-approved narrowed scope. Do not leave the allowance of 2 unowned."
+            "resolution": "Log the remaining alpha-open repairs as a bug with its own fix task (place ports together with their lanes) and ratchet SPOKE_REPAIRS_MAX to 0 there, or close BUG-80 as partial with an owner-approved narrowed scope. Do not leave the allowance of 2 unowned.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - the validation pass withdrew it at ba2f8666d24c: tests/layout.test.mjs:1126-1136 still allows SPOKE_REPAIRS_MAX = 2, and its comment gives the cause. The allowance is now owned. BUG-83-ng0 in docs/audit/audit-plan.json is closed not_a_bug with a ..."
           },
           {
             "id": "P20-R38",
             "severity": "med",
             "file": "scripts/layout.mjs:1495",
             "issue": "contradicts task clause: BUG-82 expects 'a tighter cap never makes a state taller; the bound holds by construction'. The fix runs a cap tighter than WIDEN_GROWTH at each GROWTH_STEPS rung (a fixed 0.05 grid up to 0.35) and keeps the lowest state, so the guarantee holds only inside that grid. Caps above 0.35 get a single run each, so 0.35 against 0.5 is not ordered by construction. Off-grid caps are not ordered either: 0.29 runs {0.29, 0.30, 0.35} and 0.295 runs {0.295, 0.30, 0.35}, and neither set contains the other. l27 samples five caps on the hub fixture, so it shows the property on measured numbers only. The executor's claim 'A tighter growth cap can no longer draw a taller hub state' overstates the diff. The executor also notes the task's 876px against 1136px figures did not reproduce.",
-            "resolution": "Make the property structural: derive the layout for any cap as the minimum over one fixed grid of caps up to a cap, with the grid anchored so the set for a tighter cap always contains the set for a looser one, and apply it to caps above WIDEN_GROWTH too. Otherwise narrow the task's claim to the measured fixture and say so in the design note."
+            "resolution": "Make the property structural: derive the layout for any cap as the minimum over one fixed grid of caps up to a cap, with the grid anchored so the set for a tighter cap always contains the set for a looser one, and apply it to caps above WIDEN_GROWTH too. Otherwise narrow the task's claim to the measured fixture and say so in the design note.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - the validation pass withdrew it at ba2f8666d24c: scripts/layout.mjs:1005-1017 adds growthRungs. It snaps any cap onto the ladder [0, ...GROWTH_STEPS] and returns that rung plus every rung above it. A tighter cap's rungs are therefore always a sup..."
           },
           {
             "id": "P20-R39",
             "severity": "low",
             "file": "scripts/layout.mjs:1556",
             "issue": "The final `stats` doc comment (P20.35) says `stats` 'draws nothing differently for'. P20.33 added opt-in `stats.exhaustive` and `stats.slack`, which change which drawing is finished and kept. They are read in layoutGroupState (scripts/layout.mjs:1594) and in the prune. The comment does not list them or `crowding`, `prunes` or `passCrowding`, so P20.35's 'stale comment' fix is already stale. Production code also carries test-only knobs on the public `stats` object.",
-            "resolution": "Document the input knobs and the extra output fields in the stats comment, or move the test-only switches to a separate internal options argument."
+            "resolution": "Document the input knobs and the extra output fields in the stats comment, or move the test-only switches to a separate internal options argument.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R40",
             "severity": "low",
             "file": "tests/layout.test.mjs:918",
             "issue": "l31 takes about 22s by the executor's own figure and runs in every gate. BUG-86 (P20.27) was filed and fixed for a 60s layout test, so this adds a cost the repo already treats as a defect.",
-            "resolution": "Limit l31 to the one or two states that exercise the prune, or give it a CPU-time budget like l27's."
+            "resolution": "Limit l31 to the one or two states that exercise the prune, or give it a CPU-time budget like l27's.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R41",
             "severity": "med",
             "file": "tests/layout.test.mjs:1212-1219",
             "issue": "contradicts task clause: BUG-102-ng0 and its tests.add entry ask for every open state checked from 0.5 down 'within HUB_CAP_CPU_MAX_MS' (10000). The diff puts that pass in a new test, l27b, under a new bound HUB_CAP_ALL_CPU_MAX_MS = 12000, so the clause's bound is not the one enforced. The executor disclosed the deviation, and l27b's measured time of about 9000ms leaves only about a third of margin under CPU-time variance.",
-            "resolution": "Either record the deviation as the accepted bound (the BUG-102-ng0 close reason or phase triage names 12000 for l27b), or trim l27b until it fits under 10000. If 12000 stays, keep the margin in view, because a CPU-time bound that sits this close to the measured time can flake."
+            "resolution": "Either record the deviation as the accepted bound (the BUG-102-ng0 close reason or phase triage names 12000 for l27b), or trim l27b until it fits under 10000. If 12000 stays, keep the margin in view, because a CPU-time bound that sits this close to the measured time can flake.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - the validation pass withdrew it at ba2f8666d24c: The same code as P20-R34. tests/layout.test.mjs:1268-1269 and 1295 hold each of the three all-state tests to 9800ms, under the clause's 10000. The pass is split, so each part measures 2.4-6.2s. The..."
           },
           {
             "id": "P20-R42",
             "severity": "low",
             "file": "tests/layout.test.mjs:1214",
             "issue": "HUB_CAP_ALL_CPU_MAX_MS went from 12000 to 14000, while l27b measures about 11.5s alone and 12.7s in a full run. The CPU guard now has little headroom (about 1.3s over the full-run figure, with the old limit already crossed once), so it could flake on a loaded machine. The other raised budgets (STATE_PASSES_MAX 6, HUB_PASS_BUDGET 65, HUB_ROUTE_BUDGET 4896, HUB_SEARCH_MAX 1240000) are counted in work, set to measured values, and stay deterministic.",
-            "resolution": "Accepted as the cost of the extra passes. If l27b flakes, split or trim it rather than raise the limit again."
+            "resolution": "Accepted as the cost of the extra passes. If l27b flakes, split or trim it rather than raise the limit again.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R43",
             "severity": "low",
             "file": "tests/layout.test.mjs:1126-1127 (HUB_PASS_BUDGET / HUB_ROUTE_BUDGET comments)",
             "issue": "The budget history comments are garbled. The new HUB_PASS_BUDGET comment says 'BUG-112-ng0: 65 measured with the extra passes of 65 measured'. The new HUB_ROUTE_BUDGET comment repeats 'BUG-112-ng0: 4896 measured, the budget set to it 4896 measured, the budget set to it'. A reader cannot trust the recorded history.",
-            "resolution": "Rewrite both comments so each figure appears once, in the order 62 / 3294 now, 65 / 4896 with BUG-112-ng0, and so on."
+            "resolution": "Rewrite both comments so each figure appears once, in the order 62 / 3294 now, 65 / 4896 with BUG-112-ng0, and so on.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R44",
             "severity": "low",
             "file": "tests/layout.test.mjs:1145-1146",
             "issue": "The two new l26 assertions compare module constants to literals (HUB_ROUTE_BUDGET <= 4415, HUB_SEARCH_MAX <= 930000). They guard against raising the budget constants again. They do not exercise any layout behaviour, and the real work bound is the existing routes/searched asserts. The executor also found no command to run the test red-first, so none was seen red.",
-            "resolution": "Acceptable as a ratchet. Record that the task's real regression guard is the lowered budgets in l22 and l26, and have sign-off prove the l26 budget asserts can fail, for example by running with sideMemo disabled."
+            "resolution": "Acceptable as a ratchet. Record that the task's real regression guard is the lowered budgets in l22 and l26, and have sign-off prove the l26 budget asserts can fail, for example by running with sideMemo disabled.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R45",
             "severity": "low",
             "file": "tests/layout.test.mjs:932-933 (PRUNE_STATES)",
             "issue": "The l31 fixture states were changed from user-onboarding to order-management, and a slack of 3 was added, because the repack removed the pruned-and-kept case. The executor chose this by scanning states. The test stays pinned to exact hub-fixture output, and the executor admits that any later routing change can break it again. The executor listed this as a finding with no bug id.",
-            "resolution": "File it in the audit manifest and fix it with a task. For example, have l31 pick its prune states by scanning for a pruned state, so it does not hard-code fixture states."
+            "resolution": "File it in the audit manifest and fix it with a task. For example, have l31 pick its prune states by scanning for a pruned state, so it does not hard-code fixture states.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R46",
             "severity": "low",
             "file": "tests/viewer.test.mjs:3985-3995",
             "issue": "Scope slip: the diff also edits v99's group-open assertion (a measured scrollbar width `sbw`, with Fit read from `cw - sbw` and `ch - sbw`). BUG-114-ng0 asked for a margin under the fold bound and does not cover this. The edit loosens an existing lower bound for every platform, not only those with classic scrollbars. The executor says it logged BUG-121-ng0 for this but left it `open`, so under .claude/rules/findings.md the finding is not done until that bug reads `fixed` with a commit.",
-            "resolution": "Close BUG-121-ng0 against this commit, or move the v99 change into its own fix task. Optionally decide whether the viewer should keep zoom at or above Fit once the scrollbar goes, so the test bound does not need loosening."
+            "resolution": "Close BUG-121-ng0 against this commit, or move the v99 change into its own fix task. Optionally decide whether the viewer should keep zoom at or above Fit once the scrollbar goes, so the test bound does not need loosening.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R47",
             "severity": "low",
             "file": "assets/viewer/viewer.css:81,112,225,228",
             "issue": "The margin comes from four padding cuts: header 6px, section 8px, `.panel-bar` 4px and `.keybar` 4px, about 22px in all. Starting from the reported 3px slack, that leaves about 25px against the new 24px floor (FOLD_MARGIN_MIN). I could not confirm that sum because I did not run the test, and part of it depends on whether `.panel-bar` sits above `fig`. If it is right, the margin is thin again, and a small font change could break it. The 24px floor is the executor's own choice and is not derived from anything.",
-            "resolution": "Record how 24px was chosen and the measured figTop in the test comment. Otherwise raise the margin, for example by also trimming the `.shead` gap, if 'comfortable' means more than about 25px."
+            "resolution": "Record how 24px was chosen and the measured figTop in the test comment. Otherwise raise the margin, for example by also trimming the `.shead` gap, if 'comfortable' means more than about 25px.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R48",
             "severity": "low",
             "file": "docs/architecture/archmap.html:86-233",
             "issue": "The re-rendered example viewer also carries four CSS lines that have nothing to do with comment ids: `header.top .wrap` padding 16/14 to 12/10, `section.block` 22 to 14, `.panel-bar` 8 to 6 and `.keybar` 5 to 3. The committed HTML was stale against `assets/viewer/viewer.css`, which already holds the new values at HEAD (lines 81, 112, 225 and 228). The re-render pulled that drift in. The writer's note does not mention it, and it says archmap.html was reverted although the diff shows it changed.",
-            "resolution": "Keep it. The change only brings the example into line with the shipped CSS, and `r10` needs the re-render anyway. Record in the task note that the CSS drift was picked up with it."
+            "resolution": "Keep it. The change only brings the example into line with the shipped CSS, and `r10` needs the re-render anyway. Record in the task note that the CSS drift was picked up with it.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R49",
             "severity": "low",
             "file": "tests/layout.test.mjs:1165-1170",
             "issue": "Stale comments. Line 1165 says l27b is a height-only pass at \"four caps\". Lines 1168-1170 say l27b is its own test because \"the four-cap pass over every state does not fit\". After the diff, l27b runs two caps (0.5, 0.35). The four-cap sweep now lives in l27d and l27e, each over half of the states.",
-            "resolution": "Reword both comments to name l27b, l27d and l27e and the cap split. Comment-only."
+            "resolution": "Reword both comments to name l27b, l27d and l27e and the cap split. Comment-only.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R50",
             "severity": "low",
             "file": "tests/layout.test.mjs:915-922",
             "issue": "The scan runs `layoutGroupState` once for every group of the hub fixture, including `shared` at 11 nodes. This takes about 11s, and l31 goes from about 5s to about 24s (I measured 24.5s). That is a cost on every gate run, and it is paid on groups the checks never use.",
-            "resolution": "Probe with a cheaper filter, or probe the groups in ascending size and stop at the first size class that satisfies the prune-and-kept condition."
+            "resolution": "Probe with a cheaper filter, or probe the groups in ascending size and stop at the first size class that satisfies the prune-and-kept condition.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R51",
             "severity": "low",
             "file": "tests/layout.test.mjs:906-914",
             "issue": "The scan runs every group of the hub fixture twice (slack 3, then 1) before the exhaustive checks, so l31 now takes about 21s. The old comment gave about 5s for the two light states. This is a small gate-time cost of the scan approach, and the run I did measured it.",
-            "resolution": "Acceptable. If the gate time matters, stop scanning at the first group that qualifies, or scan the smallest groups first. No change is required."
+            "resolution": "Acceptable. If the gate time matters, stop scanning at the first group that qualifies, or scan the smallest groups first. No change is required.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R52",
             "severity": "low",
             "file": "tests/viewer.test.mjs:4011",
             "issue": "The v99 bound is `V.fitScale(s.natW, s.natH, s.cw, s.ch)`. `s.ch` is the canvas's full clientHeight. The fix in `revealInFigure` raises the zoom to Fit of `canvasAvail`, which is clientHeight minus the zoom-row inset, so the two Fits differ. When the drawing is height-limited, the test's Fit is larger than the one the fix guarantees, and the assertion would fail. The check passes today only because the grouped spread map is width-limited. The test also cannot fail on overlay scrollbars, so it cannot show the fix on a machine that draws them. The executor says it never reproduced the classic-scrollbar failure.",
-            "resolution": "Compute the test's Fit with the inset taken off the height (read it from the figure), or assert the width-bound Fit only. Confirm the failure once on a system that draws classic scrollbars."
+            "resolution": "Compute the test's Fit with the inset taken off the height (read it from the figure), or assert the width-bound Fit only. Confirm the failure once on a system that draws classic scrollbars.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R53",
             "severity": "low",
             "file": ".claude/rules/findings.md:15-23; .claude/skills/finding-closure/SKILL.md:37-43",
             "issue": "Scope slip: the working tree has two uncommitted changes outside the task's scope. They add a new 'Cosmetic findings are batched' rule and a matching skill paragraph, and the filed diffPaths lists them. Neither touches BUG-122-ng0, and the writer's claim does not mention them. The task's own diff scope is viewer.css, archmap.html and viewer.test.mjs.",
-            "resolution": "Commit these two files with their own change (the owner decision of 2026-12-17), not with this task's commit. Or record in the task note that they arrived from outside it."
+            "resolution": "Commit these two files with their own change (the owner decision of 2026-12-17), not with this task's commit. Or record in the task note that they arrived from outside it.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R54",
             "severity": "low",
             "file": "tests/viewer.test.mjs:4196",
             "issue": "The new drift assertion pins the figure top to hard-coded fractional pixel values (326.92, 260.92) within 2px. Those values depend on the installed fonts and the Chrome version. On a machine with different fallback fonts the figure top could move by more than 2px, and the test would fail with no real regression. The floor and spare assertions at line 4195 already guard the actual requirement.",
-            "resolution": "If the 2px record check turns out flaky on another machine, widen it or derive it from the CSS padding sum. This is not a blocker now, because the gate passed here."
+            "resolution": "If the 2px record check turns out flaky on another machine, widen it or derive it from the CSS padding sum. This is not a blocker now, because the gate passed here.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R55",
             "severity": "low",
             "file": "tests/layout.test.mjs:963-970",
             "issue": "The new test 'l31 scans groups smallest first...' asserts on the `probed`/`kept` bookkeeping that the test file's own `l31Scan` helper builds (sorted order, last probed equals kept, no duplicates). Those hold by construction, so the test can fail only if the helper is edited. It checks no property of layout.mjs and does not bound the scan's cost, which was the bug.",
-            "resolution": "Optional: bound the work in the scan, for example by asserting `probed.length` against a recorded ceiling, or fold the order checks into the helper as asserts. Otherwise accept as a guard on the helper's shape."
+            "resolution": "Optional: bound the work in the scan, for example by asserting `probed.length` against a recorded ceiling, or fold the order checks into the helper as asserts. Otherwise accept as a guard on the helper's shape.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R56",
             "severity": "low",
             "file": "tests/viewer.test.mjs:4018-4036",
             "issue": "The new v99 test does not pin the height-limited case it names. `avail <= full + 1e-9` is a tautology (inset >= 0, fitScale monotonic) and there is no assertion that avail < full at 1280x520. The final bound `k >= avail - 0.005 && k <= 3.005` passes whenever the pair fits and k stays at 3, so it never exercises k between Fit of the available canvas and Fit of the full canvas, the case that distinguishes the old bound from the new one.",
-            "resolution": "Assert `avail < full - eps` so the height-limited premise is checked. Make the reveal produce a k in the zone between avail and full, for example a pair or group too large to keep 300% in the 520px window, and assert k >= avail - 0.005 there."
+            "resolution": "Assert `avail < full - eps` so the height-limited premise is checked. Make the reveal produce a k in the zone between avail and full, for example a pair or group too large to keep 300% in the 520px window, and assert k >= avail - 0.005 there.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R57",
             "severity": "low",
             "file": "tests/viewer.test.mjs:4194-4198",
             "issue": "The new comment says the spare 'keeps room over the floor so that a small drift does not fail it'. That is misleading: the spare is itself asserted (line 4215, figTop <= 328). The figure stood at 326.92px in the earlier measurement recorded in the removed comment, so about 1.08px of headroom remains and a larger font or Chrome drift still fails the check.",
-            "resolution": "Cosmetic: reword the comment to say the spare is a required margin (floor plus spare) and name the real headroom, or record that it is tight. Batch it into the phase's cosmetic cleanup task."
+            "resolution": "Cosmetic: reword the comment to say the spare is a required margin (floor plus spare) and name the real headroom, or record that it is tight. Batch it into the phase's cosmetic cleanup task.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R58",
             "severity": "low",
             "file": "tests/layout.test.mjs:977-980",
             "issue": "Two of the new asserts are tautological, the shape BUG-130-ng0 itself names. `assert.equal(stats.slack, slack)` compares the slack the test put into `probe` with itself. `layout.mjs:1838` copies `stats.slack` through and never rewrites it, so it only echoes the test's own input. `hit.length > 0` repeats the `keptOverLegacy(stats)` assert one line above it, with the same predicate on the same prunes.",
-            "resolution": "Drop the slack-echo assert. Fold `hit` into the finite-count loop without a separate non-empty assert. Assert instead that every prune in the state records `p.slack === slack`, because `layout.mjs:2369` sets that from the layout's own value."
+            "resolution": "Drop the slack-echo assert. Fold `hit` into the finite-count loop without a separate non-empty assert. Assert instead that every prune in the state records `p.slack === slack`, because `layout.mjs:2369` sets that from the layout's own value.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R59",
             "severity": "low",
             "file": "tests/layout.test.mjs:940-942",
             "issue": "The 15000ms wall-time bound is a weak guard. The scan measured 6.4s and the old scan 21s, so the bound only catches a regression to about the old cost, and a loaded machine can still flake it. The probe-count bound of 10 against 8 measured is the real bound, and it depends on the layout's own results.",
-            "resolution": "Accept as is, or drop the wall-time assert and keep the probe count. No behaviour change is needed."
+            "resolution": "Accept as is, or drop the wall-time assert and keep the probe count. No behaviour change is needed.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R60",
             "severity": "med",
             "file": "scripts/layout.mjs:2495-2514",
             "issue": "BUG-112-ng0's WIDEN_EXTRA loop (up to two more widening passes while the chosen drawing still holds a crowding) is not exercised by any fixture after P20.47-ng0. P20.47's own claim says no hub state holds a crowding after its four passes, so the extra passes never run there. STATE_PASSES_MAX = 6 (tests/layout.test.mjs:1019) is never reached. l28 at HUB_OPEN_CROWD_MAX/HUB_OPEN_BADGE_MAX = 0 would still pass if the loop were deleted, since BUG-113's side memo is what brought the crowding to zero.",
-            "resolution": "Add a fixture or a direct call where a state keeps a crowding after four passes and assert the extra passes reduce it. Otherwise remove WIDEN_EXTRA and return STATE_PASSES_MAX to 4."
+            "resolution": "Add a fixture or a direct call where a state keeps a crowding after four passes and assert the extra passes reduce it. Otherwise remove WIDEN_EXTRA and return STATE_PASSES_MAX to 4.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - the validation pass withdrew it at ba2f8666d24c: tests/layout.test.mjs:1892-1921 adds l45 (BUG-132-ng0). It targets the administration and shared states, which still crowd after the four regular passes. It asserts that all.passes exceeds the regu..."
           },
           {
             "id": "P20-R61",
             "severity": "med",
             "file": "tests/viewer.test.mjs:4011-4037",
             "issue": "P20.57-ng0's new v99 test is titled 'bounded below by Fit of the available canvas ... not of the full canvas', but it cannot tell the two apart. It asserts s.k >= fitAvail(s) - 0.005 and that avail <= full. Any zoom at or above Fit of the full canvas also satisfies the first, and the second is true by construction (a smaller canvas never fits larger). A viewer that fitted against the full canvas would pass.",
-            "resolution": "Assert something only the available-canvas fit satisfies: for example, that k is below Fit of the full canvas by the inset in the height-limited window, or that k equals the viewer's own canvasAvail fit."
+            "resolution": "Assert something only the available-canvas fit satisfies: for example, that k is below Fit of the full canvas by the inset in the height-limited window, or that k equals the viewer's own canvasAvail fit.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - the validation pass withdrew it at ba2f8666d24c: tests/viewer.test.mjs:4038-4070 adds a second v99 test. The first v99 test at 4018 still asserts only a lower bound and that avail < full, so it is still weak. The new one builds a layout with a pi..."
           },
           {
             "id": "P20-R62",
             "severity": "low",
             "file": "tests/layout.test.mjs:934-980",
             "issue": "P20.56-ng0's new test 'l31 scans groups smallest first, stops at the first qualifying one' tests the l31Scan helper that is defined in the same test file. Its ordering, no-duplicate and last-probed checks are true by construction of the loop, so it can only fail if the test helper is edited. It checks no production code.",
-            "resolution": "Fold the helper's invariants into the l31 behaviour test, or drop this test. The scan's cost is better held by the existing CPU bounds."
+            "resolution": "Fold the helper's invariants into the l31 behaviour test, or drop this test. The scan's cost is better held by the existing CPU bounds.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R63",
             "severity": "low",
             "file": "tests/viewer.test.mjs:4168-4195",
             "issue": "P20.54-ng0 pins the v103 figure top to within 2px of a value measured on one machine (FOLD_FIG_TOP_MEASURED 326.92 and 260.92, from Chrome at 1280x800). The figure top depends on the system font stack's line heights, so a CI runner with different fonts fails on font metrics alone. The 24px floor and 8px spare are already the real guard.",
-            "resolution": "Keep the floor and spare assertions. Make the recorded-top check advisory, or give it a tolerance sized to the font-metric spread."
+            "resolution": "Keep the floor and spare assertions. Make the recorded-top check advisory, or give it a tolerance sized to the font-metric spread.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R64",
@@ -22545,82 +22655,126 @@
             "severity": "low",
             "file": "tests/viewer.test.mjs:4241",
             "issue": "Cosmetic: after P20.57-ng0 the v99 assertion message still says 'never below Fit of the final canvas, whatever scrollbars the system draws', but the bound is now fitAvail (clientHeight less the zoom-row inset).",
-            "resolution": "Reword the message; batch it into the phase's cosmetic cleanup task."
+            "resolution": "Reword the message; batch it into the phase's cosmetic cleanup task.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R66",
             "severity": "low",
             "file": "tests/viewer.test.mjs:4006-4012",
             "issue": "P20.48-ng0 changed the v99 scrollbar allowance (a measured scrollbar width subtracted from Fit), which is outside its description (fold margin). It lowered a bound without a logged finding at the time; the executor named BUG-121-ng0 only afterwards. P20.53 then replaced it with a viewer fix.",
-            "resolution": "No code action: the change was superseded by P20.53-ng0. Confirm BUG-121-ng0 reads fixed with its commit."
+            "resolution": "No code action: the change was superseded by P20.53-ng0. Confirm BUG-121-ng0 reads fixed with its commit.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R67",
             "severity": "low",
             "file": "tests/layout.test.mjs:966-973",
             "issue": "Contradicts task clause: BUG-130-ng0 expected 'checks a layout property' and called the old assertions 'tautological', but most of the new ones also hold by construction. `keptOverLegacy(stats)` (l.966) re-runs the predicate that set `kept`. `hit.length > 0` (l.968) is that predicate again. `stats.slack === slack` (l.967) echoes the knob the scan passed in. The finite-number checks (l.969) add little. Only the `kept` non-null check and `stats.crowding` integer check (l.970) depend on layout output, and the integer check is already covered by the earlier crowding test.",
-            "resolution": "Drop the re-runs of the predicate and the slack echo. Assert one independent layout property of the found state. For example, compare `stats.crowding` with the crowding of the drawing the test counts itself with `crowding(m, g, st, id)`, or assert `stats.crowding <= p.beat + p.slack` for a pruned-and-kept prune."
+            "resolution": "Drop the re-runs of the predicate and the slack echo. Assert one independent layout property of the found state. For example, compare `stats.crowding` with the crowding of the drawing the test counts itself with `crowding(m, g, st, id)`, or assert `stats.crowding <= p.beat + p.slack` for a pruned-and-kept prune.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R68",
             "severity": "low",
             "file": "tests/layout.test.mjs:940-943,958-963",
             "issue": "Both new bounds can fail with no layout bug, so the test can flake. L31_SCAN_MS_MAX is a wall-clock limit set at about 2.3 times the 6.4s the writer measured (only the writer's claim, which I did not run), so a loaded CI machine can exceed it. L31_PROBE_MAX = 10 is tied to this fixture's group sizes and its pruning behaviour, and the file's own comments record that routing changes repacked the fixture and moved the prunes at least three times (BUG-113-ng0, BUG-120-ng0, the 1.3.3 merge). The writer measured 8 probes, leaving a margin of 2. A later repack that moves the first qualifying group beyond 10 would fail this test without any real regression.",
-            "resolution": "Keep the probe bound as the main check and compare it with the group count rather than a literal 10, for example at most the number of groups or half of them. Either drop the wall-clock assertion or raise it far enough that only a return to the old scan, which took about 21s, trips it."
+            "resolution": "Keep the probe bound as the main check and compare it with the group count rather than a literal 10, for example at most the number of groups or half of them. Either drop the wall-clock assertion or raise it far enough that only a return to the old scan, which took about 21s, trips it.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R69",
             "severity": "low",
             "file": "tests/layout.test.mjs:1224-1262, 1304-1308",
             "issue": "The change makes every cap above WIDEN_GROWTH run as the shipped 0.35. l27's 0.5 to 0.35 adjacent-pair check and l27b's 0.5/0.35 pair (HUB_CAP_ALL_CAPS) now compare one run set with itself. They can no longer fail, and l27b does that work twice. The task did not touch these tests, and their titles and comments (`14 at 0.5`, `876px at a cap of 0.5`) still describe 0.5 as a distinct, looser cap.",
-            "resolution": "Fold this into the BUG-131-ng0 fix or a cleanup task. Either drop 0.5 from l27b's pair, or state in the title and comment that 0.5 is the shipped cap, and keep the real looser-than-0.35 coverage in l27f's `growthRungs` equality assertion."
+            "resolution": "Fold this into the BUG-131-ng0 fix or a cleanup task. Either drop 0.5 from l27b's pair, or state in the title and comment that 0.5 is the shipped cap, and keep the real looser-than-0.35 coverage in l27f's `growthRungs` equality assertion.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R70",
             "severity": "low",
             "file": "scripts/layout.mjs:1817-1818",
             "issue": "The BUG-82-ng0 comment still says a tighter cap is also tried 'at each GROWTH_STEPS rung between it and WIDEN_GROWTH', with 'the cap given first on a tie'. layoutGroupState now runs growthRungs(growth), so the given cap is snapped down to a rung and is not run itself. A cap of 0.29 is laid out at 0.25. The BUG-131-ng0 comment added below it says this, but the older sentence is now wrong.",
-            "resolution": "Cosmetic: batch into the phase cleanup task. Reword the BUG-82 sentence to say the cap snaps down onto the ladder."
+            "resolution": "Cosmetic: batch into the phase cleanup task. Reword the BUG-82 sentence to say the cap snaps down onto the ladder.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R71",
             "severity": "low",
             "file": "tests/layout.test.mjs:1898-1902",
             "issue": "The comment says a growth cap of 0 means 'no row gap grows'. In scripts/layout.mjs:1011-1018, growthRungs(0) returns the whole ladder [0, 0.05 … 0.35], not just the 0 rung. layoutGroupState (scripts/layout.mjs:1834-1865) runs each rung until one is not capped, then returns the lowest-height rung's state and its stats. So the 5 and 6 passes asserted come from whichever rung won, which may not be the 0 rung. The test is still valid, because `st`, `all.passes`, `all.passCrowding` and `all.crowding` all come from the same winning rung. The comment misdescribes what is being exercised. The constant is also named L44_STATES while its tests are titled l45, and an unrelated l44 test exists at line 1435.",
-            "resolution": "Cosmetic. Batch it into the phase cleanup task. Reword the comment to say that growth 0 starts the rung ladder at 0 and that the returned state is the lowest rung's. Rename L44_STATES to L45_STATES."
+            "resolution": "Cosmetic. Batch it into the phase cleanup task. Reword the comment to say that growth 0 starts the rung ladder at 0 and that the returned state is the lowest rung's. Rename L44_STATES to L45_STATES.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R72",
             "severity": "low",
             "file": "tests/layout.test.mjs:1914-1916",
             "issue": "The case pins exact pass counts (5 and 6) and relies on a fixture state that crowds only because the cap is forced to 0. A layout change that moves those counts to 4 or 7 fails the case without breaking the WIDEN_EXTRA loop. The two cases also add about 49 s to the suite: my one run took 14.7 s for administration and 34.1 s for shared.",
-            "resolution": "Accept. The exact pins are what show the extra passes were reached. The structural assertions (passes > 4, passes <= 6, extra < regular) already carry the intent. If the cost matters, drop the exact-count equality or the shared state."
+            "resolution": "Accept. The exact pins are what show the extra passes were reached. The structural assertions (passes > 4, passes <= 6, extra < regular) already carry the intent. If the cost matters, drop the exact-count equality or the shared state.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R73",
             "severity": "low",
             "file": "tests/viewer.test.mjs:4018-4034",
             "issue": "The older v99 test is still titled 'bounded below by Fit of the available canvas ... not of the full canvas'. Its `k` assertion (`s.k >= avail - 0.005 && s.k <= 3.005`) also passes if the viewer floors at the full canvas. The strict `avail < full` check only proves the setup is height-limited. The new test covers the real distinction, so the old title overclaims. Cosmetic: no assertion changes.",
-            "resolution": "Batch into the phase's cosmetic cleanup task: retitle the old test to say it checks the height-limited setup and the k range, and leave the floor distinction to the new test."
+            "resolution": "Batch into the phase's cosmetic cleanup task: retitle the old test to say it checks the height-limited setup and the k range, and leave the floor distinction to the new test.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R74",
             "severity": "low",
             "file": "tests/viewer.test.mjs:4294-4307",
             "issue": "The new test's own headroom is about 1px, the fragility the bug names. The CSS cut is 6px (padding 14 to 8) plus 2px (gap 12 to 10). That takes the old 326.92 down to about 318.9, against a new ceiling of 320 (328 minus 8). The executor never printed the real figTop; its claim says the ~9px comes from the CSS change, not a reading. The goal of at least 8px of measured spare is met (about 9.1px). The new floor sits only about 1px above the measured value, so a small font or Chrome drift would fail it.",
-            "resolution": "Either trim a little more vertical space, or note that the 8px floor is deliberate and the measured top is about 319. Treat it as a cosmetic or low follow-up; it is not a correctness defect in this diff."
+            "resolution": "Either trim a little more vertical space, or note that the 8px floor is deliberate and the measured top is about 319. Treat it as a cosmetic or low follow-up; it is not a correctness defect in this diff.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P20-R75",
             "severity": "low",
             "file": "tests/viewer.test.mjs:4033-4366",
             "issue": "The P20.62-ng0 writerClaim says it replaced the grouped-map v99 test and removed a V.revealRect call and a 'group too tall' claim. The diff only tightens one assertion to `avail < full` and adds a new test; V.revealRect is still used in v91. The claim over-describes the diff. The test itself is sound.",
-            "resolution": "Cosmetic and changes no behaviour or assertion. Log it with an id and batch it into the phase's cleanup task rather than a fix task of its own."
+            "resolution": "Cosmetic and changes no behaviour or assertion. Log it with an id and batch it into the phase's cleanup task rather than a fix task of its own.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           }
         ],
-        "outcome": "[findings: 75 - 0 high, 13 med, 62 low; 9 with a recorded fix commit]"
+        "outcome": "phase review filed at head 388502516b19 [findings: 75 - 0 high, 13 med, 62 low; 9 with a recorded fix commit]",
+        "readReturns": [
+          {
+            "return": "returns/P20/388502516b19eb934c7bbd80bc38774e7d3304a7.reviewer.json",
+            "sha256": "cb52cc41c523610c0da985d48d5be51213663b7d81d92a02e4e88486a9c7ff27"
+          },
+          {
+            "return": "returns/P20/5c8e11800e9f0882485ddd590b6d723a30bcea19.reviewer.json",
+            "sha256": "97ebfa8db9fa40a5700afa6d5c11fa1a4c9b5ec5c99511ee230f89e6db4d56e2"
+          },
+          {
+            "return": "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json",
+            "sha256": "5d39e3587a91ff4d475d89ca17706f2dbceb4708d8558752d2ec893845fb3c70"
+          },
+          {
+            "return": "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json",
+            "sha256": "19ec08c31fbd8963660c616c40b72326b9d07790c53c06f189ba0f347de1b29d"
+          },
+          {
+            "return": "returns/P20/65a6dd42338e0de983c6460bbcaf57b7bb1378c8.reviewer.json",
+            "sha256": "0d6ecd7fd462b674611b3d2d6a30a77c3d75f17125cca43fe3bd37c18ec12650"
+          }
+        ]
       },
-      "summary": null,
+      "summary": "Explorer MVP: a committed deterministic architecture.files.json from git ls-tree, an Explorer panel docked left of the wide graph with folder/component/flow lenses, cross-highlighting, file and folder detail, search and #file= links; old maps still render. Three review rounds; every confirmed finding fixed (P20.15-P20.66) or closed with a reason; owner accepted 12 historical intent answers on 2026-12-17. Gate ALL PASS 870/870. Reviewer answers accepted: Owner 2026-12-17: accept all 12. Each divergence was closed by a later fix task (P20.28 zero crowding, P20.60 growthRungs by construction, P20.37 own CPU bound, P20.44 merge); the final phase review is clean/matches. The agent edit and the additive thin-fragment meta.sources entry from BUG-70..73 are accepted and go in the 1.4.0 changelog. Per-task reviewer answers continued over: P20.26-ng0 intent diverges: P20.26 cut hub open-state crowding from 120 to 11 and ratcheted the bound; the residue is filed as BUG-87-ng0 with fix task P20.28-ng0, which drives it to zero.; P20.37-ng0 intent diverges: The coverage asked for is delivered (every open state from 0.5 down); the separate 12000 ms bound for l27b is a recorded decision (bug closed not_a_bug with the measurement), and the stale comments have fix task of their own.",
       "tasks": [
         {
           "id": "P20.1",
@@ -22678,9 +22832,14 @@
             "at": "2026-12-16T08:17:36Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "0e47e95a5519",
-            "at": "2026-12-16T08:17:38Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Executor filed could-not-prove: the throwaway-tree run of tests/fileindex.test.mjs at HEAD exited 1 with fi1..fi7b failing, but its own words are 'HEAD's own tests on HEAD's code are not green (no tally or error reader matched its output, so no line of it is quoted as decisive)' and 'SELFTEST FAILED: 0/11 cases passed'. No assertion of the task's own was shown failing, so the word is echoed, not upgraded.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no file argument, the whole suite; not narrowed to a set I could read."
           },
           "redFirst": {
             "at": "2026-12-16T08:16:29Z",
@@ -22751,9 +22910,14 @@
             "at": "2026-12-16T08:29:25Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "8152a2fc0dd0",
-            "at": "2026-12-16T08:29:27Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json",
+            "answer": "diverges",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Executor filed could-not-prove: the run at HEAD exited 1 but 'no case --case names failed an assertion as the task's own' (the runner located p53-p58 and efx1 in no declared test file); 'SELFTEST FAILED: 77/84 cases passed'. dfx1 passes on HEAD by the executor's own account. Echoed as filed.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no file argument, the whole suite."
           },
           "redFirst": {
             "at": "2026-12-16T08:27:45Z",
@@ -22831,9 +22995,14 @@
             "at": "2026-12-16T08:38:20Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "3f15c7654e1e",
-            "at": "2026-12-16T08:38:21Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Executor filed could-not-prove: the run at HEAD exited 1 with r10-r13 and v24-v26 failing 'but none is the task's own' (the runner located them in no declared test file); 'SELFTEST FAILED: 32/39 cases passed'. Echoed as filed.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no file argument, the whole suite."
           },
           "redFirst": {
             "at": "2026-12-16T08:36:55Z",
@@ -22911,9 +23080,14 @@
             "at": "2026-12-16T08:55:15Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "7d480475d249",
-            "at": "2026-12-16T08:55:16Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Executor filed could-not-prove: the run at HEAD exited 1 with v49-v57 and three more failing 'but none is the task's own' (the runner located them in no declared test file); 'SELFTEST FAILED'. Echoed as filed.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no file argument, the whole suite."
           },
           "redFirst": {
             "at": "2026-12-16T08:53:48Z",
@@ -23000,9 +23174,14 @@
             "at": "2026-12-16T09:13:36Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "424cc9544011",
-            "at": "2026-12-16T09:13:38Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Executor filed could-not-prove: 'inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions'; the throwaway-tree red run was not read. Echoed as filed.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no file argument, the whole suite."
           },
           "redFirst": {
             "at": "2026-12-16T09:11:46Z",
@@ -23087,9 +23266,14 @@
             "at": "2026-12-16T09:36:27Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "834d740167bb",
-            "at": "2026-12-16T09:36:29Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=^v(6[7-9]|7[0-2])  tests/viewer.test.mjs` in a throwaway tree at HEAD: inline suite assets/viewer/viewer.css (its test file is its implementation file): it is not Python, and an inline suite's test hunks are read from Python definitions; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/P20.6/20261216T091339Z.executor.json, at 2026-12-16T09:34:48Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate is `node --test --test-reporter=./tests/audit-reporter.mjs`. It has no path arguments and the repo has no package.json, so it runs the whole project and the question does not reach it."
           },
           "redFirst": {
             "at": "2026-12-16T09:34:48Z",
@@ -23165,9 +23349,14 @@
             "at": "2026-12-16T09:45:36Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "35ba2ac7a3b5",
-            "at": "2026-12-16T09:45:39Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test tests/fileindex.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: the self-map index is committed beside the model; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/P20.7/20261216T093638Z.executor.json, at 2026-12-16T09:43:45Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate is `node --test --test-reporter=./tests/audit-reporter.mjs`. It has no path arguments and the repo has no package.json, so it runs the whole project and the question does not reach it."
           },
           "redFirst": {
             "at": "2026-12-16T09:43:45Z",
@@ -23224,9 +23413,14 @@
             "at": "2026-12-16T09:59:42Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "193753621263",
-            "at": "2026-12-16T09:59:44Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test tests/merge.test.mjs` in a throwaway tree at HEAD exited 1, but its output carries no test tally this command reads, so an assertion failure cannot be told from a crash - no test is known to have been collected: AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/P20.8-ng0/20261216T094541Z.executor.json, at 2026-12-16T09:58:16Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate is `node --test --test-reporter=./tests/audit-reporter.mjs`. It has no path arguments and the repo has no package.json, so it runs the whole project and the question does not reach it."
           },
           "redFirst": {
             "at": "2026-12-16T09:58:16Z",
@@ -23299,9 +23493,14 @@
             "at": "2026-12-16T10:11:29Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "4da1cd37107e",
-            "at": "2026-12-16T10:11:31Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/merge.test.mjs` in a throwaway tree at HEAD exited 1 with failing cases m54 (house FAIL), m54b (house FAIL), m54c (house FAIL), but none is the task's own (m54 a build over a previous model keeps only locked and user-authored sequences and views the new synthesis did not write, drops the rest and reports both counts: the runner locates it in no declared test file; m54b a build with no synthesizer object drops the unlocked sequences and views too; an update (--areas) keeps what it did not touch and drops nothing: the runner locates it in no declared test file; m54c a locked sequence or view the synthesizer rewrites keeps its content and yields a conflict: the runner locates it in no declared test file) - a case is the task's only when the runner locates it in a declared test file (tests/merge.test.mjs, tests/pipeline.test.mjs) whose named class defines it, with no identical def in HEAD's test files - SELFTEST FAILED: 117/120 cases passed; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/P20.9-ng0/20261216T100017Z.executor.json, at 2026-12-16T10:08:41Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate is `node --test --test-reporter=./tests/audit-reporter.mjs`. It has no path arguments and the repo has no package.json, so it runs the whole project and the question does not reach it."
           },
           "redFirst": {
             "at": "2026-12-16T10:08:41Z",
@@ -23381,9 +23580,14 @@
             "at": "2026-12-16T10:25:37Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "bb7bd3db53b1",
-            "at": "2026-12-16T10:25:42Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=p60 tests/pipeline.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: p60 (house FAIL) (p60 finish flags a fragment below the explorer tool-call minimum or with isolated nodes, in the result, meta.sources and the report; a healthy fragment is not flagged, and an unknown count flags only the isolated nodes: the runner locates it in no declared test file) - SELFTEST FAILED: 0/1 cases passed; --case p60 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/P20.10-ng0/20261216T101145Z.executor.json, at 2026-12-16T10:21:50Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate is `node --test --test-reporter=./tests/audit-reporter.mjs`. It has no path arguments and the repo has no package.json, so it runs the whole project and the question does not reach it."
           },
           "redFirst": {
             "at": "2026-12-16T10:21:50Z",
@@ -23449,9 +23653,14 @@
             "at": "2026-12-16T10:34:21Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "0dd12ff611f5",
-            "at": "2026-12-16T10:34:22Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: l18 (house FAIL) (l18 a dense view whose components all sit under src/ groups each zone by the shortest distinguishing prefix: no group is labelled by the shared prefix alone, a too-large folder is split one level deeper, labels are unique within a zone and the grouping is deterministic: the runner locates it in no declared test file) - SELFTEST FAILED: 17/18 cases passed; --case l18 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/P20.11-ng0/20261216T102544Z.executor.json, at 2026-12-16T10:32:31Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate is `node --test --test-reporter=./tests/audit-reporter.mjs`. It has no path arguments and the repo has no package.json, so it runs the whole project and the question does not reach it."
           },
           "redFirst": {
             "at": "2026-12-16T10:32:31Z",
@@ -23523,9 +23732,14 @@
             "at": "2026-12-16T10:58:15Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "b9fda5159c39",
-            "at": "2026-12-16T10:58:17Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json",
+            "answer": "cannot-tell",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: l19 (house FAIL) (l19 in a grouped view with 4 groups over 3 zones and 8 aggregated relations, no two aggregated lines share a segment, no line crosses a box that is not its end, and count badges keep a minimum gap and sit on their own line: the runner locates it in no declared test file) - SELFTEST FAILED: 18/19 cases passed; --case l19 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/P20.12-ng0/20261216T103431Z.executor.json, at 2026-12-16T10:55:47Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate test runs the whole suite (gateBasis phase-no-spelling)."
           },
           "redFirst": {
             "at": "2026-12-16T10:55:47Z",
@@ -23595,9 +23809,14 @@
             "at": "2026-12-16T11:03:36Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "658cc865cc1d",
-            "at": "2026-12-16T11:03:38Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json",
+            "answer": "cannot-tell",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/fileindex.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: fi7c (house FAIL) (fi7c the CLI and the pipeline cap one model identically through the shared exported keep helper keepForModel: the runner locates it in no declared test file) - SELFTEST FAILED: 12/13 cases passed; --case fi7c names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/P20.13-ng0/20261216T105818Z.executor.json, at 2026-12-16T11:01:40Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate test runs the whole suite (gateBasis phase-no-spelling)."
           },
           "redFirst": {
             "at": "2026-12-16T11:01:40Z",
@@ -23653,9 +23872,14 @@
             "at": "2026-12-16T11:41:14Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "5d2413997453",
-            "at": "2026-12-16T11:41:16Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json",
+            "answer": "cannot-tell",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`node --test --test-reporter=./tests/audit-reporter.mjs --test-name-pattern=^l20 tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: l20 (house FAIL) (l20 a grouped view with a hub group linked to 6 groups over 3 zones: the overview has no aggregated line pair sharing a segment and no count badge over another line, the open-group states keep under OPEN_CROWD_MAX such crowdings, and every state is deterministic and stays within PACK_W wide and STATE_H_MAX tall: the runner locates it in no declared test file) - SELFTEST FAILED: 0/1 cases passed; --case l20 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/P20.14-ng0/20261216T110339Z.executor.json, at 2026-12-16T11:37:51Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate test runs the whole suite (gateBasis phase-no-spelling)."
           },
           "redFirst": {
             "at": "2026-12-16T11:37:51Z",
@@ -24301,9 +24525,14 @@
             "at": "2026-12-16T14:09:33Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "9182d14c76d4",
-            "at": "2026-12-16T14:09:36Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json",
+            "answer": "diverges",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: l25 (house FAIL) (l25 on the spoke fixture the lanes keep aggregated lines apart before the track repair: over the overview and every open-group state the repair re-routes at most SPOKE_REPAIRS_MAX lines, and counting it changes nothing in the output: the runner locates it in no declared test file) - SELFTEST FAILED: 24/25 cases passed; --case l25 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/P20.23-ng0/20261216T134210Z.executor.json, at 2026-12-16T14:06:44Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate `node --test --test-reporter=./tests/audit-reporter.mjs` names no file, so it runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-16T14:06:44Z",
@@ -24357,9 +24586,14 @@
             "at": "2026-12-16T14:36:17Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "714bbaa3ed34",
-            "at": "2026-12-16T14:36:19Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: l26 (house FAIL) (l26 the hub fixture lays out within a budget of routings and of states their searches settle (the work counter), with no more open-group crowding than before: the runner locates it in no declared test file) - SELFTEST FAILED: 25/26 cases passed; --case l26 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/P20.24-ng0/20261216T140938Z.executor.json, at 2026-12-16T14:33:48Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate names no file, so it runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-16T14:33:48Z",
@@ -24413,9 +24647,14 @@
             "at": "2026-12-16T14:53:47Z"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "84e1f65bcebf",
-            "at": "2026-12-16T14:53:49Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json",
+            "answer": "diverges",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "`env TMPDIR=/tmp node --test --test-reporter=./tests/audit-reporter.mjs tests/layout.test.mjs` in a throwaway tree at HEAD exited 1, but no case --case names failed an assertion as the task's own: l27 (house FAIL) (l27 on the hub fixture a tighter growth cap never makes an open-group state taller (caps 0.25, 0.29, 0.3, 0.35 and 0.5), draws no crowding beyond l26's bound, and the cap is honoured: the runner locates it in no declared test file) - SELFTEST FAILED: 26/27 cases passed; --case l27 names no case that failed an assertion in this run; run without CLAUDE_PROJECT_DIR, OLDPWD, PATH entry .venv/bin, PWD, VIRTUAL_ENV, _; dependencies linked from the project root, entry by entry as symlinks: .venv - .cache, .vite, .vite-temp are not linked and a new entry a runner makes beside the links stays in the throwaway, but a write into a linked entry lands in the project's own .venv and is not watched; no .npmrc to carry or drop; deadline: 480s, the default - the command is not a sweep naming suites, so there is no recorded cost to size it from (the red-first helper's block in returns/P20.25-ng0/20261216T143620Z.executor.json, at 2026-12-16T14:51:02Z)",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate names no file, so it runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-16T14:51:02Z",
@@ -24797,9 +25036,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "502c6eba963b",
-            "at": "2026-12-17T00:46:24Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json",
+            "answer": "diverges",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Filed basis: 'tests/layout.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths'. This is a reason, and nothing was seen red.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate names no file, so it runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-17T00:45:47Z",
@@ -25094,9 +25338,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "9df3872cf1f9",
-            "at": "2026-12-17T00:56:53Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json",
+            "answer": "matches",
+            "redFirst": "not-attempted",
+            "redFirstBasis": "Filed basis: 'tests.mode regression: only a tdd task owes a red-first proof'.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate names no file, so it runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-17T00:53:53Z",
@@ -25496,9 +25745,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "21171fbfc56b",
-            "at": "2026-12-17T02:01:35Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Filed basis: 'tests/layout.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths'. The writer's prose claim of a failing run with plain `node --test` carries no command output or exit code, so it is unverified.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate names no file, so it runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-17T01:57:32Z",
@@ -25778,9 +26032,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "3b26700968e1",
-            "at": "2026-12-17T02:05:53Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json",
+            "answer": "matches",
+            "redFirst": "not-attempted",
+            "redFirstBasis": "Filed basis: 'tests.mode regression: only a tdd task owes a red-first proof'.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate names no file, so it runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-17T02:02:56Z",
@@ -26167,9 +26426,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "041f9deb783e",
-            "at": "2026-12-17T07:58:59Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json",
+            "answer": "matches",
+            "redFirst": "not-attempted",
+            "redFirstBasis": "Filed basis: 'tests.mode regression: only a tdd task owes a red-first proof'.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate names no file, so it runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-17T02:09:22Z",
@@ -26477,9 +26741,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "5522d0f5bd85",
-            "at": "2026-12-17T08:40:30Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Filed basis: 'tests/layout.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths'.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate names no file, so it runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-17T08:39:47Z",
@@ -26787,9 +27056,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "f7505aff5b1d",
-            "at": "2026-12-17T09:08:21Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Filed basis: 'tests/layout.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths'.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate names no file, so it runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-17T09:07:33Z",
@@ -27196,9 +27470,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "c9279fd1608c",
-            "at": "2026-12-17T09:33:27Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Filed basis: 'tests/layout.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths'.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate names no file, so it runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-17T09:29:43Z",
@@ -27478,9 +27757,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "1ae7fea913ce",
-            "at": "2026-12-17T09:37:49Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json",
+            "answer": "matches",
+            "redFirst": "not-attempted",
+            "redFirstBasis": "Filed basis: 'tests.mode regression: only a tdd task owes a red-first proof'.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate names no file, so it runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-17T09:33:54Z",
@@ -27778,9 +28062,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "1c99ae7a0749",
-            "at": "2026-12-17T09:42:28Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json",
+            "answer": "matches",
+            "redFirst": "not-attempted",
+            "redFirstBasis": "Filed basis: 'tests.mode gate-only: only a tdd task owes a red-first proof'.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate names no file, so it runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-17T09:38:58Z",
@@ -28088,9 +28377,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "1a40ab7331d5",
-            "at": "2026-12-17T09:49:51Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Filed basis, verbatim: 'tests/layout.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths'. The writerClaim says 'I haven't mutated layout.mjs ... so I haven't watched the new test fail'.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no path, so it runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-17T09:47:52Z",
@@ -28485,9 +28779,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "61ac0ce38356",
-            "at": "2026-12-17T10:01:26Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json",
+            "answer": "diverges",
+            "redFirst": "not-attempted",
+            "redFirstBasis": "Filed basis, verbatim: 'tests.mode regression: only a tdd task owes a red-first proof'.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no path, so it runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-17T09:51:44Z",
@@ -28779,9 +29078,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "38cc6d94e5ca",
-            "at": "2026-12-17T10:08:04Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Filed basis, verbatim: 'tests/layout.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths'. The mutation run the writer describes is not a recorded red.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no path, so it runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-17T10:07:26Z",
@@ -29077,9 +29381,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "73caf8b2cd3e",
-            "at": "2026-12-17T10:13:47Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json",
+            "answer": "matches",
+            "redFirst": "not-attempted",
+            "redFirstBasis": "Filed basis, verbatim: 'tests.mode regression: only a tdd task owes a red-first proof'.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no path, so it runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-17T10:10:32Z",
@@ -29383,9 +29692,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "d32f622bdee8",
-            "at": "2026-12-17T10:22:56Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json",
+            "answer": "matches",
+            "redFirst": "not-attempted",
+            "redFirstBasis": "Filed basis, verbatim: 'tests.mode regression: only a tdd task owes a red-first proof'.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no path, so it runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-17T10:17:30Z",
@@ -29669,9 +29983,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "c1be458ff595",
-            "at": "2026-12-17T10:27:57Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json",
+            "answer": "matches",
+            "redFirst": "not-attempted",
+            "redFirstBasis": "Filed basis, verbatim: 'tests.mode gate-only: only a tdd task owes a red-first proof'.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no path, so it runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-17T10:25:11Z",
@@ -29967,9 +30286,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "08498ac53253",
-            "at": "2026-12-17T10:33:56Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json",
+            "answer": "matches",
+            "redFirst": "not-attempted",
+            "redFirstBasis": "Filed basis, verbatim: 'tests.mode regression: only a tdd task owes a red-first proof'.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no path, so it runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-17T10:31:12Z",
@@ -30237,9 +30561,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "653d01c6f93a",
-            "at": "2026-12-17T10:39:53Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json",
+            "answer": "matches",
+            "redFirst": "not-attempted",
+            "redFirstBasis": "Filed basis, verbatim: 'tests.mode gate-only: only a tdd task owes a red-first proof'.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no path, so it runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-17T10:35:37Z",
@@ -30330,9 +30659,14 @@
           },
           "reviewPerTask": "phase",
           "intentCheck": {
-            "answer": "deferred",
             "commit": "a3a8772",
-            "at": "2026-12-17T11:28:41Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/5c8e11800e9f0882485ddd590b6d723a30bcea19.reviewer.json",
+            "answer": "cannot-tell",
+            "redFirst": "not-proved",
+            "redFirstBasis": "No executor return is filed. Nothing handed shows a red for the parity tests it declares.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no path argument, so it runs the whole project."
           }
         },
         {
@@ -30594,9 +30928,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "7e0439a26fc9",
-            "at": "2026-12-17T11:35:07Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/5c8e11800e9f0882485ddd590b6d723a30bcea19.reviewer.json",
+            "answer": "matches",
+            "redFirst": "not-attempted",
+            "redFirstBasis": "tests.mode gate-only: only a tdd task owes a red-first proof",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate runs the whole project: `node --test` with no path."
           },
           "redFirst": {
             "at": "2026-12-17T11:31:14Z",
@@ -30905,9 +31244,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "e3bdc138fc7f",
-            "at": "2026-12-17T11:53:07Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/5c8e11800e9f0882485ddd590b6d723a30bcea19.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "tests/layout.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate runs the whole project: `node --test` with no path."
           },
           "redFirst": {
             "at": "2026-12-17T11:52:26Z",
@@ -31230,9 +31574,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "1ebcf93e21d5",
-            "at": "2026-12-17T12:19:10Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/5c8e11800e9f0882485ddd590b6d723a30bcea19.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "tests/layout.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate runs the whole project: `node --test` with no path."
           },
           "redFirst": {
             "at": "2026-12-17T12:18:30Z",
@@ -31690,9 +32039,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "09cfbe518b0b",
-            "at": "2026-12-17T13:11:11Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/5c8e11800e9f0882485ddd590b6d723a30bcea19.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "tests/viewer.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate runs the whole project: `node --test` with no path."
           },
           "redFirst": {
             "at": "2026-12-17T13:10:28Z",
@@ -32077,9 +32431,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "4f1c771d0dd2",
-            "at": "2026-12-17T13:34:54Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/5c8e11800e9f0882485ddd590b6d723a30bcea19.reviewer.json",
+            "answer": "matches",
+            "redFirst": "not-attempted",
+            "redFirstBasis": "tests.mode gate-only: only a tdd task owes a red-first proof",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate runs the whole project: `node --test` with no path."
           },
           "redFirst": {
             "at": "2026-12-17T13:14:49Z",
@@ -32383,9 +32742,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "bcf97f3b2099",
-            "at": "2026-12-17T13:44:31Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/5c8e11800e9f0882485ddd590b6d723a30bcea19.reviewer.json",
+            "answer": "matches",
+            "redFirst": "not-attempted",
+            "redFirstBasis": "tests.mode regression: only a tdd task owes a red-first proof",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate runs the whole project: `node --test` with no path."
           },
           "redFirst": {
             "at": "2026-12-17T13:39:14Z",
@@ -32661,9 +33025,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "878014da65ef",
-            "at": "2026-12-17T13:50:44Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/5c8e11800e9f0882485ddd590b6d723a30bcea19.reviewer.json",
+            "answer": "matches",
+            "redFirst": "not-attempted",
+            "redFirstBasis": "tests.mode gate-only: only a tdd task owes a red-first proof",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate runs the whole project: `node --test` with no path."
           },
           "redFirst": {
             "at": "2026-12-17T13:44:51Z",
@@ -33059,9 +33428,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "fe3cdd656f10",
-            "at": "2026-12-17T14:04:29Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/5c8e11800e9f0882485ddd590b6d723a30bcea19.reviewer.json",
+            "answer": "matches",
+            "redFirst": "not-attempted",
+            "redFirstBasis": "tests.mode regression: only a tdd task owes a red-first proof",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate runs the whole project: `node --test` with no path."
           },
           "redFirst": {
             "at": "2026-12-17T13:53:39Z",
@@ -33422,9 +33796,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "0b5a7a75e08b",
-            "at": "2026-12-17T14:24:18Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/5c8e11800e9f0882485ddd590b6d723a30bcea19.reviewer.json",
+            "answer": "matches",
+            "redFirst": "not-attempted",
+            "redFirstBasis": "tests.mode regression: only a tdd task owes a red-first proof",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate runs the whole project: `node --test` with no path."
           },
           "redFirst": {
             "at": "2026-12-17T14:07:48Z",
@@ -33857,9 +34236,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "6a83ff022cc5",
-            "at": "2026-12-17T14:39:42Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/5c8e11800e9f0882485ddd590b6d723a30bcea19.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "tests/viewer.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate runs the whole project: `node --test` with no path."
           },
           "redFirst": {
             "at": "2026-12-17T14:34:07Z",
@@ -34127,9 +34511,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "8e18aa676b0f",
-            "at": "2026-12-17T14:48:30Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/5c8e11800e9f0882485ddd590b6d723a30bcea19.reviewer.json",
+            "answer": "matches",
+            "redFirst": "not-attempted",
+            "redFirstBasis": "tests.mode gate-only: only a tdd task owes a red-first proof",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate runs the whole project: `node --test` with no path."
           },
           "redFirst": {
             "at": "2026-12-17T14:48:04Z",
@@ -34417,9 +34806,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "56c5f5e2aaef",
-            "at": "2026-12-17T14:59:40Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/5c8e11800e9f0882485ddd590b6d723a30bcea19.reviewer.json",
+            "answer": "matches",
+            "redFirst": "not-attempted",
+            "redFirstBasis": "tests.mode regression: only a tdd task owes a red-first proof",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate runs the whole project: `node --test` with no path."
           },
           "redFirst": {
             "at": "2026-12-17T14:55:00Z",
@@ -34753,9 +35147,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "aa113218ea7f",
-            "at": "2026-12-17T15:09:14Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/5c8e11800e9f0882485ddd590b6d723a30bcea19.reviewer.json",
+            "answer": "matches",
+            "redFirst": "not-attempted",
+            "redFirstBasis": "tests.mode regression: only a tdd task owes a red-first proof",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate runs the whole project: `node --test` with no path."
           },
           "redFirst": {
             "at": "2026-12-17T15:04:38Z",
@@ -35051,9 +35450,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "64ad70a8432a",
-            "at": "2026-12-17T15:26:37Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/5c8e11800e9f0882485ddd590b6d723a30bcea19.reviewer.json",
+            "answer": "matches",
+            "redFirst": "not-attempted",
+            "redFirstBasis": "tests.mode regression: only a tdd task owes a red-first proof. This is a removal of a brittle assertion, so no red was owed.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate `node --test --test-reporter=./tests/audit-reporter.mjs` runs the whole project, so the question does not apply."
           },
           "redFirst": {
             "at": "2026-12-17T15:22:02Z",
@@ -35348,9 +35752,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "5c8e11800e9f",
-            "at": "2026-12-17T15:32:33Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/5c8e11800e9f0882485ddd590b6d723a30bcea19.reviewer.json",
+            "answer": "matches",
+            "redFirst": "not-attempted",
+            "redFirstBasis": "tests.mode regression: only a tdd task owes a red-first proof. By reading, the test can fail without the change: it fails if pruning is deleted (`kept` is null) or if the scan probes more than 10 groups.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate `node --test --test-reporter=./tests/audit-reporter.mjs` runs the whole project, so the question does not apply."
           },
           "redFirst": {
             "at": "2026-12-17T15:27:55Z",
@@ -35674,9 +36083,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "21b19ae58644",
-            "at": "2026-12-17T15:46:47Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/65a6dd42338e0de983c6460bbcaf57b7bb1378c8.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "tests/layout.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate runs the whole project (`node --test` with the audit reporter)."
           },
           "redFirst": {
             "at": "2026-12-17T15:45:56Z",
@@ -35983,9 +36397,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "7829976e6a77",
-            "at": "2026-12-17T16:04:20Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/65a6dd42338e0de983c6460bbcaf57b7bb1378c8.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "tests/layout.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-17T16:02:49Z",
@@ -36365,9 +36784,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "af6d844ccf65",
-            "at": "2026-12-17T16:21:55Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/65a6dd42338e0de983c6460bbcaf57b7bb1378c8.reviewer.json",
+            "answer": "matches",
+            "redFirst": "not-attempted",
+            "redFirstBasis": "tests.mode regression: only a tdd task owes a red-first proof. The writer says it mutated canvasAvail and saw the test fail; that is a claim, not a recorded red.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-17T16:06:22Z",
@@ -36777,9 +37201,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "2840fa3aa780",
-            "at": "2026-12-17T16:40:41Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/65a6dd42338e0de983c6460bbcaf57b7bb1378c8.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "tests/viewer.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-17T16:39:54Z",
@@ -37059,9 +37488,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "70301f380407",
-            "at": "2026-12-17T16:48:24Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/65a6dd42338e0de983c6460bbcaf57b7bb1378c8.reviewer.json",
+            "answer": "matches",
+            "redFirst": "not-attempted",
+            "redFirstBasis": "tests.mode regression: only a tdd task owes a red-first proof",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-17T16:43:46Z",
@@ -37329,9 +37763,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "65a6dd42338e",
-            "at": "2026-12-17T16:53:22Z"
+            "at": "2026-12-17T21:52:13Z",
+            "return": "returns/P20/65a6dd42338e0de983c6460bbcaf57b7bb1378c8.reviewer.json",
+            "answer": "matches",
+            "redFirst": "not-attempted",
+            "redFirstBasis": "tests.mode gate-only: only a tdd task owes a red-first proof",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-17T16:48:47Z",
@@ -37500,26 +37939,95 @@
       "startedAt": "2026-12-16T08:09:28Z",
       "drive": {
         "stop": {
-          "at": "2026-12-17T17:13:07Z",
-          "decision": "no-phase-review-return",
+          "at": "2026-12-17T21:46:26Z",
+          "decision": "triage",
           "subject": "P20",
-          "basis": "388502516b19",
+          "basis": "the phase review returned `clean`; no finding open",
           "options": [
-            "redispatch"
+            "sign-off",
+            "fix",
+            "carry",
+            "leave",
+            "accept",
+            "decline",
+            "re-review"
           ]
         },
         "answer": {
-          "word": "redispatch",
-          "reason": "",
-          "at": "2026-12-17T17:13:15Z"
+          "word": "sign-off",
+          "reason": "Explorer MVP: a committed deterministic architecture.files.json from git ls-tree, an Explorer panel docked left of the wide graph with folder/component/flow lenses, cross-highlighting, file and folder detail, search and #file= links; old maps still render. Three review rounds; every confirmed finding fixed (P20.15-P20.66) or closed with a reason; owner accepted 12 historical intent answers on 2026-12-17. Gate ALL PASS 870/870.",
+          "at": "2026-12-17T21:46:35Z"
         },
         "signOff": {
-          "continued": [
-            "P20.26-ng0 intent diverges: P20.26 cut hub open-state crowding from 120 to 11 and ratcheted the bound; the residue is filed as BUG-87-ng0 with fix task P20.28-ng0, which drives it to zero.",
-            "P20.37-ng0 intent diverges: The coverage asked for is delivered (every open state from 0.5 down); the separate 12000 ms bound for l27b is a recorded decision (bug closed not_a_bug with the measurement), and the stale comments have fix task of their own."
-          ],
-          "reviewHead": "388502516b19eb934c7bbd80bc38774e7d3304a7",
-          "findingsAt": "65a6dd42338e0de983c6460bbcaf57b7bb1378c8"
+          "answersAccepted": {
+            "keys": [
+              "returns/P20/5c8e11800e9f0882485ddd590b6d723a30bcea19.reviewer.json#P20.44-ng0#intent cannot-tell",
+              "returns/P20/5c8e11800e9f0882485ddd590b6d723a30bcea19.reviewer.json#P20.44-ng0#red-first not-proved",
+              "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json#P20.2#intent diverges",
+              "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json#P20.12-ng0#intent cannot-tell",
+              "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json#P20.13-ng0#intent cannot-tell",
+              "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json#P20.14-ng0#intent cannot-tell",
+              "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json#phase",
+              "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json#P20.23-ng0#intent diverges",
+              "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json#P20.25-ng0#intent diverges",
+              "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json#P20.26-ng0#intent diverges",
+              "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json#P20.37-ng0#intent diverges",
+              "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json#phase"
+            ],
+            "reasons": [
+              "Owner 2026-12-17: accept all 12. Each divergence was closed by a later fix task (P20.28 zero crowding, P20.60 growthRungs by construction, P20.37 own CPU bound, P20.44 merge); the final phase review is clean/matches. The agent edit and the additive thin-fragment meta.sources entry from BUG-70..73 are accepted and go in the 1.4.0 changelog."
+            ],
+            "signatures": [
+              {
+                "key": "returns/P20/5c8e11800e9f0882485ddd590b6d723a30bcea19.reviewer.json#P20.44-ng0#intent cannot-tell",
+                "sha256": "97ebfa8db9fa40a5700afa6d5c11fa1a4c9b5ec5c99511ee230f89e6db4d56e2"
+              },
+              {
+                "key": "returns/P20/5c8e11800e9f0882485ddd590b6d723a30bcea19.reviewer.json#P20.44-ng0#red-first not-proved",
+                "sha256": "97ebfa8db9fa40a5700afa6d5c11fa1a4c9b5ec5c99511ee230f89e6db4d56e2"
+              },
+              {
+                "key": "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json#P20.2#intent diverges",
+                "sha256": "5d39e3587a91ff4d475d89ca17706f2dbceb4708d8558752d2ec893845fb3c70"
+              },
+              {
+                "key": "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json#P20.12-ng0#intent cannot-tell",
+                "sha256": "5d39e3587a91ff4d475d89ca17706f2dbceb4708d8558752d2ec893845fb3c70"
+              },
+              {
+                "key": "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json#P20.13-ng0#intent cannot-tell",
+                "sha256": "5d39e3587a91ff4d475d89ca17706f2dbceb4708d8558752d2ec893845fb3c70"
+              },
+              {
+                "key": "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json#P20.14-ng0#intent cannot-tell",
+                "sha256": "5d39e3587a91ff4d475d89ca17706f2dbceb4708d8558752d2ec893845fb3c70"
+              },
+              {
+                "key": "returns/P20/5d241399745352bd13f44e6b5453078d0045c75b.reviewer.json#phase",
+                "sha256": "5d39e3587a91ff4d475d89ca17706f2dbceb4708d8558752d2ec893845fb3c70"
+              },
+              {
+                "key": "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json#P20.23-ng0#intent diverges",
+                "sha256": "19ec08c31fbd8963660c616c40b72326b9d07790c53c06f189ba0f347de1b29d"
+              },
+              {
+                "key": "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json#P20.25-ng0#intent diverges",
+                "sha256": "19ec08c31fbd8963660c616c40b72326b9d07790c53c06f189ba0f347de1b29d"
+              },
+              {
+                "key": "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json#P20.26-ng0#intent diverges",
+                "sha256": "19ec08c31fbd8963660c616c40b72326b9d07790c53c06f189ba0f347de1b29d"
+              },
+              {
+                "key": "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json#P20.37-ng0#intent diverges",
+                "sha256": "19ec08c31fbd8963660c616c40b72326b9d07790c53c06f189ba0f347de1b29d"
+              },
+              {
+                "key": "returns/P20/653d01c6f93abf7f9b823833df67f763e1fc16f2.reviewer.json#phase",
+                "sha256": "19ec08c31fbd8963660c616c40b72326b9d07790c53c06f189ba0f347de1b29d"
+              }
+            ]
+          }
         }
       },
       "reviewerRecords": [
@@ -38453,7 +38961,75 @@
             ]
           }
         }
-      ]
+      ],
+      "lastRun": {
+        "runId": "2026-12-17T21:51:53Z.2fc0e6",
+        "status": "passed",
+        "durationMs": 316210,
+        "failed": [],
+        "observations": {
+          "ranTotal": null,
+          "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+          "treeMutated": [],
+          "treeBasis": "git described the tree before and after",
+          "coverage": [
+            ".claude/skills/archmap-review/SKILL.md",
+            "assets/viewer/viewer.css",
+            "commands/render.md",
+            "docs/architecture/architecture.files.json",
+            "docs/design.md",
+            "docs/roadmap.md",
+            "schema/archmap-files.schema.json",
+            "scripts/fileindex.mjs",
+            "scripts/lib/prescan/fileindex.mjs",
+            "scripts/merge.mjs",
+            "scripts/pipeline.mjs",
+            "scripts/render.mjs",
+            "scripts/validate.mjs",
+            "skills/architecture-map/SKILL.md",
+            "skills/architecture-map/references/model-schema.md",
+            "tests/fixtures/glob-cases.json",
+            "tests/manifest.test.mjs"
+          ],
+          "coverageBasis": "the runner named 143 path(s); the work under test declares 42 file(s); 1 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 133 more; declared but not named by the run: CHANGELOG.md, README.md, agents/archmap-explorer.md, assets/viewer/template.html, assets/viewer/viewer.js, docs/architecture/architecture.layout.json and 19 more"
+        },
+        "banners": [],
+        "recorderHeld": true,
+        "gateSource": "phase",
+        "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+        "reuseKey": "1:sha256:ade434fde4e26370f947f7bc8924f15d4a6ac3c55ee426500afa397dbfd47e84",
+        "via": "cli",
+        "sessionId": "c98681cc-0766-404b-8f47-f87041136b51",
+        "startedAt": "2026-12-17T21:46:37Z",
+        "selectionMs": 172,
+        "at": "2026-12-17T21:51:53Z",
+        "testedState": {
+          "head": "ba2f866",
+          "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+          "scopeDigest": "sha256:88f31ef5e9ddd9cfdc93f661cadd14e3e322fa2f79c9a33fce4ecf47ecb09ff9",
+          "scopeBasis": "42 declared file(s); 42 read, 0 missing",
+          "scopeListDigest": "sha256:79af1abeb4511e679b63f6315b4b9f3c387eaa445c15038d1aac3d35332e15c1",
+          "dirtyDigest": "sha256:b77d4406fcdbe8dea56c0619ddd9d7dfa60ea695c480dcb22fec0fb9ad2dd8db",
+          "dirtyBasis": "git described the tree before the run; 2 dirty path(s)"
+        },
+        "steps": [
+          {
+            "name": "test",
+            "exit": 0,
+            "ran": null,
+            "measured": "not-knowable",
+            "durationMs": 316152,
+            "suiteReader": "none",
+            "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+          }
+        ],
+        "machine": "this run had the machine to itself"
+      },
+      "testEvidence": {
+        "runId": "2026-12-17T21:51:53Z.2fc0e6",
+        "status": "passed",
+        "at": "2026-12-17T21:51:53Z"
+      }
     }
   ],
   "fileIndex": {
