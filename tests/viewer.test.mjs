@@ -4030,8 +4030,42 @@ test('v99 a real browser: the reveal zoom is bounded below by Fit of the availab
     const s = await page.eval(`__fig('arch')`);
     assert.ok(s.inset > 0, `the viewer reserves a zoom-row inset (${s.inset}px)`);
     const full = V.fitScale(s.natW, s.natH, s.cw, s.ch), avail = fitAvail(s);
-    assert.ok(avail <= full + 1e-9, `Fit of the available canvas (${avail}) is never above Fit of the full canvas (${full})`);
+    assert.ok(avail < full - 1e-6, `height-limited: Fit of the available canvas (${avail}) is strictly below Fit of the full canvas (${full})`);
     assert.ok(s.k >= avail - 0.005 && s.k <= 3 + 0.005, `the reveal keeps k between Fit of the available canvas and 300% (${s.k})`);
+  });
+});
+
+test('v99 a real browser: at a height-limited size a reveal too tall for the canvas bottoms out at Fit of the available canvas, below Fit of the full canvas', async (t) => {
+  const chrome = findChromium();
+  if (!chrome) return t.skip('no Chrome/Chromium found; set CHROME_PATH to run');
+  // a layout with one linked pair at the top and the bottom of the drawing: the pinned path is as tall as the drawing, so it fits the available
+  // canvas (clientHeight less the zoom-row inset, less 24px padding each side) at no zoom above Fit. The pair, ingress-gw and webhook-routes, is
+  // linked in the model; only the layout is moved (the node to the foot of the drawing), nothing the viewer reads from the model.
+  const [TOP, BOTTOM] = ['ingress-gw', 'webhook-routes'];
+  const tall = JSON.parse(JSON.stringify(layout));
+  // the opening view is system-context; the top-level graph holds the same drawing
+  for (const g of [tall.graph, tall.views['system-context']]) {
+    const foot = Math.max(...Object.values(g.nodes).map((n) => n.y + n.h));
+    g.nodes[BOTTOM].y = foot - g.nodes[BOTTOM].h;
+  }
+  const html = renderHtml({ model, layout: tall, mode: 'clean' });
+  await withViewPage(html, chrome, { width: 1280, height: 420 }, async (page) => {
+    near(await page.eval(`__zoomTo('arch', 5)`), 3, 0.005, 'the graph is zoomed to 300%');
+    await page.eval(`__scrollTo('arch', 0, 0)`); await page.frames(3);
+    await page.eval(`__findPath(${JSON.stringify(TOP)}, ${JSON.stringify(BOTTOM)})`); await page.frames(3);
+    const s = await page.eval(`__fig('arch')`), pins = await page.eval(`__boxes('arch', '.node.pin .nb')`);
+    const pinIds = pins.map((b) => b.id).sort();
+    assert.deepEqual(pinIds, [BOTTOM, TOP].sort(), 'the path is the two pinned components');
+    const full = V.fitScale(s.natW, s.natH, s.cw, s.ch), avail = fitAvail(s);
+    assert.ok(s.inset > 0, `the viewer reserves a zoom-row inset (${s.inset}px)`);
+    assert.ok(avail < full - 0.01, `height-limited: Fit of the available canvas (${avail}) is clearly below Fit of the full canvas (${full})`);
+    // the pinned path is taller than the available canvas allows at any zoom above Fit: the zoom that would fit it (need) is below Fit
+    const h = (Math.max(...pins.map((b) => b.box.b)) - Math.min(...pins.map((b) => b.box.t))) / s.k;
+    const need = (s.ch - s.inset - 48) / h;
+    assert.ok(need < avail - 0.001, `the zoom that fits the path (${need}) is below Fit of the available canvas (${avail}): the floor decides`);
+    // the viewer's own reveal lands on the floor: Fit of the available canvas, not Fit of the full canvas
+    near(s.k, avail, 0.002, `the reveal zoom (${s.k}) is Fit of the available canvas (${avail})`);
+    assert.ok(s.k < full - 0.01, `and below Fit of the full canvas (${full}), so a viewer flooring at the full canvas fails`);
   });
 });
 
