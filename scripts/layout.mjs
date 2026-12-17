@@ -1552,10 +1552,15 @@ function flowOrder(children, ends, holds) {
 // Internal: exported for tests only (layoutModel is the public entry). `route` (BF8.29) is the detour router of this one call, the
 // shipped routeDetour unless a test hands in a stand-in that finds no route (a real layout keeps its channels open, so no line is
 // boxed in there); nothing is shared between calls but the runs kept for the same groups (BUG-93, at layoutGroupState) (BUG-81: the router's working lists are kept from one search to the next and
-// reset for each, and the grid a list of boxes gives is kept with that list, which a call makes for itself). `stats` (P20-R6), when
-// given, is an object of the caller's that the call fills with the work it did - `passes`, `demand` (the lane demand each pass
-// left), `routes` (the detour routings), `searched` (BUG-81: the states those routings' searches settled) and `baseHeight`
-// (P20-R7: the height of the first packing, before any gap was widened), `repairs` (BUG-96: the lines the track repair re-routed in the drawing the state keeps) and `repairsTried` (the lines it re-routed over every drawing finished, kept or not, and every cap tried) - and draws nothing differently for.
+// reset for each, and the grid a list of boxes gives is kept with that list, which a call makes for itself).
+// `stats` (P20-R6), when given, is an object of the caller's that the call fills with the work it did, and draws nothing
+// differently for:
+// - `passes`, `demand` (the lane demand each pass left) and `baseHeight` (P20-R7: the height of the first packing, before any
+//   gap was widened) describe the drawing the state keeps;
+// - `routes` (the detour routings) and `searched` (BUG-81: the states those routings' searches settled) count the work over
+//   all drawings finished, kept or not, and every cap tried;
+// - `repairsTried` (BUG-96) is the lines the track repair re-routed over all those drawings too, while `repairs` is the lines
+//   it re-routed in the drawing the state keeps.
 // BUG-82: `growth` (the cap on the row gaps' growth, WIDEN_GROWTH unless a test gives another) is a cap that never makes a state
 // taller by being tighter. The height of a packing is not monotone in the cap: a row gap held back leaves demand that the gaps
 // beside the boxes absorb, a container comes out a few px wider and no longer fits beside its neighbour, which goes into a row of
@@ -1979,7 +1984,7 @@ async function layoutGroupStateAt(sub, g, open, { route, stats, growth, capFlag 
       // (routeDetour's `avoid`), and drawn so when that clears it of every box and shares fewer tracks. BUG-84: the routing has a
       // lane either side of the tracks it shares (lanesBeside), where the midline of the channel is the shared track, and the
       // repair goes again while it re-routes a line, at most REPAIR_ROUNDS times
-      // (BUG-80: `stats.repairs` counts the lines this re-routes, a safety net now: with the settled lanes and the late detours
+      // (BUG-80: `stats.repairsTried` counts the lines this re-routes, a safety net now: with the settled lanes and the late detours
       // above it re-routes 2 lines over the spoke fixture's 8 states, down from 5 (l25), and 94 over the hub fixture's 16, from 103;
       // BUG-84: 19 over the hub fixture's, the nudge before it clearing the rest)
       let repairs = 0;
