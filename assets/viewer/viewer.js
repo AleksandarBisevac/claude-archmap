@@ -1672,6 +1672,9 @@ function revealInFigure(svg, rect){
     // too big for the canvas at this zoom: a free zoom down to it, then placed again at the scale drawn (a scrollbar may have gone)
     svg.__scale = "manual";
     applyFigureScale(svg, cam.k);
+    // BUG-121-ng0: the zoom was chosen while a scrollbar narrowed the canvas; once it has gone Fit is larger, and the zoom is not under it
+    const fitNow = fitScale(nat.w, nat.h, avail().w, avail().h);
+    if (svg.__k < fitNow - 1e-9) applyFigureScale(svg, fitNow);
     const again = revealRect(live(), rect, nat, avail());
     cam = clampPan({k:svg.__k, x:again.x, y:again.y}, nat, avail());
   }

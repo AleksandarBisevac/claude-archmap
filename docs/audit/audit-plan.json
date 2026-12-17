@@ -22445,9 +22445,16 @@
             "file": "tests/layout.test.mjs:906-914",
             "issue": "The scan runs every group of the hub fixture twice (slack 3, then 1) before the exhaustive checks, so l31 now takes about 21s. The old comment gave about 5s for the two light states. This is a small gate-time cost of the scan approach, and the run I did measured it.",
             "resolution": "Acceptable. If the gate time matters, stop scanning at the first group that qualifies, or scan the smallest groups first. No change is required."
+          },
+          {
+            "id": "P20-R52",
+            "severity": "low",
+            "file": "tests/viewer.test.mjs:4011",
+            "issue": "The v99 bound is `V.fitScale(s.natW, s.natH, s.cw, s.ch)`. `s.ch` is the canvas's full clientHeight. The fix in `revealInFigure` raises the zoom to Fit of `canvasAvail`, which is clientHeight minus the zoom-row inset, so the two Fits differ. When the drawing is height-limited, the test's Fit is larger than the one the fix guarantees, and the assertion would fail. The check passes today only because the grouped spread map is width-limited. The test also cannot fail on overlay scrollbars, so it cannot show the fix on a machine that draws them. The executor says it never reproduced the classic-scrollbar failure.",
+            "resolution": "Compute the test's Fit with the inset taken off the height (read it from the figure), or assert the width-bound Fit only. Confirm the failure once on a system that draws classic scrollbars."
           }
         ],
-        "outcome": "[findings: 51 - 0 high, 10 med, 41 low; 8 with a recorded fix commit]"
+        "outcome": "[findings: 52 - 0 high, 10 med, 42 low; 8 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -32488,7 +32495,7 @@
         {
           "id": "P20.52-ng0",
           "title": "Fix BUG-120-ng0: l31 scans for prune states",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "scripts/layout.mjs",
@@ -32512,14 +32519,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "fe3cdd656f10",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches tests/layout.test.mjs; red-first not-attempted. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P20.52-ng0 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-17T13:50:46Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-17T14:04:29Z",
+          "verifiedBy": [
+            "tests/layout.test.mjs: l31 picks the states it checks by scanning the hub fixture for a pruned state and asserts at least one is found"
+          ],
           "bugId": "BUG-120-ng0",
           "notes": [
             {
@@ -32652,17 +32661,17 @@
                 "ms": 46628,
                 "round": 2,
                 "startedAt": "2026-12-17T14:03:34Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit fe3cdd656f10",
+                "kind": "commit",
+                "ms": 668,
+                "startedAt": "2026-12-17T14:04:27Z"
               }
             ],
             "firstStartedAt": "2026-12-17T13:50:46Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-17T13:50:46Z",
-            "dirtyPaths": 2,
-            "record": "612f193efab8c9639817f038fce1ee5e"
-          },
           "sessions": [
             {
               "role": "writer",
@@ -32868,17 +32877,29 @@
                 "returnDigest": "sha256:0d4df8c4b7458b47bd78dc64444cb25e47090ed6a47351ae35ea3fc9e84ea9e2"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "fe3cdd656f10",
+            "at": "2026-12-17T14:04:29Z"
+          },
+          "redFirst": {
+            "at": "2026-12-17T13:53:39Z",
+            "basis": "tests.mode regression: only a tdd task owes a red-first proof",
+            "head": "878014da65ef30babcb21dff6ee5e218f1ecf10a",
+            "status": "not-attempted"
           }
         },
         {
           "id": "P20.53-ng0",
           "title": "Fix BUG-121-ng0: reveal zoom never under Fit once the scrollbar goes",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "assets/viewer/viewer.js",
             "tests/viewer.test.mjs",
-            "tests/readme.test.mjs"
+            "tests/readme.test.mjs",
+            "docs/architecture/archmap.html"
           ],
           "tests": {
             "mode": "regression",
@@ -32896,14 +32917,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-17T14:04:30Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-121-ng0",
@@ -32911,8 +32932,300 @@
             {
               "at": "2026-12-17T13:11:31Z",
               "text": "regression, not tdd: every file BUG-121-ng0 names is a test file (tests/viewer.test.mjs), so the defect is in the test itself and a red-first run at HEAD would pass with the fixed test; the gate proves it by the suite running"
+            },
+            {
+              "at": "2026-12-17T14:04:32Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-17T14:04:30Z over scope 188110934d2a"
+            },
+            {
+              "at": "2026-12-17T14:07:46Z",
+              "text": "writer session d2f5ad48-08cf-4550-9e94-1178a8ede46f round 0: total_cost_usd=0.29558439999999997 (from its own result; stream P20.53-ng0.writer.20261217T140434Z.87307.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-17T14:12:07Z",
+              "text": "drive mark: measured for the start of 2026-12-17T14:04:30Z: \"2026-12-17T14:12:05Z.19836d:sha256-120c978b1d3a317727f11c7b76e08809\""
+            },
+            {
+              "at": "2026-12-17T14:23:30Z",
+              "text": "drive mark: measured for the start of 2026-12-17T14:04:30Z: \"2026-12-17T14:23:29Z.6c0c45:sha256-6770b1633b5a3afe5c928b3215826f1d\""
+            },
+            {
+              "at": "2026-12-17T14:23:34Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-17T14:04:30Z over round {\"at\":\"2026-12-17T14:23:32Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-17T14:24:12Z",
+              "text": "reviewer session 9f1b2be7-7b18-4d68-81d7-6a9332e71045 round 0: total_cost_usd=0.12208320000000002 (from its own result; stream P20.53-ng0.reviewer.20261217T142337Z.2901.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
             }
-          ]
+          ],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P20.53-ng0.20261217T140430Z.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-17T14:04:33Z"
+              },
+              {
+                "basis": "durationMs in session record P20.53-ng0.20261217T140430Z.0.jsonl",
+                "kind": "writer",
+                "ms": 189821,
+                "round": 1,
+                "startedAt": "2026-12-17T14:04:34Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-17T14:07:47Z",
+                "ms": 315,
+                "basis": "selectionMs in run 2026-12-17T14:12:05Z.19836d's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-17T14:12:05Z.19836d"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-17T14:07:48Z",
+                "ms": 256902,
+                "basis": "durationMs in run 2026-12-17T14:12:05Z.19836d's record (run-test-gate --record)",
+                "runId": "2026-12-17T14:12:05Z.19836d"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-17T14:19:14Z",
+                "ms": 349,
+                "basis": "selectionMs in run 2026-12-17T14:23:29Z.6c0c45's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-17T14:23:29Z.6c0c45"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-17T14:19:15Z",
+                "ms": 253906,
+                "basis": "durationMs in run 2026-12-17T14:23:29Z.6c0c45's record (run-test-gate --record)",
+                "runId": "2026-12-17T14:23:29Z.6c0c45"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P20.53-ng0.20261217T140430Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 2000,
+                "startedAt": "2026-12-17T14:23:35Z"
+              },
+              {
+                "basis": "durationMs in session record P20.53-ng0.20261217T140430Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 31243,
+                "round": 1,
+                "startedAt": "2026-12-17T14:23:37Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-17T14:04:30Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-17T14:04:30Z",
+            "dirtyPaths": 2,
+            "record": "bc5ee383aa912ae4347ffc14b75d37b3"
+          },
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261217T140430Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "d2f5ad48-08cf-4550-9e94-1178a8ede46f",
+              "record": ".claude/state/sessions/drive/P20.53-ng0.20261217T140430Z.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.29558439999999997,
+              "stream": ".claude/state/sessions/P20.53-ng0.writer.20261217T140434Z.87307.jsonl",
+              "head": "fe3cdd656f105032ec8ddcd7257d10892db50ff9",
+              "startedAt": "2026-12-17T14:04:34Z",
+              "ms": 189821
+            },
+            {
+              "role": "reviewer",
+              "start": "20261217T140430Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "9f1b2be7-7b18-4d68-81d7-6a9332e71045",
+              "record": ".claude/state/sessions/drive/P20.53-ng0.20261217T140430Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.12208320000000002,
+              "stream": ".claude/state/sessions/P20.53-ng0.reviewer.20261217T142337Z.2901.jsonl",
+              "head": "fe3cdd656f105032ec8ddcd7257d10892db50ff9",
+              "startedAt": "2026-12-17T14:23:37Z",
+              "ms": 31243
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-17T14:23:29Z.6c0c45",
+            "status": "passed",
+            "durationMs": 253906,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+              "treeMutated": [],
+              "treeBasis": "git described the tree before and after",
+              "coverage": [],
+              "coverageBasis": "the runner named 142 path(s); the work under test declares 4 file(s); 1 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 132 more; declared but not named by the run: assets/viewer/viewer.js, docs/architecture/archmap.html, tests/readme.test.mjs, tests/viewer.test.mjs; breadth: the run named 5 suite path(s) and this task declares 4 file(s), and 5 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json, tests/manifest.test.mjs) - this gate asks more than the task changed; that is reported, not refused"
+            },
+            "banners": [
+              "NO OVERLAP WITH THIS WORK"
+            ],
+            "recorderHeld": true,
+            "gateReach": {
+              "gaps": [
+                {
+                  "path": "assets/viewer/viewer.js",
+                  "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                  "suites": [
+                    "tests/fixtures/e2e/fragments/books.json",
+                    "tests/fixtures/e2e/fragments/express.json",
+                    "tests/fixtures/e2e/fragments/queues.json",
+                    "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                    "tests/fixtures/e2e/pipeline/fragments/root.json",
+                    "tests/fixtures/e2e/pipeline/fragments/src.json",
+                    "tests/fixtures/e2e/synth.json",
+                    "tests/fixtures/e2e/update/books.json"
+                  ]
+                },
+                {
+                  "path": "tests/viewer.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/viewer.test.mjs - no related listing answered for it, and it is not Python, [truncated]"
+                },
+                {
+                  "path": "tests/readme.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/readme.test.mjs - no related listing answered for it, and it is not Python, [truncated]"
+                },
+                {
+                  "path": "docs/architecture/archmap.html",
+                  "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                  "suites": [
+                    "tests/fixtures/e2e/fragments/books.json",
+                    "tests/fixtures/e2e/fragments/express.json",
+                    "tests/fixtures/e2e/fragments/queues.json",
+                    "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                    "tests/fixtures/e2e/pipeline/fragments/root.json",
+                    "tests/fixtures/e2e/pipeline/fragments/src.json",
+                    "tests/fixtures/e2e/synth.json",
+                    "tests/fixtures/e2e/update/books.json"
+                  ]
+                }
+              ]
+            },
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:2df8d96635305b5bb85b5eafda84a3d7c28b0307b46d35ae919e0d9f7c63e190",
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "c98681cc-0766-404b-8f47-f87041136b51",
+            "startedAt": "2026-12-17T14:19:15Z",
+            "selectionMs": 349,
+            "at": "2026-12-17T14:23:29Z",
+            "testedState": {
+              "head": "fe3cdd6",
+              "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+              "scopeDigest": "sha256:7cdc31f8b254266bca157f776a054d1905489a6f004250dc4a2af859b1348e6a",
+              "scopeBasis": "4 declared file(s); 4 read, 0 missing",
+              "scopeListDigest": "sha256:e4e79398f2368008f508ae1decee3bf3564de455abd7ce89fd9b1d183e5586b2",
+              "dirtyDigest": "sha256:eff5ae26df5687c49a5c3a6dd18d58e04fb208c373ba568d40f4a704ebb9a7a1",
+              "dirtyBasis": "git described the tree before the run; 5 dirty path(s)"
+            },
+            "steps": [
+              {
+                "name": "test",
+                "exit": 0,
+                "ran": null,
+                "measured": "not-knowable",
+                "durationMs": 253851,
+                "suiteReader": "none",
+                "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+              }
+            ],
+            "machine": "this run had the machine to itself"
+          },
+          "testEvidence": {
+            "runId": "2026-12-17T14:23:29Z.6c0c45",
+            "status": "passed",
+            "at": "2026-12-17T14:23:29Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-17T14:04:30Z",
+            "round": 1,
+            "at": "2026-12-17T14:23:32Z",
+            "scopeDigest": "sha256:7cdc31f8b254266bca157f776a054d1905489a6f004250dc4a2af859b1348e6a",
+            "scope": [
+              "assets/viewer/viewer.js",
+              "tests/viewer.test.mjs",
+              "tests/readme.test.mjs",
+              "docs/architecture/archmap.html"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches assets/viewer/viewer.js, docs/architecture/archmap.html, tests/viewer.test.mjs; red-first not-attempted. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P20.53-ng0 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [
+                "tests/viewer.test.mjs: v99 asserts the zoom after an opened group is revealed is at or above Fit of the final canvas (no scrollbar allowance)"
+              ],
+              "redFirst": {
+                "at": "2026-12-17T14:07:48Z",
+                "basis": "tests.mode regression: only a tdd task owes a red-first proof",
+                "head": "fe3cdd656f105032ec8ddcd7257d10892db50ff9",
+                "status": "not-attempted"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:26799b07779716d30092a758c4d36ee1da430015934f585cf04754b20357dc6d\",\"dirtyDigest\":\"sha256:855a735e6af99fdbaab436a7d9bda317ce276fb7b2c5bb5c36d65478e7eda9c1\",\"dirtyPaths\":{\"assets/viewer/viewer.js\":\"f637c4b8850ec19f\",\"docs/architecture/archmap.html\":\"e08c504bb55af5f8\",\"tests/viewer.test.mjs\":\"e0dd27ec505ee627\"},\"head\":\"fe3cdd6\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"assets/viewer/viewer.js\",\"docs/architecture/archmap.html\",\"tests/readme.test.mjs\",\"tests/viewer.test.mjs\"],\"scopeDigest\":\"sha256:7cdc31f8b254266bca157f776a054d1905489a6f004250dc4a2af859b1348e6a\",\"v\":2}",
+              "writerClaim": "The v99 fix is in, but `docs/architecture/archmap.html` is now stale. That makes `readme.test.mjs` r10 fail until someone re-renders it.\n\n**Fix.** In `revealInFigure` (`assets/viewer/viewer.js`), the reveal lowers the zoom while the canvas still has its scrollbar. It now re-checks the zoom against Fit of the canvas as it ends up, and raises it to that Fit if it fell short. The zoom no longer sits under Fit once the scrollbar goes.\n\n**Test.** v99 in `tests/viewer.test.mjs` no longer measures a scrollbar width or subtracts it. It asserts the zoom after the group reveal is at or above Fit of the final canvas (`s.cw`, `s.ch`).\n\n**Checks.** v99 and v100 pass here. This machine most likely draws overlay scrollbars, so I did not reproduce the classic-scrollbar failure (0.6236 vs Fit 0.6332). I stopped a full `viewer.test.mjs` run before it finished, so the rest of that file was not run.\n\n**Open finding (no bug id yet).**\n- **What fails:** `readme.test.mjs` r10 checks that `docs/architecture/archmap.html` embeds the current `viewer.js`. Changing `viewer.js` makes it fail.\n- **Why I left it:** I re-rendered the file with `node scripts/render.mjs docs/architecture/architecture.model.json --layout docs/architecture/architecture.layout.json --files docs/architecture/architecture.files.json`. The write guard blocked it, because that file is outside this task's declared files. I reverted it with `git checkout` rather than widen the scope myself.\n- **What's needed:** re-run that render command, with `archmap.html` added to this task's scope (`/audit:task scope <taskId> --files docs/architecture/archmap.html`), or in a follow-up fix task.\n- **Filing:** please file it as a bug; I did not log it myself.\n\n**Dependants:**\n- `docs/architecture/architecture.model.json`: still correct. The model data is untouched.\n- `docs/architecture/archmap.html`: changed. It embeds `viewer.js` byte for byte, so it needs the re-render above.\n- `tests/readme.test.mjs`: still correct. The test is unchanged, and r10 is red only because `archmap.html` is stale.\n- `tests/viewer.test.mjs`: still correct. Only v99's Fit assertion changed.\n- `assets/viewer/viewer.css`: still correct. No style change.\n- `docs/architecture/architecture.files.json`: still correct. The file index is unaffected.\n- `scripts/export.mjs`: still correct. It does not use the reveal code.\n- `scripts/render.mjs`: still correct. It only inlines `viewer.js`.\n- `tests/glob.test.mjs`: still correct. It is unrelated.\n- `README.md`: still correct. No behaviour it describes changed.\n\n{\"1\": {\"delivered\": true, \"file\": \"tests/viewer.test.mjs\", \"line\": 4011}}",
+              "diffPaths": [
+                "assets/viewer/viewer.js",
+                "docs/architecture/archmap.html",
+                "tests/viewer.test.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [
+                "tests/viewer.test.mjs: v99 asserts the zoom after an opened group is revealed is at or above Fit of the final canvas (no scrollbar allowance) - no case id bound (`casesAdded[0]` is absent or not an id)"
+              ],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-17T14:04:30Z",
+            "at": "2026-12-17T14:24:14Z",
+            "return": {
+              "findings": [
+                {
+                  "id": 1,
+                  "severity": "low",
+                  "file": "tests/viewer.test.mjs:4011",
+                  "issue": "The v99 bound is `V.fitScale(s.natW, s.natH, s.cw, s.ch)`. `s.ch` is the canvas's full clientHeight. The fix in `revealInFigure` raises the zoom to Fit of `canvasAvail`, which is clientHeight minus the zoom-row inset, so the two Fits differ. When the drawing is height-limited, the test's Fit is larger than the one the fix guarantees, and the assertion would fail. The check passes today only because the grouped spread map is width-limited. The test also cannot fail on overlay scrollbars, so it cannot show the fix on a machine that draws them. The executor says it never reproduced the classic-scrollbar failure.",
+                  "resolution": "Compute the test's Fit with the inset taken off the height (read it from the figure), or assert the width-bound Fit only. Confirm the failure once on a system that draws classic scrollbars."
+                }
+              ],
+              "preExisting": [],
+              "intent": {
+                "answer": "matches",
+                "note": "Task clause: \"After an opened group is revealed at a lowered zoom, the zoom is computed while the canvas still has a scrollbar; once the scrollbar goes the zoom sits slightly under Fit.\" Expected: \"the check holds under classic and overlay scrollbars\". The diff adds, in `revealInFigure` after `applyFigureScale(svg, cam.k)`, `const fitNow = fitScale(nat.w, nat.h, avail().w, avail().h); if (svg.__k < fitNow - 1e-9) applyFigureScale(svg, fitNow);`. This raises the zoom to Fit of the canvas as it ends up. `canvasAvail` is consistent with the `fit` computed in `applyFigureScale`: clientWidth, and height minus the inset. Once the zoom is at Fit the drawing fits, so no scrollbar returns and the raise does not oscillate. v99 drops the scrollbar-width allowance (`sbw`) and compares against Fit of the final canvas (`s.cw`, `s.ch`), as the clause asks. The writer's claim does not describe the diff. It says `archmap.html` is stale and was reverted, and that `readme.test.mjs` r10 is red. The diff shows `archmap.html` re-rendered with the identical 3-line hunk. A check in the tree found `archmap.html` containing both the end of the `viewer.js` text and `BUG-121-ng0`, so r10's embed condition should hold. The claim's \"open finding\" about a stale `archmap.html` is therefore already resolved in the tree. Dependants: `scripts/render.mjs` only inlines the script. The changed code lives in `viewer.js`, not in `viewer.css`, `scripts/export.mjs` or the model files, so those need no change. `tests/readme.test.mjs` is unchanged and is satisfied by the re-render.",
+                "missing": [],
+                "redFirst": "not-attempted",
+                "redFirstBasis": "The filed basis is \"tests.mode regression: only a tdd task owes a red-first proof\". The task owes none. The executor also did not reproduce the classic-scrollbar failure (0.6236 vs Fit 0.6332).",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "`tests.gate` is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project, so the inherited-tests question is not asked."
+              },
+              "verdict": "findings",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-17T14:04:30Z",
+                "round": 1,
+                "tag": "2026-12-17T14:04:30Z round 1 sha256:cd244c5a631ddb29184c69ede3a905e8e77274d24574bbeb33f7827751f05123",
+                "returnDigest": "sha256:36a413317a6af4b9fa7c867595eca47ff53bc10e3e35db41d53f44a6b9770ff9"
+              }
+            }
+          }
         },
         {
           "id": "P20.54-ng0",
@@ -32921,7 +33234,8 @@
           "description": "",
           "files": [
             "assets/viewer/viewer.css",
-            "tests/viewer.test.mjs"
+            "tests/viewer.test.mjs",
+            "docs/architecture/archmap.html"
           ],
           "tests": {
             "mode": "tdd",
@@ -32971,6 +33285,82 @@
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-122-ng0"
+        },
+        {
+          "id": "P20.55-ng0",
+          "title": "Fix BUG-125-ng0: l27 split comments",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "tests/layout.test.mjs"
+          ],
+          "tests": {
+            "mode": "gate-only",
+            "add": [],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-125-ng0"
+        },
+        {
+          "id": "P20.56-ng0",
+          "title": "Fix BUG-126-ng0: faster l31 scan",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "tests/layout.test.mjs"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [
+              "tests/layout.test.mjs: l31 scans groups smallest first, stops at the first qualifying one, and still finds a pruned-and-kept state"
+            ],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-126-ng0",
+          "notes": [
+            {
+              "at": "2026-12-17T14:19:40Z",
+              "text": "regression, not tdd: every file BUG-126-ng0 names is a test file (tests/layout.test.mjs), so the defect is in the test itself and a red-first run at HEAD would pass with the fixed test; the gate proves it by the suite running"
+            }
+          ]
         }
       ],
       "area": "viewer",
@@ -32980,10 +33370,10 @@
       "startedAt": "2026-12-16T08:09:28Z",
       "drive": {
         "stop": {
-          "at": "2026-12-17T13:25:42Z",
+          "at": "2026-12-17T14:18:52Z",
           "decision": "gate-red-writer",
-          "subject": "P20.49-ng0",
-          "basis": "GATE RED: test; red the task introduced: test; session 3297ad88, round 1/2",
+          "subject": "P20.53-ng0",
+          "basis": "GATE RED: test; red the task introduced: test; session d2f5ad48, round 1/2",
           "options": [
             "resume",
             "retry",
@@ -33631,7 +34021,9 @@
       "P20.49-ng0",
       "P20.50-ng0",
       "P20.51-ng0",
-      "P20.52-ng0"
+      "P20.52-ng0",
+      "P20.55-ng0",
+      "P20.56-ng0"
     ],
     "assets/viewer/template.html": [
       "P2.3",
@@ -35093,7 +35485,9 @@
       "P20.17-ng0",
       "P20.19-ng0",
       "P20.44-ng0",
-      "P20.49-ng0"
+      "P20.49-ng0",
+      "P20.53-ng0",
+      "P20.54-ng0"
     ],
     "scripts/lib/prescan/containers.mjs": [
       "P13.1",
@@ -38067,7 +38461,7 @@
     {
       "id": "BUG-120-ng0",
       "title": "l31 hard-codes hub fixture states for its prune case",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-17T12:59:01Z",
       "reportedBy": null,
@@ -38079,7 +38473,7 @@
         "tests/layout.test.mjs"
       ],
       "taskId": "P20.52-ng0",
-      "fixedIn": null,
+      "fixedIn": "fe3cdd656f10",
       "notes": null
     },
     {
@@ -38122,7 +38516,7 @@
     {
       "id": "BUG-123-ng0",
       "title": "Comment-only viewer.js change leaves the committed example viewer stale",
-      "status": "open",
+      "status": "wontfix",
       "severity": "med",
       "reportedAt": "2026-12-17T13:14:35Z",
       "reportedBy": null,
@@ -38135,6 +38529,60 @@
         "tests/readme.test.mjs"
       ],
       "taskId": null,
+      "fixedIn": null,
+      "notes": "The r10 test catches it, as designed: a viewer.js or viewer.css edit must re-render the committed example. The miss was task scoping; every open task that edits the viewer now declares docs/architecture/archmap.html (P20.49, P20.53, P20.54)."
+    },
+    {
+      "id": "BUG-124-ng0",
+      "title": "Example viewer was stale against viewer.css after P20.48",
+      "status": "fixed",
+      "severity": "low",
+      "reportedAt": "2026-12-17T14:19:30Z",
+      "reportedBy": null,
+      "description": "P20.48 changed four CSS paddings without re-rendering docs/architecture/archmap.html; P20.49 picked the drift up in its re-render.",
+      "repro": null,
+      "expected": "example re-rendered with the CSS change",
+      "actual": "picked up one task later",
+      "files": [
+        "docs/architecture/archmap.html"
+      ],
+      "taskId": null,
+      "fixedIn": "4f1c771",
+      "notes": "Fixed by the P20.49-ng0 re-render, which brings the example in line with the shipped CSS; r10 now guards it."
+    },
+    {
+      "id": "BUG-125-ng0",
+      "title": "l27b comments name four caps after the split into l27b/d/e",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-17T14:19:34Z",
+      "reportedBy": null,
+      "description": "Comments at tests/layout.test.mjs:1165-1170 still describe a four-cap l27b; after P20.50 l27b runs two caps and l27d/l27e split the four-cap sweep.",
+      "repro": null,
+      "expected": "comments name l27b, l27d, l27e and the split",
+      "actual": "stale",
+      "files": [
+        "tests/layout.test.mjs"
+      ],
+      "taskId": "P20.55-ng0",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-126-ng0",
+      "title": "l31 prune scan takes about 21 s",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-17T14:19:38Z",
+      "reportedBy": null,
+      "description": "P20.52 scans every hub group twice (slack 3, then 1) before its checks; l31 went from about 5 s to 21 s of gate time.",
+      "repro": null,
+      "expected": "scan stops at the first qualifying group, smallest first",
+      "actual": "21 s",
+      "files": [
+        "tests/layout.test.mjs"
+      ],
+      "taskId": "P20.56-ng0",
       "fixedIn": null,
       "notes": null
     }

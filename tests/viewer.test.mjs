@@ -4006,12 +4006,9 @@ test('v99 a real browser: after zooming in and scrolling away, a search hit, a p
     const s = await page.eval(`__fig('arch')`), frame = await page.eval(`__boxes('arch', ${JSON.stringify(`.grp.open[data-group="${far[0]}"] > .gb`)})`);
     assert.equal(frame.length, 1, `the group ${far[0]} is drawn open`);
     allInside(frame, 'opened group');
-    // the zoom was lowered while the 200% canvas still had its scrollbars, so Fit is read from the canvas less one scrollbar's thickness
-    // (a classic scrollbar is 15px, an overlay one 0): the fit is not below what the canvas held when the group was placed
-    const sbw = await page.eval(`(function(){ var d = document.createElement('div'); d.style.cssText = 'position:absolute;visibility:hidden;width:100px;height:100px;overflow:scroll'; document.body.appendChild(d); var w = d.offsetWidth - d.clientWidth; d.remove(); return w; })()`);
     const fits = frame[0].box.w * (2 / s.k) <= s.cw - 48 && frame[0].box.h * (2 / s.k) <= s.ch - 48;
     if (fits) near(s.k, 2, 0.005, 'an opened group that fits the canvas keeps the zoom');
-    else assert.ok(s.k < 2 && s.k >= V.fitScale(s.natW, s.natH, s.cw - sbw, s.ch - sbw) - 0.005, `a group too big for the canvas lowers k, never below Fit (${s.k})`);
+    else assert.ok(s.k < 2 && s.k >= V.fitScale(s.natW, s.natH, s.cw, s.ch) - 0.005, `a group too big for the canvas lowers k, never below Fit of the final canvas, whatever scrollbars the system draws (${s.k})`);
   });
 });
 
