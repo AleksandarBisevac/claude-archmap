@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync, rmSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -3409,4 +3409,180 @@ test('m33d an import to a queue file that a broader component glob also covers s
   const { model } = merge({ fragments: frags, extracts, repo, meta: META });
   assert.deepEqual(model.edges.filter((e) => e.from === 'orders-api').map((e) => `${e.type}>${e.to}`), ['queue>mail-queue']);
   rmSync(repo, { recursive: true, force: true });
+});
+
+// BUG-163-n05: the compose service, the code's connection and the owner of the migration tables are one database
+/** A committed copy of the bookshop fixture, `edit`ed first: {dir, sha, slices}. */
+async function shopRepo(edit = () => {}) {
+  const { prescan, areaExtracts } = await import('../scripts/prescan.mjs');
+  const dir = tmp();
+  cpSync(join(REPOS, 'bookshop'), dir, { recursive: true });
+  const change = (path, from, to) => {
+    const text = readFileSync(join(dir, path), 'utf8');
+    assert.ok(text.includes(from), `${path} holds the text the test replaces`);
+    writeFileSync(join(dir, path), text.replaceAll(from, to));
+  };
+  edit({ dir, change });
+  for (const args of [['init', '-q'], ['add', '-A'], ['commit', '-q', '-m', 'init']]) assert.equal(git(dir, ...args).status, 0);
+  return { dir, sha: git(dir, 'rev-parse', 'HEAD').stdout.trim(), slices: areaExtracts(await prescan(dir)).map((x) => x.slice) };
+}
+const shopStore = (id, title, paths, evidence, extra = {}) => node(id, { zone: 'data', kind: 'store', title, paths, evidence, ...extra });
+const sqlTo = (id, from, to, path, lines) => ({ id, from, to, type: 'sql', desc: `${from} queries ${to}`, confidence: 'verified', evidence: ev(path, lines) });
+const COMPOSE_PG = { path: 'docker-compose.yml', lines: '36-49' };
+const POOL = { path: 'src/db/pool.ts', lines: '4' };
+const MIGRATION = { path: 'db/migrations/001_catalog.sql', lines: '2-5' };
+const TABLES = ['authors', 'books', 'customers', 'inventory', 'order_items', 'orders', 'payments'];
+const shopFrags = ({ owner = {}, pool = {} } = {}) => [
+  frag('root', { coverage: ['*'], nodes: [
+    node('api', { paths: ['src/api/**'], evidence: ev('docker-compose.yml', '3-17') }),
+    shopStore('postgres', 'PostgreSQL', [], [COMPOSE_PG]),
+  ], edges: [{ id: 'api-starts-after', from: 'api', to: 'postgres', type: 'link', desc: 'waits for it', confidence: 'verified', evidence: ev('docker-compose.yml', '13-15') }] }),
+  frag('src', { nodes: [
+    node('services', { paths: ['src/services/**'], evidence: ev('src/services/orders.service.ts', '1-4') }),
+    node('repositories', { paths: ['src/repositories/**'], evidence: ev('src/repositories/orders.repository.ts', '1') }),
+    shopStore('postgres', 'PostgreSQL pool', ['src/db/**'], [POOL], pool),
+  ], edges: [sqlTo('services-pool', 'services', 'postgres', 'src/services/orders.service.ts', '1')] }),
+  frag('db', { nodes: [shopStore('bookshop-db', 'Bookshop database', ['db/**'], [MIGRATION], owner)] }),
+];
+const shopMerge = (repo, extra = {}) => {
+  const out = merge({ fragments: shopFrags(), extracts: repo.slices, repo: repo.dir, meta: { ...META, commit: repo.sha }, ...extra });
+  assert.deepEqual(validate(out.model).findings, []);
+  return out;
+};
+/** The stores of a model that hold a database with tables (the queue's redis is not one). */
+const databases = (model) => model.nodes.filter((n) => n.kind === 'store' && n.id !== 'queue').map((n) => n.id).sort();
+const tablesOf = (model, id) => model.entities.filter((e) => e.store === id).map((e) => e.name).sort();
+
+test('m57 a compose postgres, the pg pool and the owner of the migrations are one store node: it owns every table and all three evidences, and every edge is re-pointed', async () => {
+  const repo = await shopRepo();
+  const synth = {
+    sequences: [{ id: 'buy', title: 'Buy', participants: [{ id: 's', label: 'Services', node: 'services' }, { id: 'p', label: 'Pool', node: 'postgres-src' }], steps: [{ m: ['s', 'p'], k: 'sql', t: 'insert', d: 'x', r: [] }, { m: ['p', 's'], k: 'sql', t: 'ok', d: 'x', r: [] }] }],
+    views: [{ id: 'data', title: 'Data', nodes: ['postgres', 'services', 'postgres-src', 'bookshop-db'] }],
+  };
+  const { model, renames, conflicts } = shopMerge(repo, { synth });
+  assert.deepEqual(databases(model), ['bookshop-db']);
+  const db = model.nodes.find((n) => n.id === 'bookshop-db');
+  for (const e of [MIGRATION, COMPOSE_PG, POOL]) assert.ok(db.evidence.some((x) => x.path === e.path && x.lines === e.lines), `keeps ${e.path}:${e.lines}`);
+  assert.deepEqual(db.paths, ['db/**', 'src/db/**']);
+  assert.equal(db.title, 'Bookshop database');
+  assert.deepEqual(tablesOf(model, 'bookshop-db'), TABLES);
+  assert.equal(model.edges.find((e) => e.id === 'services-pool').to, 'bookshop-db');
+  assert.equal(model.edges.find((e) => e.id === 'api-starts-after').to, 'bookshop-db');
+  assert.ok(edgeBetween(model, 'api', 'bookshop-db', 'depends'), 'the derived depends_on edge too');
+  assert.ok(model.edges.every((e) => e.from !== e.to));
+  assert.deepEqual(model.views[0].nodes, ['bookshop-db', 'services']);
+  assert.equal(model.sequences[0].participants[1].node, 'bookshop-db');
+  assert.deepEqual(renames.filter((r) => r.to === 'bookshop-db').map((r) => r.from).sort(), ['postgres', 'postgres-src']);
+  assert.deepEqual(conflicts, []);
+  const rows = model.meta.sources.filter((s) => s.area === 'merge' && s.node === 'bookshop-db');
+  assert.deepEqual(rows.map((r) => r.joined), [['postgres', 'postgres-src']]);
+  assert.ok(!JSON.stringify(model).includes('placeholder'), 'no credential of the compose file reaches the model');
+  const again = merge({ fragments: shopFrags().reverse(), extracts: repo.slices.slice().reverse(), repo: repo.dir, synth, meta: { ...META, commit: repo.sha } });
+  assert.equal(JSON.stringify(again.model), JSON.stringify(model), 'the same bytes in any input order');
+  rmSync(repo.dir, { recursive: true, force: true });
+});
+
+test('m57b two databases of different engines stay two nodes, and so does a second database of the same engine', async () => {
+  const mysql = '  legacy:\n    image: mysql:8\n    environment:\n      MYSQL_DATABASE: bookshop\n';
+  const second = '  reports:\n    image: postgres:17\n    environment:\n      POSTGRES_DB: reports\n';
+  const repo = await shopRepo(({ dir, change }) => {
+    change('docker-compose.yml', '\nvolumes:\n', `\n${mysql}\n${second}\nvolumes:\n`);
+    writeFileSync(join(dir, 'src', 'legacy.ts'), "import mysql from 'mysql2';\nexport const old = mysql.createPool('mysql://root@legacy:3306/bookshop');\n");
+    writeFileSync(join(dir, 'src', 'elsewhere.ts'), "import pg from 'pg';\nexport const other = new pg.Pool({ connectionString: 'postgres://u@db.partner.example/bookshop' });\n");
+  });
+  const fragments = [...shopFrags(), frag('more', { nodes: [
+    shopStore('old-pool', 'Legacy pool', ['src/legacy.ts'], ev('src/legacy.ts', '2')),
+    shopStore('partner-db', 'Partner database', ['src/elsewhere.ts'], ev('src/elsewhere.ts', '2')),
+  ] })];
+  const { model } = shopMerge(repo, { fragments });
+  assert.deepEqual(databases(model), ['bookshop-db', 'old-pool', 'partner-db', 'reports'], 'mysql joins its own pool only; the partner host is nobody here');
+  assert.deepEqual(tablesOf(model, 'bookshop-db'), TABLES);
+  assert.ok(model.nodes.find((n) => n.id === 'old-pool').evidence.some((e) => e.path === 'docker-compose.yml'));
+  rmSync(repo.dir, { recursive: true, force: true });
+});
+
+test('m57c a connection that could be either of two databases joins neither; one whose env names another database of the same server stays apart', async () => {
+  const twin = '  standby:\n    image: postgres:17\n    environment:\n      POSTGRES_DB: bookshop\n';
+  const either = await shopRepo(({ change }) => {
+    change('docker-compose.yml', '\nvolumes:\n', `\n${twin}\nvolumes:\n`);
+    change('docker-compose.yml', 'command: node src/worker/index.ts\n    environment:\n      DATABASE_URL: postgres://bookshop:placeholder@postgres:', 'command: node src/worker/index.ts\n    environment:\n      DATABASE_URL: postgres://bookshop:placeholder@standby:');
+    change('docker-compose.yml', '      - ./db/migrations:/docker-entrypoint-initdb.d:ro\n', '');
+  });
+  assert.ok(databases(shopMerge(either).model).includes('postgres'));
+  assert.ok(databases(shopMerge(either).model).includes('standby'));
+  const other = await shopRepo(({ change }) => {
+    change('docker-compose.yml', '@postgres:5432/bookshop', '@postgres:5432/billing');
+    change('docker-compose.yml', '      - ./db/migrations:/docker-entrypoint-initdb.d:ro\n', '');
+  });
+  assert.ok(databases(shopMerge(other).model).includes('postgres'));
+  for (const r of [either, other]) rmSync(r.dir, { recursive: true, force: true });
+});
+
+test('m57d migrations no compose file mounts are joined through the code: the files that query the tables import the pool', async () => {
+  const repo = await shopRepo(({ change }) => change('docker-compose.yml', '      - ./db/migrations:/docker-entrypoint-initdb.d:ro\n', ''));
+  const fragments = shopFrags();
+  fragments[0].nodes[1].evidence = ev('docker-compose.yml', '36-48');
+  const { model } = shopMerge(repo, { fragments });
+  assert.deepEqual(databases(model), ['bookshop-db']);
+  assert.deepEqual(tablesOf(model, 'bookshop-db'), TABLES);
+  rmSync(repo.dir, { recursive: true, force: true });
+});
+
+test('m57h the stand-in store made for an area with tables and no store gives way to the compose service it is', async () => {
+  const repo = await shopRepo();
+  const { model } = shopMerge(repo, { fragments: [] });
+  assert.deepEqual(databases(model), ['postgres']);
+  assert.deepEqual(tablesOf(model, 'postgres'), TABLES);
+  rmSync(repo.dir, { recursive: true, force: true });
+});
+
+test('m57e a locked or noted store is never dropped: the others join it, and two of them stay apart with a conflict', async () => {
+  const repo = await shopRepo();
+  const first = shopMerge(repo, { fragments: shopFrags().map((f) => (f.area === 'db' ? { ...f, nodes: [] } : f)), extracts: undefined }).model;
+  const authored = (marks) => {
+    const previous = clone(first);
+    for (const n of previous.nodes) if (marks[n.id]) Object.assign(n, marks[n.id]);
+    return previous;
+  };
+  assert.deepEqual(databases(first), ['postgres', 'postgres-src'], 'without the extracts nothing shows they are one');
+  const noted = shopMerge(repo, { previous: authored({ 'postgres-src': { notes: 'ask the data team' } }) });
+  assert.deepEqual(databases(noted.model), ['postgres-src'], 'the noted node stays, though another owns the tables');
+  assert.equal(noted.model.nodes.find((n) => n.id === 'postgres-src').notes, 'ask the data team');
+  assert.deepEqual(tablesOf(noted.model, 'postgres-src'), TABLES);
+  const both = shopMerge(repo, { previous: authored({ 'postgres-src': { notes: 'ask the data team' }, postgres: { locked: true } }) });
+  assert.deepEqual(databases(both.model), ['postgres', 'postgres-src']);
+  assert.equal(both.model.nodes.find((n) => n.id === 'postgres').locked, true);
+  assert.equal(both.conflicts.filter((c) => c.ids.join() === 'postgres,postgres-src').length, 1, JSON.stringify(both.conflicts));
+  rmSync(repo.dir, { recursive: true, force: true });
+});
+
+test('m57f an update of one area leaves the joined node whole, and a second build over a locked joined node is no disagreement', async () => {
+  const repo = await shopRepo();
+  const { model } = shopMerge(repo);
+  const entries = (m) => m.nodes.find((n) => n.id === 'bookshop-db').evidence.map((e) => `${e.path}:${e.lines}`).sort();
+  for (const area of ['root', 'src', 'db']) {
+    const updated = shopMerge(repo, { previous: model, areas: [area], fragments: shopFrags().filter((f) => f.area === area) }).model;
+    assert.deepEqual(databases(updated), ['bookshop-db'], area);
+    assert.deepEqual(entries(updated), entries(model), area);
+    assert.deepEqual(tablesOf(updated, 'bookshop-db'), TABLES, area);
+  }
+  // the pool moved to another line: the old cite goes with the old content, the other areas' stay
+  const moved = shopFrags().filter((f) => f.area === 'src');
+  moved[0].nodes[2].evidence = ev('src/db/pool.ts', '4-5');
+  const after = entries(shopMerge(repo, { previous: model, areas: ['src'], changed: ['src/db/pool.ts'], fragments: moved }).model);
+  assert.ok(after.includes('src/db/pool.ts:4-5') && !after.includes('src/db/pool.ts:4') && after.includes('docker-compose.yml:36-49'), after.join());
+  const locked = clone(model);
+  locked.nodes.find((n) => n.id === 'bookshop-db').locked = true;
+  const rebuilt = shopMerge(repo, { previous: locked });
+  assert.deepEqual(rebuilt.conflicts, []);
+  assert.deepEqual(rebuilt.model.nodes.find((n) => n.id === 'bookshop-db'), locked.nodes.find((n) => n.id === 'bookshop-db'));
+  rmSync(repo.dir, { recursive: true, force: true });
+});
+
+test('m57g without a repository to read, a join needs the extracts alone to show it, and the connections left unread are said', async () => {
+  const repo = await shopRepo();
+  const { model } = merge({ fragments: shopFrags(), extracts: repo.slices, meta: META });
+  assert.deepEqual(databases(model), ['bookshop-db', 'postgres-src'], 'the mounted migrations are shown by the extract, the pool is not');
+  assert.equal(model.meta.sources.filter((s) => s.area === 'merge' && /connections not read: no --repo\/commit/.test(s.note)).length, 1);
+  rmSync(repo.dir, { recursive: true, force: true });
 });

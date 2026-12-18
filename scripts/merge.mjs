@@ -40,6 +40,10 @@
 // "inferred", no fields and evidence at the first statement that names it; a database's own catalogue (sqlite_master,
 // information_schema) is no table of the project and makes neither an entity nor an access row. These are not held to
 // the fragment caps.
+// The stores shown to be one database (sameDatabase: the compose service, the code's connection to it, the owner of the
+// migration tables) are joined into one node, the owner of the tables unless another is locked or noted; it takes the
+// evidence and paths of the others, every reference follows, and one normalisation row of area "merge" names them. Two
+// stores nothing shows to be the same stay apart.
 // A workspace app the slices list (`workspaceApps`: a member of the declared workspace under apps/) that no explorer
 // made a level-2 app node for gets one: kind app, paths <dir>/**, evidence at its package.json; the area's level-2 nodes
 // inside the directory (a service or module the explorer took for the app) move to level 3 under it and are listed in its
@@ -946,6 +950,7 @@ function generateFromExtracts({ nodes, entities, slices, placed, zoneId, carried
   };
   for (const e of [...entities.values()].sort(byId)) nameIt(e.name, e.id);
   const madeStores = new Map(); // area -> id of the store node made for it
+  const standIns = new Set(); // the ids made by this run
   const storeFor = (area, t) => {
     const o = owner(t.file);
     if (o !== null && STORE_KINDS.has(kindOf(nodes.get(o)))) return o;
@@ -966,6 +971,7 @@ function generateFromExtracts({ nodes, entities, slices, placed, zoneId, carried
         paths: [], level: 2, evidence: declaredAt(t).length ? declaredAt(t) : [{ path: t.file, lines: '1' }],
       });
       madeStores.set(area, id);
+      standIns.add(id);
       made.stores++;
     }
     return madeStores.get(area);
@@ -1088,7 +1094,239 @@ function generateFromExtracts({ nodes, entities, slices, placed, zoneId, carried
   // --- containers, pipelines, infrastructure and data platform projects
   const platform = makePlatformNodes({ nodes, slices, zoneId });
   made.platform = Object.values(platform.made).reduce((a, b) => a + b, 0);
-  return { queues: specs, made, platform };
+  return { queues: specs, made, platform, standIns };
+}
+
+// ---------------------------------------------------------------------------
+// BUG-163: one database is one store node. Its compose service, the code's connection to it and the owner of its
+// migration tables are often three nodes, each made in another area. Only engines that hold a schema of tables are
+// joined: a Redis split into its uses (a cache, a lock store) is the explorer's call.
+
+const DB_IMAGE = /(?:^|\/)(postgres(?:ql)?|postgis|pgvector|timescaledb(?:-ha)?|mysql|mariadb|mongo(?:db)?|mssql\/server|clickhouse[\w-]*|cassandra|neo4j)(?:[:@]|$)/i;
+const DB_URL = /\b(postgres(?:ql)?|mysql|mariadb|mongodb|sqlserver|mssql|clickhouse|cassandra|neo4j|bolt)(?:\+\w+)*:\/\/(?:[^\s"'`@/]*@)?([^\s"'`/?:,#]+)(?::\d+)?(?:\/([^\s"'`?#]*))?/gi;
+const DB_DRIVERS = [
+  ['postgres', /["'](?:pg|pg-promise|postgres|@vercel\/postgres|@neondatabase\/serverless)["']|^\s*(?:import|from)\s+(?:psycopg2?|asyncpg)\b/m],
+  ['mysql', /["'](?:mysql2?(?:\/promise)?|mariadb)["']|^\s*(?:import|from)\s+(?:pymysql|aiomysql|MySQLdb)\b/m],
+  ['mongodb', /["'](?:mongodb|mongoose)["']|^\s*(?:import|from)\s+(?:pymongo|motor)\b/m],
+  ['mssql', /["'](?:mssql|tedious)["']|^\s*(?:import|from)\s+pymssql\b/m],
+  ['sqlite', /["'](?:better-sqlite3|sqlite3|node:sqlite)["']|^\s*(?:import|from)\s+(?:aio)?sqlite3?\b/m],
+  ['duckdb', /["'](?:duckdb|@duckdb\/[\w-]+)["']|^\s*(?:import|from)\s+duckdb\b/m],
+];
+const DB_WORDS = /postgis|pgvector|timescale|postgres|mysql|mariadb|mongo|mssql|sql ?server|clickhouse|cassandra|neo4j|sqlite|duckdb|redis|valkey|memcached|elasticsearch|opensearch|minio/gi;
+const DB_NAME_KEYS = { postgres: ['POSTGRES_DB', 'POSTGRES_USER'], mysql: ['MYSQL_DATABASE', 'MARIADB_DATABASE'], mongodb: ['MONGO_INITDB_DATABASE'] };
+const DB_KEY = /(?:^|_)(?:DB|DATABASE|PG|POSTGRES|POSTGRESQL|MYSQL|MARIADB|MONGO|MONGODB|MSSQL|SQL)(?=_|[A-Z]*HOST|$)/;
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
+const INITDB = '/docker-entrypoint-initdb.d';
+const engineOf = (word) => {
+  const w = String(word).toLowerCase();
+  if (/^(?:postg|pgvector|timescale)/.test(w)) return 'postgres';
+  if (/^(?:mysql|maria)/.test(w)) return 'mysql';
+  if (/^mongo/.test(w)) return 'mongodb';
+  if (/^(?:mssql|sql ?server)/.test(w)) return 'mssql';
+  if (/^clickhouse/.test(w)) return 'clickhouse';
+  return w === 'bolt' ? 'neo4j' : w;
+};
+const isAuthored = (n) => n.locked === true || (typeof n.notes === 'string' && n.notes.trim() !== '');
+
+/**
+ * The store nodes that are shown to be one database: {groups: string[][] (ids, two or more each), unread}. A node is the
+ * database of a compose service when it cites the service's block, when the service mounts the node's migrations as its
+ * init scripts, or when the connection its file opens (a URL, or an env key the compose file sets, followed through
+ * the file's own constants and its imports) names that service and database. A node that points at two services, or
+ * anywhere else as well, is no service's. The owner of tables is joined to the connection that the files querying those
+ * tables import, when that is one connection. Nothing is guessed: two stores of one engine are not one database for
+ * that. Files are read at meta.commit, as text; without a reader `unread` says the connections were not looked at.
+ */
+function sameDatabase({ nodes, entities, slices, zones, reader }) {
+  const inBrowser = (n) => (zones.get(n.zone)?.kind ?? n.zone) === 'browser';
+  const stores = [...nodes.values()].filter((n) => SQL_TARGETS.has(kindOf(n)) && !isSection(n) && !inBrowser(n)).sort(byId);
+  if (stores.length < 2) return { groups: [], unread: false };
+  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const textOf = (path) => (reader === null ? null : reader.text(path));
+
+  // --- the compose services, the values they give their env keys (only compared, never written) and the databases
+  const services = new Map();
+  for (const s of slices.flatMap((x) => list(x.services)).filter(isObj).sort((a, b) => cmp(canon(a), canon(b)))) {
+    if (typeof s.name !== 'string' || typeof s.file !== 'string' || !LINES.test(String(s.lines)) || services.has(`${s.file}\0${s.name}`)) continue;
+    const [, from, to = from] = LINES.exec(s.lines);
+    const block = (textOf(s.file) ?? '').split('\n').slice(Number(from) - 1, Number(to));
+    const env = new Map();
+    for (const key of list(s.envKeys).filter((k) => typeof k === 'string')) {
+      const re = new RegExp(`^\\s*(?:-\\s*)?["']?${esc(key)}["']?\\s*[:=]\\s*(.+)$`);
+      const value = block.map((l) => re.exec(l)?.[1]).find((v) => v !== undefined);
+      if (value !== undefined) env.set(key, value.replace(/\s+#.*$/, '').trim().replace(/^["']|["']$/g, '').replace(/\$\{\w+:?-([^}]*)\}/g, '$1'));
+    }
+    const image = DB_IMAGE.exec(String(s.image ?? ''));
+    const engine = image === null ? null : engineOf(image[1]);
+    const db = list(DB_NAME_KEYS[engine]).map((k) => env.get(k)).find(Boolean) ?? null;
+    services.set(`${s.file}\0${s.name}`, { key: `${s.file}\0${s.name}`, ...s, from: Number(from), to: Number(to), env, engine, db, dir: posix.dirname(s.file) });
+  }
+  const databases = [...services.values()].filter((s) => s.engine !== null);
+  const urlsIn = (text) => [...String(text).matchAll(DB_URL)].map((m) => ({ engine: engineOf(m[1]), host: m[2], db: m[3] || null }));
+  // a service that names no database itself: the one its clients name; several, and only a client naming none fits
+  for (const s of databases.filter((x) => x.db === null)) {
+    const named = new Set([...services.values()].filter((x) => x.dir === s.dir).flatMap((x) => [...x.env.values()].flatMap(urlsIn)).filter((u) => u.host === s.name && u.db).map((u) => u.db));
+    if (named.size) s.db = named.size === 1 ? [...named][0] : undefined;
+  }
+  /** The database service an endpoint names, as keys; [null] when it names none of them (a host elsewhere). */
+  const servicesAt = ({ engine, host, db }, dir = null) => {
+    const hits = databases.filter((s) => (dir === null || s.dir === dir) && (engine === null || engine === s.engine) &&
+      (host === s.name ? db === null || s.db === null || db === s.db : LOCAL_HOSTS.has(host) && db !== null && db === s.db));
+    return hits.length ? hits.map((s) => s.key) : [null];
+  };
+  const envKeys = [...new Set([...services.values()].flatMap((s) => [...s.env.keys()]))].sort(cmp).map((key) => [key, new RegExp(`\\b${esc(key)}\\b`)]);
+  const covers = (s, file) => isObj(s.build) && typeof s.build.context === 'string' && (s.build.context === '.' || file.startsWith(`${s.build.context.replace(/\/+$/, '')}/`));
+
+  // --- reading a connection: the region of a file that opens it, the constants it uses, one import at a time
+  const EXTS = ['.ts', '.tsx', '.js', '.mjs', '.cjs', '.jsx', '/index.ts', '/index.js', '/index.mjs'];
+  const resolveImport = (file, spec) => {
+    const here = posix.dirname(file);
+    const there = (candidates) => candidates.find((p) => reader.files().has(p)) ?? null;
+    if (/^\.{1,2}\//.test(spec)) {
+      const p = posix.normalize(posix.join(here, spec));
+      return there([p, p.replace(/\.([mc]?)js$/, '.$1ts'), ...EXTS.map((x) => p + x)]);
+    }
+    const dots = /^(\.*)([\w.]*)$/.exec(spec);
+    if (dots === null || !file.endsWith('.py')) return null;
+    const mod = dots[2].replace(/\./g, '/');
+    const roots = [];
+    if (dots[1]) roots.push(posix.join(here, ...Array(dots[1].length - 1).fill('..')));
+    else for (let d = here; ; d = posix.dirname(d)) { roots.push(d); if (d === '.') break; }
+    return there(roots.flatMap((r) => [posix.join(r, `${mod || '__init__'}.py`), posix.join(r, mod, '__init__.py')]));
+  };
+  const importCache = new Map();
+  const importsOf = (file) => { // local name -> {file, name}; `files` also holds the imports that bind no name
+    if (importCache.has(file)) return importCache.get(file);
+    const out = { names: new Map(), files: new Set() };
+    const bind = (names, spec, as) => {
+      const at = resolveImport(file, spec);
+      if (at === null) return;
+      out.files.add(at);
+      for (const part of names.replace(/[{}()]/g, ',').split(',')) {
+        const m = as.exec(part.trim().replace(/^type\s+/, ''));
+        if (m) out.names.set(m[2] ?? m[1], { file: at, name: m[1] });
+      }
+    };
+    const text = textOf(file) ?? '';
+    for (const m of text.matchAll(/^\s*(?:import|export)\s+([^;'"]*?)\s*\bfrom\s*["']([^"']+)["']/gm)) bind(m[1], m[2], /^(?:\*\s+as\s+)?([\w$]+)(?:\s+as\s+([\w$]+))?$/);
+    for (const m of text.matchAll(/\b(?:const|let|var)\s+([^=;]+?)\s*=\s*(?:await\s+import|require)\s*\(\s*["']([^"']+)["']/g)) bind(m[1], m[2], /^([\w$]+)(?:\s*:\s*([\w$]+))?$/);
+    if (file.endsWith('.py')) for (const m of text.matchAll(/^\s*from\s+([\w.]+)\s+import\s+(\([^)]*\)|.+)$/gm)) bind(m[2], m[1], /^(\w+)(?:\s+as\s+(\w+))?$/);
+    importCache.set(file, out);
+    return out;
+  };
+  const declaration = (file, name) => { // the statement that gives `name` its value: to the line its brackets close on
+    const lines = (textOf(file) ?? '').split('\n');
+    const at = lines.findIndex((l) => new RegExp(`^\\s*(?:export\\s+)?(?:const|let|var|(?:async\\s+)?function|def)\\s+${esc(name)}(?![\\w$])|^${esc(name)}\\s*(?::[^=]+)?=`).test(l));
+    if (at === -1) return null;
+    let depth = 0;
+    let end = at;
+    for (; end < lines.length && end < at + 60; end++) {
+      for (const c of lines[end]) depth += '([{'.includes(c) ? 1 : ')]}'.includes(c) ? -1 : 0;
+      if (depth <= 0) break;
+    }
+    return lines.slice(at, end + 1).join('\n');
+  };
+  const connections = (file, region, found, seen = new Set(), hops = 3) => {
+    for (const u of urlsIn(region)) servicesAt(u).forEach((k) => found.add(k));
+    const keys = envKeys.filter(([, re]) => re.test(region)).map(([k]) => k);
+    const values = (key) => {
+      const set = [...services.values()].filter((s) => s.env.has(key));
+      const own = set.filter((s) => covers(s, file));
+      return (own.length ? own : set).map((s) => ({ dir: s.dir, value: s.env.get(key) }));
+    };
+    const dbKey = keys.find((k) => /(?:DB|DATABASE)(?:_?NAME)?$/.test(k) && values(k).every((v) => /^[\w-]+$/.test(v.value)));
+    const names = dbKey === undefined ? [] : [...new Set(values(dbKey).map((v) => v.value))];
+    for (const key of keys) {
+      for (const { dir, value } of values(key)) {
+        for (const u of urlsIn(value)) servicesAt(u, dir).forEach((k) => found.add(k));
+        if (!/HOST(?:NAME)?$/.test(key)) continue;
+        for (const k of servicesAt({ engine: null, host: value, db: names[0] ?? null }, dir)) if (k !== null || DB_KEY.test(key)) found.add(names.length > 1 ? null : k);
+      }
+    }
+    if (hops === 0) return;
+    for (const name of new Set(region.match(/[A-Za-z_$][\w$]*/g) ?? [])) {
+      if (seen.has(`${file}\0${name}`)) continue;
+      seen.add(`${file}\0${name}`);
+      const from = importsOf(file).names.get(name) ?? { file, name };
+      const text = declaration(from.file, from.name);
+      if (text !== null && text !== region) connections(from.file, text, found, seen, hops - 1);
+    }
+  };
+
+  // --- what each store is shown to be
+  const tableFiles = new Map(stores.map((n) => [n.id, []]));
+  for (const e of entities.values()) tableFiles.get(e.store)?.push(...list(e.evidence).filter(isObj).map((x) => x.path));
+  const isCompose = new Set([...services.values()].map((s) => s.file));
+  const about = new Map();
+  for (const n of stores) {
+    const cites = list(n.evidence).filter((e) => isObj(e) && typeof e.path === 'string' && LINES.test(String(e.lines)));
+    const found = new Set();
+    for (const s of databases) {
+      const block = cites.some((e) => {
+        const [, a, b = a] = LINES.exec(e.lines);
+        return e.path === s.file && Number(a) <= s.to && Number(b) >= s.from;
+      });
+      const mounted = list(s.volumes).map((v) => String(v).split(':')).filter((v) => v[1]?.startsWith(INITDB) && v[0].startsWith('.')).map((v) => posix.normalize(posix.join(s.dir, v[0])).replace(/\/+$/, ''));
+      const scripts = [...cites.map((e) => e.path), ...tableFiles.get(n.id)];
+      if (block || mounted.some((dir) => scripts.some((p) => p === dir || p.startsWith(`${dir}/`)))) found.add(s.key);
+    }
+    const code = cites.filter((e) => !isCompose.has(e.path) && !e.path.endsWith('.sql') && textOf(e.path) !== null);
+    for (const e of code) {
+      const [, a, b = a] = LINES.exec(e.lines);
+      const opened = new Set();
+      connections(e.path, textOf(e.path).split('\n').slice(Number(a) - 1, Number(b)).join('\n'), opened);
+      if (!opened.size) connections(e.path, textOf(e.path), opened, new Set(), 1); // the cite is beside the connection
+      opened.forEach((k) => found.add(k));
+    }
+    const service = found.size === 1 ? [...found][0] : null;
+    const one = (engines) => { const set = new Set(engines); return set.size === 1 ? [...set][0] : null; };
+    const engine = services.get(service)?.engine
+      ?? one(code.flatMap((e) => urlsIn(textOf(e.path)).map((u) => u.engine)))
+      ?? one(code.flatMap((e) => DB_DRIVERS.filter(([, re]) => re.test(textOf(e.path))).map(([k]) => k)))
+      ?? one((`${n.id} ${n.title}`.match(DB_WORDS) ?? []).map(engineOf));
+    about.set(n.id, { service, engine, elsewhere: found.has(null) });
+  }
+
+  // --- the groups: the nodes of one service, then the owner of tables with the connection its queries go through
+  const rootOf = new Map(stores.map((n) => [n.id, n.id]));
+  const root = (id) => { while (rootOf.get(id) !== id) id = rootOf.get(id); return id; };
+  const groupOf = (id) => stores.map((n) => n.id).filter((x) => root(x) === root(id));
+  const facts = (id, key) => new Set(groupOf(id).map((x) => about.get(x)[key]).filter((x) => x !== null));
+  for (const s of databases) {
+    const same = stores.filter((n) => about.get(n.id).service === s.key);
+    for (const n of same.slice(1)) rootOf.set(root(n.id), root(same[0].id));
+  }
+  if (reader !== null) {
+    const byName = entityResolver(entities);
+    const through = new Map(); // owner of tables -> the connections the files that query them import
+    for (const row of new Set(slices.flatMap((s) => list(s.sqlTables)).map(String))) {
+      const m = /^(\S+)\s+(\S+)\s+(.+):\d+$/.exec(row);
+      if (!m || SQL_OPS[m[2].toLowerCase()] === undefined) continue;
+      const holder = entities.get(byName(m[1]) ?? byName(m[1].split('.').pop()))?.store;
+      if (!about.has(holder)) continue;
+      for (const at of importsOf(m[3]).files) {
+        for (const n of stores) {
+          if (n.id === holder || DB_DRIVERS.every(([k]) => k !== about.get(n.id).engine)) continue;
+          if (!list(n.evidence).some((e) => e?.path === at) && !matchAny(list(n.paths).filter((g) => typeof g === 'string'), at)) continue;
+          (through.get(holder) ?? through.set(holder, new Set()).get(holder)).add(n.id);
+        }
+      }
+    }
+    const wanted = new Map(); // connection group -> the owners of tables that go through it alone
+    for (const [holder, set] of [...through].sort((a, b) => cmp(a[0], b[0]))) {
+      const roots = new Set([...set].map(root));
+      const [to] = roots;
+      if (roots.size === 1 && to !== root(holder)) (wanted.get(to) ?? wanted.set(to, []).get(to)).push(holder);
+    }
+    for (const [to, holders] of wanted) {
+      const all = [to, ...holders];
+      const agree = (key) => new Set(all.flatMap((id) => [...facts(id, key)])).size <= 1;
+      if (agree('service') && agree('engine')) for (const id of holders) rootOf.set(root(id), root(to));
+    }
+  }
+  const groups = [...new Set(stores.map((n) => root(n.id)))].map(groupOf).filter((g) => g.length > 1).sort((a, b) => cmp(a[0], b[0]));
+  const unread = reader === null && databases.length > 0 && stores.some((n) => about.get(n.id).service === null && groupOf(n.id).length === 1 && list(n.evidence).some((e) => !isCompose.has(e?.path)));
+  return { groups, unread };
 }
 
 /**
@@ -1675,7 +1913,7 @@ const git = (repo, args) =>
 /**
  * A reader of `repo` at `commit`, or null when there is none to read (no repo, not a git repository, commit unknown).
  * `lineCount(path)` is the file's line count at the commit, or null when the path is not a file there; `text(path)` is
- * the file's text at the commit, or null likewise.
+ * the file's text at the commit, or null likewise; `files()` is the set of every path in the commit.
  */
 export function evidenceReader(repo, commit) {
   if (typeof repo !== 'string' || typeof commit !== 'string' || !commit || commit.startsWith('-')) return null;
@@ -1687,6 +1925,7 @@ export function evidenceReader(repo, commit) {
   }
   const texts = new Map();
   const counts = new Map();
+  let files = null;
   const text = (path) => {
     if (texts.has(path)) return texts.get(path);
     let t = null;
@@ -1700,6 +1939,10 @@ export function evidenceReader(repo, commit) {
   return {
     short: commit.slice(0, 12),
     text,
+    files() {
+      files ??= new Set(git(repo, ['ls-tree', '-r', '-z', '--full-tree', '--name-only', commit]).split('\0').filter(Boolean));
+      return files;
+    },
     lineCount(path) {
       if (counts.has(path)) return counts.get(path);
       const t = text(path);
@@ -2189,6 +2432,24 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
     }
   }
 
+  // a database's node (BUG-163) holds evidence of several areas. When the area of its first one is re-explored, what it
+  // cites in the other areas still stands: it is added to the new version, or is the node when there is none.
+  if (updateMode) {
+    const elsewhere = (path) => !isOwned({ evidence: [{ path }] });
+    for (const p of nodePart.gone) {
+      if (!isObj(p) || !SQL_TARGETS.has(kindOf(p)) || carried.nodes.has(p.id)) continue;
+      const evidence = list(p.evidence).filter((e) => isObj(e) && typeof e.path === 'string' && elsewhere(e.path));
+      if (!evidence.length) continue;
+      const paths = list(p.paths).filter((g) => typeof g === 'string' && elsewhere(g.replace(/[*?[{].*$/, 'x')));
+      const now = nodes.get(p.id);
+      if (now === undefined) nodes.set(p.id, { ...clone(p), evidence: clone(evidence), paths });
+      else if (SQL_TARGETS.has(kindOf(now))) {
+        now.evidence = unionEvidence(now.evidence, clone(evidence));
+        now.paths = [...new Set([...list(now.paths), ...paths])];
+      }
+    }
+  }
+
   // a level-2 app node per workspace app the explorers made none for, before the references are resolved so that an
   // area name in an edge ("area:api") finds the app node first
   const appsMade = makeAppNodes({
@@ -2423,6 +2684,12 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
   }
 
   // --- user-authored fields of the nodes the affected areas owned
+  // a locked database node holds what other areas cite too (BUG-163): an explorer that reports its own part agrees
+  const isPartOfStore = (now, p) => {
+    const within = (a, b) => list(a).every((x) => list(b).some((y) => canon(x) === canon(y)));
+    const rest = ({ evidence, paths, ...o }) => canon(stripUser(o));
+    return SQL_TARGETS.has(kindOf(p)) && rest(now) === rest(p) && within(now.evidence, p.evidence) && within(now.paths, p.paths);
+  };
   for (const p of nodePart.gone) {
     const now = nodes.get(p.id);
     const authored = p.locked === true || p.notes !== undefined;
@@ -2434,7 +2701,7 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
         reason: `node "${p.id}" carries ${p.locked ? 'locked/' : ''}user-authored fields but its explorer no longer reports it; kept as authored`,
       });
     } else if (p.locked === true) {
-      if (canon(stripUser(now)) !== canon(stripUser(p))) {
+      if (canon(stripUser(now)) !== canon(stripUser(p)) && !isPartOfStore(now, p)) {
         conflicts.push({
           ids: [p.id],
           reason: `locked node "${p.id}" disagrees with the new analysis; authored content kept`,
@@ -2497,6 +2764,74 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
     slices: updateMode ? slices.filter((s) => replaced.has(s.area)) : slices,
   });
   gen.made.apps = appsMade;
+  // --- BUG-163: the stores shown to be one database become one node, before the cross-area layer is drawn on it. An
+  // authored node (locked or noted) stays, else the owner of the tables (but not a stand-in this run made for an area without a store), else a node --previous had, else an explorer's;
+  // it keeps its own fields and takes the evidence and paths of the others, and all that named them now names it. Two
+  // authored nodes are both kept, with a conflict.
+  const joinedInto = new Map(); // id of a store joined away -> the id that stands for the database
+  {
+    const owned = new Map();
+    for (const e of entities.values()) owned.set(e.store, (owned.get(e.store) ?? 0) + 1);
+    const before = new Set(list(prev?.nodes).map((n) => n.id));
+    const kept = new Set(nodePart.kept.map((n) => n.id));
+    const explored = new Set([...placed.values()].flat());
+    const { groups, unread } = sameDatabase({ nodes, entities, slices, zones, reader });
+    const rank = (id) => [isAuthored(nodes.get(id)) ? 0 : 1, gen.standIns.has(id) ? 0 : -(owned.get(id) ?? 0), gen.standIns.has(id) ? 1 : 0, before.has(id) ? 0 : 1, explored.has(id) ? 0 : 1];
+    for (const group of groups) {
+      const order = [...group].sort((a, b) => { const [x, y] = [rank(a), rank(b)]; return x[0] - y[0] || x[1] - y[1] || x[2] - y[2] || x[3] - y[3] || x[4] - y[4] || cmp(a, b); });
+      const authored = order.filter((id) => isAuthored(nodes.get(id)));
+      if (authored.length > 1) {
+        conflicts.push({ ids: [...authored].sort(cmp), reason: `${authored.length} store nodes with user-authored fields stand for one database; each was kept as its own node` });
+      }
+      const [id, ...rest] = order;
+      const gone = rest.filter((x) => !authored.includes(x)).sort(cmp);
+      if (!gone.length) continue;
+      const node = nodes.get(id);
+      const members = [id, ...gone].map((x) => nodes.get(x));
+      // a file the change touched and a new node cites again: the old lines kept from --previous go
+      const fresh = members.filter((n) => !kept.has(n.id)).flatMap((n) => list(n.evidence));
+      const moved = (n, e) => updateMode && kept.has(n.id) && n.locked !== true && (changedFiles === null ? isOwned({ evidence: [e] }) : changedFiles.has(e?.path)) &&
+        fresh.some((f) => f.path === e.path) && !fresh.some((f) => f.path === e.path && f.lines === e.lines);
+      node.evidence = members.map((n) => list(n.evidence).filter((e) => !moved(n, e))).reduce(unionEvidence, []);
+      node.paths = [...new Set(members.flatMap((n) => list(n.paths)))];
+      for (const x of gone) {
+        nodes.delete(x);
+        joinedInto.set(x, id);
+        renames.push({ area: 'merge', kind: 'node', from: x, to: id, reason: `the same database as node "${id}"` });
+      }
+      for (let i = sources.length - 1; i >= 0; i--) if (isObj(sources[i]) && sources[i].area === 'merge' && sources[i].type === 'normalisation' && sources[i].node === id) sources.splice(i, 1);
+      sources.push({ area: 'merge', type: 'normalisation', node: id, joined: gone, note: `stores ${gone.join(', ')} joined into ${id}: shown to be the same database` });
+    }
+    for (let i = sources.length - 1; i >= 0; i--) if (isObj(sources[i]) && sources[i].check === 'same-database') sources.splice(i, 1);
+    if (unread) {
+      sources.push({ area: 'merge', type: 'normalisation', check: 'same-database', status: 'skipped', note: 'stores not all compared: connections not read: no --repo/commit, so a connection to a compose database stays its own node' });
+    }
+  }
+  const joined = (id) => joinedInto.get(id) ?? id;
+  if (joinedInto.size) {
+    for (const [id, e] of [...edges].sort((a, b) => cmp(a[0], b[0]))) {
+      const loop = joined(e.from) === joined(e.to);
+      e.from = joined(e.from);
+      e.to = joined(e.to);
+      if (!loop) continue;
+      edges.delete(id);
+      skipReason(areaOf(origin.edges, id), `self-loop after resolution: edge ${id} ran between two nodes of one database, "${e.from}"`);
+    }
+    for (const l of gen.platform.links) { l.from = joined(l.from); l.to = joined(l.to); }
+    gen.platform.links = gen.platform.links.filter((l) => l.from !== l.to);
+    for (const e of entities.values()) e.store = joined(e.store);
+    for (const [k, a] of [...access]) {
+      if (!joinedInto.has(a.node)) continue;
+      access.delete(k);
+      const row = { ...a, node: joined(a.node) };
+      addAccess(access, row);
+      if (!origin.access.has(accessKey(row))) origin.access.set(accessKey(row), areaOf(origin.access, k));
+    }
+    for (const n of nodes.values()) {
+      if (isSection(n)) n.parent = joined(n.parent);
+      if (list(n.sub).some((x) => joinedInto.has(x))) n.sub = [...new Set(n.sub.map(joined))].filter((x) => x !== n.id);
+    }
+  }
   // a foreign key that names its table (an explorer's field) means the entity of that name, whatever its id is now
   {
     const resolve = entityResolver(entities);
@@ -2681,6 +3016,12 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
       if (updateMode || keepSynthContent || userAuthored(item)) synthCarried[kind]++;
       else { map.delete(id); synthDropped[kind]++; droppedIds[kind].push(id); }
     }
+  }
+
+  // --- a view or participant that names a store joined away (BUG-163) means the database's node
+  if (joinedInto.size) {
+    for (const v of views.values()) if (list(v.nodes).some((n) => joinedInto.has(n))) v.nodes = [...new Set(v.nodes.map(joined))];
+    for (const s of sequences.values()) for (const p of list(s.participants)) if (isObj(p) && joinedInto.has(p.node)) p.node = joined(p.node);
   }
 
   // --- views and sequences carried from --previous name nodes by id; the node set is final here, so a node this run
