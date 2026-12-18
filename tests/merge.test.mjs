@@ -3364,3 +3364,49 @@ test('m56 a queue named like a table makes queue edges only: no access row comes
     ['publisher > orders-queue src/queues/queues.ts:20', 'worker > orders-queue src/worker/index.ts:8'],
   );
 });
+
+// BUG-162: two queue declarations in one file with overlapping evidence ranges
+test('m21e two queue nodes with overlapping evidence in one file produce no edge between them; a publish is the edge of the calling component', () => {
+  const frags = [
+    frag('api', { nodes: [node('api-svc', { zone: 'svc', kind: 'service', paths: ['api/**'] })] }),
+    frag('queues', {
+      nodes: [
+        node('orders-queue', { zone: 'data', kind: 'queue', title: 'orders', paths: ['queues/queues.ts'], evidence: ev('queues/queues.ts', '10-22') }),
+        node('emails-queue', { zone: 'data', kind: 'queue', title: 'emails', paths: ['queues/queues.ts'], evidence: ev('queues/queues.ts', '12-26') }),
+      ],
+    }),
+  ];
+  const extracts = [
+    {
+      area: 'queues', stacks: ['node-backend'], links: [], tables: [],
+      queues: [
+        { name: 'orders', file: 'queues/queues.ts', line: 12, producers: [{ job: 'order-placed', file: 'queues/queues.ts', line: 20 }], consumers: [] },
+        { name: 'emails', file: 'queues/queues.ts', line: 13, producers: [{ job: 'send-email', file: 'queues/queues.ts', line: 24 }], consumers: [] },
+      ],
+    },
+    {
+      area: 'api', stacks: ['node-backend'], links: [], tables: [],
+      queues: [{ name: 'orders', producers: [{ job: 'order-placed', file: 'api/orders.ts', line: 7 }], consumers: [] }],
+    },
+  ];
+  const { model } = merge({ fragments: frags, extracts, meta: META });
+  const queueIds = new Set(model.nodes.filter((n) => n.kind === 'queue').map((n) => n.id));
+  const between = model.edges.filter((e) => queueIds.has(e.from) && queueIds.has(e.to));
+  assert.deepEqual(between.map((e) => `${e.from} > ${e.to}`), [], 'no edge from one queue node to another');
+  assert.ok(edgeOf(model, 'api-svc', 'orders-queue', 'queue').length === 1, 'the calling component publishes to the queue');
+});
+
+test('m33d an import to a queue file that a broader component glob also covers still resolves to the queue node and is a queue edge', () => {
+  const repo = tmp();
+  mkdirSync(join(repo, 'api'), { recursive: true });
+  writeFileSync(join(repo, 'api', 'orders.ts'), "import { mailQueue } from '../src/queues/mail';\nexport const x = 1;\n");
+  const frags = [
+    frag('api', { nodes: [node('orders-api', { zone: 'svc', paths: ['api/**'], evidence: ev('api/orders.ts') })] }),
+    frag('core', { nodes: [node('core-svc', { zone: 'svc', level: 1, paths: ['src/**'], evidence: ev('src/core.ts') })] }),
+    frag('queues', { nodes: [node('mail-queue', { zone: 'data', kind: 'queue', title: 'Mail queue', paths: ['src/queues/mail.ts'], evidence: ev('src/queues/mail.ts') })] }),
+  ];
+  const extracts = [{ area: 'api', stacks: ['node-backend'], queues: [], links: [{ kind: 'import', dir: 'out', from: 'api/orders.ts', to: 'src/queues/mail.ts', other: 'queues' }] }];
+  const { model } = merge({ fragments: frags, extracts, repo, meta: META });
+  assert.deepEqual(model.edges.filter((e) => e.from === 'orders-api').map((e) => `${e.type}>${e.to}`), ['queue>mail-queue']);
+  rmSync(repo, { recursive: true, force: true });
+});

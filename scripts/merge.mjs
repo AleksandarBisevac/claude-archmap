@@ -1097,6 +1097,10 @@ function generateFromExtracts({ nodes, entities, slices, placed, zoneId, carried
  */
 function deriveLayer({ nodes, edges, entities, access, relations, slices, repo, queues = [], platform = null, made = null, carried = null, zones = new Map() }) {
   const owner = nodeResolver(nodes);
+  // The queue rows (producer and consumer lines) are the one place a queue node never owns the line: the edge belongs to the
+  // component that calls the publish. Two queue nodes declared in one file (overlapping paths or evidence) would otherwise own
+  // each other's lines and give a queue-to-queue edge. Links, imports, ORM and SQL keep the plain owner above.
+  const componentOwner = nodeResolver(new Map([...nodes].filter(([, n]) => kindOf(n) !== 'queue')));
   const skipped = [];
   const count = { edges: 0, access: 0, relations: 0 };
   const flows = [];
@@ -1161,12 +1165,12 @@ function deriveLayer({ nodes, edges, entities, access, relations, slices, repo, 
   for (const q of queues) {
     for (const [side, places] of [['producer', q.producers], ['consumer', q.consumers]]) {
       for (const at of places) {
-        const from = owner(at.path);
+        const from = componentOwner(at.path) ?? owner(at.path);
         if (from === null) {
           skipped.push(`queue ${q.name} ${side} ${locText(at)}: no node owns ${at.path}`);
           continue;
         }
-        if (from !== q.id) add(from, 'queue', q.id, [at], q.name, { async: true, consume: side === 'consumer' });
+        if (from !== q.id && kindOf(nodes.get(from)) !== 'queue') add(from, 'queue', q.id, [at], q.name, { async: true, consume: side === 'consumer' });
       }
     }
   }
