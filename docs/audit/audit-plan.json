@@ -38977,7 +38977,7 @@
       "review": {
         "tool": null,
         "model": "sonnet",
-        "status": "pending",
+        "status": "passed",
         "findings": [
           {
             "id": "P22-R1",
@@ -39044,8 +39044,10 @@
             "severity": "low",
             "file": "docs/roadmap.md:42",
             "issue": "Cosmetic: the re-wrapped paragraph has one line of 126 columns, over the file's 120-column wrap. The writer disclosed it and left it.",
-            "resolution": "Re-wrap the line to 120 columns or fewer. No behaviour or assertion changes, so it joins the phase's cosmetic cleanup task.",
-            "fixTask": "P22.9-1t1"
+            "resolution": "fixed in P22.9-1t1 (ffd54477124c): Re-wrap the line to 120 columns or fewer. No behaviour or assertion changes, so it joins the phase's cosmetic cleanup task.",
+            "fixTask": "P22.9-1t1",
+            "commit": "ffd54477124c",
+            "status": "fixed"
           },
           {
             "id": "P22-R8",
@@ -39062,26 +39064,41 @@
             "severity": "low",
             "file": "docs/design.md:87,256",
             "issue": "The design doc names only scripts/layout.mjs as the layout's source. The code now also lives in scripts/layout/*.mjs, and the doc doesn't say so. The task text asks for no doc edit, and the phase's separate design note is not part of this task, so this is cosmetic.",
-            "resolution": "Batch it into the phase's cosmetic cleanup task; point the two lines at scripts/layout/ as well."
+            "resolution": "fixed in P22.9-1t1 (ffd54477124c): Batch it into the phase's cosmetic cleanup task; point the two lines at scripts/layout/ as well.",
+            "fixTask": "P22.9-1t1",
+            "commit": "ffd54477124c",
+            "status": "fixed"
           },
           {
             "id": "P22-R10",
             "severity": "low",
             "file": "scripts/layout/lanes.mjs:144",
             "issue": "`n = comp.length` is declared in `ask` and never used. It was already in the old file, so the task's move kept it. It is dead code that a later cleanup should drop.",
-            "resolution": "Remove it in the cosmetic cleanup task. It changes no behaviour."
+            "resolution": "fixed in P22.9-1t1 (ffd54477124c): Remove it in the cosmetic cleanup task. It changes no behaviour.",
+            "fixTask": "P22.9-1t1",
+            "commit": "ffd54477124c",
+            "status": "fixed"
           },
           {
             "id": "P22-R11",
             "severity": "low",
             "file": "scripts/layout/routing.mjs:296-301",
             "issue": "Cosmetic. The two comment lines above `detourBends` are indented two spaces and sit between `keepOff` and `detourBends`, so they read as part of `keepOff`'s expression. The `keepOff` arrow function is also wrapped over two lines with the continuation at column 0. In scripts/layout.mjs a double blank line is left where the moved code was removed. No behaviour changes.",
-            "resolution": "Batch it into the phase's cosmetic cleanup task (it needs an id there): dedent the comment, put it directly above `detourBends`, and re-wrap `keepOff`."
+            "resolution": "fixed in P22.9-1t1 (ffd54477124c): Batch it into the phase's cosmetic cleanup task (it needs an id there): dedent the comment, put it directly above `detourBends`, and re-wrap `keepOff`.",
+            "fixTask": "P22.9-1t1",
+            "commit": "ffd54477124c",
+            "status": "fixed"
           }
         ],
-        "outcome": "[findings: 11 - 0 high, 1 med, 10 low; 7 with a recorded fix commit]"
+        "outcome": "phase review filed at head ffd54477124c [findings: 11 - 0 high, 1 med, 10 low; 11 with a recorded fix commit]",
+        "readReturns": [
+          {
+            "return": "returns/P22/ffd54477124c1d454212224a8f45ce1dc4d9b09d.reviewer.json",
+            "sha256": "43e7a416dde6b103cd4534f5846ac74e382c7b350c892c8048073045dd4d80aa"
+          }
+        ]
       },
-      "summary": null,
+      "summary": "P22 done: layout tests assert invariants over six grouped fixtures (BUG-138-ng0) with grouped outputs pinned by committed snapshots; CPU and work budgets moved to tests/bench/layout.bench.mjs; scripts/layout.mjs split into twelve modules under scripts/layout/ with a design note; golden outputs byte-identical since P22.1; layout tests 145 s against 156 s before the phase; findings P22-R1..R11 fixed.",
       "tasks": [
         {
           "id": "P22.1",
@@ -39474,9 +39491,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "db614f98b1c6",
-            "at": "2026-12-18T09:46:34Z"
+            "at": "2026-12-18T12:06:18Z",
+            "return": "returns/P22/ffd54477124c1d454212224a8f45ce1dc4d9b09d.reviewer.json",
+            "answer": "matches",
+            "redFirst": "not-attempted",
+            "redFirstBasis": "Filed `not-attempted`: 'tests.mode regression: only a tdd task owes a red-first proof'. That basis holds.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate `node --test --test-reporter=./tests/audit-reporter.mjs` names no path, so it runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-18T09:34:49Z",
@@ -39891,9 +39913,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "e8f77007925c",
-            "at": "2026-12-18T10:16:28Z"
+            "at": "2026-12-18T12:06:18Z",
+            "return": "returns/P22/ffd54477124c1d454212224a8f45ce1dc4d9b09d.reviewer.json",
+            "answer": "matches",
+            "redFirst": "not-attempted",
+            "redFirstBasis": "Filed `not-attempted`: 'tests.mode regression'. That basis holds.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate runs the whole project with no path."
           },
           "redFirst": {
             "at": "2026-12-18T10:00:57Z",
@@ -40227,9 +40254,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "0b51c330c3dc",
-            "at": "2026-12-18T10:35:33Z"
+            "at": "2026-12-18T12:06:18Z",
+            "return": "returns/P22/ffd54477124c1d454212224a8f45ce1dc4d9b09d.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Filed `could-not-prove`: 'tests/bench.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths'. That reason is stated and is accepted as given. No red run was shown for b1 to b3.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate runs the whole project with no path."
           },
           "redFirst": {
             "at": "2026-12-18T10:34:48Z",
@@ -40710,9 +40742,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "13ee41a66503",
-            "at": "2026-12-18T11:30:32Z"
+            "at": "2026-12-18T12:06:18Z",
+            "return": "returns/P22/ffd54477124c1d454212224a8f45ce1dc4d9b09d.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Filed `could-not-prove`: 'tests/layout.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths'. The writer's note that l46 'fails on the old tree' is an unrecorded claim, so it is not graded as proved.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate runs the whole project with no path."
           },
           "redFirst": {
             "at": "2026-12-18T11:29:38Z",
@@ -41114,9 +41151,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "4190d6415d20",
-            "at": "2026-12-18T11:52:32Z"
+            "at": "2026-12-18T12:06:18Z",
+            "return": "returns/P22/ffd54477124c1d454212224a8f45ce1dc4d9b09d.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Filed could-not-prove with the reason verbatim: 'no command to run it is given - no declared command names it, and none is a single command known to take suite paths'.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no path argument and runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-18T11:51:21Z",
@@ -41400,9 +41442,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "93f661a43e36",
-            "at": "2026-12-18T10:41:19Z"
+            "at": "2026-12-18T12:06:18Z",
+            "return": "returns/P22/ffd54477124c1d454212224a8f45ce1dc4d9b09d.reviewer.json",
+            "answer": "matches",
+            "redFirst": "not-attempted",
+            "redFirstBasis": "tests.mode is gate-only, so no red-first proof is owed.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no path argument and runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-18T10:36:41Z",
@@ -41721,9 +41768,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "99619c7a02de",
-            "at": "2026-12-18T10:54:04Z"
+            "at": "2026-12-18T12:06:18Z",
+            "return": "returns/P22/ffd54477124c1d454212224a8f45ce1dc4d9b09d.reviewer.json",
+            "answer": "matches",
+            "redFirst": "not-attempted",
+            "redFirstBasis": "tests.mode is regression, so no red-first proof is owed.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no path argument and runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-18T10:45:10Z",
@@ -42108,7 +42160,7 @@
         {
           "id": "P22.9-1t1",
           "title": "Cleanup: cosmetic findings of P22 (second batch)",
-          "status": "in_progress",
+          "status": "done",
           "description": "Cosmetic findings of P22 raised after the first cleanup task P22.6 closed (findings rule 5). P22-R7: docs/roadmap.md line 42 (the paragraph P22.6 re-wrapped) is 126 columns, over the file 120-column wrap; re-wrap it to 120 or fewer. P22-R9: docs/design.md (about lines 87 and 256) names only scripts/layout.mjs as the layout source; where P22.5 has not already done so, name scripts/layout/ as well. P22-R10: scripts/layout/lanes.mjs about line 144 declares n = comp.length in ask and never uses it; remove it (no behaviour change; the gate and the P22.1 snapshots stay byte-identical). Further cosmetic findings of this phase are added here before sign-off; it runs last. P22-R11: scripts/layout/routing.mjs about lines 296-301, the two comment lines above detourBends are indented and sit inside the keepOff expression, and keepOff wraps with its continuation at column 0; dedent the comment directly above detourBends and re-wrap keepOff; and remove the double blank line left in scripts/layout.mjs where moved code was removed.",
           "files": [
             "docs/roadmap.md",
@@ -42135,13 +42187,13 @@
           ],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "ffd54477124c",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches docs/design.md, docs/roadmap.md, scripts/layout.mjs, scripts/layout/lanes.mjs, scripts/layout/routing.mjs; red-first not-attempted. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P22.9-1t1 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-18T11:52:50Z",
-          "completedAt": null,
+          "completedAt": "2026-12-18T11:59:18Z",
           "verifiedBy": [],
           "notes": [
             {
@@ -42232,17 +42284,17 @@
                 "ms": 18696,
                 "round": 1,
                 "startedAt": "2026-12-18T11:58:04Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit ffd54477124c",
+                "kind": "commit",
+                "ms": 769,
+                "startedAt": "2026-12-18T11:59:16Z"
               }
             ],
             "firstStartedAt": "2026-12-18T11:52:50Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-18T11:52:50Z",
-            "dirtyPaths": 2,
-            "record": "c39e50bc8914bbf024e9f898e6c3ee22"
-          },
           "sessions": [
             {
               "role": "writer",
@@ -42449,6 +42501,18 @@
                 "returnDigest": "sha256:1ac40f534935083f8891db9c5a55667c936a1475a3417424a6c092bd7450ae23"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "ffd54477124c",
+            "at": "2026-12-18T11:59:18Z",
+            "basis": "a fix task for P22-R7, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "at": "2026-12-18T11:53:56Z",
+            "basis": "tests.mode gate-only: only a tdd task owes a red-first proof",
+            "head": "4190d6415d20faf197326368a7bf3ca978423938",
+            "status": "not-attempted"
           }
         }
       ],
@@ -42456,21 +42520,231 @@
       "startedAt": "2026-12-18T09:29:28Z",
       "drive": {
         "stop": {
-          "at": "2026-12-18T11:10:37Z",
-          "decision": "undeclared-change",
-          "subject": "P22.8-1t1",
-          "basis": "docs/design.md (changed during the attempt in the tree its green gate measured; the commit would carry its declared files alone)",
+          "at": "2026-12-18T12:01:40Z",
+          "decision": "triage",
+          "subject": "P22",
+          "basis": "the phase review returned `clean`; no finding open",
           "options": [
-            "widen",
-            "discard",
-            "block"
+            "sign-off",
+            "fix",
+            "carry",
+            "leave",
+            "accept",
+            "decline",
+            "re-review"
           ]
         },
         "answer": {
-          "word": "widen",
-          "reason": "",
-          "at": "2026-12-18T11:10:51Z"
+          "word": "sign-off",
+          "reason": "P22 done: layout tests assert invariants over six grouped fixtures (BUG-138-ng0) with grouped outputs pinned by committed snapshots; CPU and work budgets moved to tests/bench/layout.bench.mjs; scripts/layout.mjs split into twelve modules under scripts/layout/ with a design note; golden outputs byte-identical since P22.1; layout tests 145 s against 156 s before the phase; findings P22-R1..R11 fixed.",
+          "at": "2026-12-18T12:02:07Z"
         }
+      },
+      "reviewerRecords": [
+        {
+          "head": "ffd54477124c1d454212224a8f45ce1dc4d9b09d",
+          "at": "2026-12-18T12:01:39Z",
+          "return": {
+            "findings": [],
+            "intent": {
+              "answer": "matches",
+              "inheritedTests": "not-asked",
+              "inheritedTestsBasis": "Each task's tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no path, so it runs the whole project.",
+              "missing": [],
+              "note": "slice 1: Slice 1 matches the phase desired outcome for P22.1 to P22.4. P22.1 pins the grouped layouts as golden snapshots and moves the fixture builders into a shared helper. P22.2 turns the exact-count layout tests into invariants over all fixtures. P22.3 moves the CPU and work budgets into a benchmark. P22.4 splits the leaf regions of `scripts/layout.mjs` into modules. | slice 2: Slice 2 of P22. P22.5 splits layoutGroupStateAt into stage functions over an explicit state object: packState in packing.mjs, routeState, settleRoutes and residuePass in routing.mjs, badgeState in badges.mjs, chooseDrawing in choice.mjs, composed by group-state.mjs, with layout.mjs keeping the entry. The scan found no leads, and l47 passes at head when run once. P22.6 and P22.7-1t1 match their descriptions. The fix tasks P22.8-1t1 and P22.9-1t1 are not owed a tasks entry; I read their diffs and found no new med or high issue.",
+              "redFirst": "not-attempted",
+              "redFirstBasis": "Per task below: P22.1 and P22.2 are regression tasks, so none is owed. P22.3 and P22.4 are could-not-prove."
+            },
+            "verdict": "clean",
+            "tasks": [
+              {
+                "answer": "matches",
+                "commit": "db614f98b1c6",
+                "id": "P22.1",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate `node --test --test-reporter=./tests/audit-reporter.mjs` names no path, so it runs the whole project.",
+                "missing": [],
+                "note": "Task: 'Commit one snapshot per grouped fixture under tests/fixtures/layout/ ... and a write mode (node tests/helpers/layout-fixtures.mjs --write)' and 'No change to scripts/'. The diff adds the helper module, the golden test and the snapshots, including `spoke` and `corridor` states snapshots, and touches nothing under `scripts/`. The golden test passes 10 of 10 in the head tree. The claim describes the diff.",
+                "redFirst": "not-attempted",
+                "redFirstBasis": "Filed `not-attempted`: 'tests.mode regression: only a tdd task owes a red-first proof'. That basis holds."
+              },
+              {
+                "answer": "matches",
+                "commit": "e8f77007925c",
+                "id": "P22.2",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate runs the whole project with no path.",
+                "missing": [],
+                "note": "Task: 'the gate asserts properties that hold for any grouped input, over all fixtures ... A constant a test now copies may be exported from scripts/layout.mjs ... with no behaviour change.' The visible `scripts/layout.mjs` diff only adds `export` to constants (FRAME_PAD, LABEL_CHAR, WIDEN_*, PEER_GAP, BADGE_*, badgeWidth). I did not read the `tests/layout.test.mjs` diff, which was left out of the brief as past the byte bound, so the invariant rewrite itself is unchecked. The claim says only `l27c` changed in its last round and that was not checked either.",
+                "redFirst": "not-attempted",
+                "redFirstBasis": "Filed `not-attempted`: 'tests.mode regression'. That basis holds."
+              },
+              {
+                "answer": "matches",
+                "commit": "0b51c330c3dc",
+                "id": "P22.3",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate runs the whole project with no path.",
+                "missing": [],
+                "note": "Task: the benchmark lays out the grouped and ER fixtures, prints a table and JSON, and with `--assert` compares against `layout-budgets.json`. `tests/bench/layout-budgets.json` holds exactly the eight bounds named in the task. At head `tests/layout.test.mjs` no longer contains cpuBound, CPU_BUDGETS_ASSERTED, process.cpuUsage or any of the named budget constants (grep finds none). `docs/design.md` section 10 has the benchmark bullet. The benchmark imports only `node:` modules and repo files. The claim notes the old 70% headroom on the `hub-caps-all-*` CPU budgets is gone, which matches the task's 14000 budget. A decision for the owner: the old tests ran those checks at 70% of 14000 and the budget now takes the full 14000.",
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "Filed `could-not-prove`: 'tests/bench.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths'. That reason is stated and is accepted as given. No red run was shown for b1 to b3."
+              },
+              {
+                "answer": "matches",
+                "commit": "13ee41a66503",
+                "id": "P22.4",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate runs the whole project with no path.",
+                "missing": [],
+                "note": "Task: move the leaf regions into modules under `scripts/layout/`, with every export and the CLI of `scripts/layout.mjs` kept and no module importing the entry. The diff adds the ten named modules and cuts `scripts/layout.mjs` to 994 lines. The new l46 test checks that no module imports the entry or a non-sibling, and that the entry still exports every name. At head `scripts/layout.mjs` re-exports the public names and the golden test still passes against the committed snapshots. The claim's choices (`layoutGroups` passed into `layoutViews`; `labelW` and `zoneLabelW` kept in `packing`) are consistent with the diff. The writer reported two items without bug ids. One is an unused `n` in `lanes.mjs`; the other is stale pointers in `docs/design.md`, which later work fixed (lines 104-105 and 253 now name `scripts/layout/`).",
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "Filed `could-not-prove`: 'tests/layout.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths'. The writer's note that l46 'fails on the old tree' is an unrecorded claim, so it is not graded as proved."
+              },
+              {
+                "answer": "matches",
+                "commit": "4190d6415d20",
+                "id": "P22.5",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no path argument and runs the whole project.",
+                "missing": [],
+                "note": "Description: 'Turn it into stage functions over one explicit state object ... group-state.mjs composing them and exporting layoutGroupState and layoutGroups; scripts/layout.mjs keeps layoutModel, unroutedNotes, the CLI and its re-exports'. The diff does this. group-state.mjs:newGroupState builds the state, choice.mjs:chooseDrawing runs the stages and the prune, and layoutGroupStateAt wraps chooseDrawing. Section 4 and a 'Layout modules' section in design.md are added. The claim (stages in that order, byte-identical output, 192 old-against-new comparisons) matches the diff. I did not re-run the comparison, and the recorded gate was green. l47 checks the stage arities, runs the stages by hand against chooseDrawing, enforces the 250-line bound with a check proven on a 251-line function, checks that each module loads first, and checks the design note.",
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "Filed could-not-prove with the reason verbatim: 'no command to run it is given - no declared command names it, and none is a single command known to take suite paths'."
+              },
+              {
+                "answer": "matches",
+                "commit": "93f661a43e36",
+                "id": "P22.6",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no path argument and runs the whole project.",
+                "missing": [],
+                "note": "BUG-142-38i asked that docs/roadmap.md name 1.4.0 as the release that delivered the Explorer first step. The heading now reads 'first step delivered in 1.4.0' and the body reads 'Delivered in release 1.4.0 (see its changelog entry)'. The claim matches the diff. The one over-wide line it admits to is re-wrapped by P22.9.",
+                "redFirst": "not-attempted",
+                "redFirstBasis": "tests.mode is gate-only, so no red-first proof is owed."
+              },
+              {
+                "answer": "matches",
+                "commit": "99619c7a02de",
+                "id": "P22.7-1t1",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no path argument and runs the whole project.",
+                "missing": [],
+                "note": "The description says to confirm the l27c rewrite on the committed tree and to 'change the test only if that check finds something missing'. The diff adds a `seen` set and a closing deepEqual against GROUPED. Every grouped fixture always contributes its overview state, so that assertion cannot fail. P22-R8 raised this and P22.8 replaced it, so I file no new finding. The claim describes the diff accurately.",
+                "redFirst": "not-attempted",
+                "redFirstBasis": "tests.mode is regression, so no red-first proof is owed."
+              }
+            ],
+            "preExisting": [
+              {
+                "file": "scripts/layout/lanes.mjs:155",
+                "id": 1,
+                "issue": "The P22.4 writer reported an unused `const n = comp.length` in the moved code and left it because the task only moves code. It was filed without a bug id (the writer's own note: 'no ids yet'). The moved code adds no new bug, so I charged it to preExisting; at head the declaration sits at line 155, not the 144 the writer cited.",
+                "resolution": "Log it as a cosmetic finding and delete the line in the phase's cleanup task.",
+                "severity": "low"
+              }
+            ],
+            "skillsInvoked": [
+              "archmap-review"
+            ],
+            "shown": [
+              {
+                "id": "P22.1",
+                "commit": "db614f98b1c6"
+              },
+              {
+                "id": "P22.2",
+                "commit": "e8f77007925c"
+              },
+              {
+                "id": "P22.3",
+                "commit": "0b51c330c3dc"
+              },
+              {
+                "id": "P22.4",
+                "commit": "13ee41a66503"
+              },
+              {
+                "id": "P22.5",
+                "commit": "4190d6415d20"
+              },
+              {
+                "id": "P22.6",
+                "commit": "93f661a43e36"
+              },
+              {
+                "id": "P22.7-1t1",
+                "commit": "99619c7a02de"
+              },
+              {
+                "id": "P22.8-1t1",
+                "commit": "4ed885192c09"
+              },
+              {
+                "id": "P22.9-1t1",
+                "commit": "ffd54477124c"
+              }
+            ]
+          }
+        }
+      ],
+      "lastRun": {
+        "runId": "2026-12-18T12:06:13Z.9f94c7",
+        "status": "passed",
+        "durationMs": 243392,
+        "failed": [],
+        "observations": {
+          "ranTotal": null,
+          "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+          "treeMutated": [],
+          "treeBasis": "git described the tree before and after",
+          "coverage": [
+            "docs/design.md",
+            "docs/roadmap.md",
+            "scripts/layout.mjs",
+            "tests/bench/layout.bench.mjs",
+            "tests/fixtures/layout",
+            "tests/helpers/layout-fixtures.mjs",
+            "tests/layout.test.mjs"
+          ],
+          "coverageBasis": "the runner named 156 path(s); the work under test declares 22 file(s); 2 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 146 more; declared but not named by the run: scripts/layout/badges.mjs, scripts/layout/choice.mjs, scripts/layout/crowding.mjs, scripts/layout/elk.mjs, scripts/layout/er.mjs, scripts/layout/geometry.mjs and 9 more"
+        },
+        "banners": [],
+        "recorderHeld": true,
+        "gateSource": "phase",
+        "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+        "reuseKey": "1:sha256:2c112502c22a111a57ea1d5979ee2d5cdf3d17c72ca32a8ce63af5c0275ab336",
+        "via": "cli",
+        "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+        "startedAt": "2026-12-18T12:02:09Z",
+        "selectionMs": 205,
+        "at": "2026-12-18T12:06:13Z",
+        "testedState": {
+          "head": "ffd5447",
+          "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+          "scopeDigest": "sha256:e0f5b2092099d5fbc5941c460f614d15d3f61437ef2bd794e25212a125fb42a5",
+          "scopeBasis": "29 declared file(s); 29 read, 0 missing",
+          "scopeListDigest": "sha256:4994188e3cf5ee5f10e36a4c9eb40607d4ea17e12aa8b1d3ebef1937cea98ec2",
+          "dirtyDigest": "sha256:857db58b9cd6067437b66c45476695fbf0aeea5f02bc41ec83fe007734be4ef9",
+          "dirtyBasis": "git described the tree before the run; 2 dirty path(s)"
+        },
+        "steps": [
+          {
+            "name": "test",
+            "exit": 0,
+            "ran": null,
+            "measured": "not-knowable",
+            "durationMs": 243332,
+            "suiteReader": "none",
+            "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+          }
+        ],
+        "machine": "this run had the machine to itself"
+      },
+      "testEvidence": {
+        "runId": "2026-12-18T12:06:13Z.9f94c7",
+        "status": "passed",
+        "at": "2026-12-18T12:06:13Z"
       }
     }
   ],
@@ -47594,7 +47868,7 @@
     {
       "id": "BUG-142-38i",
       "title": "Roadmap still calls the Explorer first step unreleased after 1.4.0",
-      "status": "open",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-18T09:22:55Z",
       "reportedBy": null,
@@ -47606,8 +47880,8 @@
         "docs/roadmap.md"
       ],
       "taskId": null,
-      "fixedIn": null,
-      "notes": null
+      "fixedIn": "93f661a",
+      "notes": "Fixed by P22.6 (Cleanup: cosmetic findings of P22, 93f661a): docs/roadmap.md now names 1.4.0 as the release that delivered the first Explorer step."
     },
     {
       "id": "BUG-143",
