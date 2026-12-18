@@ -42771,73 +42771,90 @@
             "severity": "low",
             "file": "skills/architecture-map/evals/README.md (run 7 bullet); docs/architecture/architecture.model.json meta.sources",
             "issue": "Three modules have no edge: `schema-files`, `schema-model` and `schema-theme`. The schema explorer reported \"no edge at ...\" as a thin fragment and left out the incoming links from merge.mjs:1559, validate.mjs:20 and render.mjs:41, because it treated those callers as another area's. The `elk-bundle` module and the `ci-test-test` job are also isolated. The viewer therefore draws them as disconnected boxes. The other 37 edge-less nodes are section children and are expected.",
-            "resolution": "File a task, or fold it into the BUG-153-n05 early-stopping fix, so the next build links the schema readers to the schema files and the ELK bundle to the render and layout scripts."
+            "resolution": "File a task, or fold it into the BUG-153-n05 early-stopping fix, so the next build links the schema readers to the schema files and the ELK bundle to the render and layout scripts.",
+            "fixTask": "P23.7-n05"
           },
           {
             "id": "P23-R2",
             "severity": "low",
             "file": "skills/architecture-map/evals/README.md (run 6 and run 7 bullets)",
             "issue": "The task says the model must never be hand-edited. The executor gave the previous model in the clone its project name and repoUrl before runs 6 and 7, because `pipeline.mjs` has no option for the URL. The final model is pipeline output and the evals README discloses the step. But the gap behind it, `pipeline.mjs` having no repo-url option, and a second one (an update re-briefs every area after a partition change even when nothing changed) have no bug id yet. The writer's own claim says both are still unfiled.",
-            "resolution": "File both as bugs and give each a fix task. A finding without an id is not done under .claude/rules/findings.md."
+            "resolution": "File both as bugs and give each a fix task. A finding without an id is not done under .claude/rules/findings.md.",
+            "fixTask": "P23.8-n05"
           },
           {
             "id": "P23-R3",
             "severity": "low",
             "file": "tests/readme.test.mjs:748-752 (r15)",
             "issue": "r15 returns a skip on a shallow repository, and `.github/workflows/ci.yml` uses `actions/checkout@v4` with no `fetch-depth`. In CI the check that the map commit is an ancestor of HEAD and not older than v1.4.0 therefore always skips, so the guard only runs locally. The hardcoded V140 SHA matches the v1.4.0 tag, which I checked.",
-            "resolution": "Set `fetch-depth: 0` in ci.yml, or have r15 fetch the history it needs, so the guard also runs in CI."
+            "resolution": "Set `fetch-depth: 0` in ci.yml, or have r15 fetch the history it needs, so the guard also runs in CI.",
+            "fixTask": "P23.10-n05"
           },
           {
             "id": "P23-R4",
             "severity": "low",
             "file": "tests/readme.test.mjs:750-755",
             "issue": "r15 is the only check that meta.commit is an ancestor of HEAD and not older than v1.4.0. It returns t.skip when the repository is shallow. .github/workflows/ci.yml sets no fetch-depth (grep found none), so the checkout is depth 1 and r15 skips in CI. A stale self-map, which is what BUG-147-1t1 reported, would pass CI. The test only has force locally and in the drive's gate.",
-            "resolution": "Make the CI checkout fetch full history (fetch-depth: 0, with tags), or have r15 fail on a shallow clone when CI is set. A fix task is owed under the findings rule."
+            "resolution": "Make the CI checkout fetch full history (fetch-depth: 0, with tags), or have r15 fail on a shallow clone when CI is set. A fix task is owed under the findings rule.",
+            "fixTask": "P23.10-n05"
           },
           {
             "id": "P23-R5",
             "severity": "low",
             "file": "README.md:137-139",
             "issue": "Cosmetic: the self-map paragraph has uneven line wrapping, one line far longer than the others. No behaviour or assertion is affected.",
-            "resolution": "Join the phase's cosmetic cleanup task."
+            "resolution": "Join the phase's cosmetic cleanup task.",
+            "fixTask": "P23.11-n05"
           },
           {
             "id": "P23-R6",
             "severity": "low",
             "file": "tools/capture-media.mjs:41,54-61 (docs/media/sequence.png)",
             "issue": "The sequence shot is a weak piece of README proof. The 'Build, part 1' sequence is stepped to step 2 of 9 on a 1600x900 viewport. The graph shows at 72% and its bottom is cut off. Every node except one is faded, so the PLATFORM and BROWSER boxes are clipped. FIT does not bring the whole drawing into the frame.",
-            "resolution": "Hide or shrink the step panel, or take a taller or clipped region, so the highlighted path and its neighbours are fully in frame. Alternatively step to a frame with more lit nodes. Cosmetic, so it can join the phase cleanup task."
+            "resolution": "Hide or shrink the step panel, or take a taller or clipped region, so the highlighted path and its neighbours are fully in frame. Alternatively step to a frame with more lit nodes. Cosmetic, so it can join the phase cleanup task.",
+            "fixTask": "P23.6-n05"
           },
           {
             "id": "P23-R7",
             "severity": "low",
             "file": "docs/media/er.png",
             "issue": "The ER shot is at 100%, not fitted, and shows one full entity ('benchmark summary cell') plus the top of a second. No relation and no crow's-foot link is visible, so it does not show the ER view's value. The FIT step does not appear to take effect on the #er page.",
-            "resolution": "Fit the ER figure, or use a taller viewport, so that several entities and the relation between them are visible."
+            "resolution": "Fit the ER figure, or use a taller viewport, so that several entities and the relation between them are visible.",
+            "fixTask": "P23.6-n05"
           },
           {
             "id": "P23-R8",
             "severity": "med",
             "file": "tools/capture-media.mjs:30-33,54; docs/media/data.png",
             "issue": "contradicts task clause: the task asks for \"data.png (CRUD or lineage)\". The committed data.png is neither. The self-map has no data access rows (`access: 0` at docs/architecture/architecture.model.json:12, and the viewer nav shows only Graph, ER, Sequences, Deployment and Trust). PICK_DATA therefore falls back to clicking the 'map-artifacts' store on the graph. The picture is a store detail panel under the architecture graph. It is not a CRUD matrix or a lineage view, and the README's \"what you get\" section would be showing the wrong thing. The CRUD branch of the script never runs against the committed model. The executor logged this as BUG-157-n05 and says it is open. Their claim that `data.png` is \"a real CRUD shot whenever the model has access rows\" is only true for models other than this one.",
-            "resolution": "Do not close BUG-157-n05 as accepted. Either give the self-map access rows so the CRUD tab appears, and regenerate data.png and the model through the normal build, or rework the shot into a real lineage view. If neither is feasible, the owner decides whether to narrow the task wording. Giving the self-map access rows changes model content, so ask the owner with AskUserQuestion. Also assert in tests/media.test.mjs that data.png was taken from the CRUD tab, or that the store fallback was chosen deliberately, so the gap cannot pass silently."
+            "resolution": "Do not close BUG-157-n05 as accepted. Either give the self-map access rows so the CRUD tab appears, and regenerate data.png and the model through the normal build, or rework the shot into a real lineage view. If neither is feasible, the owner decides whether to narrow the task wording. Giving the self-map access rows changes model content, so ask the owner with AskUserQuestion. Also assert in tests/media.test.mjs that data.png was taken from the CRUD tab, or that the store fallback was chosen deliberately, so the gap cannot pass silently.",
+            "fixTask": "P23.6-n05"
           },
           {
             "id": "P23-R9",
             "severity": "low",
             "file": "tests/media.test.mjs:50; tools/capture-media.mjs:54",
             "issue": "m1 only checks that the data shot has `prepare: 'data'`, and m2 only checks size and byte limits. Nothing in the tests would fail if data.png showed neither CRUD nor lineage, which is its current state. PICK_DATA returns 'crud' or 'store' but captureViewer discards that value.",
-            "resolution": "Have captureViewer or captureAll report which branch was taken, for example the PICK_DATA return value in `written`. Then have m3 assert the branch against whether the model has access rows."
+            "resolution": "Have captureViewer or captureAll report which branch was taken, for example the PICK_DATA return value in `written`. Then have m3 assert the branch against whether the model has access rows.",
+            "fixTask": "P23.6-n05"
           },
           {
             "id": "P23-R10",
             "severity": "low",
             "file": "docs/media/sequence.png",
             "issue": "The shot is cut off at the bottom: the played graph is at 72%, and the PLATFORM and BROWSER zones and the lower nodes are clipped. The non-active nodes are faded. This is a cosmetic matter for the README and changes no assertion.",
-            "resolution": "Batch it into the phase's cosmetic cleanup task. Optionally take the shot at a taller viewport, or scroll or fit so the active step and its neighbours are fully visible."
+            "resolution": "Batch it into the phase's cosmetic cleanup task. Optionally take the shot at a taller viewport, or scroll or fit so the active step and its neighbours are fully visible.",
+            "fixTask": "P23.6-n05"
+          },
+          {
+            "id": "P23-R11",
+            "severity": "low",
+            "file": "tests/site.test.mjs:94-97",
+            "issue": "s2 accepts the `#file=scripts/pipeline.mjs` deep link when the path exists in the repository checkout. It does not check that the path is a row in the viewer's Explorer model. The viewer's `XP.selectPath` does nothing for an unknown path (archmap.html:~4432 comment). If a refreshed viewer dropped that file, s2 would stay green and the live link would silently do nothing. It is in the model today: the committed viewer contains the string \"scripts/pipeline.mjs\" once.",
+            "resolution": "Also assert that the committed viewer's embedded model contains the `#file=` path, for example `viewer.includes(JSON.stringify(path))`."
           }
         ],
-        "outcome": "[findings: 10 - 0 high, 1 med, 9 low; 0 with a recorded fix commit]"
+        "outcome": "[findings: 11 - 0 high, 1 med, 10 low; 0 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -43494,7 +43511,7 @@
         {
           "id": "P23.2",
           "title": "Media: screenshots of the viewer, light and dark, and a social card",
-          "status": "in_progress",
+          "status": "done",
           "description": "The README and the Pages landing need visual proof; the repo has no image today. Add tools/capture-media.mjs (Node 18, zero npm dependencies, on tests/helpers/cdp.mjs openPage with its media option for prefers-color-scheme) that opens the committed docs/architecture/archmap.html of the refreshed self-map through its deep links and writes docs/media/graph-light.png, graph-dark.png, er.png, sequence.png, data.png (CRUD or lineage), explorer.png and social-card.png (1280x640: name, one-line pitch and a crop of the graph, drawn as an HTML page and captured, no external fonts or network). Shots are deterministic in size and content for one model, small (under 600 KB each, social card under 1 MB) and show only this repository own map, never client material. No animated clip (no ffmpeg; a GIF or MP4 encoder would be a dependency). Usage line in the script header: node tools/capture-media.mjs [--chrome <path>].",
           "files": [
             "tools/capture-media.mjs",
@@ -43521,14 +43538,16 @@
           ],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "56c06be811e5",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches docs/media/data.png, docs/media/er.png, docs/media/explorer.png, docs/media/graph-dark.png, docs/media/graph-light.png, docs/media/sequence.png, docs/media/social-card.png, tests/media.test.mjs, tools/capture-media.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P23.2 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-18T16:48:08Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-18T17:03:28Z",
+          "verifiedBy": [
+            "tests/media.test.mjs: m1 tools/capture-media.mjs exports the list of shots (graph light and dark, ER, sequence playing on the graph, CRUD or lineage, Explorer, social card) with the viewer deep link and size of each, and every committed file under docs/media is one of them; m2 every committed PNG is a valid PNG of the declared size, under 600 KB, and the social card is 1280x640 and under 1 MB; m3 the capture step itself runs only when a Chrome binary is found (skipped with a reason otherwise), like the existing visual tests"
+          ],
           "timing": {
             "stages": [
               {
@@ -43610,17 +43629,17 @@
                 "ms": 29125,
                 "round": 2,
                 "startedAt": "2026-12-18T17:02:51Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit 56c06be811e5",
+                "kind": "commit",
+                "ms": 794,
+                "startedAt": "2026-12-18T17:03:27Z"
               }
             ],
             "firstStartedAt": "2026-12-18T16:48:08Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-18T16:48:08Z",
-            "dirtyPaths": 2,
-            "record": "63b345444d3da32bbbcad02c9a637057"
-          },
           "notes": [
             {
               "at": "2026-12-18T16:48:10Z",
@@ -43665,6 +43684,14 @@
             {
               "at": "2026-12-18T17:03:23Z",
               "text": "reviewer session ed1a7fba-28cb-4473-93bd-0a80d86a8661 round 0: total_cost_usd=0.1284448 (from its own result; stream P23.2.reviewer.20261218T170251Z.18450.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T17:03:30Z",
+              "text": "drive mark: reviewAsked for the start of 2026-12-18T16:48:08Z"
+            },
+            {
+              "at": "2026-12-18T17:16:38Z",
+              "text": "drive mark: reviewAsked for the start of 2026-12-18T16:48:08Z: false"
             }
           ],
           "sessions": [
@@ -43901,12 +43928,23 @@
                 "returnDigest": "sha256:2eb4bf9080e03708584abd5a717168ef12ccdefe9566b93dfc46814f0ee94df9"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "56c06be811e5",
+            "at": "2026-12-18T17:03:28Z"
+          },
+          "redFirst": {
+            "at": "2026-12-18T16:58:41Z",
+            "basis": "tests/media.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+            "head": "c88e9f981b55bf9e2a9ea114fa920272f37aec7c",
+            "status": "could-not-prove"
           }
         },
         {
           "id": "P23.3",
           "title": "GitHub Pages: landing page and deploy workflow for the live demo",
-          "status": "pending",
+          "status": "in_progress",
           "description": "A live demo on GitHub Pages: publish from a GitHub Actions workflow, not from /docs, so docs/audit (multi-MB journals) is never published and Jekyll does not run. site/index.html is a small hand-written landing page (light and dark via prefers-color-scheme, mobile friendly, accessible: alt text, contrast, focus) with the one-line pitch, a hero image from docs/media linked to the map, an Open the live map button, deep links into the viewer (architecture, ER, sequences, CRUD and lineage, deployment, a file in the Explorer), the two install commands, and links to the repository, changelog and README. The workflow copies site/ to _site/, the committed viewer to _site/map/index.html and docs/media to _site/media/, checks with a small node script inline (no npm) that the viewer references no http(s) resource, then uploads and deploys. No npm dependencies. The workflow runs only after the owner sets the Pages source to GitHub Actions (done in this phase by the owner).",
           "files": [
             "site/index.html",
@@ -43932,16 +43970,302 @@
           "dependsOn": [
             "P23.2"
           ],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-18T17:16:40Z",
           "completedAt": null,
-          "verifiedBy": []
+          "verifiedBy": [],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.3.20261218T171640Z.0.jsonl",
+                "kind": "wait",
+                "ms": 144000,
+                "startedAt": "2026-12-18T17:16:43Z"
+              },
+              {
+                "basis": "durationMs in session record P23.3.20261218T171640Z.0.jsonl",
+                "kind": "writer",
+                "ms": 106274,
+                "round": 1,
+                "startedAt": "2026-12-18T17:19:07Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T17:20:57Z",
+                "ms": 374,
+                "basis": "selectionMs in run 2026-12-18T17:24:58Z.a839f3's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T17:24:58Z.a839f3"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T17:20:58Z",
+                "ms": 240225,
+                "basis": "durationMs in run 2026-12-18T17:24:58Z.a839f3's record (run-test-gate --record)",
+                "runId": "2026-12-18T17:24:58Z.a839f3"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.3.20261218T171640Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T17:25:05Z"
+              },
+              {
+                "basis": "durationMs in session record P23.3.20261218T171640Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 29079,
+                "round": 1,
+                "startedAt": "2026-12-18T17:25:05Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-18T17:16:40Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-18T17:16:40Z",
+            "dirtyPaths": 2,
+            "record": "abf7efbe503ded750d32d87f964105b5"
+          },
+          "notes": [
+            {
+              "at": "2026-12-18T17:16:42Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-18T17:16:40Z over scope 7d93f1f5bb3f"
+            },
+            {
+              "at": "2026-12-18T17:20:56Z",
+              "text": "writer session 3db74258-2a60-4708-9649-446677a21231 round 0: total_cost_usd=0.35810379999999997 (from its own result; stream P23.3.writer.20261218T171907Z.19983.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T17:24:59Z",
+              "text": "drive mark: measured for the start of 2026-12-18T17:16:40Z: \"2026-12-18T17:24:58Z.a839f3:sha256-e2e0a336f52f9b93a36daff1dd8ce0d9\""
+            },
+            {
+              "at": "2026-12-18T17:25:04Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-18T17:16:40Z over round {\"at\":\"2026-12-18T17:25:02Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-18T17:25:37Z",
+              "text": "reviewer session 96bca6d4-5697-4368-9f33-b4d885e4d1ca round 0: total_cost_usd=0.1294932 (from its own result; stream P23.3.reviewer.20261218T172505Z.59416.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            }
+          ],
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261218T171640Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "3db74258-2a60-4708-9649-446677a21231",
+              "record": ".claude/state/sessions/drive/P23.3.20261218T171640Z.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.35810379999999997,
+              "stream": ".claude/state/sessions/P23.3.writer.20261218T171907Z.19983.jsonl",
+              "head": "56c06be811e51ac9f2f28493db8b15a483807482",
+              "startedAt": "2026-12-18T17:19:07Z",
+              "ms": 106274
+            },
+            {
+              "role": "reviewer",
+              "start": "20261218T171640Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "96bca6d4-5697-4368-9f33-b4d885e4d1ca",
+              "record": ".claude/state/sessions/drive/P23.3.20261218T171640Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.1294932,
+              "stream": ".claude/state/sessions/P23.3.reviewer.20261218T172505Z.59416.jsonl",
+              "head": "56c06be811e51ac9f2f28493db8b15a483807482",
+              "startedAt": "2026-12-18T17:25:05Z",
+              "ms": 29079
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-18T17:24:58Z.a839f3",
+            "status": "passed",
+            "durationMs": 240225,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+              "treeMutated": [],
+              "treeBasis": "git described the tree before and after",
+              "coverage": [
+                ".github/workflows/pages.yml",
+                "site/index.html"
+              ],
+              "coverageBasis": "the runner named 161 path(s); the work under test declares 4 file(s); 2 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 151 more; declared but not named by the run: site/site.css, tests/site.test.mjs; breadth: the run named 16 suite path(s) and this task declares 4 file(s), and 16 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/bench/layout.bench.mjs, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json and 11 more) - this gate asks more than the task changed; that is reported, not refused"
+            },
+            "banners": [],
+            "recorderHeld": true,
+            "gateReach": {
+              "gaps": [
+                {
+                  "path": "site/index.html",
+                  "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                  "suites": [
+                    "tests/fixtures/e2e/fragments/books.json",
+                    "tests/fixtures/e2e/fragments/express.json",
+                    "tests/fixtures/e2e/fragments/queues.json",
+                    "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                    "tests/fixtures/e2e/pipeline/fragments/root.json",
+                    "tests/fixtures/e2e/pipeline/fragments/src.json",
+                    "tests/fixtures/e2e/synth.json",
+                    "tests/fixtures/e2e/update/books.json"
+                  ]
+                },
+                {
+                  "path": "site/site.css",
+                  "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                  "suites": [
+                    "tests/fixtures/e2e/fragments/books.json",
+                    "tests/fixtures/e2e/fragments/express.json",
+                    "tests/fixtures/e2e/fragments/queues.json",
+                    "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                    "tests/fixtures/e2e/pipeline/fragments/root.json",
+                    "tests/fixtures/e2e/pipeline/fragments/src.json",
+                    "tests/fixtures/e2e/synth.json",
+                    "tests/fixtures/e2e/update/books.json"
+                  ]
+                },
+                {
+                  "path": ".github/workflows/pages.yml",
+                  "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                  "suites": [
+                    "tests/fixtures/e2e/fragments/books.json",
+                    "tests/fixtures/e2e/fragments/express.json",
+                    "tests/fixtures/e2e/fragments/queues.json",
+                    "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                    "tests/fixtures/e2e/pipeline/fragments/root.json",
+                    "tests/fixtures/e2e/pipeline/fragments/src.json",
+                    "tests/fixtures/e2e/synth.json",
+                    "tests/fixtures/e2e/update/books.json"
+                  ]
+                },
+                {
+                  "path": "tests/site.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/site.test.mjs - no related listing answered for it, and it is not Python, p [truncated]"
+                }
+              ]
+            },
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:1d0c280ad9d40eb5373dbd1b61ed8765d748b1a7177ac5dc80ceb79cf0b54876",
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+            "startedAt": "2026-12-18T17:20:58Z",
+            "selectionMs": 374,
+            "at": "2026-12-18T17:24:58Z",
+            "testedState": {
+              "head": "56c06be",
+              "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+              "scopeDigest": "sha256:c0bc3df2008b8f33bc16fffbde2f2c259a06015b3f48cec46b6d9bbf7d05dfb5",
+              "scopeBasis": "4 declared file(s); 4 read, 0 missing",
+              "scopeListDigest": "sha256:e4dcd1b7aaa31ea319a3905db426c30f44948671d33d5bb41430dddec5bb8bda",
+              "dirtyDigest": "sha256:a27aee5154afe64ea8d1159bb90579a6104746c4bf0242b8e3bb1c88c7551def",
+              "dirtyBasis": "git described the tree before the run; 6 dirty path(s)"
+            },
+            "steps": [
+              {
+                "name": "test",
+                "exit": 0,
+                "ran": null,
+                "measured": "not-knowable",
+                "durationMs": 240167,
+                "suiteReader": "none",
+                "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+              }
+            ],
+            "machine": "this run had the machine to itself"
+          },
+          "testEvidence": {
+            "runId": "2026-12-18T17:24:58Z.a839f3",
+            "status": "passed",
+            "at": "2026-12-18T17:24:58Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-18T17:16:40Z",
+            "round": 1,
+            "at": "2026-12-18T17:25:02Z",
+            "scopeDigest": "sha256:c0bc3df2008b8f33bc16fffbde2f2c259a06015b3f48cec46b6d9bbf7d05dfb5",
+            "scope": [
+              "site/index.html",
+              "site/site.css",
+              ".github/workflows/pages.yml",
+              "tests/site.test.mjs"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches .github/workflows/pages.yml, site/index.html, site/site.css, tests/site.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P23.3 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [
+                "tests/site.test.mjs: s1 site/index.html is self-contained (no external script, style, font or image URL; links relative, except og:image and og:url which name https://aleksandarbisevac.github.io/claude-archmap/), carries title, description, og: and twitter: meta, the install commands, and an Open the live map link to map/; s2 every deep link it offers (map/#er, #sequences, #crud, #deployment, #file=...) names a route the viewer of docs/architecture/archmap.html handles; s3 .github/workflows/pages.yml deploys with actions/upload-pages-artifact and actions/deploy-pages, has permissions pages: write and id-token: write and contents: read, runs on pushes to main touching docs/architecture/archmap.html, docs/media or site, copies the viewer to _site/map/index.html and docs/media to _site/media, fails when the copied viewer loads anything over the network, and never copies an issues overlay or docs/audit"
+              ],
+              "redFirst": {
+                "at": "2026-12-18T17:25:00Z",
+                "basis": "tests/site.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+                "head": "56c06be811e51ac9f2f28493db8b15a483807482",
+                "status": "could-not-prove"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:6eb4475971ed978b503bf140fba8b741081f55108cc8bd156cb01c3f2d39b6b2\",\"dirtyDigest\":\"sha256:b88293f86df83f2ec17a29555a3713a11fa5977ca631886187d4875d92950bc7\",\"dirtyPaths\":{\".github/workflows/pages.yml\":\"c6058091a55b6c2d\",\"site/index.html\":\"de57d7be49c919ff\",\"site/site.css\":\"7d93fa56901077d6\",\"tests/site.test.mjs\":\"50e1e5b2a6408dbd\"},\"head\":\"56c06be\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\".github/workflows/pages.yml\",\"site/index.html\",\"site/site.css\",\"tests/site.test.mjs\"],\"scopeDigest\":\"sha256:c0bc3df2008b8f33bc16fffbde2f2c259a06015b3f48cec46b6d9bbf7d05dfb5\",\"v\":2}",
+              "writerClaim": "The landing page, stylesheet, Pages workflow and test are written, and `tests/site.test.mjs` passes (s1, s2 and s3). `denylist`, `readme`, `media` and `skill` tests also pass. I did not run the full suite, because the drive does that.\n\nNothing is committed, as you asked. I did not run the workflow on GitHub either. It only works once the owner sets the Pages source to GitHub Actions.\n\n**Where the task departs from the literal wording**\n- The task says links are relative except `og:image` and `og:url`. The landing page also links out to the GitHub repository, changelog and README, so s1 allows `<a href>` to the project's GitHub address. Everything the page loads (script, style, font, image) must still be relative.\n- The page has no script at all, and s1 asserts that.\n- The workflow's `paths` filter also lists `.github/workflows/pages.yml`, in addition to the three paths you named, so a change to the workflow redeploys.\n- The network check in the workflow looks only at things that load a resource: `src`, `poster`, `data` or `srcset` on tags, `<link href>`, CSS `url()` and `@import`, and literal-address `fetch`-style calls. It deliberately ignores clickable links and the repo URL stored in the viewer's model data, which is the one `https://` string in the committed viewer. s3 runs the script from the workflow on the committed viewer and on five bad variants.\n\n**Dependants**\n- `tests/merge.test.mjs` (path): still correct. It only uses `site/index.html` as a string in synthetic fixtures, never reads the file, and the new page doesn't change that.\n- `scripts/lib/prescan/generic.mjs` (basename): still correct. `'index.html'` is a name in its entry-point list, and a new `site/index.html` doesn't affect the list's content or logic.\n- `tests/fixtures/golden/architecture.model.json` (basename): still correct. It names `frontend/public/index.html`, a fixture path, so the new file doesn't touch it.\n- `tests/prescan-core.test.mjs` (basename, covering both `index.html` and `site.css`): still correct. It uses `web/index.html` and a `https://x/site.css` string in in-memory fixtures, never the repo's `site/` files.\n- `site/site.css`: its only dependant is that same test, covered above.\n- `.github/workflows/pages.yml`: no dependants.\n- `tests/site.test.mjs`: no dependants.\n\n{\"1\": {\"delivered\": true, \"file\": \"tests/site.test.mjs\", \"line\": 26}, \"2\": {\"delivered\": true, \"file\": \"tests/site.test.mjs\", \"line\": 91}, \"3\": {\"delivered\": true, \"file\": \"tests/site.test.mjs\", \"line\": 129}}",
+              "diffPaths": [
+                ".github/workflows/pages.yml",
+                "site/index.html",
+                "site/site.css",
+                "tests/site.test.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [
+                "tests/site.test.mjs: s1 site/index.html is self-contained (no external script, style, font or image URL; links relative, except og:image and og:url which name https://aleksandarbisevac.github.io/claude-archmap/), carries title, description, og: and twitter: meta, the install commands, and an Open the live map link to map/; s2 every deep link it offers (map/#er, #sequences, #crud, #deployment, #file=...) names a route the viewer of docs/architecture/archmap.html handles; s3 .github/workflows/pages.yml deploys with actions/upload-pages-artifact and actions/deploy-pages, has permissions pages: write and id-token: write and contents: read, runs on pushes to main touching docs/architecture/archmap.html, docs/media or site, copies the viewer to _site/map/index.html and docs/media to _site/media, fails when the copied viewer loads anything over the network, and never copies an issues overlay or docs/audit - no case id bound (`casesAdded[0]` is absent or not an id)"
+              ],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-18T17:16:40Z",
+            "at": "2026-12-18T17:25:38Z",
+            "return": {
+              "findings": [
+                {
+                  "id": 1,
+                  "severity": "low",
+                  "file": "tests/site.test.mjs:94-97",
+                  "issue": "s2 accepts the `#file=scripts/pipeline.mjs` deep link when the path exists in the repository checkout. It does not check that the path is a row in the viewer's Explorer model. The viewer's `XP.selectPath` does nothing for an unknown path (archmap.html:~4432 comment). If a refreshed viewer dropped that file, s2 would stay green and the live link would silently do nothing. It is in the model today: the committed viewer contains the string \"scripts/pipeline.mjs\" once.",
+                  "resolution": "Also assert that the committed viewer's embedded model contains the `#file=` path, for example `viewer.includes(JSON.stringify(path))`."
+                }
+              ],
+              "preExisting": [],
+              "intent": {
+                "answer": "matches",
+                "note": "The task asks for a Pages workflow rather than a /docs source, and for a hand-written `site/index.html`. The page must be light and dark, mobile friendly and accessible. It must carry the pitch, a hero image linked to the map, an \"Open the live map\" button, deep links, the two install commands, and links to the repository, changelog and README. The workflow must copy `site/`, the viewer and `docs/media`, run an inline node check with no npm, then upload and deploy. The diff does each of these.\n\n- **Page:** `site/index.html` has `<html lang=\"en\">`, a viewport meta and a skip link. The hero is a `<picture>` with a dark-scheme `<source>`, and its alt text describes the graph. `<a class=\"button\" href=\"map/\">Open the live map</a>` is present. Six deep links are offered: `#architecture`, `#er`, `#sequences`, `#crud`, `#deployment` and `#file=scripts/pipeline.mjs`. Both install commands are in the page. I checked the repository and `#readme` links, and the `CHANGELOG.md` link.\n- **Stylesheet:** `site/site.css` has `prefers-color-scheme: dark` palettes, `:focus-visible` and a responsive grid. It has no `url()` or `@font-face`.\n- **Routes:** every route the page offers exists in the viewer. The viewer's `PANEL` table maps `graph:\"architecture\"`, `er`, `crud`, `sequences` and `deployment`, and the viewer reads `/^file=(.+)$/`. `scripts/pipeline.mjs` exists in the repository and in the viewer's model.\n- **Workflow:** `pages.yml` runs on pushes to main that touch the three required paths, and also on its own file and `workflow_dispatch`. Permissions are exactly contents read, pages write and id-token write. It copies `site/.`, the viewer to `_site/map/index.html`, and `docs/media/.` to `_site/media/`. It runs an inline node network check, then `upload-pages-artifact@v3` and `deploy-pages@v4`. It has no npm, no `docs/audit` and no issues overlay.\n- **Media:** the `docs/media` files the page references are all committed (`graph-light`, `graph-dark`, `social-card`). The width and height attributes match the 1600x900 images.\n\nThe writer's claim describes the diff truthfully. It states three departures from the task wording, and each is real in the diff and reasonable:\n- `<a href>` is allowed to the GitHub repository, because the task asks for links to the repository, changelog and README.\n- The `paths` filter also lists `pages.yml` itself.\n- The network check looks at resource-loading references only, and deliberately ignores the model's `repoUrl` string.\n\nNothing is committed, which matches the brief's untracked files. The filed outcome is a generic drive text and makes no false claim.\n\nI checked the writer's dependant answers. They hold: `merge.test`, `prescan-core.test`, `generic.mjs` and the golden model only use `index.html` and `site.css` as strings in fixtures or entry-point lists. None reads the repository's `site/`.\n\nThe recorded gate run passed.",
+                "missing": [],
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "The executor filed `could-not-prove` with the reason \"tests/site.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths\". That reason is verbatim and holds. All four files are new and untracked, so the task introduces them. I saw no red run.",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The only gate command is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project's tests, so the question is not asked."
+              },
+              "verdict": "findings",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-18T17:16:40Z",
+                "round": 1,
+                "tag": "2026-12-18T17:16:40Z round 1 sha256:c4efb95ca1b431eaa06abc2d4cb766709d00ace898a0466f34cd88e5cbe13092",
+                "returnDigest": "sha256:60c6b47ac3d8db3ee36e4c0900936b86dd3645103be932ac444ef55549abae2e"
+              }
+            }
+          }
         },
         {
           "id": "P23.4",
@@ -43969,7 +44293,7 @@
           "risk": "med",
           "blockedBy": [],
           "dependsOn": [
-            "P23.3"
+            "P23.6-n05"
           ],
           "attempts": 0,
           "maxAttempts": 3,
@@ -43988,6 +44312,403 @@
               "waives": "docs/architecture/archmap.html"
             }
           ]
+        },
+        {
+          "id": "P23.5-n05",
+          "title": "Example app for the demo: a small bookshop service with a database under examples/",
+          "status": "pending",
+          "description": "Owner decision 2026-12-18 (P23.2 review, intent diverges): the presentation gets a second demo map, of a small realistic app with a database, because the self-map of archmap has no CRUD or lineage. Write a fictional, readable example app under examples/bookshop/ (about 20 to 30 files): a TypeScript HTTP API (routes, services, a repository layer), SQL migrations for 5 to 7 tables with foreign keys (books, authors, customers, orders, order_items, inventory, payments or similar), a background worker that consumes a queue (for example order-placed -> reserve stock, send email through an external mail provider), a payment provider called over HTTP, a small web client that calls the API, a docker-compose.yml (api, worker, postgres, a queue), and a GitHub Actions workflow. Its README says it is a fictional demo for archmap, never run, and that its package.json dependencies are never installed by this repository. No client material, no real company names. The code is never executed by tests. prescan already skips examples/ as test data, so the self-map does not change; assert that.",
+          "files": [
+            "examples/bookshop",
+            "tests/examples.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/examples.test.mjs: examples/bookshop exists with a README that says it is a fictional demo; its migrations declare at least five tables with at least four foreign keys; the root package.json has no dependencies; prescan's inventory of this repository skips examples/bookshop as test data"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "opus",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [
+            "P23.2"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-18T17:17:43Z",
+              "text": "tdd by default (init.md's mode rule): no mode was named and the title leads with no refactor or config word, so it adds or changes observable behaviour"
+            }
+          ]
+        },
+        {
+          "id": "P23.6-n05",
+          "title": "Demo map of the example app: its committed build, ER, CRUD and lineage shots from it, and a second demo on Pages",
+          "status": "pending",
+          "description": "The orchestrator runs a headless /archmap:build of examples/bookshop and leaves its output in examples/bookshop/docs/architecture/ (a task note gives the figures); never re-run a build or hand-edit the model. Then: (1) tools/capture-media.mjs takes er.png (fitted, every entity readable), data.png (the CRUD matrix tab) and a lineage shot from the bookshop map, and reports which branch each data shot took; tests/media.test.mjs asserts data.png came from the CRUD tab (P23-R8, P23-R9). (2) Retake the self-map shots so they sell: graph-light.png and graph-dark.png on the richest overview view, fitted; sequence.png fitted with the active step and its neighbours fully visible (P23-R6, P23-R10); er.png fitted (P23-R7). Keep each under 600 KB. (3) The Pages workflow also publishes the bookshop viewer at _site/demo/index.html, and the landing page links both: 'archmap mapping itself' and 'a sample app with a database'. tests/site.test.mjs covers the second demo.",
+          "files": [
+            "examples/bookshop/docs/architecture",
+            "tools/capture-media.mjs",
+            "docs/media",
+            "tests/media.test.mjs",
+            "site/index.html",
+            "site/site.css",
+            ".github/workflows/pages.yml",
+            "tests/site.test.mjs",
+            "tools/capture-media.mjs",
+            "docs/media/data.png",
+            "tests/media.test.mjs",
+            "docs/media/er.png",
+            "docs/media/sequence.png"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/media.test.mjs: data.png is taken from the CRUD tab of the bookshop map, and the capture reports the branch it took",
+              "tests/site.test.mjs: the Pages workflow publishes examples/bookshop/docs/architecture/archmap.html as demo/index.html and the landing page links it"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "med",
+          "blockedBy": [],
+          "dependsOn": [
+            "P23.5-n05",
+            "P23.3"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-18T17:17:53Z",
+              "text": "scope: tools/capture-media.mjs, docs/media/data.png, tests/media.test.mjs, docs/media/er.png, docs/media/sequence.png, every path the finding(s) P23-R8, P23-R9, P23-R6, P23-R7, P23-R10 name"
+            },
+            {
+              "at": "2026-12-18T17:17:53Z",
+              "text": "scope: tests/media.test.mjs, the suite that tests tools/capture-media.mjs (the test file that names capture-media.mjs)"
+            },
+            {
+              "at": "2026-12-18T17:17:53Z",
+              "text": "scope: tests/media.test.mjs, the suite that tests docs/media/data.png (the test file that names data.png)"
+            },
+            {
+              "at": "2026-12-18T17:17:53Z",
+              "text": "scope: tests/media.test.mjs, the suite that tests docs/media/er.png (the test file that names er.png)"
+            },
+            {
+              "at": "2026-12-18T17:17:53Z",
+              "text": "scope: tests/media.test.mjs, the suite that tests docs/media/sequence.png (the test file that names sequence.png)"
+            },
+            {
+              "at": "2026-12-18T17:17:53Z",
+              "text": "no test runner in this task's gate for the test P23-R8, P23-R9, P23-R6, P23-R7, P23-R10 asks for: the gate is ['test'], derived as the phase's testGate, wide -- no sibling task in P23 declares a path-scoped gate entry and meta.phaseGate.derived.spelling records none, so there is no spelling of this project's to read; name the runner with `retarget --gate-set`, or the test will have nothing that runs it"
+            }
+          ],
+          "bugId": "BUG-157-n05",
+          "fixes": [
+            "P23-R8",
+            "P23-R9",
+            "P23-R6",
+            "P23-R7",
+            "P23-R10"
+          ]
+        },
+        {
+          "id": "P23.7-n05",
+          "title": "Fix BUG-153-n05: balanced explorers stop under the tool-call minimum and leave nodes without edges",
+          "status": "pending",
+          "description": "The explorer brief and the finish step let a fragment through with fewer tool calls than the minimum and with isolated nodes, as warnings only. Make the explorer's own instructions require following each node's imports and callers before it writes (an isolated node must say in its desc why it has no edge), and have finish name the thin areas in its next: line so the orchestrator re-dispatches them once. Also P23-R1: the schema explorer left schema-files, schema-model and schema-theme without edges; the validator and render read them, so those edges must come out of the rule. No LLM run in tests: assert the brief text and the finish output on a fixture fragment.",
+          "files": [
+            "agents/archmap-explorer.md",
+            "scripts/pipeline.mjs",
+            "tests/pipeline.test.mjs",
+            "tests/agents.test.mjs",
+            "skills/architecture-map/evals/README.md",
+            "docs/architecture/architecture.model.json"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/pipeline.test.mjs: finish on a fragment with tool calls under the minimum and isolated nodes puts a re-dispatch of that area in next:, and a fragment at the minimum does not"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "opus",
+          "skills": [],
+          "risk": "med",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-18T17:18:22Z",
+              "text": "scope: skills/architecture-map/evals/README.md, docs/architecture/architecture.model.json, every path the finding(s) P23-R1 name"
+            },
+            {
+              "at": "2026-12-18T17:18:22Z",
+              "text": "no suite: docs/architecture/architecture.model.json - 19 test files name it and none is named for it (tests/benchmark.test.mjs, tests/commands.test.mjs, tests/diffmap.test.mjs, tests/e2e.test.mjs, tests/evals.test.mjs, tests/export.test.mjs and 13 more); name the one that tests it with `scope --files`, none was guessed"
+            },
+            {
+              "at": "2026-12-18T17:18:22Z",
+              "text": "no suite: skills/architecture-map/evals/README.md - a document, so no test of it is inferred; the files that name it, the checks that read it, are tests/benchmark.test.mjs, tests/diffmap.test.mjs, tests/evals.test.mjs, tests/fileindex.test.mjs, tests/glob.test.mjs, tests/manifest.test.mjs and 7 more"
+            },
+            {
+              "at": "2026-12-18T17:18:22Z",
+              "text": "scope: meta.sources matches no tracked file and is not written"
+            }
+          ],
+          "bugId": "BUG-153-n05",
+          "fixes": [
+            "P23-R1"
+          ]
+        },
+        {
+          "id": "P23.8-n05",
+          "title": "Fix BUG-155-n05: pipeline plan takes --repo-url so a first build links its evidence",
+          "status": "pending",
+          "description": "plan accepts --repo-url <url> (https only, no credentials, trailing slash dropped) and passes it to merge.mjs --repo-url, so a first build writes meta.repoUrl and an update can set or change it; without the flag the previous model's repoUrl is kept as now. When the flag is absent and the previous model has none, plan may read the origin remote and propose it in its output, but never sends anything anywhere. P23-R2: the self-map runs had to seed repoUrl by editing the previous model in a clone; with this flag that step is gone.",
+          "files": [
+            "scripts/pipeline.mjs",
+            "skills/architecture-map/SKILL.md",
+            "commands/build.md",
+            "tests/pipeline.test.mjs",
+            "skills/architecture-map/evals/README.md"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/pipeline.test.mjs: plan --repo-url writes meta.repoUrl on a first build, rejects a non-https or credentialed URL, and an update without the flag keeps the previous one"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-18T17:18:24Z",
+              "text": "scope: skills/architecture-map/evals/README.md, every path the finding(s) P23-R2 name"
+            },
+            {
+              "at": "2026-12-18T17:18:24Z",
+              "text": "no suite: skills/architecture-map/evals/README.md - a document, so no test of it is inferred; the files that name it, the checks that read it, are tests/benchmark.test.mjs, tests/diffmap.test.mjs, tests/evals.test.mjs, tests/fileindex.test.mjs, tests/glob.test.mjs, tests/manifest.test.mjs and 7 more"
+            }
+          ],
+          "bugId": "BUG-155-n05",
+          "fixes": [
+            "P23-R2"
+          ]
+        },
+        {
+          "id": "P23.9-n05",
+          "title": "Fix BUG-156-n05: an update with no changed file and a changed partition does not brief every area",
+          "status": "pending",
+          "description": "When diffmap reports no changed file since the previous commit, plan --update must not brief explorers just because prescan's area partition differs from the previous model's: it carries the previous areas over and goes straight to finish and render (metadata and rendering refresh). When files did change, only the areas owning them are briefed, mapped through the previous model's ownership when the names differ.",
+          "files": [
+            "scripts/pipeline.mjs",
+            "tests/pipeline.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/pipeline.test.mjs: plan --update --since HEAD on a fixture whose previous model has other area names briefs no area"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "med",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-156-n05"
+        },
+        {
+          "id": "P23.10-n05",
+          "title": "CI checkout fetches full history so r15 runs in CI",
+          "status": "pending",
+          "description": "r15 (the self-map commit is an ancestor of HEAD and not older than v1.4.0) skips on a shallow clone, and ci.yml checks out at depth 1, so it never runs in CI. Set fetch-depth: 0 with tags on the checkout, and make r15 fail rather than skip when CI is set and the clone is shallow.",
+          "files": [
+            ".github/workflows/ci.yml",
+            "tests/readme.test.mjs",
+            "tests/readme.test.mjs"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [
+              "tests/readme.test.mjs: r15 fails on a shallow clone when CI is set, and ci.yml's checkout has fetch-depth 0"
+            ],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-18T17:18:27Z",
+              "text": "scope: tests/readme.test.mjs, every path the finding(s) P23-R3, P23-R4 name"
+            },
+            {
+              "at": "2026-12-18T17:18:27Z",
+              "text": "regression, not tdd: P23-R3, P23-R4 lead with the test file tests/readme.test.mjs, so the fix lives in the test - a red run lays the strengthened test over HEAD's code, which the fix does not change, so it has nothing to go red against; show the red by mutation - break the line the case covers, watch it fail, restore"
+            },
+            {
+              "at": "2026-12-18T17:18:27Z",
+              "text": "no test runner in this task's gate for the test P23-R3, P23-R4 asks for: the gate is ['test'], derived as the phase's testGate, wide -- no sibling task in P23 declares a path-scoped gate entry and meta.phaseGate.derived.spelling records none, so there is no spelling of this project's to read; name the runner with `retarget --gate-set`, or the test will have nothing that runs it"
+            }
+          ],
+          "fixes": [
+            "P23-R3",
+            "P23-R4"
+          ]
+        },
+        {
+          "id": "P23.11-n05",
+          "title": "Cleanup: cosmetic findings of P23",
+          "status": "pending",
+          "description": "Cosmetic only, no behaviour or assertion change. BUG-152-1t1: the headers of seven scripts/layout modules still say the entry holds the group states; they live in scripts/layout/group-state.mjs. P23-R5: the README self-map paragraph has uneven wrapping (check whether the P23.4 rewrite already removed it).",
+          "files": [
+            "scripts/layout/crowding.mjs",
+            "scripts/layout/geometry.mjs",
+            "scripts/layout/elk.mjs",
+            "scripts/layout/er.mjs",
+            "scripts/layout/seeded.mjs",
+            "scripts/layout/lanes.mjs",
+            "scripts/layout/grouping.mjs",
+            "README.md",
+            "README.md"
+          ],
+          "tests": {
+            "mode": "gate-only",
+            "add": [],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [
+            "P23.4",
+            "P23.7-n05",
+            "P23.8-n05",
+            "P23.9-n05",
+            "P23.10-n05"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-18T17:18:36Z",
+              "text": "scope: README.md, every path the finding(s) P23-R5 name"
+            },
+            {
+              "at": "2026-12-18T17:18:36Z",
+              "text": "no suite: README.md - a document, so no test of it is inferred; the files that name it, the checks that read it, are tests/benchmark.test.mjs, tests/diffmap.test.mjs, tests/evals.test.mjs, tests/fileindex.test.mjs, tests/glob.test.mjs, tests/manifest.test.mjs and 7 more"
+            }
+          ],
+          "bugId": "BUG-152-1t1",
+          "fixes": [
+            "P23-R5"
+          ]
         }
       ],
       "area": "release",
@@ -43995,21 +44716,23 @@
       "startedAt": "2026-12-18T13:10:39Z",
       "drive": {
         "stop": {
-          "at": "2026-12-18T16:24:23Z",
-          "decision": "gate-red-writer",
-          "subject": "P23.1",
-          "basis": "GATE RED: test; red the task introduced: test; session b0fea417, round 1/2",
+          "at": "2026-12-18T17:03:31Z",
+          "decision": "review-answer",
+          "subject": "P23.2",
+          "basis": "intent diverges",
           "options": [
-            "resume",
-            "retry",
-            "rerun",
-            "block"
+            "continue"
           ]
         },
         "answer": {
-          "word": "resume",
-          "reason": "The self-map is regenerated in the working tree from a measured max build (run 7); do not re-run any build. Read note 5 of task P23.1 in docs/audit for the figures, then update the evals README, README and the two test files as it says, until the gate is green.",
-          "at": "2026-12-18T16:24:33Z"
+          "word": "continue",
+          "reason": "Demo aplikacija (Preporuka)",
+          "at": "2026-12-18T17:16:36Z"
+        },
+        "signOff": {
+          "continued": [
+            "P23.2 intent diverges: Demo aplikacija (Preporuka)"
+          ]
         }
       }
     }
@@ -44868,7 +45591,8 @@
       "BF6.1",
       "P20.2",
       "P20.7",
-      "P20.10-ng0"
+      "P20.10-ng0",
+      "P23.8-n05"
     ],
     "tests/skill.test.mjs": [
       "P4.4",
@@ -44907,7 +45631,8 @@
       "BF8.5",
       "P20.8-ng0",
       "P20.10-ng0",
-      "P20.18-ng0"
+      "P20.18-ng0",
+      "P23.7-n05"
     ],
     "agents/archmap-synthesizer.md": [
       "P4.5",
@@ -44933,7 +45658,8 @@
       "P10.19-6rm",
       "P8.5",
       "BF4.30-p5e",
-      "BF8.5"
+      "BF8.5",
+      "P23.7-n05"
     ],
     "scripts/merge.mjs": [
       "P5.1",
@@ -45076,7 +45802,8 @@
     ],
     "commands/build.md": [
       "P5.4",
-      "P10.4-2xj"
+      "P10.4-2xj",
+      "P23.8-n05"
     ],
     "commands/update.md": [
       "P5.4",
@@ -45225,7 +45952,8 @@
       "P20.7",
       "P20.10-ng0",
       "P23.4",
-      "P23.1"
+      "P23.1",
+      "P23.11-n05"
     ],
     "CHANGELOG.md": [
       "P7.6",
@@ -45284,7 +46012,9 @@
       "P13.18-exy",
       "P14.2",
       "P23.4",
-      "P23.1"
+      "P23.1",
+      "P23.7-n05",
+      "P23.8-n05"
     ],
     "tests/evals.test.mjs": [
       "P8.1",
@@ -45389,7 +46119,10 @@
       "P20.13-ng0",
       "P20.3",
       "P20.16-ng0",
-      "P20.18-ng0"
+      "P20.18-ng0",
+      "P23.7-n05",
+      "P23.8-n05",
+      "P23.9-n05"
     ],
     "tests/pipeline.test.mjs": [
       "P10.4-2xj",
@@ -45430,7 +46163,10 @@
       "P20.9-ng0",
       "P20.13-ng0",
       "P20.16-ng0",
-      "P20.18-ng0"
+      "P20.18-ng0",
+      "P23.7-n05",
+      "P23.8-n05",
+      "P23.9-n05"
     ],
     "tests/fixtures/e2e": [
       "P10.4-2xj"
@@ -45501,7 +46237,8 @@
       "P20.63-ng0",
       "P20.66-ng0",
       "P23.1",
-      "P23.4"
+      "P23.4",
+      "P23.10-n05"
     ],
     "docs/architecture": [
       "P11.6",
@@ -45618,7 +46355,8 @@
     ],
     "docs/architecture/architecture.model.json": [
       "BF2.2-8q4",
-      "P23.1"
+      "P23.1",
+      "P23.7-n05"
     ],
     "docs/architecture/architecture.layout.json": [
       "BF2.2-8q4",
@@ -45808,7 +46546,8 @@
       "P14.2"
     ],
     ".github/workflows/ci.yml": [
-      "BF4.8"
+      "BF4.8",
+      "P23.10-n05"
     ],
     "tests/audit-reporter.mjs": [
       "BF4.8",
@@ -45874,19 +46613,24 @@
       "P22.8-1t1"
     ],
     "scripts/layout/geometry.mjs": [
-      "P22.4"
+      "P22.4",
+      "P23.11-n05"
     ],
     "scripts/layout/elk.mjs": [
-      "P22.4"
+      "P22.4",
+      "P23.11-n05"
     ],
     "scripts/layout/er.mjs": [
-      "P22.4"
+      "P22.4",
+      "P23.11-n05"
     ],
     "scripts/layout/seeded.mjs": [
-      "P22.4"
+      "P22.4",
+      "P23.11-n05"
     ],
     "scripts/layout/grouping.mjs": [
-      "P22.4"
+      "P22.4",
+      "P23.11-n05"
     ],
     "scripts/layout/packing.mjs": [
       "P22.4",
@@ -45899,14 +46643,16 @@
     ],
     "scripts/layout/lanes.mjs": [
       "P22.4",
-      "P22.9-1t1"
+      "P22.9-1t1",
+      "P23.11-n05"
     ],
     "scripts/layout/badges.mjs": [
       "P22.4",
       "P22.5"
     ],
     "scripts/layout/crowding.mjs": [
-      "P22.4"
+      "P22.4",
+      "P23.11-n05"
     ],
     "scripts/layout/group-state.mjs": [
       "P22.5"
@@ -45915,31 +46661,56 @@
       "P22.5"
     ],
     "tools/capture-media.mjs": [
-      "P23.2"
+      "P23.2",
+      "P23.6-n05"
     ],
     "docs/media": [
-      "P23.2"
+      "P23.2",
+      "P23.6-n05"
     ],
     "tests/media.test.mjs": [
-      "P23.2"
+      "P23.2",
+      "P23.6-n05"
     ],
     "site/index.html": [
-      "P23.3"
+      "P23.3",
+      "P23.6-n05"
     ],
     "site/site.css": [
-      "P23.3"
+      "P23.3",
+      "P23.6-n05"
     ],
     ".github/workflows/pages.yml": [
-      "P23.3"
+      "P23.3",
+      "P23.6-n05"
     ],
     "tests/site.test.mjs": [
-      "P23.3"
+      "P23.3",
+      "P23.6-n05"
     ],
     "skills/architecture-map/evals/evidence/iteration-3/self-with-skill-6.json": [
       "P23.1"
     ],
     "skills/architecture-map/evals/evidence/iteration-3/self-with-skill-7.json": [
       "P23.1"
+    ],
+    "examples/bookshop": [
+      "P23.5-n05"
+    ],
+    "tests/examples.test.mjs": [
+      "P23.5-n05"
+    ],
+    "examples/bookshop/docs/architecture": [
+      "P23.6-n05"
+    ],
+    "docs/media/data.png": [
+      "P23.6-n05"
+    ],
+    "docs/media/er.png": [
+      "P23.6-n05"
+    ],
+    "docs/media/sequence.png": [
+      "P23.6-n05"
     ]
   },
   "bugs": [
@@ -49229,7 +50000,7 @@
     {
       "id": "BUG-145-1t1",
       "title": "The self-map names its project repo, so the viewer title reads repo - architecture map",
-      "status": "open",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-18T09:58:04Z",
       "reportedBy": null,
@@ -49241,13 +50012,13 @@
         "docs/architecture/architecture.model.json"
       ],
       "taskId": null,
-      "fixedIn": null,
-      "notes": null
+      "fixedIn": "c88e9f9",
+      "notes": "P23.1 committed the self-map with meta.project archmap; r14 asserts it."
     },
     {
       "id": "BUG-146-1t1",
       "title": "The self-map carries no repoUrl, so its evidence does not link to the source",
-      "status": "open",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-18T09:58:05Z",
       "reportedBy": null,
@@ -49259,8 +50030,8 @@
         "docs/architecture/architecture.model.json"
       ],
       "taskId": null,
-      "fixedIn": null,
-      "notes": null
+      "fixedIn": "c88e9f9",
+      "notes": "P23.1 committed the self-map with meta.repoUrl set to the public repository; r14 asserts it."
     },
     {
       "id": "BUG-147-1t1",
@@ -49354,7 +50125,7 @@
     {
       "id": "BUG-152-1t1",
       "title": "Header comments under scripts/layout/ still say the entry holds the group states",
-      "status": "open",
+      "status": "in_progress",
       "severity": "low",
       "reportedAt": "2026-12-18T11:46:48Z",
       "reportedBy": null,
@@ -49371,14 +50142,14 @@
         "scripts/layout/lanes.mjs",
         "scripts/layout/grouping.mjs"
       ],
-      "taskId": null,
+      "taskId": "P23.11-n05",
       "fixedIn": null,
       "notes": null
     },
     {
       "id": "BUG-153-n05",
       "title": "Balanced-profile explorers stop under the tool-call minimum and leave a third of the nodes without edges",
-      "status": "open",
+      "status": "in_progress",
       "severity": "med",
       "reportedAt": "2026-12-18T16:05:55Z",
       "reportedBy": null,
@@ -49390,14 +50161,14 @@
         "agents/archmap-explorer.md",
         "scripts/pipeline.mjs"
       ],
-      "taskId": null,
+      "taskId": "P23.7-n05",
       "fixedIn": null,
       "notes": null
     },
     {
       "id": "BUG-154-n05",
       "title": "A query of sqlite_master in the build driver is mapped as a database entity of archmap itself",
-      "status": "open",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-18T16:11:21Z",
       "reportedBy": null,
@@ -49409,13 +50180,13 @@
         "agents/archmap-explorer.md"
       ],
       "taskId": null,
-      "fixedIn": null,
-      "notes": null
+      "fixedIn": "c88e9f9",
+      "notes": "P23.1 made merge.mjs filter catalogue tables such as sqlite_master out of the SQL-derived entities and access (m23c), and re-rendered the committed map without the false entity."
     },
     {
       "id": "BUG-155-n05",
       "title": "The build driver has no option for the repository URL, so a build cannot set meta.repoUrl",
-      "status": "open",
+      "status": "in_progress",
       "severity": "low",
       "reportedAt": "2026-12-18T16:42:57Z",
       "reportedBy": null,
@@ -49426,14 +50197,14 @@
       "files": [
         "scripts/pipeline.mjs"
       ],
-      "taskId": null,
+      "taskId": "P23.8-n05",
       "fixedIn": null,
       "notes": null
     },
     {
       "id": "BUG-156-n05",
       "title": "An update after a partition change briefs every area even when no file changed",
-      "status": "open",
+      "status": "in_progress",
       "severity": "low",
       "reportedAt": "2026-12-18T16:42:58Z",
       "reportedBy": null,
@@ -49444,14 +50215,14 @@
       "files": [
         "scripts/pipeline.mjs"
       ],
-      "taskId": null,
+      "taskId": "P23.9-n05",
       "fixedIn": null,
       "notes": null
     },
     {
       "id": "BUG-157-n05",
       "title": "Media: data.png is a data-store detail, not a CRUD or lineage view",
-      "status": "open",
+      "status": "in_progress",
       "severity": "med",
       "reportedAt": "2026-12-18T16:58:11Z",
       "reportedBy": null,
@@ -49463,7 +50234,7 @@
         "tools/capture-media.mjs",
         "docs/media/data.png"
       ],
-      "taskId": null,
+      "taskId": "P23.6-n05",
       "fixedIn": null,
       "notes": null
     }

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>archmap · architecture maps of a repository, evidence-backed</title>
+<meta name="description" content="archmap is a Claude Code plugin that maps a repository's architecture into one evidence-backed model and renders it as a self-contained, offline HTML viewer.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="site.css">
+<meta property="og:type" content="website">
+<meta property="og:title" content="archmap · architecture maps of a repository, evidence-backed">
+<meta property="og:description" content="A Claude Code plugin that reads a repository and draws its architecture, data model, flows and deployment as one offline HTML viewer, every claim linked to the code that shows it.">
+<meta property="og:url" content="https://aleksandarbisevac.github.io/claude-archmap/">
+<meta property="og:image" content="https://aleksandarbisevac.github.io/claude-archmap/media/social-card.png">
+<meta property="og:image:alt" content="The archmap viewer showing the architecture graph of this repository">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="archmap · architecture maps of a repository, evidence-backed">
+<meta name="twitter:description" content="A Claude Code plugin that maps a repository's architecture into one evidence-backed, offline HTML viewer.">
+<meta name="twitter:image" content="https://aleksandarbisevac.github.io/claude-archmap/media/social-card.png">
+<meta name="twitter:image:alt" content="The archmap viewer showing the architecture graph of this repository">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <p class="brand">archmap</p>
+  <nav aria-label="Project links">
+    <a href="https://github.com/AleksandarBisevac/claude-archmap">Repository</a>
+    <a href="https://github.com/AleksandarBisevac/claude-archmap/blob/main/CHANGELOG.md">Changelog</a>
+    <a href="https://github.com/AleksandarBisevac/claude-archmap#readme">README</a>
+  </nav>
+</header>
+<main id="main">
+  <section class="hero" aria-labelledby="pitch">
+    <h1 id="pitch">Your repository's architecture, as a map you can check.</h1>
+    <p class="lead">archmap is a Claude Code plugin. Agents read the code and write one evidence-backed model; tested scripts merge, validate, lay out and draw it as a single offline HTML viewer. Every box and arrow links to the lines that show it.</p>
+    <p class="cta"><a class="button" href="map/">Open the live map</a></p>
+    <a class="shot" href="map/">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="media/graph-dark.png">
+        <img src="media/graph-light.png" width="1600" height="900" alt="The architecture graph of the archmap repository itself: zones of components joined by labelled arrows, with a detail panel for the selected component.">
+      </picture>
+    </a>
+    <p class="note">This is the map of archmap itself, built by archmap. The viewer runs in your browser, with no network access needed.</p>
+  </section>
+
+  <section aria-labelledby="explore">
+    <h2 id="explore">Look around the live map</h2>
+    <ul class="links">
+      <li><a href="map/#architecture"><strong>Architecture</strong><span>The components, grouped into zones, and how they connect.</span></a></li>
+      <li><a href="map/#er"><strong>Data model</strong><span>Entities, fields and relations in an ER diagram.</span></a></li>
+      <li><a href="map/#sequences"><strong>Sequences</strong><span>A flow played step by step on the graph.</span></a></li>
+      <li><a href="map/#crud"><strong>CRUD and lineage</strong><span>Who creates, reads, updates and deletes which data.</span></a></li>
+      <li><a href="map/#deployment"><strong>Deployment</strong><span>Where the parts run, and what they need.</span></a></li>
+      <li><a href="map/#file=scripts/pipeline.mjs"><strong>A file in the Explorer</strong><span>The repository tree beside the graph, opened on <code>scripts/pipeline.mjs</code>.</span></a></li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="install">
+    <h2 id="install">Install</h2>
+    <p>In Claude Code, add the marketplace and install the plugin:</p>
+    <pre><code>/plugin marketplace add AleksandarBisevac/claude-plugins</code></pre>
+    <pre><code>/plugin install archmap@quality-gates</code></pre>
+    <p>Then run <code>/archmap:build</code> in the repository you want mapped. The README has the other commands, what a build costs and how a map stays fresh.</p>
+  </section>
+</main>
+<footer class="foot">
+  <p>archmap is open source under its <a href="https://github.com/AleksandarBisevac/claude-archmap/blob/main/LICENSE">licence</a>. This page and the map are static files; nothing is loaded from another site.</p>
+</footer>
+</body>
+</html>
