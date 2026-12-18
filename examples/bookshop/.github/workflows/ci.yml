@@ -1,0 +1,41 @@
+# Part of the fictional demo. GitHub does not run it: only workflows at the root of a repository are triggered.
+name: bookshop
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: bookshop
+          POSTGRES_PASSWORD: placeholder
+          POSTGRES_DB: bookshop
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U bookshop" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run typecheck
+      - name: Apply the migrations to an empty database
+        run: cat db/migrations/*.sql | psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --single-transaction
+        env:
+          DATABASE_URL: postgres://bookshop:placeholder@localhost:5432/bookshop
+
+  image:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t bookshop:${{ github.sha }} .

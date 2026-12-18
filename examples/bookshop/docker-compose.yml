@@ -1,0 +1,60 @@
+# Local stack of the fictional bookshop. The credentials are placeholders.
+services:
+  api:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: "3000"
+      DATABASE_URL: postgres://bookshop:placeholder@postgres:5432/bookshop
+      QUEUE_HOST: queue
+      PAYMENT_PROVIDER_URL: https://payments.example
+      PAYMENT_PROVIDER_KEY: placeholder
+    depends_on:
+      postgres:
+        condition: service_healthy
+      queue:
+        condition: service_healthy
+
+  worker:
+    build: .
+    command: node src/worker/index.ts
+    environment:
+      DATABASE_URL: postgres://bookshop:placeholder@postgres:5432/bookshop
+      QUEUE_HOST: queue
+      MAIL_PROVIDER_URL: https://mail.example
+      MAIL_PROVIDER_KEY: placeholder
+      MAIL_FROM: orders@bookshop.example
+    depends_on:
+      api:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+      queue:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: bookshop
+      POSTGRES_PASSWORD: placeholder
+      POSTGRES_DB: bookshop
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Applied in name order when the data volume is empty.
+      - ./db/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bookshop"]
+      interval: 5s
+      retries: 10
+
+  queue:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes --maxmemory-policy noeviction
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  pgdata:

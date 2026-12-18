@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Bookshop (fictional demo)</title>
+    <script type="module" src="main.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Bookshop</h1>
+
+      <form id="search">
+        <label>Title or author <input name="search" type="search"></label>
+        <button>Search</button>
+      </form>
+
+      <form id="order">
+        <fieldset>
+          <legend>Choose a book</legend>
+          <div id="books"></div>
+        </fieldset>
+        <label>Name <input name="fullName" autocomplete="name" required></label>
+        <label>Email <input name="email" type="email" autocomplete="email" required></label>
+        <label>Copies <input name="quantity" type="number" min="1" value="1" required></label>
+        <button>Place order</button>
+      </form>
+
+      <form id="payment" hidden>
+        <button>Pay for the order</button>
+      </form>
+
+      <p id="message" role="status"></p>
+    </main>
+  </body>
+</html>

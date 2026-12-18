@@ -42852,9 +42852,51 @@
             "file": "tests/site.test.mjs:94-97",
             "issue": "s2 accepts the `#file=scripts/pipeline.mjs` deep link when the path exists in the repository checkout. It does not check that the path is a row in the viewer's Explorer model. The viewer's `XP.selectPath` does nothing for an unknown path (archmap.html:~4432 comment). If a refreshed viewer dropped that file, s2 would stay green and the live link would silently do nothing. It is in the model today: the committed viewer contains the string \"scripts/pipeline.mjs\" once.",
             "resolution": "Also assert that the committed viewer's embedded model contains the `#file=` path, for example `viewer.includes(JSON.stringify(path))`."
+          },
+          {
+            "id": "P23-R12",
+            "severity": "low",
+            "file": "tests/examples.test.mjs:43",
+            "issue": "ex4 is marked `todo`, so the gate is green while the clause it asserts is false. A green recorded gate (runId 2026-12-18T17:34:58Z.32f59b) therefore says nothing about the 'self-map unchanged' requirement. Nothing fails if BUG-158-n05 stays open.",
+            "resolution": "Make BUG-158-n05 a fix task that must finish before phase sign-off, and un-todo ex4 in that task. The writer logged BUG-158-n05, BUG-159-n05 and BUG-160-n05 with no fix tasks yet, which findings.md does not accept as resolved."
+          },
+          {
+            "id": "P23-R13",
+            "severity": "low",
+            "file": "examples/bookshop (src/**, db/migrations/**)",
+            "issue": "The writer's own claim says the app has not been type-checked and its SQL has not been run, and that nothing executes it. The readability and correctness of the demo are unverified by any command. I read services/orders.service.ts, payments.service.ts, handlers.ts, payment-provider.ts and 002_orders.sql. They are consistent with each other: `customerEmail` is selected at orders.repository.ts:48, foreign keys point at declared tables, and the OutOfStock rollback path is sound. I found no defect.",
+            "resolution": "Optional: one throwaway typecheck outside the repository before the demo ships. Not a blocker."
+          },
+          {
+            "id": "P23-R14",
+            "severity": "low",
+            "file": "docs/audit/audit-plan.json (BUG-159-n05, BUG-160-n05)",
+            "issue": "The writer reports that prescan extracts SQL tables only when the repository has Python files, and extracts `fetch` calls only when a frontend framework is detected. These affect the demo's ER and lineage view, the stated reason for this task. I did not verify either claim. Both are open with no fix task.",
+            "resolution": "Turn both into fix tasks before P23.6-n05, which builds the demo map. Otherwise the ER view depends on the explorer agents alone."
+          },
+          {
+            "id": "P23-R15",
+            "severity": "med",
+            "file": "tests/examples.test.mjs:52-61",
+            "issue": "contradicts task clause: \"prescan already skips examples/ as test data, so the self-map does not change; assert that.\" The premise is false. scripts/lib/prescan/inventory.mjs:73-77 skips `examples` only below a tests, test, __tests__ or fixtures directory (pc18 in tests/prescan-core.test.mjs:657 pins this), so examples/bookshop would be inventoried as product code. The diff therefore does not deliver the fourth tests.add entry, \"prescan's inventory of this repository skips examples/bookshop as test data\". The assertion sits in ex4 as a `todo`. I ran `node --test tests/examples.test.mjs`: pass 4, fail 0, todo 1, and ex4 fails on the 30 bookshop files in the inventory. A failing todo test does not fail `node --test`, so the recorded gate is green while the clause is unmet. The next `/archmap:build` will pull the example into the self-map. Only ex5's text check on the committed files would then turn red.",
+            "resolution": "Settle BUG-158-n05 with the owner, because it changes a released skip rule, adds a public option or moves the app. Then land the fix task. For a root-only skip that means `inventory.mjs` plus a check of pc18, and a changelog entry. Remove the `todo` marker from ex4 in the same task. Until then the task is not done, and a green gate must not be read as the clause delivered."
+          },
+          {
+            "id": "P23-R16",
+            "severity": "low",
+            "file": "tests/examples.test.mjs:15-39",
+            "issue": "The task's `testsAdded` entry carries no case id, so the drive cannot bind ex1 to ex5 to it. The tests also read files only, so ex1 to ex3 and ex5 check static properties and do not exercise prescan. ex5 is the only guard on the self-map and covers only the committed files. Nothing guards a rebuilt map while BUG-158-n05 is open.",
+            "resolution": "When BUG-158-n05 is fixed, file the case ids against the entries. ex4, without its todo, then covers the rebuilt-map outcome."
+          },
+          {
+            "id": "P23-R17",
+            "severity": "low",
+            "file": "examples/bookshop/src/clients/payment-provider.ts:15",
+            "issue": "The demo's lineage and CRUD value depends on prescan extracting tables from `.sql` migrations and `fetch` calls. The writer logged both as open bugs, BUG-159-n05 and BUG-160-n05, with no fix task. If they stay open, the second demo map will show no database lineage, which was the reason the owner asked for this example.",
+            "resolution": "Give BUG-159-n05 and BUG-160-n05 fix tasks and drive them to done, before the phase relies on the bookshop map. P23-R13 (the app is not type-checked and its SQL is not run) stays an accepted low item."
           }
         ],
-        "outcome": "[findings: 11 - 0 high, 1 med, 10 low; 0 with a recorded fix commit]"
+        "outcome": "[findings: 17 - 0 high, 2 med, 15 low; 0 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -43944,7 +43986,7 @@
         {
           "id": "P23.3",
           "title": "GitHub Pages: landing page and deploy workflow for the live demo",
-          "status": "in_progress",
+          "status": "done",
           "description": "A live demo on GitHub Pages: publish from a GitHub Actions workflow, not from /docs, so docs/audit (multi-MB journals) is never published and Jekyll does not run. site/index.html is a small hand-written landing page (light and dark via prefers-color-scheme, mobile friendly, accessible: alt text, contrast, focus) with the one-line pitch, a hero image from docs/media linked to the map, an Open the live map button, deep links into the viewer (architecture, ER, sequences, CRUD and lineage, deployment, a file in the Explorer), the two install commands, and links to the repository, changelog and README. The workflow copies site/ to _site/, the committed viewer to _site/map/index.html and docs/media to _site/media/, checks with a small node script inline (no npm) that the viewer references no http(s) resource, then uploads and deploys. No npm dependencies. The workflow runs only after the owner sets the Pages source to GitHub Actions (done in this phase by the owner).",
           "files": [
             "site/index.html",
@@ -43972,14 +44014,16 @@
           ],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "a6b96ba56415",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches .github/workflows/pages.yml, site/index.html, site/site.css, tests/site.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P23.3 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-18T17:16:40Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-18T17:25:43Z",
+          "verifiedBy": [
+            "tests/site.test.mjs: s1 site/index.html is self-contained (no external script, style, font or image URL; links relative, except og:image and og:url which name https://aleksandarbisevac.github.io/claude-archmap/), carries title, description, og: and twitter: meta, the install commands, and an Open the live map link to map/; s2 every deep link it offers (map/#er, #sequences, #crud, #deployment, #file=...) names a route the viewer of docs/architecture/archmap.html handles; s3 .github/workflows/pages.yml deploys with actions/upload-pages-artifact and actions/deploy-pages, has permissions pages: write and id-token: write and contents: read, runs on pushes to main touching docs/architecture/archmap.html, docs/media or site, copies the viewer to _site/map/index.html and docs/media to _site/media, fails when the copied viewer loads anything over the network, and never copies an issues overlay or docs/audit"
+          ],
           "timing": {
             "stages": [
               {
@@ -44021,17 +44065,17 @@
                 "ms": 29079,
                 "round": 1,
                 "startedAt": "2026-12-18T17:25:05Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit a6b96ba56415",
+                "kind": "commit",
+                "ms": 765,
+                "startedAt": "2026-12-18T17:25:41Z"
               }
             ],
             "firstStartedAt": "2026-12-18T17:16:40Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-18T17:16:40Z",
-            "dirtyPaths": 2,
-            "record": "abf7efbe503ded750d32d87f964105b5"
-          },
           "notes": [
             {
               "at": "2026-12-18T17:16:42Z",
@@ -44265,6 +44309,17 @@
                 "returnDigest": "sha256:60c6b47ac3d8db3ee36e4c0900936b86dd3645103be932ac444ef55549abae2e"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "a6b96ba56415",
+            "at": "2026-12-18T17:25:43Z"
+          },
+          "redFirst": {
+            "at": "2026-12-18T17:25:00Z",
+            "basis": "tests/site.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+            "head": "56c06be811e51ac9f2f28493db8b15a483807482",
+            "status": "could-not-prove"
           }
         },
         {
@@ -44316,7 +44371,7 @@
         {
           "id": "P23.5-n05",
           "title": "Example app for the demo: a small bookshop service with a database under examples/",
-          "status": "pending",
+          "status": "in_progress",
           "description": "Owner decision 2026-12-18 (P23.2 review, intent diverges): the presentation gets a second demo map, of a small realistic app with a database, because the self-map of archmap has no CRUD or lineage. Write a fictional, readable example app under examples/bookshop/ (about 20 to 30 files): a TypeScript HTTP API (routes, services, a repository layer), SQL migrations for 5 to 7 tables with foreign keys (books, authors, customers, orders, order_items, inventory, payments or similar), a background worker that consumes a queue (for example order-placed -> reserve stock, send email through an external mail provider), a payment provider called over HTTP, a small web client that calls the API, a docker-compose.yml (api, worker, postgres, a queue), and a GitHub Actions workflow. Its README says it is a fictional demo for archmap, never run, and that its package.json dependencies are never installed by this repository. No client material, no real company names. The code is never executed by tests. prescan already skips examples/ as test data, so the self-map does not change; assert that.",
           "files": [
             "examples/bookshop",
@@ -44340,22 +44395,399 @@
           "dependsOn": [
             "P23.2"
           ],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-18T17:25:44Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
             {
               "at": "2026-12-18T17:17:43Z",
               "text": "tdd by default (init.md's mode rule): no mode was named and the title leads with no refactor or config word, so it adds or changes observable behaviour"
+            },
+            {
+              "at": "2026-12-18T17:25:46Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-18T17:25:44Z over scope 1c11944a2f25"
+            },
+            {
+              "at": "2026-12-18T17:30:55Z",
+              "text": "writer session 22858297-52fd-4525-84c8-2897a63fa3aa round 0: total_cost_usd=1.9428718 (from its own result; stream P23.5-n05.writer.20261218T172548Z.60012.jsonl, runner exit 0)"
+            },
+            {
+              "at": "2026-12-18T17:34:59Z",
+              "text": "drive mark: measured for the start of 2026-12-18T17:25:44Z: \"2026-12-18T17:34:58Z.32f59b:sha256-9169cf404c6b3ef371b9629dce8514cd\""
+            },
+            {
+              "at": "2026-12-18T17:35:04Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-18T17:25:44Z over round {\"at\":\"2026-12-18T17:35:02Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-18T17:35:38Z",
+              "text": "reviewer session 440d3993-2a1e-49da-afd4-4f86bec11e32 round 0: total_cost_usd=0.1214481 (from its own result; stream P23.5-n05.reviewer.20261218T173505Z.9336.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T17:35:42Z",
+              "text": "drive mark: reviewSentBack for the start of 2026-12-18T17:25:44Z: {\"findings\":1,\"intent\":\"intent diverges\",\"resumed\":\"22858297-52fd-4525-84c8-2897a63fa3aa\",\"said\":\"P23.5-n05's task review (med tests/examples.test.mjs:41-50; intent diverges) go to a resume of session 22858297-52fd-4525-84c8-2897a63fa3aa (session 22858297 was last active 4 min ago; the cache lives 60 min)\"}"
+            },
+            {
+              "at": "2026-12-18T17:36:24Z",
+              "text": "writer session 22858297-52fd-4525-84c8-2897a63fa3aa round 0: total_cost_usd=2.295456 (from its own result; stream P23.5-n05.writer.20261218T173544Z.9928.jsonl, runner exit 0)"
+            },
+            {
+              "at": "2026-12-18T17:36:26Z",
+              "text": "drive mark: spent for the start of 2026-12-18T17:25:44Z: \"2026-12-18T17:34:58Z.32f59b\""
+            },
+            {
+              "at": "2026-12-18T17:41:37Z",
+              "text": "drive mark: measured for the start of 2026-12-18T17:25:44Z: \"2026-12-18T17:41:35Z.a8fc67:sha256-70d2f29beac609488b6516990afee720\""
+            },
+            {
+              "at": "2026-12-18T17:41:42Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-18T17:25:44Z over round {\"at\":\"2026-12-18T17:41:40Z\",\"round\":2}"
+            },
+            {
+              "at": "2026-12-18T17:42:15Z",
+              "text": "reviewer session 5c96218c-084a-46c1-8e5a-9f4b6a1b2c5d round 0: total_cost_usd=0.1176322 (from its own result; stream P23.5-n05.reviewer.20261218T174144Z.49118.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
             }
-          ]
+          ],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.5-n05.20261218T172544Z.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-18T17:25:47Z"
+              },
+              {
+                "basis": "durationMs in session record P23.5-n05.20261218T172544Z.0.jsonl",
+                "kind": "writer",
+                "ms": 304899,
+                "round": 1,
+                "startedAt": "2026-12-18T17:25:48Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T17:30:56Z",
+                "ms": 388,
+                "basis": "selectionMs in run 2026-12-18T17:34:58Z.32f59b's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T17:34:58Z.32f59b"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T17:30:57Z",
+                "ms": 240571,
+                "basis": "durationMs in run 2026-12-18T17:34:58Z.32f59b's record (run-test-gate --record)",
+                "runId": "2026-12-18T17:34:58Z.32f59b"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.5-n05.20261218T172544Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T17:35:05Z"
+              },
+              {
+                "basis": "durationMs in session record P23.5-n05.20261218T172544Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 29624,
+                "round": 1,
+                "startedAt": "2026-12-18T17:35:05Z"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.5-n05.20261218T172544Z.1.jsonl",
+                "kind": "wait",
+                "ms": 2000,
+                "startedAt": "2026-12-18T17:35:42Z"
+              },
+              {
+                "basis": "durationMs in session record P23.5-n05.20261218T172544Z.1.jsonl",
+                "kind": "writer",
+                "ms": 37145,
+                "round": 1,
+                "startedAt": "2026-12-18T17:35:44Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T17:36:27Z",
+                "ms": 395,
+                "basis": "selectionMs in run 2026-12-18T17:41:35Z.a8fc67's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T17:41:35Z.a8fc67"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T17:36:28Z",
+                "ms": 307673,
+                "basis": "durationMs in run 2026-12-18T17:41:35Z.a8fc67's record (run-test-gate --record)",
+                "runId": "2026-12-18T17:41:35Z.a8fc67"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.5-n05.20261218T172544Z.reviewer.1.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-18T17:41:43Z"
+              },
+              {
+                "basis": "durationMs in session record P23.5-n05.20261218T172544Z.reviewer.1.jsonl",
+                "kind": "reviewer",
+                "ms": 28538,
+                "round": 2,
+                "startedAt": "2026-12-18T17:41:44Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-18T17:25:44Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-18T17:25:44Z",
+            "dirtyPaths": 2,
+            "record": "24150c98548af8e3fb9183638d8feb90"
+          },
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261218T172544Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "22858297-52fd-4525-84c8-2897a63fa3aa",
+              "record": ".claude/state/sessions/drive/P23.5-n05.20261218T172544Z.0.jsonl",
+              "model": "claude-opus-5-5",
+              "cost": 1.9428718,
+              "stream": ".claude/state/sessions/P23.5-n05.writer.20261218T172548Z.60012.jsonl",
+              "head": "a6b96ba564159d21b7ce16527704586c3048261e",
+              "startedAt": "2026-12-18T17:25:48Z",
+              "ms": 304899
+            },
+            {
+              "role": "reviewer",
+              "start": "20261218T172544Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "440d3993-2a1e-49da-afd4-4f86bec11e32",
+              "record": ".claude/state/sessions/drive/P23.5-n05.20261218T172544Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.1214481,
+              "stream": ".claude/state/sessions/P23.5-n05.reviewer.20261218T173505Z.9336.jsonl",
+              "head": "a6b96ba564159d21b7ce16527704586c3048261e",
+              "startedAt": "2026-12-18T17:35:05Z",
+              "ms": 29624
+            },
+            {
+              "role": "writer",
+              "start": "20261218T172544Z",
+              "seq": 1,
+              "round": 0,
+              "sessionId": "22858297-52fd-4525-84c8-2897a63fa3aa",
+              "record": ".claude/state/sessions/drive/P23.5-n05.20261218T172544Z.1.jsonl",
+              "model": "claude-opus-5-5",
+              "cost": 2.295456,
+              "stream": ".claude/state/sessions/P23.5-n05.writer.20261218T173544Z.9928.jsonl",
+              "head": "a6b96ba564159d21b7ce16527704586c3048261e",
+              "startedAt": "2026-12-18T17:35:44Z",
+              "ms": 37145
+            },
+            {
+              "role": "reviewer",
+              "start": "20261218T172544Z",
+              "seq": 1,
+              "round": 0,
+              "sessionId": "5c96218c-084a-46c1-8e5a-9f4b6a1b2c5d",
+              "record": ".claude/state/sessions/drive/P23.5-n05.20261218T172544Z.reviewer.1.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.1176322,
+              "stream": ".claude/state/sessions/P23.5-n05.reviewer.20261218T174144Z.49118.jsonl",
+              "head": "a6b96ba564159d21b7ce16527704586c3048261e",
+              "startedAt": "2026-12-18T17:41:44Z",
+              "ms": 28538
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-18T17:41:35Z.a8fc67",
+            "status": "passed",
+            "durationMs": 307673,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+              "treeMutated": [],
+              "treeBasis": "git described the tree before and after",
+              "coverage": [
+                "examples/bookshop"
+              ],
+              "coverageBasis": "the runner named 162 path(s); the work under test declares 2 file(s); 2 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 152 more; declared but not named by the run: tests/examples.test.mjs; breadth: the run named 16 suite path(s) and this task declares 2 file(s), and 16 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/bench/layout.bench.mjs, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json and 11 more) - this gate asks more than the task changed; that is reported, not refused"
+            },
+            "banners": [],
+            "recorderHeld": true,
+            "gateReach": {
+              "gaps": [
+                {
+                  "path": "examples/bookshop",
+                  "why": "not asked: the affected-test derivation gave no answer for it, so nothing says a suite the gate runs reaches it",
+                  "suites": []
+                },
+                {
+                  "path": "tests/examples.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/examples.test.mjs - no related listing answered for it, and it is not Pytho [truncated]"
+                }
+              ]
+            },
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:1a3cfcc8f4658e36f292e72d47521017cacfd42462aec204b8dcd8e72104b1a6",
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+            "startedAt": "2026-12-18T17:36:28Z",
+            "selectionMs": 395,
+            "at": "2026-12-18T17:41:35Z",
+            "testedState": {
+              "head": "a6b96ba",
+              "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+              "scopeDigest": "sha256:e57fd3ffbdcfe87740f33155a974b087d9ee7fed27f09207284b5275c5159ffb",
+              "scopeBasis": "31 declared file(s); 31 read, 0 missing",
+              "scopeListDigest": "sha256:6a465493b0ff9c786dab980982714b5e9ff12781583acc7bda6ba06ab904ba4f",
+              "dirtyDigest": "sha256:cd7e02e6874eea69e8740e533764ef48f549fd7d6c19ad7964160289a25fdb4c",
+              "dirtyBasis": "git described the tree before the run; 34 dirty path(s)"
+            },
+            "steps": [
+              {
+                "name": "test",
+                "exit": 0,
+                "ran": null,
+                "measured": "not-knowable",
+                "durationMs": 307586,
+                "suiteReader": "none",
+                "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+              }
+            ],
+            "machine": "this run had the machine to itself"
+          },
+          "testEvidence": {
+            "runId": "2026-12-18T17:41:35Z.a8fc67",
+            "status": "passed",
+            "at": "2026-12-18T17:41:35Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-18T17:25:44Z",
+            "round": 2,
+            "at": "2026-12-18T17:41:40Z",
+            "scopeDigest": "sha256:e57fd3ffbdcfe87740f33155a974b087d9ee7fed27f09207284b5275c5159ffb",
+            "scope": [
+              "examples/bookshop",
+              "tests/examples.test.mjs"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches examples/bookshop/.github/workflows/ci.yml, examples/bookshop/Dockerfile, examples/bookshop/README.md, examples/bookshop/db/migrations/001_catalog.sql, examples/bookshop/db/migrations/002_orders.sql, examples/bookshop/db/migrations/003_payments.sql, examples/bookshop/docker-compose.yml, examples/bookshop/package.json, examples/bookshop/src/api/input.ts, examples/bookshop/src/api/routes/books.ts, examples/bookshop/src/api/routes/orders.ts, examples/bookshop/src/api/server.ts, examples/bookshop/src/clients/mail-provider.ts, examples/bookshop/src/clients/payment-provider.ts, examples/bookshop/src/config.ts, examples/bookshop/src/db/pool.ts, examples/bookshop/src/errors.ts, examples/bookshop/src/queues/queues.ts, examples/bookshop/src/repositories/catalog.repository.ts, examples/bookshop/src/repositories/orders.repository.ts, examples/bookshop/src/repositories/payments.repository.ts, examples/bookshop/src/services/catalog.service.ts, examples/bookshop/src/services/orders.service.ts, examples/bookshop/src/services/payments.service.ts, examples/bookshop/src/worker/handlers.ts, examples/bookshop/src/worker/index.ts, examples/bookshop/tsconfig.json, examples/bookshop/web/api.js, examples/bookshop/web/index.html, examples/bookshop/web/main.js, tests/examples.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P23.5-n05 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [
+                "tests/examples.test.mjs: examples/bookshop exists with a README that says it is a fictional demo; its migrations declare at least five tables with at least four foreign keys; the root package.json has no dependencies; prescan's inventory of this repository skips examples/bookshop as test data"
+              ],
+              "redFirst": {
+                "at": "2026-12-18T17:36:25Z",
+                "basis": "tests/examples.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+                "head": "a6b96ba564159d21b7ce16527704586c3048261e",
+                "status": "could-not-prove"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:45de00a094e6c22b29a963ac4e480670112449f38210b99f99e5acb1ec3eb928\",\"dirtyDigest\":\"sha256:030f55c716d8016ce5f158562561decff19529f22eb15b34bca348d05a29c8f7\",\"dirtyPaths\":null,\"head\":\"a6b96ba\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"examples/bookshop\",\"tests/examples.test.mjs\"],\"scopeDigest\":\"sha256:e57fd3ffbdcfe87740f33155a974b087d9ee7fed27f09207284b5275c5159ffb\",\"v\":2}",
+              "writerClaim": "The reviewer's finding is only partly fixed: **it needs your decision on BUG-158-n05, and none is recorded**. The bug has no notes or task, and the journal has nothing on it. I can't ask you interactively from this session, so I left the released skip rule and the app's location alone.\n\n## Fixed this round\nThe brief also asks to assert that the self-map doesn't change, and until now nothing would have failed if it did. I added `ex5` to `tests/examples.test.mjs`. It fails if any committed self-map file mentions the bookshop, or if a node in the map claims `examples/`.\n\nIt passes today. In a scratch copy where I gave a map node the path `examples/**`, it failed as it should. So if the self-map is rebuilt before BUG-158-n05 is settled and takes the bookshop in, the gate goes red.\n\n`ex1` to `ex3` still pass. I ran only this test file, not the full suite.\n\n## Still open\nprescan still treats a top-level `examples/` as product code. `ex4` asserts the behaviour you asked for, so it still fails and stays marked `todo`, now with the bug id in the marker. Removing the marker before the fix would only turn the gate red.\n\n**Decision for you (BUG-158-n05):** how should the bookshop stay out of the self-map?\n1. **Skip only a root-level `examples/` (recommended):** this is the smallest change that matches the brief. Other repositories with a root `examples/` would lose it from their maps, so it needs a changelog entry.\n2. **Add a per-repository ignore setting:** nobody else's map changes, but it adds a public option to document and support.\n3. **Move the app to `tests/examples/bookshop`:** this works with today's rule and needs no scanner change. The demo is harder to find, and P23.6-n05's paths would have to change.\n\nOptions 1 and 2 need a fix task that covers `scripts/lib/prescan/inventory.mjs`, and option 1 also needs the `pc18` test checked. Once the fix lands, the `todo` marker comes off `ex4`.\n\n## Findings\n\n| Id | Status |\n| --- | --- |\n| BUG-158-n05 (med) | Open, waiting for your decision |\n| BUG-159-n05 (med), tables in `.sql` migrations not extracted | Open, no fix task yet |\n| BUG-160-n05 (low), `fetch` calls not extracted | Open, no fix task yet |\n| P23-R12 (low), nothing fails while BUG-158-n05 is open | Partly addressed by `ex5`, which guards the committed map but not prescan itself |\n| P23-R13 (low), app not type-checked and its SQL not run | Open, unchanged this round |\n\n## Dependants\nNone of the four changed, and all are still correct, because each matches only on the word \"bookshop\":\n- **`tests/fixtures/repos/python-api/app/auth.py`:** the word is in its own docstring.\n- **`tests/prescan-python.test.mjs`:** it reads only the `python-api` fixture.\n- **`tests/fixtures/repos/node-api/README.md`** and **`tests/fixtures/repos/python-api/README.md`:** each describes its own made-up shop.\n- **`tests/examples.test.mjs`:** this is a new file that nothing else names.\n\nEverything is left uncommitted.\n\n{\"1\": {\"delivered\": false, \"reason\": \"Three of the four entries pass in tests/examples.test.mjs (ex1 line 15, ex2 line 22, ex3 line 34), and ex5 (line 42) now asserts that the committed self-map holds nothing of examples/bookshop. The fourth entry, that prescan's inventory skips examples/bookshop as test data, is still not true: prescan skips an examples directory only below a tests or fixtures directory. ex4 (line 54) asserts it as a todo. Fixing it changes a released skip rule, adds a public option or moves the app, which is the owner's decision on BUG-158-n05, and none is recorded.\"}}",
+              "diffPaths": [
+                "examples/bookshop/.github/workflows/ci.yml",
+                "examples/bookshop/Dockerfile",
+                "examples/bookshop/README.md",
+                "examples/bookshop/db/migrations/001_catalog.sql",
+                "examples/bookshop/db/migrations/002_orders.sql",
+                "examples/bookshop/db/migrations/003_payments.sql",
+                "examples/bookshop/docker-compose.yml",
+                "examples/bookshop/package.json",
+                "examples/bookshop/src/api/input.ts",
+                "examples/bookshop/src/api/routes/books.ts",
+                "examples/bookshop/src/api/routes/orders.ts",
+                "examples/bookshop/src/api/server.ts",
+                "examples/bookshop/src/clients/mail-provider.ts",
+                "examples/bookshop/src/clients/payment-provider.ts",
+                "examples/bookshop/src/config.ts",
+                "examples/bookshop/src/db/pool.ts",
+                "examples/bookshop/src/errors.ts",
+                "examples/bookshop/src/queues/queues.ts",
+                "examples/bookshop/src/repositories/catalog.repository.ts",
+                "examples/bookshop/src/repositories/orders.repository.ts",
+                "examples/bookshop/src/repositories/payments.repository.ts",
+                "examples/bookshop/src/services/catalog.service.ts",
+                "examples/bookshop/src/services/orders.service.ts",
+                "examples/bookshop/src/services/payments.service.ts",
+                "examples/bookshop/src/worker/handlers.ts",
+                "examples/bookshop/src/worker/index.ts",
+                "examples/bookshop/tsconfig.json",
+                "examples/bookshop/web/api.js",
+                "examples/bookshop/web/index.html",
+                "examples/bookshop/web/main.js",
+                "tests/examples.test.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [
+                "tests/examples.test.mjs: examples/bookshop exists with a README that says it is a fictional demo; its migrations declare at least five tables with at least four foreign keys; the root package.json has no dependencies; prescan's inventory of this repository skips examples/bookshop as test data - no case id bound (`casesAdded[0]` is absent or not an id)"
+              ],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-18T17:25:44Z",
+            "at": "2026-12-18T17:42:17Z",
+            "return": {
+              "findings": [
+                {
+                  "id": 1,
+                  "severity": "med",
+                  "file": "tests/examples.test.mjs:52-61",
+                  "issue": "contradicts task clause: \"prescan already skips examples/ as test data, so the self-map does not change; assert that.\" The premise is false. scripts/lib/prescan/inventory.mjs:73-77 skips `examples` only below a tests, test, __tests__ or fixtures directory (pc18 in tests/prescan-core.test.mjs:657 pins this), so examples/bookshop would be inventoried as product code. The diff therefore does not deliver the fourth tests.add entry, \"prescan's inventory of this repository skips examples/bookshop as test data\". The assertion sits in ex4 as a `todo`. I ran `node --test tests/examples.test.mjs`: pass 4, fail 0, todo 1, and ex4 fails on the 30 bookshop files in the inventory. A failing todo test does not fail `node --test`, so the recorded gate is green while the clause is unmet. The next `/archmap:build` will pull the example into the self-map. Only ex5's text check on the committed files would then turn red.",
+                  "resolution": "Settle BUG-158-n05 with the owner, because it changes a released skip rule, adds a public option or moves the app. Then land the fix task. For a root-only skip that means `inventory.mjs` plus a check of pc18, and a changelog entry. Remove the `todo` marker from ex4 in the same task. Until then the task is not done, and a green gate must not be read as the clause delivered."
+                },
+                {
+                  "id": 2,
+                  "severity": "low",
+                  "file": "tests/examples.test.mjs:15-39",
+                  "issue": "The task's `testsAdded` entry carries no case id, so the drive cannot bind ex1 to ex5 to it. The tests also read files only, so ex1 to ex3 and ex5 check static properties and do not exercise prescan. ex5 is the only guard on the self-map and covers only the committed files. Nothing guards a rebuilt map while BUG-158-n05 is open.",
+                  "resolution": "When BUG-158-n05 is fixed, file the case ids against the entries. ex4, without its todo, then covers the rebuilt-map outcome."
+                },
+                {
+                  "id": 3,
+                  "severity": "low",
+                  "file": "examples/bookshop/src/clients/payment-provider.ts:15",
+                  "issue": "The demo's lineage and CRUD value depends on prescan extracting tables from `.sql` migrations and `fetch` calls. The writer logged both as open bugs, BUG-159-n05 and BUG-160-n05, with no fix task. If they stay open, the second demo map will show no database lineage, which was the reason the owner asked for this example.",
+                  "resolution": "Give BUG-159-n05 and BUG-160-n05 fix tasks and drive them to done, before the phase relies on the bookshop map. P23-R13 (the app is not type-checked and its SQL is not run) stays an accepted low item."
+                }
+              ],
+              "preExisting": [],
+              "intent": {
+                "answer": "diverges",
+                "note": "The app part of the task is done. I opened the files and counted 29 under examples/bookshop plus the test file. The task asked for \"about 20 to 30 files\". The TypeScript API, services and repositories are there. So are 3 migration files declaring 7 tables with 7 foreign keys, a BullMQ worker with an order-placed to reserve to email flow, an HTTP payment client, a mail client, a web client, docker-compose.yml (api, worker, postgres, redis) and a CI workflow. The README says it is a fictional demo that is never run and that its dependencies are never installed by this repository. I found no real company names; the hosts are `.example`. The clause \"prescan already skips examples/ as test data, so the self-map does not change; assert that\" is not met. prescan does not skip a top-level examples/, and the assertion is a non-failing `todo` (tests/examples.test.mjs:54). The clause and the diff differ here, and the writer's own claim agrees (`\"delivered\": false`). The filed `outcome` is a generic stub that names the files and says red-first could-not-prove. It does not contradict the diff, but it also does not say that the fourth entry is undelivered. That is stated only in `writerClaim`. Of the four listed dependants, tests/fixtures/repos/python-api/app/auth.py:1, tests/prescan-python.test.mjs:10 and the two fixture READMEs mention \"bookshop\" only as a word. All four are unchanged and still correct. Nothing names tests/examples.test.mjs.",
+                "missing": [],
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "The filed redFirst.status is could-not-prove, with the basis verbatim: \"tests/examples.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths\". That is a stated refusal, so the word holds. No red run was shown. I did not run the test against the unfixed code. My run of `node --test tests/examples.test.mjs` is only after the change, and ex4 fails there as a todo.",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project, so the question is not asked."
+              },
+              "verdict": "findings",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-18T17:25:44Z",
+                "round": 2,
+                "tag": "2026-12-18T17:25:44Z round 2 sha256:b074c1fa09bf12b83467b326da4102627f18b0bd3d220077328ec340e1734eb2",
+                "returnDigest": "sha256:3e134e00402220c8141c534998c2f8e94664c09cc1bf5312efa8b5be34e4af22"
+              }
+            }
+          }
         },
         {
           "id": "P23.6-n05",
@@ -50235,6 +50667,67 @@
         "docs/media/data.png"
       ],
       "taskId": "P23.6-n05",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-158-n05",
+      "title": "prescan inventories a top-level examples/ directory as the product, so the demo app enters the self-map",
+      "status": "open",
+      "severity": "med",
+      "reportedAt": "2026-12-18T17:30:25Z",
+      "reportedBy": null,
+      "description": "P23.5-n05 states that prescan already skips examples/ as test data. It does not: testDataOf skips an examples or samples directory only below a tests, test, __tests__ or fixtures directory, and pc18 pins that a product directory of that name is kept. The next build of the self-map would therefore take in examples/bookshop and its stacks. Skipping a top-level examples/ changes a released rule for every repository, so it is an owner decision. Case ex4 in tests/examples.test.mjs holds the wanted behaviour as a todo.",
+      "repro": "node scripts/prescan.mjs . and look for examples/** in areas[].globs and in skipped.dirs",
+      "expected": "examples/bookshop is listed under skipped as test data and reaches no area",
+      "actual": "examples/** is part of the misc area and is absent from skipped",
+      "files": [
+        "scripts/lib/prescan/inventory.mjs",
+        "scripts/prescan.mjs",
+        "tests/prescan-core.test.mjs",
+        "tests/examples.test.mjs"
+      ],
+      "taskId": null,
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-159-n05",
+      "title": "Tables declared in .sql migrations are not extracted in a repository without Python files",
+      "status": "open",
+      "severity": "med",
+      "reportedAt": "2026-12-18T17:30:27Z",
+      "reportedBy": null,
+      "description": "Only the python extractor reads .sql files, and it is active only when the repository holds a .py file. A TypeScript service with plain SQL migrations gets no table, column or foreign key from them: the extract of examples/bookshop has 0 entities although its migrations declare 7 tables. The ER view of the demo map (P23.6-n05) then depends on the explorers alone.",
+      "repro": "node scripts/prescan.mjs . --scope examples/bookshop and read extracts.node-backend.entities and the ddl rows of sqlTables",
+      "expected": "The seven tables of db/migrations are extracted with their columns and foreign keys",
+      "actual": "No entity and no ddl row; there is no python extract",
+      "files": [
+        "scripts/lib/prescan/node-backend.mjs",
+        "scripts/lib/prescan/python.mjs",
+        "scripts/lib/prescan/generic.mjs"
+      ],
+      "taskId": null,
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-160-n05",
+      "title": "fetch calls of a plain JavaScript client and of a Node service are not extracted unless a frontend framework is detected",
+      "status": "open",
+      "severity": "low",
+      "reportedAt": "2026-12-18T17:30:36Z",
+      "reportedBy": null,
+      "description": "Outbound HTTP calls of .ts and .js files come only from the ts-frontend extractor, which runs only when a frontend stack is detected. In examples/bookshop neither the fetch calls of web/api.js to the API nor those of src/clients/ to the payment and mail providers reach the extract, so no client-to-route link is made by script.",
+      "repro": "node scripts/prescan.mjs . --scope examples/bookshop and look for a ts-frontend extract",
+      "expected": "The fetch calls are extracted, and those to /api/ are linked to their routes",
+      "actual": "No ts-frontend extract and no HTTP call row",
+      "files": [
+        "scripts/lib/prescan/ts-frontend.mjs",
+        "scripts/lib/prescan/node-backend.mjs",
+        "scripts/prescan.mjs"
+      ],
+      "taskId": null,
       "fixedIn": null,
       "notes": null
     }
