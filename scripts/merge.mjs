@@ -2623,12 +2623,28 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
     // owner in this area, the paths the cited lines name are read at meta.commit and counted: exactly one owning node.
     const PATH_TOKEN = /[\w@.+-]+(?:\/[\w@.+-]+)*\.[A-Za-z0-9]+/g;
     const ownerOf = new Map();
-    const namedOwner = (area, e, caller) => {
+    // The one node of `area` with an evidence range on `path` that holds all of `lines`; null when none or several do.
+    const holder = (area, path, lines) => {
+      const m = typeof lines === 'string' ? LINES.exec(lines) : null;
+      if (m === null) return null;
+      const start = Number(m[1]);
+      const end = m[2] === undefined ? start : Number(m[2]);
+      const holding = areaIds(area).filter((nid) =>
+        list(nodes.get(nid).evidence).some((c) => {
+          const r = isObj(c) && typeof c.path === 'string' && c.path.replace(/^(\.\/)+/, '') === path && typeof c.lines === 'string' ? LINES.exec(c.lines) : null;
+          return r !== null && Number(r[1]) <= start && end <= Number(r[2] ?? r[1]);
+        }));
+      return holding.length === 1 ? holding[0] : null;
+    };
+    const namedOwner =(area, e, caller) => {
       if (!ownerOf.has(area)) ownerOf.set(area, nodeResolver(new Map(areaIds(area).map((nid) => [nid, nodes.get(nid)]))));
       const owner = ownerOf.get(area);
       const cited = new Set();
       for (const cite of list(e.evidence)) {
-        const id = isObj(cite) && typeof cite.path === 'string' ? owner(cite.path.replace(/^(\.\/)+/, '')) : null;
+        const cpath = isObj(cite) && typeof cite.path === 'string' ? cite.path.replace(/^(\.\/)+/, '') : null;
+        // several nodes of the area cite one file (compose services in docker-compose.yml): the owner is the node whose
+        // cited range holds the edge's lines, not the owner by path
+        const id = cpath === null ? null : (holder(area, cpath, cite.lines) ?? owner(cpath));
         if (id !== null && id !== caller) cited.add(id);
       }
       if (cited.size === 1) return [...cited][0];

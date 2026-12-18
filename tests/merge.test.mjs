@@ -816,6 +816,28 @@ test('m31 an edge to area:<id> whose evidence lines, read at meta.commit, name a
   assert.deepEqual(flipped.edges, withRepo.edges, 'fragment order does not change the edges');
 });
 
+test('m31b an area:root edge citing docker-compose.yml line 21 starts at the service citing 19-34, not at the one citing 3-17', () => {
+  const compose = (id, lines) => node(id, { zone: 'z', kind: 'service', paths: ['docker-compose.yml'], evidence: ev('docker-compose.yml', lines) });
+  const frags = () => [
+    frag('root', {
+      nodes: [compose('api', '3-17'), compose('worker', '19-34'), compose('postgres', '36-50')],
+      coverage: ['docker-compose.yml'],
+    }),
+    frag('src', {
+      nodes: [node('worker-app', { zone: 'z', paths: ['src/worker/**'], evidence: ev('src/worker/main.js', '1-5') })],
+      edges: [
+        { id: 'root-starts-worker', from: 'area:root', to: 'worker-app', type: 'call', desc: 'compose runs the worker', evidence: ev('docker-compose.yml', '21'), confidence: 'verified' },
+        { id: 'root-mounts', from: 'area:root', to: 'worker-app', type: 'call', desc: 'a mount of the postgres block', evidence: ev('docker-compose.yml', '44-45'), confidence: 'inferred' },
+      ],
+    }),
+  ];
+  const edge = (model, id) => model.edges.find((x) => x.id === id);
+  const model = merge({ fragments: frags(), meta: META }).model;
+  assert.equal(edge(model, 'root-starts-worker').from, 'worker', 'line 21 lies in the 19-34 range');
+  assert.equal(edge(model, 'root-mounts').from, 'postgres', 'lines 44-45 lie in the 36-50 range');
+  assert.deepEqual(merge({ fragments: frags().reverse(), meta: META }).model.edges, model.edges, 'fragment order does not change the edges');
+});
+
 test('m19b a reference that resolves to nothing is dropped with one dropped-ref row each, and the merge still exits 0 and writes a valid model', () => {
   const { r, model } = runDir(refFrags());
   assert.equal(r.status, 0, r.stderr);
