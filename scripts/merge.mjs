@@ -3017,6 +3017,38 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
       if (list(n.sub).some((x) => joinedInto.has(x))) n.sub = [...new Set(n.sub.map(joined))].filter((x) => x !== n.id);
     }
   }
+  // BUG-171: explorers of two areas that report one relation (same from, to and type) under different ids give one edge:
+  // the first id (in id order) keeps its own fields and takes the evidence of the other areas' edges (and async when
+  // any is); one normalisation row of area "merge" names the edges folded into it. Only edges this run's fragments
+  // brought are looked at, and only across areas: a second edge of the keeper's own area, or of any area that already
+  // had one folded, stays as that explorer wrote it.
+  {
+    const same = new Map();
+    for (const [id, e] of [...edges].sort((a, b) => cmp(a[0], b[0]))) {
+      if (!origin.edges.has(id)) continue;
+      const k = `${e.from}\u0000${e.type}\u0000${e.to}`;
+      if (!same.has(k)) same.set(k, []);
+      same.get(k).push(id);
+    }
+    for (const ids of [...same.values()].sort((a, b) => cmp(a[0], b[0]))) {
+      if (ids.length < 2) continue;
+      const keep = ids[0];
+      const seen = new Set([origin.edges.get(keep)]);
+      const folded = [];
+      for (const id of ids.slice(1)) {
+        const area = origin.edges.get(id);
+        if (seen.has(area)) continue; // an area's own further edge stays
+        seen.add(area);
+        folded.push(id);
+      }
+      if (folded.length === 0) continue;
+      const edge = edges.get(keep);
+      edge.evidence = [keep, ...folded].map((id) => list(edges.get(id).evidence)).reduce(unionEvidence, []);
+      if ([keep, ...folded].some((id) => edges.get(id).async === true)) edge.async = true;
+      for (const id of folded) edges.delete(id);
+      sources.push({ area: 'merge', type: 'normalisation', edge: keep, merged: folded, note: `edges ${folded.join(', ')} folded into ${keep}: one edge per from, to and type across areas` });
+    }
+  }
   // a foreign key that names its table (an explorer's field) means the entity of that name, whatever its id is now
   {
     const resolve = entityResolver(entities);

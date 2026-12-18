@@ -3765,3 +3765,28 @@ test('m57j deploy edges to three joined stores collapse to one edge carrying the
   assert.equal(new Set(keys).size, keys.length, 'one edge per from, to and type');
   rmSync(repo.dir, { recursive: true, force: true });
 });
+
+// BUG-171-n05: one edge per from, to and type across areas; an area's own edges stay as it wrote them
+test('m57k two areas\' deploy edges between the same nodes collapse to one carrying both evidences, and two edges of one area stay', () => {
+  const a = node('a', { paths: ['a/**'], evidence: ev('a/a.js') });
+  const b = node('b', { paths: ['b/**'], evidence: ev('b/b.js') });
+  const c = node('c', { paths: ['c/**'], evidence: ev('c/c.js') });
+  const edge = (id, from, to, type, lines) => ({ id, from, to, type, desc: `${from} ${type} ${to}`, confidence: 'verified', evidence: ev(`${from}/${from}.js`, lines) });
+  const frags = [
+    frag('one', { nodes: [a, b], edges: [edge('a-deploy-b', 'a', 'b', 'deploy', '1-2'), edge('a-deploy-b-again', 'a', 'b', 'deploy', '3-4'), edge('a-calls-b', 'a', 'b', 'calls', '5-6')] }),
+    frag('two', { nodes: [c], edges: [{ ...edge('b-deployed-by-a', 'a', 'b', 'deploy', '7-8'), async: true }] }),
+  ];
+  const { model } = merge({ fragments: frags, meta: META });
+  const deploys = model.edges.filter((e) => e.from === 'a' && e.to === 'b' && e.type === 'deploy');
+  assert.equal(deploys.length, 2, deploys.map((e) => e.id).join());
+  assert.ok(!model.edges.some((e) => e.id === 'b-deployed-by-a'), 'the second area\'s edge is folded away');
+  const kept = deploys.find((e) => e.id === 'a-deploy-b');
+  assert.ok(kept, 'the first id survives');
+  for (const lines of ['1-2', '7-8']) assert.ok(kept.evidence.some((x) => x.lines === lines), `keeps lines ${lines}`);
+  assert.equal(kept.async, true);
+  assert.ok(deploys.some((e) => e.id === 'a-deploy-b-again' && e.evidence.length === 1 && e.evidence[0].lines === '3-4'), 'the same area\'s own second edge is untouched');
+  const row = model.meta.sources.find((s) => s.area === 'merge' && s.type === 'normalisation' && s.edge === 'a-deploy-b');
+  assert.ok(row, 'a normalisation row names the surviving edge');
+  assert.deepEqual(row.merged, ['b-deployed-by-a']);
+  assert.ok(model.edges.some((e) => e.id === 'a-calls-b'), 'an edge of another type stays');
+});
