@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Case ids (l1, l2, ...) lead every title so the suite prints them first.
@@ -12,6 +12,10 @@ const CLI = fileURLToPath(new URL('../scripts/layout.mjs', import.meta.url));
 const MODEL = fileURLToPath(new URL('./fixtures/golden/architecture.model.json', import.meta.url));
 const model = JSON.parse(readFileSync(MODEL, 'utf8'));
 const lazy = () => import('../scripts/layout.mjs');
+// the layout's sources: the entry and every module under scripts/layout/, [path from scripts/, text]
+const LAYOUT_DIR = fileURLToPath(new URL('../scripts/layout/', import.meta.url));
+const moduleFiles = () => readdirSync(LAYOUT_DIR).filter((f) => f.endsWith('.mjs')).sort();
+const layoutSources = () => [['layout.mjs', readFileSync(CLI, 'utf8')], ...moduleFiles().map((f) => [`layout/${f}`, readFileSync(join(LAYOUT_DIR, f), 'utf8')])];
 // the model builders live in tests/helpers/layout-fixtures.mjs (shared with the golden snapshots of tests/layout-golden.test.mjs)
 import { hubModel, spokeModel, prefixModel, singlesModel, corridorModel, erClusters, erHub, erChain, sparseModel, twoZoneModel,
   SRC_FEATURES, SRC_SHARED, GROUPED_FIXTURES } from './helpers/layout-fixtures.mjs';
@@ -567,7 +571,10 @@ test('l15 unroutedNotes names each state with unrouted lines, and design.md no l
 test('l17 the module exports no mutable router: the stand-in router is a parameter of one group-state call, and a call without it is untouched by a call with it', async () => {
   const mod = await lazy();
   assert.ok(!('ROUTING' in mod), 'no exported ROUTING object');
-  assert.ok(!/export const ROUTING|ROUTING\./.test(readFileSync(CLI, 'utf8')), 'layout.mjs keeps no mutable router seam');
+  for (const [file, src] of layoutSources()) {
+    assert.ok(!/export const ROUTING|ROUTING\./.test(src), `${file} keeps no mutable router seam`);
+    assert.ok(!/export (let|var)\b/.test(src), `${file} exports no binding that can be reassigned`);
+  }
   const before = JSON.stringify(await overviewState());
   assert.ok((await overviewState({ route: () => null })).unrouted?.length > 0, 'the stand-in router records lines');
   assert.equal(JSON.stringify(await overviewState()), before, 'the stand-in leaves no trace on the next call');
@@ -660,9 +667,10 @@ test('l16 layoutModel takes no groupOrder option: the placement by relation weig
   for (const groupOrder of ['name', 'flow']) {
     assert.equal(JSON.stringify(await layoutModel(m, { groupOrder })), plain, `groupOrder: '${groupOrder}' changes nothing`);
   }
-  const src = readFileSync(CLI, 'utf8');
-  assert.ok(!src.includes('groupOrder'), 'layout.mjs no longer mentions groupOrder');
-  assert.ok(!/order === 'weight'|order === 'name'/.test(src), 'layout.mjs keeps no order branch');
+  for (const [file, src] of layoutSources()) {
+    assert.ok(!src.includes('groupOrder'), `${file} does not mention groupOrder`);
+    assert.ok(!/order === 'weight'|order === 'name'/.test(src), `${file} keeps no order branch`);
+  }
 });
 
 test('l19 in a grouped view with 4 groups over 3 zones and 8 aggregated relations, no two aggregated lines share a segment, no line crosses a box that is not its end, and count badges keep a minimum gap and sit on their own line', async () => {
@@ -1512,4 +1520,38 @@ test('l45 every state that still crowds after the regular widening passes takes 
     assert.equal(stats.crowding, shared.length + under.length, `${at}: the layout counts what the tests count`);
     assert.equal(stats.crowding, Math.min(regular, ...extra), `${at}: the least crowded pass is the state (${read})`);
   }
+});
+
+// P22.4: the leaf regions of scripts/layout.mjs are modules of their own under scripts/layout/; the entry keeps the group state, the public
+// API and the CLI, and every name it exported when it was one file.
+const LAYOUT_MODULES = ['badges', 'crowding', 'elk', 'er', 'geometry', 'grouping', 'lanes', 'packing', 'routing', 'seeded'];
+const ENTRY_EXPORTS = ['BADGE_GAP', 'BADGE_H', 'BADGE_SHIFT', 'CROWD_SHARE', 'ER_WRAP_FACTORS', 'FRAME_PAD', 'GROUP_EDGES_MIN', 'GROUP_NODES_MIN',
+  'GROUP_SIZE_MAX', 'GROUP_TARGET', 'LABEL_CHAR', 'LAYOUT_SCHEMA_VERSION', 'PACK_W', 'PEER_GAP', 'WIDEN_EXTRA', 'WIDEN_GROWTH', 'WIDEN_PASSES',
+  'badgeWidth', 'crowdingOf', 'folderGroups', 'growthRungs', 'layoutGroupState', 'layoutModel', 'routePts', 'searchErWrap', 'segInside',
+  'sharedLength', 'unroutedNotes', 'viewProjection'];
+
+test('l46 scripts/layout/ holds the leaf modules of the layout, each importing only node: built-ins, the vendored ELK bundle or a sibling and never the entry, and scripts/layout.mjs exports every name it did as one file', async () => {
+  const files = moduleFiles();
+  for (const name of LAYOUT_MODULES) assert.ok(files.includes(`${name}.mjs`), `scripts/layout/${name}.mjs exists (found ${files.join(', ')})`);
+  const ELK_BUNDLE = fileURLToPath(new URL('../assets/viewer/elk.bundled.js', import.meta.url));
+  const siblings = new Set(files.map((f) => join(LAYOUT_DIR, f)));
+  let bundled = 0;
+  for (const f of files) {
+    const path = join(LAYOUT_DIR, f);
+    const code = readFileSync(path, 'utf8').replace(/^\s*\/\/.*$/gm, '');
+    // static imports and re-exports (from '...'), bare imports, dynamic imports and require calls
+    const specs = [...code.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\(\s*)(['"`])([^'"`]+)\1/g)].map((m) => m[2]);
+    for (const spec of specs) {
+      if (spec.startsWith('node:')) continue;
+      assert.ok(spec.startsWith('.'), `${f} imports the package ${spec}`);
+      const target = resolve(dirname(path), spec);
+      assert.notEqual(target, CLI, `${f} imports the entry`);
+      if (target === ELK_BUNDLE) { bundled++; continue; }
+      assert.ok(siblings.has(target), `${f} imports ${relative(LAYOUT_DIR, target)}, which is no sibling module`);
+    }
+    await import(new URL(`../scripts/layout/${f}`, import.meta.url)); // each loads on its own
+  }
+  assert.equal(bundled, 1, 'one module loads the vendored ELK bundle');
+  const mod = await lazy();
+  for (const name of ENTRY_EXPORTS) assert.notEqual(mod[name], undefined, `scripts/layout.mjs exports ${name}`);
 });
