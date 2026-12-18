@@ -38981,7 +38981,258 @@
         "findings": []
       },
       "summary": null,
-      "tasks": []
+      "tasks": [
+        {
+          "id": "P22.1",
+          "title": "Layout fixtures module and golden snapshots of grouped layouts",
+          "status": "pending",
+          "description": "No committed output covers the grouped-view code of scripts/layout.mjs (packing, routing, badges, drawing choice): the golden model has 34 nodes, below GROUP_NODES_MIN, and docs/architecture/architecture.layout.json has no grouped view; readme r13 only pins that ungrouped layout. P22 refactors exactly that code, so first pin it. Move the model builders hubModel, spokeModel, prefixModel, singlesModel, corridorModel, erClusters, erHub, erChain, sparseModel and twoZoneModel out of tests/layout.test.mjs into tests/helpers/layout-fixtures.mjs (pure, deterministic, exported; layout.test.mjs imports them, its assertions unchanged). Add a hub variant from a second LCG seed so later invariants run over more than one hub. Commit one snapshot per grouped fixture under tests/fixtures/layout/ (stable key order, newline at end) and a write mode (node tests/helpers/layout-fixtures.mjs --write) that regenerates them. Zero npm dependencies, Node 18. No change to scripts/.",
+          "files": [
+            "tests/helpers/layout-fixtures.mjs",
+            "tests/layout.test.mjs",
+            "tests/layout-golden.test.mjs",
+            "tests/fixtures/layout"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [
+              "tests/layout-golden.test.mjs: lg1 for each grouped fixture (hub, spoke, prefix, singles, corridor, plus the hub built from a second LCG seed) layoutModel output equals the committed tests/fixtures/layout/<name>.layout.json byte for byte, and two runs are identical; lg2 the snapshots are rewritten only by running node tests/helpers/layout-fixtures.mjs --write, never by a test"
+            ],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "med",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": []
+        },
+        {
+          "id": "P22.2",
+          "title": "Fix BUG-138-ng0: layout tests assert invariants over several fixtures",
+          "status": "pending",
+          "description": "BUG-138-ng0 (P20-R64): l31 and other layout tests pin exact counts, group ids (src/core, src/shared), state names (administration, core) and per-fixture maxima (HUB_OPEN_*_MAX = 0, HUB_STATE_H_MAX, STATE_H_MAX, SINGLES, L44_STATES) of the one hub fixture, so a correct routing change breaks them. Expected: the gate asserts properties that hold for any grouped input, over all fixtures of tests/helpers/layout-fixtures.mjs; exact bytes are pinned once, by the P22.1 snapshots. Actual: properties are checked only where one fixture happens to show them. Where a test needs a state that exercises a path (pruned-and-kept, extra widening passes), find it by searching the fixtures with the layout own stats and assert the property for every state found, failing only if no fixture exercises the path at all. Keep l43 (searchErWrap on synthetic aspect functions) as is: it specifies the search. Do not touch the CPU and work budgets here (l22, l25, l26, CPU parts of l27/l27b/d/e, l31 probe count): P22.3 moves them. A constant a test now copies may be exported from scripts/layout.mjs (add it to files with the scope verb if needed), with no behaviour change.",
+          "files": [
+            "tests/layout.test.mjs",
+            "tests/helpers/layout-fixtures.mjs",
+            "scripts/layout.mjs"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [
+              "tests/layout.test.mjs: the grouped-view tests (l11, l20, l21, l23, l24, l27, l27f, l28, l29, l31, l38, l44, l45) run over every grouped fixture of tests/helpers/layout-fixtures.mjs and assert properties - no aggregated line crosses a box that is not its end, no count badge over a box or another badge, each state deterministic and within PACK_W wide, a tighter growth cap never makes a state taller, the drawing chosen has the least crowding of the passes tried, stats.repairs is the kept drawing repairs, heights bounded relative to the overview - instead of exact counts, named group ids or state names of the hub fixture; layout constants (BADGE_H, PEER_GAP, BADGE_GAP, label char width, regular passes) are imported from scripts/layout.mjs, not copied"
+            ],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "opus",
+          "skills": [],
+          "risk": "med",
+          "blockedBy": [],
+          "dependsOn": [
+            "P22.1"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-138-ng0",
+          "notes": [
+            {
+              "at": "2026-12-18T09:27:45Z",
+              "text": "regression, not tdd: every file BUG-138-ng0 names is a test file (tests/layout.test.mjs), so the defect is in the test itself and a red-first run at HEAD would pass with the fixed test; the gate proves it by the suite running"
+            }
+          ]
+        },
+        {
+          "id": "P22.3",
+          "title": "Layout benchmark: CPU and work budgets leave the test gate",
+          "status": "pending",
+          "description": "CPU time and work counts are machine and tuning dependent, so as gate bounds they fail correct changes (BUG-141 made the CPU ones report-only on CI with cpuBound). Move them out of the gate: tests/bench/layout.bench.mjs (not matched by the node --test default patterns) lays out every grouped fixture of tests/helpers/layout-fixtures.mjs and the ER fixtures, records per fixture passes, routings, searches, repairs, ER passes and CPU ms, prints a deterministic table plus JSON (--json), and with --assert compares against tests/bench/layout-budgets.json (the current l22 HUB_PASS_BUDGET 62, HUB_ROUTE_BUDGET 3294, STATE_PASSES_MAX 6, l26 HUB_SEARCH_MAX 760000, l25 SPOKE_REPAIRS_MAX 2, l27 HUB_CAP_CPU_MAX_MS 10000, l27b/d/e HUB_CAP_ALL_CPU_MAX_MS 14000, l31 L31_PROBE_MAX 10) and exits 1 naming each budget exceeded. Remove those bounds, cpuBound and CPU_BUDGETS_ASSERTED from tests/layout.test.mjs; keep every behaviour property those tests also assert (stats change nothing in the output, the cap monotonicity, l35 the ER search stopping early, l42 no fresh ELK run on a dense seeded layout). Add a short paragraph to docs/design.md section 10 (Verification) on how and when to run the benchmark. Zero npm dependencies, Node 18, no change to scripts/.",
+          "files": [
+            "tests/layout.test.mjs",
+            "tests/bench/layout.bench.mjs",
+            "tests/bench/layout-budgets.json",
+            "tests/bench.test.mjs",
+            "docs/design.md"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/bench.test.mjs: b1 the benchmark module measures the spoke fixture and its passes, routings, searches and repairs equal the layout stats of the same run, and measuring changes nothing in the output; b2 node tests/bench/layout.bench.mjs --assert exits 1 with a named line when a budget in a temporary budgets file is lowered below the measure and 0 when it holds; b3 tests/layout.test.mjs no longer holds cpuBound, CPU_BUDGETS_ASSERTED, process.cpuUsage or any HUB_*_BUDGET, HUB_SEARCH_MAX or SPOKE_REPAIRS_MAX bound"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "med",
+          "blockedBy": [],
+          "dependsOn": [
+            "P22.2"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": []
+        },
+        {
+          "id": "P22.4",
+          "title": "Split layout.mjs: leaf modules move to scripts/layout/",
+          "status": "pending",
+          "description": "scripts/layout.mjs is 2990 lines. Move its leaf regions, unchanged in behaviour, into ES modules under scripts/layout/: geometry (shared utils, sizes, rect helpers, seedOf and the routing geometry sidePoint..bowLine), elk (the createRequire of assets/viewer/elk.bundled.js, ELK_ROOT, collect, elkGraphLayout; the relative path becomes ../../assets/viewer/elk.bundled.js), er (relationKeys..portPoint, searchErWrap, ER_WRAP_FACTORS, layoutEr), seeded (ring offsets, park, Zones, parkNode, routeBetween, routePorts, layoutGraph, layoutViews, viewProjection), grouping (folderSegs, refineKeys, groupsBy, folderGroups and the GROUP_* constants), packing (rowsOf, setRows, gapKey, WIDEN_*, GROWTH_STEPS, weightedRows, PACK_W, growthRungs, LABEL_CHAR), routing (gridOf, searchBuffers, routeDetour, usedSegs and the lane, nudge, repair and residue constants), lanes (cornersOf..laneDetours), badges (BADGE_*, routeDrawn, alongPoly, pillOverlap, Point, placeBadges) and crowding (routePts, segInside, sharedLength, CROWD_SHARE, crowdingOf). Module-level caches (kept, ptsBox, gridKept, usedRead, runsKept) move with their users and stay module-private. Break the layoutViews -> layoutGroups cycle by passing the group layout in, or keep layoutGroups beside layoutGroupState, so no module imports the entry. layoutGroupStateAt, layoutGroupState, layoutGroups, layoutModel, unroutedNotes and the CLI stay in scripts/layout.mjs for this task (P22.5 splits the group state). The CLI path, exit codes and every export of scripts/layout.mjs keep working: commands/render.md and the skill call node scripts/layout.mjs. Behaviour unchanged: the P22.1 snapshots, readme r13 and the whole gate pass byte for byte. Zero npm dependencies, Node 18.",
+          "files": [
+            "scripts/layout.mjs",
+            "scripts/layout/geometry.mjs",
+            "scripts/layout/elk.mjs",
+            "scripts/layout/er.mjs",
+            "scripts/layout/seeded.mjs",
+            "scripts/layout/grouping.mjs",
+            "scripts/layout/packing.mjs",
+            "scripts/layout/routing.mjs",
+            "scripts/layout/lanes.mjs",
+            "scripts/layout/badges.mjs",
+            "scripts/layout/crowding.mjs",
+            "tests/layout.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/layout.test.mjs: l46 scripts/layout/ holds geometry, elk, er, seeded, grouping, packing, routing, lanes, badges and crowding modules, each imports only node: built-ins, the vendored ELK bundle or a sibling module, none imports scripts/layout.mjs, and scripts/layout.mjs re-exports every name it exported before; l16 and l17 scan the entry and every module under scripts/layout/ (no groupOrder branch, no exported mutable router) instead of the entry file alone"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "opus",
+          "skills": [],
+          "risk": "med",
+          "blockedBy": [],
+          "dependsOn": [
+            "P22.3"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": []
+        },
+        {
+          "id": "P22.5",
+          "title": "Split the group state: packing, routing, badges and drawing choice as functions, with a design note",
+          "status": "pending",
+          "description": "layoutGroupStateAt (about 680 lines) is one function of nested closures holding packing (joins, weight, measure, place, heldOf, bandsOf, widen), routing and the late detours (draw), the rebow, nudge, track repair, badge pass, residue pass and prune (finish) and the drawing-choice loop, all sharing closure state (out, typeN, groupIds, obstacles, detours, directs, used, made, sideMemo, stats). Turn it into stage functions over one explicit state object: packing stages into scripts/layout/packing.mjs, routing stages (draw, rebow, late detours, nudge, track repair, residue) into scripts/layout/routing.mjs, the badge pass into scripts/layout/badges.mjs, the pass loop and prune into scripts/layout/choice.mjs, with scripts/layout/group-state.mjs composing them and exporting layoutGroupState and layoutGroups; scripts/layout.mjs keeps layoutModel, unroutedNotes, the CLI and its re-exports. Keep evaluation order, floating-point operations and iteration order identical so output is byte-identical: the P22.1 snapshots, readme r13 and the whole gate pass unchanged. Add a short section to docs/design.md (Layout modules) and update section 4 (Repository layout) for scripts/layout/. Zero npm dependencies, Node 18.",
+          "files": [
+            "scripts/layout.mjs",
+            "scripts/layout/group-state.mjs",
+            "scripts/layout/packing.mjs",
+            "scripts/layout/routing.mjs",
+            "scripts/layout/badges.mjs",
+            "scripts/layout/choice.mjs",
+            "tests/layout.test.mjs",
+            "docs/design.md"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/layout.test.mjs: l47 the group state is built from exported stage functions (pack, route, place badges, choose drawing) in scripts/layout/ that take an explicit state object, and no function in scripts/layout/ is longer than 250 lines; the P22.1 snapshots, l27c (a reused group equals a fresh one) and the stats tests still pass unchanged; docs/design.md names each module under scripts/layout/ with its job and the order of the stages"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "opus",
+          "skills": [],
+          "risk": "med",
+          "blockedBy": [],
+          "dependsOn": [
+            "P22.4"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": []
+        },
+        {
+          "id": "P22.6",
+          "title": "Cleanup: cosmetic findings of P22",
+          "status": "pending",
+          "description": "Cosmetic findings of P22, batched (findings rule 5). BUG-142-38i: docs/roadmap.md lines 36-38 call the Explorer first step unreleased and point at the Unreleased changelog entry; the step shipped in 1.4.0 (CHANGELOG heading [1.4.0] - 2026-12-17). Name 1.4.0 as the release that delivered it. Further cosmetic findings of this phase are added here before sign-off.",
+          "files": [
+            "docs/roadmap.md"
+          ],
+          "tests": {
+            "mode": "gate-only",
+            "add": [],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": []
+        }
+      ]
     }
   ],
   "fileIndex": {
@@ -39101,7 +39352,10 @@
       "P20.50-ng0",
       "P20.52-ng0",
       "P20.60-ng0",
-      "P20.61-ng0"
+      "P20.61-ng0",
+      "P22.2",
+      "P22.4",
+      "P22.5"
     ],
     "tests/layout.test.mjs": [
       "P2.2",
@@ -39170,7 +39424,12 @@
       "P20.59-ng0",
       "P20.60-ng0",
       "P20.61-ng0",
-      "P20.64-ng0"
+      "P20.64-ng0",
+      "P22.1",
+      "P22.2",
+      "P22.3",
+      "P22.4",
+      "P22.5"
     ],
     "assets/viewer/template.html": [
       "P2.3",
@@ -40115,7 +40374,9 @@
       "BF8.26-v3w",
       "BF8.27-v3w",
       "BF9.13",
-      "P20.7"
+      "P20.7",
+      "P22.3",
+      "P22.5"
     ],
     "scripts/export.mjs": [
       "P7.1",
@@ -40497,7 +40758,8 @@
       "P12.5",
       "BF2.2-8q4",
       "P13.9",
-      "P20.7"
+      "P20.7",
+      "P22.6"
     ],
     "docs/release/marketplace-entry.json": [
       "P9.5"
@@ -40787,6 +41049,64 @@
     ],
     "tests/helpers/cdp.mjs": [
       "BF9.2"
+    ],
+    "tests/helpers/layout-fixtures.mjs": [
+      "P22.1",
+      "P22.2"
+    ],
+    "tests/layout-golden.test.mjs": [
+      "P22.1"
+    ],
+    "tests/fixtures/layout": [
+      "P22.1"
+    ],
+    "tests/bench/layout.bench.mjs": [
+      "P22.3"
+    ],
+    "tests/bench/layout-budgets.json": [
+      "P22.3"
+    ],
+    "tests/bench.test.mjs": [
+      "P22.3"
+    ],
+    "scripts/layout/geometry.mjs": [
+      "P22.4"
+    ],
+    "scripts/layout/elk.mjs": [
+      "P22.4"
+    ],
+    "scripts/layout/er.mjs": [
+      "P22.4"
+    ],
+    "scripts/layout/seeded.mjs": [
+      "P22.4"
+    ],
+    "scripts/layout/grouping.mjs": [
+      "P22.4"
+    ],
+    "scripts/layout/packing.mjs": [
+      "P22.4",
+      "P22.5"
+    ],
+    "scripts/layout/routing.mjs": [
+      "P22.4",
+      "P22.5"
+    ],
+    "scripts/layout/lanes.mjs": [
+      "P22.4"
+    ],
+    "scripts/layout/badges.mjs": [
+      "P22.4",
+      "P22.5"
+    ],
+    "scripts/layout/crowding.mjs": [
+      "P22.4"
+    ],
+    "scripts/layout/group-state.mjs": [
+      "P22.5"
+    ],
+    "scripts/layout/choice.mjs": [
+      "P22.5"
     ]
   },
   "bugs": [
@@ -43951,7 +44271,7 @@
     {
       "id": "BUG-138-ng0",
       "title": "Layout tests pin exact output of one hub fixture",
-      "status": "open",
+      "status": "in_progress",
       "severity": "med",
       "reportedAt": "2026-12-17T16:56:55Z",
       "reportedBy": null,
@@ -43962,7 +44282,7 @@
       "files": [
         "tests/layout.test.mjs"
       ],
-      "taskId": null,
+      "taskId": "P22.2",
       "fixedIn": null,
       "notes": null
     },
@@ -44034,6 +44354,22 @@
       "files": [
         "docs/roadmap.md"
       ],
+      "taskId": null,
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-143",
+      "title": "Task add prints a readers warning whose list is empty",
+      "status": "open",
+      "severity": "low",
+      "reportedAt": "2026-12-18T09:29:19Z",
+      "reportedBy": null,
+      "description": "Plugin-side (audit 4.0.0). audit-task.py add for a task declaring a doc file (docs/design.md, docs/roadmap.md) prints \"WARNING: <task> will not start until each reader below is answered - ...\" and then no reader at all, so the operator cannot tell which files to declare or waive. The same add with --dry-run prints no warning.",
+      "repro": "audit-task.py add <title> --phase P22 --files docs/roadmap.md --tests-mode gate-only docs/audit/audit-plan.json (P22.3, P22.5, P22.6)",
+      "expected": "The warning lists each reader file with the declared file it reads, and dry-run shows the same warning",
+      "actual": "The warning header is printed with an empty list; dry-run prints nothing",
+      "files": [],
       "taskId": null,
       "fixedIn": null,
       "notes": null
