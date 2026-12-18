@@ -1076,7 +1076,9 @@ test('l27c in every state of every grouped fixture a layout at several caps thro
   const orders = [caps, [...caps].reverse(), [0.3, 0.29, WIDEN_GROWTH, 0.3]]; // loosest first, tightest first, and a mixed one that repeats a cap
   const reused = new Map(GROUPED.map((fixture) => [fixture, folderGroups(fixtureOf(fixture).sub.nodes)]));
   let differ = 0;
+  const seen = new Set();
   for (const [i, { sub, fixture, id, name }] of ALL_STATES.entries()) {
+    seen.add(fixture);
     // afresh: the shipped run is asked for its stats, so it is laid out with no run kept; the other caps get a group object of their own
     const want = new Map([[WIDEN_GROWTH, JSON.stringify((await shippedOf(fixture, id)).st)]]);
     for (const growth of caps.slice(1)) want.set(growth, JSON.stringify(await layoutGroupState(sub, folderGroups(sub.nodes), id, { growth })));
@@ -1092,6 +1094,7 @@ test('l27c in every state of every grouped fixture a layout at several caps thro
     }
   }
   assert.ok(differ > 0, 'the caps draw every state of every fixture alike, so the check holds of nothing');
+  assert.deepEqual([...seen].sort(), [...GROUPED].sort(), 'a grouped fixture has no state, so the reused-group check skips it');
 });
 
 // BUG-131-ng0: monotonicity in the growth cap holds by construction, not on the 0.05 grid alone: growthRungs snaps a cap onto the ladder
