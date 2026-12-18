@@ -2,8 +2,9 @@
 // tests/helpers/layout-fixtures.mjs. CPU time and work counts depend on the machine and on the layout's tuning, so they are not bounds
 // of the test gate (tests/layout.test.mjs holds behaviour only); they are measured here and compared against tests/bench/layout-budgets.json.
 //
-//   node tests/bench/layout.bench.mjs                      the table of every target
-//   node tests/bench/layout.bench.mjs --json               the same measures as one JSON object
+//   node tests/bench/layout.bench.mjs                      the table of every target's work counts (the same text on every run)
+//   node tests/bench/layout.bench.mjs --cpu                the table, then the CPU time of every target (differs from run to run)
+//   node tests/bench/layout.bench.mjs --json               the work counts and the CPU time as one JSON object
 //   node tests/bench/layout.bench.mjs --assert             exit 1, naming each budget exceeded, when a measure is over its budget
 //   --budgets <file>   budgets to compare against (default: layout-budgets.json beside this file)
 //   --only <a,b,..>    run only the named targets (budgets of targets not run are skipped)
@@ -139,26 +140,28 @@ export function overBudget(rows, budgets) {
   return lines;
 }
 
-const COUNT_COLS = ['passes', 'routes', 'searched', 'repairs', 'maxStatePasses', 'erPasses', 'probes'];
+const COUNT_COLS = ['passes', 'routes', 'searched', 'repairs', 'maxStatePasses', 'erPasses', 'layouts', 'probes'];
 const cell = (v) => (v === undefined ? '-' : String(v));
-// Two blocks in fixed order: the work counts (exact, the same on every machine) and the CPU time (varies with the machine).
-export function table(rows) {
+// The work counts are exact and the same on every machine, so the default text is byte-stable; the CPU time is a second block, on request.
+export function table(rows, { cpu = false } = {}) {
   const names = Object.keys(rows), w = Math.max(6, ...names.map((n) => n.length));
   const head = ['target'.padEnd(w), ...COUNT_COLS.map((c) => c.padStart(14))].join(' ');
   const body = names.map((n) => [n.padEnd(w), ...COUNT_COLS.map((c) => cell(rows[n][c]).padStart(14))].join(' '));
-  const cpu = names.map((n) => `${n.padEnd(w)} ${String(Math.round(rows[n].cpuMs)).padStart(8)} ms`);
-  return [head, ...body, '', 'cpu time (machine dependent)', ...cpu].join('\n');
+  if (!cpu) return [head, ...body].join('\n');
+  const times = names.map((n) => `${n.padEnd(w)} ${String(Math.round(rows[n].cpuMs)).padStart(8)} ms`);
+  return [head, ...body, '', 'cpu time (machine dependent)', ...times].join('\n');
 }
 
 async function main(argv) {
-  const opts = { json: false, assert: false, budgets: BUDGETS_PATH, only: null };
+  const opts = { json: false, cpu: false, assert: false, budgets: BUDGETS_PATH, only: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--json') opts.json = true;
+    else if (a === '--cpu') opts.cpu = true;
     else if (a === '--assert') opts.assert = true;
     else if (a === '--budgets' && argv[i + 1]) opts.budgets = argv[++i];
     else if (a === '--only' && argv[i + 1]) opts.only = argv[++i].split(',').filter(Boolean);
-    else { console.error(`usage: node tests/bench/layout.bench.mjs [--json] [--assert] [--budgets <file>] [--only <target,..>]\nunknown argument: ${a}`); return 2; }
+    else { console.error(`usage: node tests/bench/layout.bench.mjs [--json] [--cpu] [--assert] [--budgets <file>] [--only <target,..>]\nunknown argument: ${a}`); return 2; }
   }
   let budgets = null;
   if (opts.assert) {
@@ -166,7 +169,7 @@ async function main(argv) {
   }
   let rows;
   try { rows = await measure(opts.only ?? undefined); } catch (e) { console.error(e.message); return 2; }
-  console.log(opts.json ? JSON.stringify({ targets: rows }, null, 1) : table(rows));
+  console.log(opts.json ? JSON.stringify({ targets: rows }, null, 1) : table(rows, opts));
   if (!opts.assert) return 0;
   const over = overBudget(rows, budgets);
   for (const line of over) console.error(`over budget - ${line}`);

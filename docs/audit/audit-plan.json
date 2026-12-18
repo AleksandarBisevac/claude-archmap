@@ -40589,7 +40589,7 @@
         {
           "id": "P22.7-1t1",
           "title": "Fix BUG-151-1t1: l27c checks the run cache over two named states of one hub fixture only",
-          "status": "in_progress",
+          "status": "done",
           "description": "BUG-151-1t1: l27c laid out two states of the hub fixture picked by group id, and its overview. Expected: it runs over every state of every grouped fixture, and HUB_CAP_STATES is used only by the CPU-bound l27 check. Actual: two named states and the overview. The rewrite of l27c is already made in the round that fixes BUG-138-ng0 (same file), so this task confirms it on the committed tree and closes the bug; change the test only if that check finds something missing.",
           "files": [
             "tests/layout.test.mjs"
@@ -40612,14 +40612,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "99619c7a02de",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches tests/layout.test.mjs; red-first not-attempted. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P22.7-1t1 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-18T10:41:21Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-18T10:54:04Z",
+          "verifiedBy": [
+            "tests/layout.test.mjs: l27c compares, for every state of every grouped fixture, the layout through a reused group object at several caps in several orders with a fresh one, and names no group id"
+          ],
           "bugId": "BUG-151-1t1",
           "notes": [
             {
@@ -40705,17 +40707,17 @@
                 "ms": 18401,
                 "round": 1,
                 "startedAt": "2026-12-18T10:53:34Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit 99619c7a02de",
+                "kind": "commit",
+                "ms": 723,
+                "startedAt": "2026-12-18T10:54:03Z"
               }
             ],
             "firstStartedAt": "2026-12-18T10:41:21Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-18T10:41:21Z",
-            "dirtyPaths": 2,
-            "record": "7423db7ec08fce5341db05370ce718e0"
-          },
           "sessions": [
             {
               "role": "writer",
@@ -40892,18 +40894,31 @@
                 "returnDigest": "sha256:e28eddf6f5271a6b7c4d88383bd9f0d5a41a704169535857d1c346330add4a60"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "99619c7a02de",
+            "at": "2026-12-18T10:54:04Z"
+          },
+          "redFirst": {
+            "at": "2026-12-18T10:45:10Z",
+            "basis": "tests.mode regression: only a tdd task owes a red-first proof",
+            "head": "93f661a43e366a2a80eaa227989f82dce1a612a7",
+            "status": "not-attempted"
           }
         },
         {
           "id": "P22.8-1t1",
           "title": "Fix P22-R1..R4: layout invariants stay cheap and guard only that a path is reached",
-          "status": "pending",
-          "description": "Phase review findings P22-R1..R4 of P22.2. R1/R4 (low): the reachability guards of l45 (better > 0), l29 (split > 0) and l44 (told, notFirst, notLast > 0) require a particular outcome, so a correct routing change that leaves no such state fails them - the fragility BUG-138-ng0 removed. Keep a guard that the path is reached; drop the outcome requirement unless it follows from the code. R2/R3 (med): tests/layout.test.mjs wall time rose from 156 s on main at 52dec83 to 197 s after P22.2 (node --test tests/layout.test.mjs, same machine, 2026-12-18), mostly l27c (about 58 s) running every state of every fixture. Bring the file back to or under the pre-P22 time on the same machine by iterating only the states that exercise each path and by reusing the cached runs (shippedOf, exhaustiveOf, cappedOf), without losing a fixture. For l27c (BUG-151-1t1, P22.7-1t1 asks every state) keep every state whose layouts differ between the caps tried - the only states where a leaking run cache could show - plus at least one state per grouped fixture, and say so in the test title; this narrowing is the owner-side decision for R3. Report the measured before and after times in the outcome; do not assert wall or CPU time in a test (P22.3 moved those to the benchmark). No change to scripts/. Also P22-R5 (low, from P22.3): l31 now asserts only the scan loop defined in the test, which passes even if the layout pruning were deleted; assert what the layout controls instead (the state found has keptOverLegacy true in the layout own stats, and its kept drawing has the crowding of the best pass) or drop the case if l31b already covers it. And P22-R6 (low, from P22.3): the default table of tests/bench/layout.bench.mjs mixes the deterministic work counts with a CPU ms block that changes every run; print CPU only behind a flag (--cpu, also part of --json) so the default output is byte-stable, and test in tests/bench.test.mjs that two default runs print identical text.",
+          "status": "in_progress",
+          "description": "Phase review findings P22-R1..R4 of P22.2. R1/R4 (low): the reachability guards of l45 (better > 0), l29 (split > 0) and l44 (told, notFirst, notLast > 0) require a particular outcome, so a correct routing change that leaves no such state fails them - the fragility BUG-138-ng0 removed. Keep a guard that the path is reached; drop the outcome requirement unless it follows from the code. R2/R3 (med): tests/layout.test.mjs wall time rose from 156 s on main at 52dec83 to 197 s after P22.2 (node --test tests/layout.test.mjs, same machine, 2026-12-18), mostly l27c (about 58 s) running every state of every fixture. Bring the file back to or under the pre-P22 time on the same machine by iterating only the states that exercise each path and by reusing the cached runs (shippedOf, exhaustiveOf, cappedOf), without losing a fixture. For l27c (BUG-151-1t1, P22.7-1t1 asks every state) keep every state whose layouts differ between the caps tried - the only states where a leaking run cache could show - plus at least one state per grouped fixture, and say so in the test title; this narrowing is the owner-side decision for R3. Report the measured before and after times in the outcome; do not assert wall or CPU time in a test (P22.3 moved those to the benchmark). No change to scripts/. Also P22-R5 (low, from P22.3): l31 now asserts only the scan loop defined in the test, which passes even if the layout pruning were deleted; assert what the layout controls instead (the state found has keptOverLegacy true in the layout own stats, and its kept drawing has the crowding of the best pass) or drop the case if l31b already covers it. And P22-R6 (low, from P22.3): the default table of tests/bench/layout.bench.mjs mixes the deterministic work counts with a CPU ms block that changes every run; print CPU only behind a flag (--cpu, also part of --json) so the default output is byte-stable, and test in tests/bench.test.mjs that two default runs print identical text. And P22-R8 (low, from P22.7-1t1): the seen set and its closing deepEqual in l27c (tests/layout.test.mjs about line 1079-1099) can never fail, because every grouped fixture always contributes its overview state; replace it with an assertion that can fail (for example each grouped fixture yields more than one state) or drop it. If tests/helpers/layout-fixtures.mjs changes, the P22.1 snapshots must stay byte-identical (tests/layout-golden.test.mjs).",
           "files": [
             "tests/layout.test.mjs",
             "tests/helpers/layout-fixtures.mjs",
             "tests/bench/layout.bench.mjs",
-            "tests/bench.test.mjs"
+            "tests/bench.test.mjs",
+            "tests/layout-golden.test.mjs",
+            "docs/design.md"
           ],
           "tests": {
             "mode": "regression",
@@ -40924,14 +40939,14 @@
             "P22.3",
             "P22.7-1t1"
           ],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-18T10:54:24Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -40942,6 +40957,46 @@
             {
               "at": "2026-12-18T10:23:21Z",
               "text": "no test runner in this task's gate for the test P22-R1, P22-R2, P22-R3, P22-R4 asks for: the gate is ['test'], derived as the phase's testGate, wide -- no sibling task in P22 declares a path-scoped gate entry and meta.phaseGate.derived.spelling records none, so there is no spelling of this project's to read; name the runner with `retarget --gate-set`, or the test will have nothing that runs it"
+            },
+            {
+              "at": "2026-12-18T10:54:26Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-18T10:54:24Z over scope 289670f920d8"
+            },
+            {
+              "at": "2026-12-18T11:05:38Z",
+              "text": "writer session cb8ae32a-de05-4f0f-bb45-d50cf1b9419b round 0: total_cost_usd=1.758896 (from its own result; stream P22.8-1t1.writer.20261218T105427Z.26914.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T11:09:40Z",
+              "text": "drive mark: measured for the start of 2026-12-18T10:54:24Z: \"2026-12-18T11:09:38Z.7a0776:sha256-ad99257df117b123cf2afde7279c07ff\""
+            },
+            {
+              "at": "2026-12-18T11:09:44Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-18T10:54:24Z over round {\"at\":\"2026-12-18T11:09:42Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-18T11:10:34Z",
+              "text": "reviewer session 506f8279-2a91-42e2-a110-5eaf787353bb round 0: total_cost_usd=0.21098880000000003 (from its own result; stream P22.8-1t1.reviewer.20261218T110946Z.66338.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T11:10:52Z",
+              "text": "drive mark: undeclared for the start of 2026-12-18T10:54:24Z: {\"answer\":\"widen\",\"asked\":\"commit\",\"paths\":[\"docs/design.md\"]}"
+            },
+            {
+              "at": "2026-12-18T11:10:55Z",
+              "text": "drive mark: undeclared for the start of 2026-12-18T10:54:24Z: false"
+            },
+            {
+              "at": "2026-12-18T11:10:58Z",
+              "text": "files widened by docs/design.md: changed during the attempt and measured by its gate, widened by the answer"
+            },
+            {
+              "at": "2026-12-18T11:10:59Z",
+              "text": "drive mark: scopeAccepted for the start of 2026-12-18T10:54:24Z: {\"scope\":[\"docs/design.md\",\"tests/bench.test.mjs\",\"tests/bench/layout.bench.mjs\",\"tests/helpers/layout-fixtures.mjs\",\"tests/layout-golden.test.mjs\",\"tests/layout.test.mjs\"],\"why\":\"changed during the attempt and measured by its gate, widened by the answer\"}"
+            },
+            {
+              "at": "2026-12-18T11:14:59Z",
+              "text": "drive mark: measured for the start of 2026-12-18T10:54:24Z: \"2026-12-18T11:14:58Z.fb2990:sha256-5fe4492ee7e0f782fd66c000dafde6aa\""
             }
           ],
           "fixes": [
@@ -40949,7 +41004,267 @@
             "P22-R2",
             "P22-R3",
             "P22-R4"
-          ]
+          ],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P22.8-1t1.20261218T105424Z.0.jsonl",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T10:54:27Z"
+              },
+              {
+                "basis": "durationMs in session record P22.8-1t1.20261218T105424Z.0.jsonl",
+                "kind": "writer",
+                "ms": 664689,
+                "round": 1,
+                "startedAt": "2026-12-18T10:54:27Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T11:05:39Z",
+                "ms": 363,
+                "basis": "selectionMs in run 2026-12-18T11:09:38Z.7a0776's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T11:09:38Z.7a0776"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T11:05:40Z",
+                "ms": 238148,
+                "basis": "durationMs in run 2026-12-18T11:09:38Z.7a0776's record (run-test-gate --record)",
+                "runId": "2026-12-18T11:09:38Z.7a0776"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P22.8-1t1.20261218T105424Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-18T11:09:45Z"
+              },
+              {
+                "basis": "durationMs in session record P22.8-1t1.20261218T105424Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 41436,
+                "round": 1,
+                "startedAt": "2026-12-18T11:09:46Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T11:10:59Z",
+                "ms": 293,
+                "basis": "selectionMs in run 2026-12-18T11:14:58Z.fb2990's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T11:14:58Z.fb2990"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T11:11:00Z",
+                "ms": 237438,
+                "basis": "durationMs in run 2026-12-18T11:14:58Z.fb2990's record (run-test-gate --record)",
+                "runId": "2026-12-18T11:14:58Z.fb2990"
+              }
+            ],
+            "firstStartedAt": "2026-12-18T10:54:24Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-18T10:54:24Z",
+            "dirtyPaths": 2,
+            "record": "ecdb70955e8bd5104c879af86003c3d6"
+          },
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261218T105424Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "cb8ae32a-de05-4f0f-bb45-d50cf1b9419b",
+              "record": ".claude/state/sessions/drive/P22.8-1t1.20261218T105424Z.0.jsonl",
+              "model": "claude-opus-5-5",
+              "cost": 1.758896,
+              "stream": ".claude/state/sessions/P22.8-1t1.writer.20261218T105427Z.26914.jsonl",
+              "head": "99619c7a02dea324f845cc4f5de95a34a9a45f1e",
+              "startedAt": "2026-12-18T10:54:27Z",
+              "ms": 664689
+            },
+            {
+              "role": "reviewer",
+              "start": "20261218T105424Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "506f8279-2a91-42e2-a110-5eaf787353bb",
+              "record": ".claude/state/sessions/drive/P22.8-1t1.20261218T105424Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.21098880000000003,
+              "stream": ".claude/state/sessions/P22.8-1t1.reviewer.20261218T110946Z.66338.jsonl",
+              "head": "99619c7a02dea324f845cc4f5de95a34a9a45f1e",
+              "startedAt": "2026-12-18T11:09:46Z",
+              "ms": 41436
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-18T11:14:58Z.fb2990",
+            "status": "passed",
+            "durationMs": 237438,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+              "treeMutated": [],
+              "treeBasis": "git described the tree before and after",
+              "coverage": [
+                "docs/design.md",
+                "tests/bench/layout.bench.mjs",
+                "tests/helpers/layout-fixtures.mjs",
+                "tests/layout.test.mjs"
+              ],
+              "coverageBasis": "the runner named 155 path(s); the work under test declares 6 file(s); 2 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 145 more; declared but not named by the run: tests/bench.test.mjs, tests/layout-golden.test.mjs; breadth: the run named 16 suite path(s) and this task declares 6 file(s), and 13 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json, tests/fixtures/layout/corridor.layout.json and 8 more) - this gate asks more than the task changed; that is reported, not refused"
+            },
+            "banners": [],
+            "recorderHeld": true,
+            "gateReach": {
+              "gaps": [
+                {
+                  "path": "tests/layout.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/layout.test.mjs - no related listing answered for it, and it is not Python, [truncated]"
+                },
+                {
+                  "path": "tests/helpers/layout-fixtures.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/helpers/layout-fixtures.mjs - no related listing answered for it, and it is [truncated]"
+                },
+                {
+                  "path": "tests/bench/layout.bench.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/bench/layout.bench.mjs - no related listing answered for it, and it is not  [truncated]"
+                },
+                {
+                  "path": "tests/bench.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/bench.test.mjs - no related listing answered for it, and it is not Python,  [truncated]"
+                },
+                {
+                  "path": "tests/layout-golden.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/layout-golden.test.mjs - no related listing answered for it, and it is not  [truncated]"
+                },
+                {
+                  "path": "docs/design.md",
+                  "why": "no suite reaches it by the affected-test derivation's reading - its recorded listing, its import graph and its walks",
+                  "suites": []
+                }
+              ]
+            },
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:26b0ac55bbeaed469faab9d1910f712254371ab664f662396860074b970f6778",
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+            "startedAt": "2026-12-18T11:11:00Z",
+            "selectionMs": 293,
+            "at": "2026-12-18T11:14:58Z",
+            "testedState": {
+              "head": "99619c7",
+              "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+              "scopeDigest": "sha256:7876686006145ac0c19b6b553ad50fbe9b2c970cb0db820153295e2a1961674a",
+              "scopeBasis": "6 declared file(s); 6 read, 0 missing",
+              "scopeListDigest": "sha256:77e04da7d04ea00994fab35d5eb0b19c53d1cb9cfee6c8bf2acdee1347921d9c",
+              "dirtyDigest": "sha256:bca9cc4a8e135be3274dabf4f2a319447cadf5d37f4b4bfbd42619625337b9ed",
+              "dirtyBasis": "git described the tree before the run; 6 dirty path(s)"
+            },
+            "steps": [
+              {
+                "name": "test",
+                "exit": 0,
+                "ran": null,
+                "measured": "not-knowable",
+                "durationMs": 237380,
+                "suiteReader": "none",
+                "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+              }
+            ],
+            "machine": "this run had the machine to itself"
+          },
+          "testEvidence": {
+            "runId": "2026-12-18T11:14:58Z.fb2990",
+            "status": "passed",
+            "at": "2026-12-18T11:14:58Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-18T10:54:24Z",
+            "round": 1,
+            "at": "2026-12-18T11:09:42Z",
+            "scopeDigest": "sha256:14c94f6dddd5802dabd6a7928b4b1d93047dd3f9763bcaba5a00bd2cac1b0ac1",
+            "scope": [
+              "tests/layout.test.mjs",
+              "tests/helpers/layout-fixtures.mjs",
+              "tests/bench/layout.bench.mjs",
+              "tests/bench.test.mjs",
+              "tests/layout-golden.test.mjs"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches docs/design.md, tests/bench.test.mjs, tests/bench/layout.bench.mjs, tests/layout.test.mjs; red-first not-attempted. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P22.8-1t1 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [
+                "tests/layout.test.mjs: l45, l29 and l44 fail only when no state of any grouped fixture reaches the path they check (found.length > 0 and the like), not when no state shows a particular result (better > 0, split > 0, told/notFirst/notLast > 0); the improvement of an extra pass is asserted per state only where it follows from the choice rule (the kept drawing has the least crowding of the passes tried); l27c, l27 and l45 iterate the states that exercise their path (found once through the cached exhaustive/capped runs) instead of every state of every fixture, keeping at least one state per grouped fixture"
+              ],
+              "redFirst": {
+                "at": "2026-12-18T11:05:39Z",
+                "basis": "tests.mode regression: only a tdd task owes a red-first proof",
+                "head": "99619c7a02dea324f845cc4f5de95a34a9a45f1e",
+                "status": "not-attempted"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:f7d6494dfc521f6abc82708d19b0b51407696553a6932a3c61d65d9ece7f62a5\",\"dirtyDigest\":\"sha256:2ab0f8ce708a77b47d31976baf643af4b349a4a442e95e7190bce940eb4888af\",\"dirtyPaths\":{\"docs/design.md\":\"6271939d7ca58024\",\"tests/bench.test.mjs\":\"2f56680ef70f98d8\",\"tests/bench/layout.bench.mjs\":\"2b6a55763682b500\",\"tests/layout.test.mjs\":\"c632f773137a5d06\"},\"head\":\"99619c7\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"tests/bench.test.mjs\",\"tests/bench/layout.bench.mjs\",\"tests/helpers/layout-fixtures.mjs\",\"tests/layout-golden.test.mjs\",\"tests/layout.test.mjs\"],\"scopeDigest\":\"sha256:14c94f6dddd5802dabd6a7928b4b1d93047dd3f9763bcaba5a00bd2cac1b0ac1\",\"v\":2}",
+              "writerClaim": "P22-R1 to R6 and R8 are done, and `tests/layout.test.mjs` is now faster than before P22. All 50 of its tests pass, as do the 4 in `tests/bench.test.mjs` and the 10 golden snapshot tests. I did not run the full gate, `scripts/` is untouched and nothing is committed.\n\n| `node --test tests/layout.test.mjs` | Wall time |\n|---|---|\n| main at 52dec83 (from the task; I didn't re-measure it) | 156 s |\n| Before this change (measured today) | 197 s |\n| After this change (measured today) | 145 s |\n\n**What changed, by finding**\n- **P22-R1/R4 (outcome guards):** `l45`, `l29` and `l44` now only require that some state reaches the path.\n  - `l29` checks in each state that `repairsTried` is the sum of every drawing's repairs.\n  - `l45` checks in each state that the kept drawing is the least crowded pass.\n- **P22-R2/R3 (time):**\n  - `l27`, `l27f`, `l27c` and `l45` run only the states that reach their path, plus the overview of any fixture where none does.\n  - `l27c` picks its states by comparing fresh layouts, so a leaking cache can't hide a state. Its title states the narrowing, and it went from 53 s to 24 s.\n  - `l11`, `l13`, `l16`, `l20`, `l22`, `l26`, `l27b`, `l27d`, `l27e` and `l30` now reuse cached layouts.\n- **P22-R5 (scan loop):** I dropped the `l31` case that only checked its own loop. The remaining `l31` test already checks what the layout controls.\n- **P22-R6 (benchmark output):** CPU time prints only with `--cpu` or `--json`. Two full default runs were byte-identical, and the new test `b4` checks this on two targets. I also added a `layouts` count column, because the `hub-caps` rows would otherwise be empty.\n- **P22-R8 (`seen` set):** it is replaced by a check that each grouped fixture has more than one state.\n\nTo confirm the tests still catch faults, I broke the layout five ways in temporary copies. `l27c`, `l29`, `l31`, `l44` and `l45` each failed on the fault aimed at it.\n\n**One edit outside the declared files:** a sentence in `docs/design.md` said the default benchmark prints CPU ms, which is no longer true, so I corrected it. Include that file in the commit. I raised no new findings.\n\n**Dependants**\n- **`tests/layout.test.mjs`**\n  - `tests/bench.test.mjs`: changed, `b4` added. `b3`, which reads the layout test's source for banned words, still passes.\n  - `tests/bench/layout.bench.mjs`: changed (`--cpu`, the `layouts` column). Its comments about the layout test are still correct.\n  - `tests/helpers/layout-fixtures.mjs`: still correct and unchanged; it names the test only in a comment.\n  - `docs/architecture/architecture.files.json` and `archmap.html`: not changed. They list the file by name with a size that was already out of date (189 lines), and map updates regenerate them.\n- **`tests/helpers/layout-fixtures.mjs`** (not changed)\n  - `tests/bench.test.mjs`, `tests/bench/layout.bench.mjs`, `tests/layout-golden.test.mjs` and `tests/layout.test.mjs`: their imports still resolve, and the snapshots are unchanged.\n  - `docs/design.md`: its reference to the helper is still correct.\n- **`tests/bench/layout.bench.mjs`**\n  - `tests/bench.test.mjs`: still correct; `b1` and `b2` pass because `--json` and `--assert` behave as before.\n  - `tests/layout.test.mjs`: its comments pointing to the benchmark are still correct.\n  - `docs/design.md`: changed, as described above.\n- **`tests/bench.test.mjs`**: nothing depends on it.\n- **`tests/layout-golden.test.mjs`** (not changed)\n  - `tests/layout.test.mjs`: its comment that the golden test pins the exact bytes is still true.\n\n{\"1\": {\"delivered\": true, \"file\": \"tests/layout.test.mjs\", \"line\": 1497}}",
+              "diffPaths": [
+                "docs/design.md",
+                "tests/bench.test.mjs",
+                "tests/bench/layout.bench.mjs",
+                "tests/layout.test.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [
+                "tests/layout.test.mjs: l45, l29 and l44 fail only when no state of any grouped fixture reaches the path they check (found.length > 0 and the like), not when no state shows a particular result (better > 0, split > 0, told/notFirst/notLast > 0); the improvement of an extra pass is asserted per state only where it follows from the choice rule (the kept drawing has the least crowding of the passes tried); l27c, l27 and l45 iterate the states that exercise their path (found once through the cached exhaustive/capped runs) instead of every state of every fixture, keeping at least one state per grouped fixture - no case id bound (`casesAdded[0]` is absent or not an id)"
+              ],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-18T10:54:24Z",
+            "at": "2026-12-18T11:10:35Z",
+            "return": {
+              "findings": [],
+              "preExisting": [],
+              "intent": {
+                "answer": "matches",
+                "note": "I checked each clause against the diff. R1/R4: l45, l29 and l44 now require only that some state reaches the path (`found.length > 0`), and the outcome counters (better, split, told, notFirst, notLast) are removed. l45 asserts per state that `stats.crowding == Math.min(regular, ...extra)`, which follows from the choice rule. l29 asserts per state that `repairsTried` equals the sum of `passRepairs`. R2/R3: `statesReaching` iterates the states that reach each path and falls back to `statesOf(fixture).slice(0, 1)`, so every grouped fixture keeps a state. l27 and l27f use `heldStates` (`TIGHT_CAP` 0.29, `stats.runs > 1`). I read `layoutGroupState` in scripts/layout.mjs, and the narrowing holds. A first rung that was not capped breaks the loop with `runs == 1`, so every looser cap draws the same state. l27c keeps every state whose fresh layouts differ between the caps tried, plus one state per fixture. It finds those states with fresh runs (`freshAt`, `shippedOf`), not the kept runs under test, and its title states the narrowing. l11, l13, l16, l20, l22, l26, l27b/d/e and l30 reuse `shippedOf`, `drawnOf`, `plainOf` and `cappedOf`. R5: the l31 case that asserted only the test's own scan loop is dropped. The remaining l31 reads `keptOverLegacy` from the layout's own stats, including the scan's state, and checks it against the crowding and the best pass, so it would fail if the pruning were deleted. R6: `table(rows, {cpu})` prints the work counts only by default, and `--cpu` adds the CPU block. `--json` still carries `cpuMs`, and `--assert` is unchanged. The new `b4` compares two default runs byte for byte, checks that `--cpu` adds the block and that `--json` carries `cpuMs`. The `layouts` column is a small addition beyond the task. R8: the `seen` set is replaced by `statesOf(fixture).length > 1` for each grouped fixture, which can fail. scripts/ is untouched, and tests/helpers/layout-fixtures.mjs and the golden test are unchanged. I opened docs/design.md and layout.mjs. design.md was edited outside the declared files, and the edit is accurate. It does not list the new `layouts` column, which is trivial. The writer's claim matches the diff. The filed `outcome` is the drive's generic text. I did not re-measure the claimed 145 s against 156 s on main. I was not allowed to run the suite, so the time claim is unverified here. The recorded gate run passed.",
+                "missing": [],
+                "redFirst": "not-attempted",
+                "redFirstBasis": "tests.mode regression: only a tdd task owes a red-first proof (filed redFirst status not-attempted).",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project, so the question is not asked."
+              },
+              "verdict": "clean",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-18T10:54:24Z",
+                "round": 1,
+                "tag": "2026-12-18T10:54:24Z round 1 sha256:68d16338756098731a871627fd586f4ee8ac77ade9ef4fba6a2bbf8c0d94c668",
+                "returnDigest": "sha256:e095adb7a123470e548a3c673db5b3add6d49735a3aed2c80537e43b23b162da"
+              }
+            }
+          }
         },
         {
           "id": "P22.9-1t1",
@@ -41015,19 +41330,20 @@
       "startedAt": "2026-12-18T09:29:28Z",
       "drive": {
         "stop": {
-          "at": "2026-12-18T10:45:10Z",
-          "decision": "clauses-uncovered-writer",
-          "subject": "P22.7-1t1",
-          "basis": "clause 1: path-not-in-diff tests/layout.test.mjs",
+          "at": "2026-12-18T11:10:37Z",
+          "decision": "undeclared-change",
+          "subject": "P22.8-1t1",
+          "basis": "docs/design.md (changed during the attempt in the tree its green gate measured; the commit would carry its declared files alone)",
           "options": [
-            "resume",
+            "widen",
+            "discard",
             "block"
           ]
         },
         "answer": {
-          "word": "resume",
+          "word": "widen",
           "reason": "",
-          "at": "2026-12-18T10:45:37Z"
+          "at": "2026-12-18T11:10:51Z"
         }
       }
     }
@@ -42175,7 +42491,8 @@
       "BF9.13",
       "P20.7",
       "P22.3",
-      "P22.5"
+      "P22.5",
+      "P22.8-1t1"
     ],
     "scripts/export.mjs": [
       "P7.1",
@@ -42856,7 +43173,8 @@
       "P22.8-1t1"
     ],
     "tests/layout-golden.test.mjs": [
-      "P22.1"
+      "P22.1",
+      "P22.8-1t1"
     ],
     "tests/fixtures/layout": [
       "P22.1"
@@ -46306,7 +46624,7 @@
     {
       "id": "BUG-151-1t1",
       "title": "l27c checks the run cache over two named states of one hub fixture only",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "med",
       "reportedAt": "2026-12-18T10:07:56Z",
       "reportedBy": null,
@@ -46318,7 +46636,7 @@
         "tests/layout.test.mjs"
       ],
       "taskId": "P22.7-1t1",
-      "fixedIn": null,
+      "fixedIn": "99619c7a02de",
       "notes": null
     }
   ],

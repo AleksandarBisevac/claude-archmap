@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spokeModel } from './helpers/layout-fixtures.mjs';
 
-// Case ids (b1..b3) lead every title so the suite prints them first. (tests/benchmark.test.mjs has its own b-ids.)
+// Case ids (b1..b4) lead every title so the suite prints them first. (tests/benchmark.test.mjs has its own b-ids.)
 // The layout benchmark (tests/bench/layout.bench.mjs) holds the CPU and work budgets that tests/layout.test.mjs used to assert.
 const BENCH = fileURLToPath(new URL('./bench/layout.bench.mjs', import.meta.url));
 const BUDGETS = fileURLToPath(new URL('./bench/layout-budgets.json', import.meta.url));
@@ -67,4 +67,21 @@ test('b3 tests/layout.test.mjs no longer holds cpuBound, CPU_BUDGETS_ASSERTED, p
   // and the budgets are in the benchmark's file instead
   const budgets = JSON.parse(readFileSync(BUDGETS, 'utf8'));
   for (const k of ['HUB_PASS_BUDGET', 'HUB_ROUTE_BUDGET', 'STATE_PASSES_MAX', 'HUB_SEARCH_MAX', 'SPOKE_REPAIRS_MAX', 'HUB_CAP_CPU_MAX_MS', 'HUB_CAP_ALL_CPU_MAX_MS', 'L31_PROBE_MAX']) assert.ok(Number.isFinite(budgets[k]), `${k} is missing from layout-budgets.json`);
+});
+
+// P22-R6: the CPU time differs from run to run, so it is printed only when asked for.
+test('b4 two default runs of the benchmark print identical text, the work counts without a CPU time; --cpu adds the CPU block and --json carries it', () => {
+  const only = ['--only', 'spoke,er-hub'];
+  const first = run(...only), second = run(...only);
+  assert.equal(first.status, 0, first.stderr);
+  assert.equal(second.stdout, first.stdout, 'two default runs print different text');
+  assert.match(first.stdout, /^target +passes +routes/, 'the work counts are printed');
+  assert.match(first.stdout, /^spoke +\d+ +\d+/m, 'a row per target');
+  assert.doesNotMatch(first.stdout, /cpu| ms$/im, 'no CPU time is printed by default');
+  const timed = run(...only, '--cpu');
+  assert.equal(timed.status, 0, timed.stderr);
+  assert.ok(timed.stdout.startsWith(first.stdout.trimEnd()), '--cpu prints the same counts first');
+  assert.match(timed.stdout, /^cpu time .*\nspoke +\d+ ms\ner-hub +\d+ ms$/m, '--cpu adds the CPU time of each target');
+  const { targets } = JSON.parse(run(...only, '--json').stdout);
+  for (const name of ['spoke', 'er-hub']) assert.ok(Number.isFinite(targets[name].cpuMs), `--json carries the CPU time of ${name}`);
 });

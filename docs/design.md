@@ -251,8 +251,8 @@ Figure camera (bugfix batch 9). The camera is native scroll: the zoom is the dra
   5. Build on the Next + Drizzle admin API repo, as a smaller second-round check.
 - **Layout benchmark** (not part of `node --test`): CPU time and work counts depend on the machine and on the layout's tuning, so they
   are budgets, not test bounds. `node tests/bench/layout.bench.mjs` lays out the grouped and ER fixtures of
-  `tests/helpers/layout-fixtures.mjs` and prints, per fixture, passes, routings, searches, repairs, ER passes and CPU ms (`--json` for
-  the same as JSON, `--only a,b` for some targets). With `--assert` it compares them to `tests/bench/layout-budgets.json` and exits 1,
+  `tests/helpers/layout-fixtures.mjs` and prints, per fixture, passes, routings, searches, repairs and ER passes, the same text on
+  every run (`--cpu` adds the CPU ms, `--json` gives counts and CPU ms as JSON, `--only a,b` runs some targets). With `--assert` it compares them to `tests/bench/layout-budgets.json` and exits 1,
   naming each budget exceeded. Run it with `--assert` after a change to `scripts/layout.mjs` or its tuning, and before a release; the work
   counts are the same on every machine, the CPU ms bounds are for a quiet one. Raise a budget only with the reason in the commit.
 - **Hook:** a stale repo prints one line; a fresh repo or one without a model prints nothing; the exit code is always 0.

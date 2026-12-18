@@ -343,6 +343,31 @@ const exhaustiveAt = once(async (fixture, id, growth) => {
   return { st: await layoutGroupState(sub, g, id, { growth, stats }), stats };
 });
 const exhaustiveOf = (fixture, id, growth = WIDEN_GROWTH) => exhaustiveAt(fixture, id, growth); // (one key for the shipped cap, given or not)
+// a state laid out afresh at another growth cap: a call that asks for its stats neither reads nor keeps a run (BUG-93-ng0)
+const freshAt = once(async (fixture, id, growth) => {
+  const { sub, g } = fixtureOf(fixture), stats = {};
+  return { st: await layoutGroupState(sub, g, id, { growth, stats }), stats };
+});
+// the fixture as the public entry draws it; and a state drawn without a stats record on groups of its own, which is layoutModel's state
+// where it groups the view
+const drawnOf = once(async (fixture) => (await lazy()).layoutModel(GROUPED_FIXTURES[fixture]()));
+const plainOf = once(async (fixture, id) => {
+  const { m, sub } = fixtureOf(fixture), { groups } = (await drawnOf(fixture)).views[m.views[0].id];
+  if (groups) return id ? groups.open[id] : groups.collapsed;
+  return layoutGroupState(sub, folderGroups(sub.nodes), id);
+});
+// P22-R1..R4: a test of one path runs on the states that reach it (`found`), and on the overview of a fixture where none does, so that
+// every fixture keeps a state (`states`). Its guard is that some state reaches the path, never that one shows a particular result.
+const statesReaching = async (reaches) => {
+  const found = [], states = [];
+  for (const fixture of GROUPED) {
+    const hits = [];
+    for (const s of statesOf(fixture)) if (await reaches(s)) hits.push(s);
+    found.push(...hits);
+    states.push(...(hits.length ? hits : statesOf(fixture).slice(0, 1)));
+  }
+  return { found, states };
+};
 const heightOf = (st) => Math.max(...Object.values(st.zones).map((z) => z.y + z.h));
 // the lines the viewer draws in a state: one per ordered pair of drawn ends, counting its relations per type
 const linesOf = (m, g, open) => {
@@ -368,13 +393,12 @@ const pillsOf = (m, g, st, open) => [...linesOf(m, g, open)].flatMap(([k, types]
   }));
 
 test('l11 in every grouped fixture the box with the most relations of a zone sits off the edge of its rows and columns, lines are shorter than with the boxes packed by name, and in every state no line crosses a box that is not its end and no two count badges overlap', async () => {
-  const { layoutModel } = await lazy();
   let grids = 0, grouped = 0;
   for (const fixture of GROUPED) {
     const { m, sub, g } = fixtureOf(fixture);
     const c = (await shippedOf(fixture, null)).st;
     // the public entry draws the same states, where it groups the view (GROUP_NODES_MIN)
-    const drawn = (await layoutModel(GROUPED_FIXTURES[fixture]())).views[m.views[0].id].groups;
+    const drawn = (await drawnOf(fixture)).views[m.views[0].id].groups;
     if (drawn) {
       grouped++;
       assert.deepEqual(Object.keys(drawn.open).sort(), g.list.map((x) => x.id).sort(), `${fixture}: one state per open group`);
@@ -506,7 +530,7 @@ const layoutWithoutRoutes = async () => {
 
 test('l13 a layout whose lines all find a route records nothing: no state carries `unrouted`, and there is nothing to report', async () => {
   const { layoutModel, unroutedNotes } = await lazy();
-  const lay = await layoutModel(hubModel());
+  const lay = await drawnOf('hub');
   const g = lay.views.system.groups;
   for (const [name, st] of [['collapsed', g.collapsed], ...Object.entries(g.open)]) assert.ok(!('unrouted' in st), `${name} carries unrouted`);
   assert.deepEqual(unroutedNotes(lay), []);
@@ -632,7 +656,7 @@ test('l21 in every grouped fixture the single-node sibling folders of a zone are
 test('l16 layoutModel takes no groupOrder option: the placement by relation weight is the only path, and the source carries no test-only packing branch', async () => {
   const { layoutModel } = await lazy();
   const m = hubModel();
-  const plain = JSON.stringify(await layoutModel(m));
+  const plain = JSON.stringify(await drawnOf('hub'));
   for (const groupOrder of ['name', 'flow']) {
     assert.equal(JSON.stringify(await layoutModel(m, { groupOrder })), plain, `groupOrder: '${groupOrder}' changes nothing`);
   }
@@ -713,10 +737,10 @@ test('l19 in a grouped view with 4 groups over 3 zones and 8 aggregated relation
 const crowding = (m, g, state, open) => crowdingOf(state.edges, linesOf(m, g, open), isGroupOf(g));
 // What crowding a state may hold is not a number of one fixture: l28 holds every state to the least crowded of the drawings tried.
 test('l20 every state of every grouped fixture is deterministic, routes every line and badge, and stays within PACK_W wide', async () => {
-  for (const { m, sub, g, fixture, id, name } of ALL_STATES) {
+  for (const { m, g, fixture, id, name } of ALL_STATES) {
     const { st } = await shippedOf(fixture, id);
-    // a group object of its own: no run kept from another call; and no stats record, which changes nothing in the output
-    assert.equal(JSON.stringify(await layoutGroupState(sub, folderGroups(sub.nodes), id)), JSON.stringify(st), `${name}: the layout is deterministic`);
+    // a second run, on a group object of its own: no run kept from another call; and no stats record, which changes nothing in the output
+    assert.equal(JSON.stringify(await plainOf(fixture, id)), JSON.stringify(st), `${name}: the layout is deterministic`);
     const box = boxOf(Object.values(st.zones));
     assert.ok(box.x + box.w <= PACK_W + 0.5, `${name}: ${Math.round(box.x + box.w)}px wide, over PACK_W ${PACK_W}`);
     assert.deepEqual(crowding(m, g, st, id).missing, [], `${name}: lines or badges without a route`);
@@ -729,26 +753,21 @@ test('l20 every state of every grouped fixture is deterministic, routes every li
 // these tests assert with it. The crowding the layout reports for the drawing it chose (stats.crowding) is the crowding the tests
 // count of the state it returns, in the overview and with each group open (the hub group beside alpha and bravo among them).
 test('l30 the layout chooses drawings with the same crowding measure the tests assert (one exported function used by both)', async () => {
-  const { viewProjection, folderGroups, layoutGroupState, crowdingOf: exported } = await lazy();
+  const { crowdingOf: exported } = await lazy();
   assert.equal(typeof exported, 'function', 'layout.mjs exports crowdingOf');
   assert.equal(exported, crowdingOf, 'the tests use the layout\'s own function');
-  const m = spokeModel();
-  const sub = viewProjection(m, m.views[0]);
-  const g = folderGroups(sub.nodes);
+  const { m, g, ids } = fixtureOf('spoke');
   const hub = g.list.find((x) => x.nodes.includes('hub-0')).id;
-  const ids = [null, ...g.list.map((x) => x.id)];
   assert.ok(ids.includes(hub), 'the hub group is open in one of the states');
   for (const id of ids) {
     const name = id ? `open ${id}` : 'overview';
-    const stats = {};
-    const st = await layoutGroupState(sub, g, id, { stats });
+    const { st, stats } = await shippedOf('spoke', id);
     const { shared, under } = crowding(m, g, st, id);
     assert.ok(Number.isInteger(stats.crowding), `${name}: the layout reports the crowding of the drawing it chose (${stats.crowding})`);
     assert.equal(stats.crowding, shared.length + under.length, `${name}: the layout counts ${stats.crowding} crowdings, the tests ${shared.length + under.length}`);
     // BUG-104-ng0: the choice itself is checked, not the measure against itself: every pass is finished (`exhaustive`) and the drawing
     // returned holds no more crowdings than any pass finished with, by the shared measure; the shipped run chooses the same
-    const all = { exhaustive: true };
-    const stAll = await layoutGroupState(sub, g, id, { stats: all });
+    const { st: stAll, stats: all } = await exhaustiveOf('spoke', id);
     assert.ok(Array.isArray(all.passCrowding) && all.passCrowding.length > 0, `${name}: every pass reports its crowding`);
     const counted = crowding(m, g, stAll, id);
     assert.equal(all.crowding, counted.shared.length + counted.under.length, `${name}: the exhaustive run reports the crowding of the state it returns`);
@@ -777,41 +796,24 @@ test('l30 the layout chooses drawings with the same crowding measure the tests a
 // BUG-120-ng0: the states are not named: any routing change repacks the fixture and moves the prunes (BUG-113-ng0 and merge of release
 // 1.3.3 each did). The test scans the hub fixture's groups at 0.25 for those with a pruned-and-kept drawing (the old count over the slack, crowdingOf not) and asserts one is found.
 // BUG-126-ng0: the scan took about 21s of the gate (every group twice, slack 3 then 1, before any check). It now visits the groups
-// smallest first and stops at the first with a pruned-and-kept drawing; it is run once and shared by the two tests below.
+// smallest first and stops at the first with a pruned-and-kept drawing.
 // BUG-138-ng0: the property is asserted of every pruned-and-kept state the fixtures show at the shipped cap and slack, and of the one this
-// scan finds; the scan itself is held to its probe count, and a hub fixture without such a state is no failure while another has one.
+// scan finds; a hub fixture without such a state is no failure while another has one.
+// P22-R5: the scan loop is the test's own, so nothing is asserted of it; what it finds is read from the layout's stats in l31.
 // a pruned-and-kept state: some prune weighed a drawing the old count would have dropped (it reads over the slack) that crowdingOf kept
 const keptOverLegacy = (stats) => (stats.prunes ?? []).some((p) => p.legacy > p.beat + p.slack && p.crowd <= p.beat + p.slack);
-let l31Found = null;
 // (the scan's probe count is a work budget: it is measured by tests/bench/layout.bench.mjs, not asserted here)
 const l31Scan = async () => {
-  if (l31Found) return l31Found;
-  const { viewProjection, folderGroups, layoutGroupState } = await lazy();
-  const m = hubModel();
-  const sub = viewProjection(m, m.views[0]);
-  const g = folderGroups(sub.nodes);
-  const order = [...g.list].sort((a, b) => a.nodes.length - b.nodes.length);
-  const probed = [];
-  let kept = null;
-  for (const { id, nodes } of order) {
-    probed.push({ id, size: nodes.length });
+  const { sub, g } = fixtureOf('hub');
+  for (const { id } of [...g.list].sort((a, b) => a.nodes.length - b.nodes.length)) {
     for (const slack of [3, 1]) {
-      const probe = { slack };
-      await layoutGroupState(sub, g, id, { growth: 0.25, stats: probe });
-      if (keptOverLegacy(probe)) { kept = { id, size: nodes.length, slack, stats: probe }; break; }
+      const stats = { slack };
+      const st = await layoutGroupState(sub, g, id, { growth: 0.25, stats });
+      if (keptOverLegacy(stats)) return { id, slack, st, stats };
     }
-    if (kept) break;
   }
-  return (l31Found = { m, sub, g, groups: g.list.length, probed, kept });
+  return null;
 };
-
-test('l31 the scan for a pruned-and-kept state stops at the first one it finds', async () => {
-  const { groups, probed, kept } = await l31Scan();
-  // it stops at the state it found, so the groups after it are not probed (with no state to stop at it probes every group)
-  assert.ok(probed.length >= 1 && probed.length <= groups, `${probed.length} groups probed of ${groups}`);
-  if (kept) assert.equal(probed[probed.length - 1].id, kept.id, 'the scan went on past the state it found');
-  else assert.equal(probed.length, groups, 'the scan stopped with no state found');
-});
 
 test('l31 the prune of a drawing before its residue pass counts it with crowdingOf: every pruned-and-kept state of the fixtures ends with the crowding of its best pass, where the old count would have dropped a drawing', async () => {
   const found = [];
@@ -819,14 +821,11 @@ test('l31 the prune of a drawing before its residue pass counts it with crowding
     const { st, stats } = await shippedOf(s.fixture, s.id);
     if (keptOverLegacy(stats)) found.push({ ...s, st, stats, all: (await exhaustiveOf(s.fixture, s.id)).stats });
   }
-  const { m, sub, g, kept } = await l31Scan();
-  if (kept) { // the same at the cap the scan runs at: with the shipped slack, and with the slack the state was found at
-    const { stats: all } = await exhaustiveOf('hub', kept.id, 0.25);
-    for (const slack of [undefined, kept.slack]) {
-      const stats = slack === undefined ? {} : { slack };
-      const st = await layoutGroupState(sub, g, kept.id, { growth: 0.25, stats });
-      found.push({ m, g, id: kept.id, name: `hub open ${kept.id} at 0.25, slack ${slack ?? 'shipped'}`, st, stats, all: slack === undefined ? all : null });
-    }
+  const kept = await l31Scan();
+  if (kept) { // the same at the cap the scan runs at: with the slack the state was found at, and with the shipped slack
+    const { m, g } = fixtureOf('hub'), { id, slack } = kept, at = `hub open ${id} at 0.25`;
+    found.push({ m, g, id, name: `${at}, slack ${slack}`, st: kept.st, stats: kept.stats, all: null });
+    found.push({ m, g, id, name: `${at}, slack shipped`, ...(await freshAt('hub', id, 0.25)), all: (await exhaustiveOf('hub', id, 0.25)).stats });
   }
   assert.ok(found.some((s) => keptOverLegacy(s.stats)), 'no fixture has a state with a drawing the old count would have dropped and the shared measure kept');
   for (const { m: model_, g: groups, id, name, st, stats, all } of found) {
@@ -846,28 +845,20 @@ test('l31 the prune of a drawing before its residue pass counts it with crowding
 // depend on the layout's tuning. What holds of any input is asserted here: a group state packs again only after a pass that left lane
 // demand, and the stats record is a parameter of one call that changes nothing in what the call draws.
 test('l22 laying out the hub fixture packs a group state again only while lane demand remains, and the stats record changes nothing in the output', async () => {
-  const { viewProjection, folderGroups, layoutGroupState, layoutModel } = await lazy();
-  const m = hubModel();
-  const sub = viewProjection(m, m.views[0]);
-  const g = folderGroups(sub.nodes);
-  const ids = [null, ...g.list.map((x) => x.id)];
+  const { m, ids } = fixtureOf('hub');
   assert.ok(m.nodes.length >= 70 && ids.length >= 14, `the hub fixture is a real-sized grouped map (${m.nodes.length} nodes, ${ids.length} states)`);
-  const lay = await layoutModel(hubModel());
-  const groups = lay.views.system.groups;
+  const { groups } = (await drawnOf('hub')).views.system;
   const bad = [];
   for (const id of ids) {
     const name = id ? `open ${id}` : 'overview';
-    const stats = {};
-    const st = await layoutGroupState(sub, g, id, { stats });
+    const { st, stats } = await shippedOf('hub', id);
     assert.ok(Number.isInteger(stats.passes) && stats.passes >= 1, `${name}: the stats record counts the passes (${JSON.stringify(stats)})`);
     assert.ok(Array.isArray(stats.demand) && stats.demand.length === stats.passes, `${name}: one lane demand per pass (${JSON.stringify(stats)})`);
     assert.ok(Number.isInteger(stats.routes) && stats.routes > 0, `${name}: the stats record counts the routings (${JSON.stringify(stats)})`);
     // a pass follows only one that left lane demand
     for (let i = 0; i + 1 < stats.passes; i++) if (!(stats.demand[i] > 0)) bad.push(`${name}: pass ${i + 2} packs again after pass ${i + 1} left no lane demand`);
-    // the record is an observer: the state is the one drawn without it, and the one layoutModel wrote
-    const plain = await layoutGroupState(sub, folderGroups(sub.nodes), id);
-    assert.equal(JSON.stringify(st), JSON.stringify(plain), `${name}: the stats record changes the output`);
-    assert.equal(JSON.stringify(st), JSON.stringify(id ? groups.open[id] : groups.collapsed), `${name}: layoutModel wrote another state`);
+    // the record is an observer: the state is the one layoutModel wrote, which hands a group state no stats record
+    assert.equal(JSON.stringify(st), JSON.stringify(id ? groups.open[id] : groups.collapsed), `${name}: the stats record changes the output`);
   }
   assert.deepEqual(bad, [], `${bad.length} passes packed again with nothing to gain`);
 });
@@ -959,15 +950,11 @@ test('l25 on the spoke fixture the track repair counts the lines it re-routes in
 // (120 before BUG-81-ng0, 1236 before P20.14; BUG-84-ng0 brought them to 11 and BUG-87-ng0 to zero, as l20 holds the spoke fixture, see l28).
 const HUB_OPEN_CROWD_MAX = 0; // crowdings over the hub fixture's open-group states (120 measured, before and after BUG-81-ng0; 12 after BUG-84-ng0; 0 after BUG-87-ng0; 2 with release 1.3.3's BUG-81 badges clear of boxes, two badges with no point clear of both a box and another line; 0 after BUG-112-ng0's extra widening passes)
 test('l26 the hub fixture draws every line and badge a route, counts the work of its searches, and has no more open-group crowding than before', async () => {
-  const { viewProjection, folderGroups, layoutGroupState } = await lazy();
-  const m = hubModel();
-  const sub = viewProjection(m, m.views[0]);
-  const g = folderGroups(sub.nodes);
+  const { m, g, ids } = fixtureOf('hub');
   const crowded = [];
-  for (const id of [null, ...g.list.map((x) => x.id)]) {
+  for (const id of ids) {
     const name = id ? `open ${id}` : 'overview';
-    const stats = {};
-    const st = await layoutGroupState(sub, g, id, { stats });
+    const { st, stats } = await shippedOf('hub', id);
     assert.ok(Number.isInteger(stats.routes) && stats.routes > 0, `${name}: the stats record counts the routings (${JSON.stringify(stats)})`);
     assert.ok(Number.isInteger(stats.searched) && stats.searched > 0, `${name}: the stats record counts the states the searches settled (${JSON.stringify(stats)})`);
     const { missing, shared, under } = crowding(m, g, st, id);
@@ -981,17 +968,21 @@ test('l26 the hub fixture draws every line and badge a route, counts the work of
 // row gap leaves demand that the other gaps and the held rows absorb, so a tighter cap could draw a taller state (the hub fixture's
 // core state: 876px at a cap of 0.5, 1136px at 0.35). The cap is a parameter of one call here ({ growth }, as the stats record is),
 // and a tighter cap must never draw a taller state, nor leave a line or badge without a route.
-// BUG-138-ng0: held of every state of every grouped fixture (l27, l27f), not of named states at a measured crowding. The runs are kept with
+// BUG-138-ng0: held of the states of every grouped fixture (l27, l27f), not of named states at a measured crowding. The runs are kept with
 // each fixture's one group object, so the caps that share a rung lay it out once.
+// P22-R3: l27 and l27f run on the states the tightest cap holds back, found once by a fresh run's own count of the rungs it tried: where the
+// first rung was not held back, every looser cap is that same run and there is nothing to compare.
 const cappedOf = once(async (fixture, id, growth) => {
   const { m, sub, g } = fixtureOf(fixture);
   const st = await layoutGroupState(sub, g, id, { growth });
   return { h: heightOf(st), missing: [...linesOf(m, g, id).keys()].filter((k) => !st.edges[k]) };
 });
+const TIGHT_CAP = 0.29; // off the ladder: it runs the rungs of 0.25, the tightest cap the checks lay out (l27 holds it to that)
+const heldStates = once(() => statesReaching(async ({ fixture, id }) => (await freshAt(fixture, id, TIGHT_CAP)).stats.runs > 1));
 // the states a tighter cap draws taller than the looser cap before it (`caps` loosest first)
-const tallerUnder = async (caps) => {
+const tallerUnder = async (caps, states) => {
   const taller = [];
-  for (const { fixture, id, name } of ALL_STATES) {
+  for (const { fixture, id, name } of states) {
     for (const growth of [...caps].reverse()) await cappedOf(fixture, id, growth); // tightest first: its rungs are the looser caps' runs
     for (let i = 1; i < caps.length; i++) {
       const was = (await cappedOf(fixture, id, caps[i - 1])).h, now = (await cappedOf(fixture, id, caps[i])).h;
@@ -1011,13 +1002,17 @@ const tallerUnder = async (caps) => {
 // with the shipped cap WIDEN_GROWTH (0.35) and a middle one between. The pass is split over l27b (0.5 and 0.35), l27d and l27e (0.35, 0.3
 // and 0.25, over half of the states each), so that no one test runs for long.
 const HUB_CAP_ALL_CAPS = [0.5, 0.35, 0.3, 0.25];
-test('l27 in every state of every grouped fixture a tighter growth cap never makes the state taller nor leaves a line without a route (five caps from 0.5 down to 0.25), and the cap is honoured', async () => {
+test('l27 in every state of the grouped fixtures that a growth cap holds back, and at least one state per fixture, a tighter growth cap never makes the state taller nor leaves a line without a route (five caps from 0.5 down to 0.25), and the cap is honoured', async () => {
   // loosest first: each one is tighter than the one before (0.3 and 0.29 are the pair BUG-82-ng0's state flipped between)
   const caps = [0.5, 0.35, 0.3, 0.29, 0.25];
-  const taller = await tallerUnder(caps);
+  const { growthRungs } = await lazy();
+  assert.deepEqual(growthRungs(TIGHT_CAP), growthRungs(Math.min(...caps)), 'the cap the states are found at runs the rungs of the tightest cap');
+  const { found, states } = await heldStates();
+  assert.ok(found.length > 0, 'no state of any fixture is held back by the growth cap');
+  const taller = await tallerUnder(caps, states);
   assert.deepEqual(taller, [], `${taller.length} states taller under a tighter cap`);
   let binds = 0;
-  for (const { fixture, id, name } of ALL_STATES) {
+  for (const { fixture, id, name } of states) {
     for (const growth of caps) assert.deepEqual((await cappedOf(fixture, id, growth)).missing, [], `${name} at a cap of ${growth}: lines without a route`);
     if ((await cappedOf(fixture, id, 0.5)).h - (await cappedOf(fixture, id, 0.25)).h > 0.5) binds++;
   }
@@ -1029,28 +1024,10 @@ test('l27 in every state of every grouped fixture a tighter growth cap never mak
 // crowding) over every hub open state at every cap of HUB_CAP_ALL_CAPS, a tighter cap never drawing a taller one. It is three tests, so each
 // runs for a few seconds: l27b runs two caps (0.5 and 0.35) over every state, l27d and l27e run three caps (0.35, 0.3 and 0.25) each over
 // half of the states, even and odd (the tightest cap lays out the rungs 0.3 and 0.35 itself, which the rest of its pass then reuses).
+// P22-R3: they read the runs l27 kept (cappedOf), so only the states l27 leaves out are laid out here.
 const hubAllStatesTaller = async (caps, half = null) => { // half: 0 or 1, the states of even or odd place only (null: every state)
-  const { viewProjection, folderGroups, layoutGroupState } = await lazy();
-  const m = hubModel();
-  const sub = viewProjection(m, m.views[0]);
-  const g = folderGroups(sub.nodes);
-  const states = g.list.filter((_, i) => half === null || i % 2 === half);
-  const allHeights = {};
-  for (const growth of [...caps].reverse()) { // tightest first: its rungs lay out the looser caps the rest of the pass then takes from the run kept
-    allHeights[growth] = {};
-    for (const x of states) {
-      const st = await layoutGroupState(sub, g, x.id, { growth });
-      const b = boxOf(Object.values(st.zones));
-      allHeights[growth][x.id] = b.y + b.h;
-    }
-  }
-  const taller = [];
-  for (let i = 1; i < caps.length; i++) {
-    for (const x of states) {
-      const was = allHeights[caps[i - 1]][x.id], now = allHeights[caps[i]][x.id];
-      if (now > was + 0.5) taller.push(`open ${x.id}: ${Math.round(now)}px at a cap of ${caps[i]}, over ${Math.round(was)}px at ${caps[i - 1]}`);
-    }
-  }
+  const states = statesOf('hub').filter((s) => s.id).filter((_, i) => half === null || i % 2 === half);
+  const taller = await tallerUnder(caps, states);
   assert.deepEqual(taller, [], `${taller.length} states taller under a tighter cap (of ${states.length} open states)`);
   return states.length;
 };
@@ -1069,20 +1046,28 @@ for (const half of [0, 1]) {
 // call for the same cap, or by any looser cap when the run was never held back, plus the early break) changes no output: a state laid
 // out through one reused group object, at several caps in either order and twice over, equals the state laid out afresh (a group
 // object of its own, so no run kept), and a result a caller mutates does not reach the runs kept.
-// BUG-138-ng0: held of every state of every grouped fixture. Each state builds its kept runs in one of the orders, taken in turn over the
-// states, then reads them back in the others; the states of a fixture share one group object.
-test('l27c in every state of every grouped fixture a layout at several caps through a reused group object equals the same state laid out afresh (JSON equal), whatever the order of the caps and a mutated result', async () => {
-  const caps = [WIDEN_GROWTH, 0.3, 0.29]; // the shipped cap, a rung of the ladder and an off-grid cap
-  const orders = [caps, [...caps].reverse(), [0.3, 0.29, WIDEN_GROWTH, 0.3]]; // loosest first, tightest first, and a mixed one that repeats a cap
+// BUG-138-ng0: held over every grouped fixture. Each state builds its kept runs in one of the orders, taken in turn over the states, then
+// reads them back in the others; the states of a fixture share one group object.
+// P22-R3: a run kept for one cap and handed to another shows only where the two caps draw the state differently, so the check runs on
+// every such state (and the overview of a fixture with none). They are found by fresh runs, not by the kept ones under test, which a leak
+// would make alike.
+test('l27c in every state of the grouped fixtures that the caps tried draw differently (the only states where a leaking run cache could show), and at least one state per fixture, a layout at several caps through a reused group object equals the same state laid out afresh (JSON equal), whatever the order of the caps and a mutated result', async () => {
+  const caps = [WIDEN_GROWTH, 0.3, TIGHT_CAP]; // the shipped cap, a rung of the ladder and an off-grid cap
+  const orders = [caps, [...caps].reverse(), [0.3, TIGHT_CAP, WIDEN_GROWTH, 0.3]]; // loosest first, tightest first, and a mixed one that repeats a cap
   const reused = new Map(GROUPED.map((fixture) => [fixture, folderGroups(fixtureOf(fixture).sub.nodes)]));
-  let differ = 0;
-  const seen = new Set();
-  for (const [i, { sub, fixture, id, name }] of ALL_STATES.entries()) {
-    seen.add(fixture);
-    // afresh: the shipped run is asked for its stats, so it is laid out with no run kept; the other caps get a group object of their own
-    const want = new Map([[WIDEN_GROWTH, JSON.stringify((await shippedOf(fixture, id)).st)]]);
-    for (const growth of caps.slice(1)) want.set(growth, JSON.stringify(await layoutGroupState(sub, folderGroups(sub.nodes), id, { growth })));
-    if (new Set(want.values()).size > 1) differ++;
+  for (const fixture of GROUPED) assert.ok(statesOf(fixture).length > 1, `${fixture} has no open-group state, so its overview alone shares the reused groups`);
+  const fresh = async ({ fixture, id }, growth) => JSON.stringify((await (growth === WIDEN_GROWTH ? shippedOf(fixture, id) : freshAt(fixture, id, growth))).st);
+  const { found, states } = await statesReaching(async (s) => {
+    const shipped = await fresh(s, WIDEN_GROWTH);
+    if (await fresh(s, TIGHT_CAP) !== shipped) return true;
+    // a tightest cap that tried one rung was not held back, and neither is the cap between
+    return (await freshAt(s.fixture, s.id, TIGHT_CAP)).stats.runs > 1 && await fresh(s, 0.3) !== shipped;
+  });
+  assert.ok(found.length > 0, 'the caps draw every state of every fixture alike, so the check holds of nothing');
+  for (const [i, s] of states.entries()) {
+    const { sub, fixture, id, name } = s;
+    const want = new Map();
+    for (const growth of caps) want.set(growth, await fresh(s, growth));
     for (let turn = 0; turn < orders.length; turn++) {
       const order = orders[(i + turn) % orders.length];
       for (const growth of order) {
@@ -1093,14 +1078,12 @@ test('l27c in every state of every grouped fixture a layout at several caps thro
       }
     }
   }
-  assert.ok(differ > 0, 'the caps draw every state of every fixture alike, so the check holds of nothing');
-  assert.deepEqual([...seen].sort(), [...GROUPED].sort(), 'a grouped fixture has no state, so the reused-group check skips it');
 });
 
 // BUG-131-ng0: monotonicity in the growth cap holds by construction, not on the 0.05 grid alone: growthRungs snaps a cap onto the ladder
 // and runs that rung and every rung above it, so an off-grid cap (0.29, 0.295, 0.42, 0.5) draws no taller than any looser cap, and the
 // rungs a tighter cap runs include every rung a looser cap runs.
-test('l27f in every state of every grouped fixture a tighter off-grid growth cap (0.29, 0.295, 0.42, 0.5) is never taller than a looser one, and the rungs of a tighter cap include every rung the looser cap runs', async () => {
+test('l27f in every state of the grouped fixtures that a growth cap holds back, and at least one state per fixture, a tighter off-grid growth cap (0.29, 0.295, 0.42, 0.5) is never taller than a looser one, and the rungs of a tighter cap include every rung the looser cap runs', async () => {
   const { growthRungs } = await lazy();
   const caps = [0.5, 0.42, 0.35, 0.3, 0.295, 0.29, 0.25, 0.04, 0]; // loosest first
   for (let i = 1; i < caps.length; i++) {
@@ -1110,7 +1093,7 @@ test('l27f in every state of every grouped fixture a tighter off-grid growth cap
   }
   assert.deepEqual(growthRungs(0.42), growthRungs(0.5), 'a cap above the shipped one is the shipped cap');
   assert.deepEqual(growthRungs(0.295), growthRungs(0.25), 'an off-grid cap snaps down onto the ladder');
-  const taller = await tallerUnder(caps.slice(0, -2));
+  const taller = await tallerUnder(caps.slice(0, -2), (await heldStates()).states);
   assert.deepEqual(taller, [], `${taller.length} states taller under a tighter off-grid cap`);
 });
 
@@ -1141,43 +1124,40 @@ test('l28 in every state of every grouped fixture the drawing chosen has the lea
 // are `stats.repairsTried`. Checked against the drawing kept: a stand-in router that records its repair routings (the ones given
 // tracks to avoid) cannot tell the drawings apart, so the kept drawing is found by the stats instead - a state whose kept drawing is
 // the only one finished has repairs equal to repairsTried, and every other state has repairs within it.
+// P22-R1: the two counters are told apart per state by the exhaustive run, which reports each drawing's repairs: repairsTried is their sum,
+// whether or not a drawing that is not kept happens to be a repaired one.
 test('l29 in every state of every grouped fixture stats.repairs is the repairs of the drawing the state keeps, and the work of the drawings tried is its own counter, stats.repairsTried', async () => {
-  let tried = 0, kept = 0, split = 0;
-  for (const { fixture, id, name } of ALL_STATES) {
+  const found = []; // the states with more than one drawing finished, where the kept drawing is a choice
+  for (const s of ALL_STATES) {
+    const { fixture, id, name } = s;
     const { stats } = await shippedOf(fixture, id);
     assert.ok(Number.isInteger(stats.repairs) && Number.isInteger(stats.repairsTried), `${name}: both counters are counts (${JSON.stringify(stats)})`);
     assert.ok(stats.repairs <= stats.repairsTried, `${name}: the kept drawing's repairs (${stats.repairs}) are within the work of all the drawings tried (${stats.repairsTried})`);
     if (stats.passes === 1 && stats.runs === undefined) assert.equal(stats.repairs, stats.repairsTried, `${name}: one drawing, one set of repairs`);
-    tried += stats.repairsTried;
-    kept += stats.repairs;
-    if (stats.repairsTried > stats.repairs) split++;
+    const { stats: all } = await exhaustiveOf(fixture, id);
+    assert.equal(all.repairsTried, all.passRepairs.reduce((n, r) => n + r, 0), `${name}: repairsTried is the repairs of every drawing finished (${all.passRepairs.join(', ')})`);
+    if (all.passRepairs.length > 1) found.push(s);
   }
-  assert.ok(split > 0, `no state of any fixture finishes a repaired drawing it does not keep, so the two counters are not told apart (${kept} kept of ${tried} tried)`);
+  assert.ok(found.length > 0, 'no state of any fixture finishes more than one drawing, so no drawing is chosen');
 });
 
 // BUG-100-ng0: l29's bounds (repairs within repairsTried) would pass code that took `repairs` from a drawing other than the kept one. With
 // `stats.exhaustive` every drawing is finished and reported by pass (`passRepairs`, `passOut`); the drawing kept is the pass whose output is
-// the layout the call returned, and `stats.repairs` is that pass's repairs. Over the states where the passes differ in repairs, a repairs
-// taken from another pass would not equal it.
+// the layout the call returned, and `stats.repairs` is that pass's repairs. Where the passes differ in repairs, a repairs taken from
+// another pass does not equal it. P22-R1: which states do is the routing's, so it is not asserted that one does.
 test('l44 in every state of every grouped fixture stats.repairs equals the repairs of the drawing whose output is the returned layout', async () => {
-  let states = 0, told = 0, notFirst = 0, notLast = 0;
-  for (const { fixture, id, name } of ALL_STATES) {
+  const found = []; // the states with more than one drawing to tell the kept one from
+  for (const s of ALL_STATES) {
+    const { fixture, id, name } = s;
     const { st: layout, stats } = await exhaustiveOf(fixture, id);
     const same = stats.passOut.map((_, i) => i).filter((i) => {
       try { for (const k of ['nodes', 'zones', 'edges']) assert.deepStrictEqual(layout[k], stats.passOut[i][k]); return true; } catch { return false; }
     });
     assert.ok(same.length > 0, `${name}: the returned layout is the output of one of the ${stats.passOut.length} drawings`);
     for (const i of same) assert.equal(stats.repairs, stats.passRepairs[i], `${name}: stats.repairs is the repairs of drawing ${i}, whose output is the layout (${JSON.stringify(stats.passRepairs)})`);
-    states++;
-    if (new Set(stats.passRepairs).size > 1) told++;
-    // BUG-107-ng0: a state also has to tell the kept drawing from the first and from the last one, or repairs taken from either
-    // of those would still pass. Counted over the states where every drawing whose output is the layout differs from that end.
-    if (same.every((i) => stats.passRepairs[i] !== stats.passRepairs[0])) notFirst++;
-    if (same.every((i) => stats.passRepairs[i] !== stats.passRepairs[stats.passRepairs.length - 1])) notLast++;
+    if (stats.passOut.length > 1) found.push(s);
   }
-  assert.ok(states > 0 && told > 0, `some state has drawings that differ in repairs, so the pick is told apart (${told} of ${states})`);
-  assert.ok(notFirst > 0, `some state keeps a drawing whose repairs differ from the first drawing's, so repairs taken from the first are caught (${notFirst} of ${states})`);
-  assert.ok(notLast > 0, `some state keeps a drawing whose repairs differ from the last drawing's, so repairs taken from the last are caught (${notLast} of ${states})`);
+  assert.ok(found.length > 0, 'no state of any fixture finishes more than one drawing, so the kept drawing is told from no other');
 });
 
 
@@ -1512,27 +1492,24 @@ test('l43 the wide-ER wrap search sweeps the factors the bisection skipped when 
 // regular passes. BUG-138-ng0: which states take them moves with the routing, so they are searched for by the layout's own stats over every
 // state of every grouped fixture, at the shipped growth cap and, only while none is found, at tighter ones (0: no row gap grows at all).
 // `exhaustive` finishes every pass, so the regular best is the best of the first REGULAR_PASSES.
-test('l45 every state that still crowds after the regular widening passes takes at most WIDEN_EXTRA passes more, ends with no more crowding than its regular passes, and some state ends with less', async () => {
-  let found = [];
-  for (const growth of [WIDEN_GROWTH, 0.25, 0]) {
-    for (const s of ALL_STATES) {
-      const run = await exhaustiveOf(s.fixture, s.id, growth);
-      if (run.stats.passes > REGULAR_PASSES) found.push({ ...s, ...run, growth });
-    }
+// P22-R1: whether an extra pass helps is the routing's; what the choice rule gives is that the state is the least crowded pass, so an extra
+// pass that holds less than the regular ones is the one kept. A fixture with no state that takes one is held to the same choice.
+test('l45 every state that still crowds after the regular widening passes takes at most WIDEN_EXTRA passes more and ends with the least crowding of its passes, regular and extra', async () => {
+  let growth, found, states;
+  for (growth of [WIDEN_GROWTH, 0.25, 0]) {
+    ({ found, states } = await statesReaching(async (s) => (await exhaustiveOf(s.fixture, s.id, growth)).stats.passes > REGULAR_PASSES));
     if (found.length) break;
   }
   assert.ok(found.length > 0, 'no state of any fixture takes an extra widening pass');
-  let better = 0;
-  for (const { m, g, id, name, st, stats, growth } of found) {
+  for (const { m, g, fixture, id, name } of states) {
+    const { st, stats } = await exhaustiveOf(fixture, id, growth);
     const at = `${name} at a cap of ${growth}`, read = stats.passCrowding.join(', ');
     assert.ok(stats.passes <= REGULAR_PASSES + WIDEN_EXTRA, `${at}: ${stats.passes} passes, over the regular ${REGULAR_PASSES} and ${WIDEN_EXTRA} extra`);
     assert.equal(stats.passCrowding.length, stats.passes, `${at}: a crowding is read for every pass`);
-    const regular = Math.min(...stats.passCrowding.slice(0, REGULAR_PASSES));
-    assert.ok(regular > 0, `${at}: the extra passes are taken with no crowding left (${read})`);
+    const regular = Math.min(...stats.passCrowding.slice(0, REGULAR_PASSES)), extra = stats.passCrowding.slice(REGULAR_PASSES);
+    if (extra.length) assert.ok(regular > 0, `${at}: the extra passes are taken with no crowding left (${read})`);
     const { shared, under } = crowding(m, g, st, id);
     assert.equal(stats.crowding, shared.length + under.length, `${at}: the layout counts what the tests count`);
-    assert.equal(stats.crowding, Math.min(...stats.passCrowding), `${at}: the least crowded pass is the state (${read})`);
-    if (stats.crowding < regular) better++;
+    assert.equal(stats.crowding, Math.min(regular, ...extra), `${at}: the least crowded pass is the state (${read})`);
   }
-  assert.ok(better > 0, `no extra pass leaves less crowding than the regular ones, over ${found.length} states`);
 });
