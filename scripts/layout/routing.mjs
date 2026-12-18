@@ -284,10 +284,13 @@ export const RESIDUE_REACH = 60; // BUG-87-ng0: the furthest (px) the residue pa
 export const pt = (v) => ({ x: r2(v.x), y: r2(v.y) });
 const SIDES = ['l', 'r', 't', 'b'];
 // what the line l (its ends a and b) keeps off: every box and label but its own two, by LINE_CLEAR and its spread
-export const keepOff = ({ pairs }, { obstacles, boxes }, { a, b }) => ({ others: obstacles.filter((r) => r.id !== a && r.id !== b), own: boxes.filter((r) => r.id === a || r.id === b),
-  grow: LINE_CLEAR + (PEER_GAP * (pairs.get(`${a}>${b}`).size - 1)) / 2 });
-  // a detour has two or more bend points (one is a direct line's bow): an L-shaped one gets the middle of its last stretch, a
-  // straight one (two ports facing each other across a channel the widening opened) its thirds
+export const keepOff = ({ pairs }, { obstacles, boxes }, { a, b }) => ({
+  others: obstacles.filter((r) => r.id !== a && r.id !== b),
+  own: boxes.filter((r) => r.id === a || r.id === b),
+  grow: LINE_CLEAR + (PEER_GAP * (pairs.get(`${a}>${b}`).size - 1)) / 2,
+});
+// a detour has two or more bend points (one is a direct line's bow): an L-shaped one gets the middle of its last stretch, a
+// straight one (two ports facing each other across a channel the widening opened) its thirds
 export function detourBends(p, q, bends) {
   if (!bends.length) bends.push(pt({ x: (2 * p.x + q.x) / 3, y: (2 * p.y + q.y) / 3 }), pt({ x: (p.x + 2 * q.x) / 3, y: (p.y + 2 * q.y) / 3 }));
   if (bends.length < 2) bends.push(pt({ x: (bends[0].x + q.x) / 2, y: (bends[0].y + q.y) / 2 }));

@@ -60,7 +60,6 @@ export { routePts, segInside, sharedLength, CROWD_SHARE, crowdingOf } from './la
 
 export const LAYOUT_SCHEMA_VERSION = 1;
 
-
 // public API
 
 /**

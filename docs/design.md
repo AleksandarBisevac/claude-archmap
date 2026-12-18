@@ -250,7 +250,7 @@ Figure camera (bugfix batch 9). The camera is native scroll: the zoom is the dra
 0. Scaffold the repo (git init, MIT, README, CHANGELOG, CI skeleton, `docs/design.md`), create the GitHub repo and
    list it in the `quality-gates` marketplace.
 1. JSON Schemas, `validate.mjs`, and the golden fixture: a hand-written, anonymised model derived from the reference artifact.
-2. Port the viewer into `assets/viewer/*`, driven by the model. Write `layout.mjs` (elkjs: layered algorithm, compound zones,
+2. Port the viewer into `assets/viewer/*`, driven by the model. Write the layout (`scripts/layout.mjs` and the modules in `scripts/layout/`; elkjs: layered algorithm, compound zones,
    field ports for ER, seeds, pins) and `render.mjs` (clean / internal / shared). Render the golden fixture until it matches the reference.
 3. `prescan.mjs` with extractors for the three v1 stacks, tested on small fixture repos.
 4. Skill `architecture-map` (SKILL.md + references) and the three agents.
@@ -286,7 +286,7 @@ Figure camera (bugfix batch 9). The camera is native scroll: the zoom is the dra
   are budgets, not test bounds. `node tests/bench/layout.bench.mjs` lays out the grouped and ER fixtures of
   `tests/helpers/layout-fixtures.mjs` and prints, per fixture, passes, routings, searches, repairs and ER passes, the same text on
   every run (`--cpu` adds the CPU ms, `--json` gives counts and CPU ms as JSON, `--only a,b` runs some targets). With `--assert` it compares them to `tests/bench/layout-budgets.json` and exits 1,
-  naming each budget exceeded. Run it with `--assert` after a change to `scripts/layout.mjs` or its tuning, and before a release; the work
+  naming each budget exceeded. Run it with `--assert` after a change to `scripts/layout.mjs`, `scripts/layout/` or its tuning, and before a release; the work
   counts are the same on every machine, the CPU ms bounds are for a quiet one. Raise a budget only with the reason in the commit.
 - **Hook:** a stale repo prints one line; a fresh repo or one without a model prints nothing; the exit code is always 0.
 - **Tokens:** the ledger prints after build and update, and the balanced profile is cheaper than max on eval 1.

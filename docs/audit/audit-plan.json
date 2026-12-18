@@ -40724,7 +40724,7 @@
         {
           "id": "P22.5",
           "title": "Split the group state: packing, routing, badges and drawing choice as functions, with a design note",
-          "status": "in_progress",
+          "status": "done",
           "description": "layoutGroupStateAt (about 680 lines) is one function of nested closures holding packing (joins, weight, measure, place, heldOf, bandsOf, widen), routing and the late detours (draw), the rebow, nudge, track repair, badge pass, residue pass and prune (finish) and the drawing-choice loop, all sharing closure state (out, typeN, groupIds, obstacles, detours, directs, used, made, sideMemo, stats). Turn it into stage functions over one explicit state object: packing stages into scripts/layout/packing.mjs, routing stages (draw, rebow, late detours, nudge, track repair, residue) into scripts/layout/routing.mjs, the badge pass into scripts/layout/badges.mjs, the pass loop and prune into scripts/layout/choice.mjs, with scripts/layout/group-state.mjs composing them and exporting layoutGroupState and layoutGroups; scripts/layout.mjs keeps layoutModel, unroutedNotes, the CLI and its re-exports. Keep evaluation order, floating-point operations and iteration order identical so output is byte-identical: the P22.1 snapshots, readme r13 and the whole gate pass unchanged. Add a short section to docs/design.md (Layout modules) and update section 4 (Repository layout) for scripts/layout/. Zero npm dependencies, Node 18.",
           "files": [
             "scripts/layout.mjs",
@@ -40756,14 +40756,16 @@
           ],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "4190d6415d20",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches docs/design.md, scripts/layout.mjs, scripts/layout/badges.mjs, scripts/layout/choice.mjs, scripts/layout/group-state.mjs, scripts/layout/packing.mjs, scripts/layout/routing.mjs, tests/layout.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P22.5 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-18T11:30:34Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-18T11:52:32Z",
+          "verifiedBy": [
+            "tests/layout.test.mjs: l47 the group state is built from exported stage functions (pack, route, place badges, choose drawing) in scripts/layout/ that take an explicit state object, and no function in scripts/layout/ is longer than 250 lines; the P22.1 snapshots, l27c (a reused group equals a fresh one) and the stats tests still pass unchanged; docs/design.md names each module under scripts/layout/ with its job and the order of the stages"
+          ],
           "notes": [
             {
               "at": "2026-12-18T10:17:03Z",
@@ -40832,17 +40834,17 @@
                 "ms": 54053,
                 "round": 1,
                 "startedAt": "2026-12-18T11:51:26Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit 4190d6415d20",
+                "kind": "commit",
+                "ms": 783,
+                "startedAt": "2026-12-18T11:52:31Z"
               }
             ],
             "firstStartedAt": "2026-12-18T11:30:34Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-18T11:30:34Z",
-            "dirtyPaths": 2,
-            "record": "6fe3de66247e850d1bdbb8fa10faa8c3"
-          },
           "sessions": [
             {
               "role": "writer",
@@ -41110,6 +41112,17 @@
                 "returnDigest": "sha256:e45f0bc2be12a3e2c92e47c43fb773b63fb99439ef4d2e337a8930e89612e0b1"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "4190d6415d20",
+            "at": "2026-12-18T11:52:32Z"
+          },
+          "redFirst": {
+            "at": "2026-12-18T11:51:21Z",
+            "basis": "tests/layout.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+            "head": "13ee41a665032393b26a257540a1451bbb102c7d",
+            "status": "could-not-prove"
           }
         },
         {
@@ -42095,12 +42108,14 @@
         {
           "id": "P22.9-1t1",
           "title": "Cleanup: cosmetic findings of P22 (second batch)",
-          "status": "pending",
-          "description": "Cosmetic findings of P22 raised after the first cleanup task P22.6 closed (findings rule 5). P22-R7: docs/roadmap.md line 42 (the paragraph P22.6 re-wrapped) is 126 columns, over the file 120-column wrap; re-wrap it to 120 or fewer. P22-R9: docs/design.md (about lines 87 and 256) names only scripts/layout.mjs as the layout source; where P22.5 has not already done so, name scripts/layout/ as well. P22-R10: scripts/layout/lanes.mjs about line 144 declares n = comp.length in ask and never uses it; remove it (no behaviour change; the gate and the P22.1 snapshots stay byte-identical). Further cosmetic findings of this phase are added here before sign-off; it runs last.",
+          "status": "in_progress",
+          "description": "Cosmetic findings of P22 raised after the first cleanup task P22.6 closed (findings rule 5). P22-R7: docs/roadmap.md line 42 (the paragraph P22.6 re-wrapped) is 126 columns, over the file 120-column wrap; re-wrap it to 120 or fewer. P22-R9: docs/design.md (about lines 87 and 256) names only scripts/layout.mjs as the layout source; where P22.5 has not already done so, name scripts/layout/ as well. P22-R10: scripts/layout/lanes.mjs about line 144 declares n = comp.length in ask and never uses it; remove it (no behaviour change; the gate and the P22.1 snapshots stay byte-identical). Further cosmetic findings of this phase are added here before sign-off; it runs last. P22-R11: scripts/layout/routing.mjs about lines 296-301, the two comment lines above detourBends are indented and sit inside the keepOff expression, and keepOff wraps with its continuation at column 0; dedent the comment directly above detourBends and re-wrap keepOff; and remove the double blank line left in scripts/layout.mjs where moved code was removed.",
           "files": [
             "docs/roadmap.md",
             "docs/design.md",
-            "scripts/layout/lanes.mjs"
+            "scripts/layout/lanes.mjs",
+            "scripts/layout/routing.mjs",
+            "scripts/layout.mjs"
           ],
           "tests": {
             "mode": "gate-only",
@@ -42118,14 +42133,14 @@
           "dependsOn": [
             "P22.5"
           ],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-18T11:52:50Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -42146,11 +42161,295 @@
               "at": "2026-12-18T10:45:22Z",
               "text": "r6 reads docs/roadmap.md only for the v1.1 heading, the benchmark heading and named words; this task re-wraps one line of the Explorer section, which r6 does not read",
               "waives": "tests/readme.test.mjs"
+            },
+            {
+              "at": "2026-12-18T11:52:48Z",
+              "text": "l15 reads docs/design.md only for the sentence about lines routed clear of the boxes where a route exists; this task edits the lines naming the layout source files, not that sentence",
+              "waives": "tests/layout.test.mjs"
+            },
+            {
+              "at": "2026-12-18T11:52:52Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-18T11:52:50Z over scope c4ba147fe214"
+            },
+            {
+              "at": "2026-12-18T11:53:55Z",
+              "text": "writer session 7f9e1113-f6e4-4b0e-9a8e-1b62ded3218f round 0: total_cost_usd=0.1790413 (from its own result; stream P22.9-1t1.writer.20261218T115254Z.26253.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T11:57:58Z",
+              "text": "drive mark: measured for the start of 2026-12-18T11:52:50Z: \"2026-12-18T11:57:56Z.633be9:sha256-c9e5810e3e317d4886ef1e3ebc7c8903\""
+            },
+            {
+              "at": "2026-12-18T11:58:02Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-18T11:52:50Z over round {\"at\":\"2026-12-18T11:58:00Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-18T11:59:13Z",
+              "text": "reviewer session 18f2ef63-b78c-4f28-8bbf-73a7d40bed64 round 0: total_cost_usd=0.1009058 (from its own result; stream P22.9-1t1.reviewer.20261218T115804Z.65150.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
             }
           ],
           "fixes": [
             "P22-R7"
-          ]
+          ],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P22.9-1t1.20261218T115250Z.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-18T11:52:53Z"
+              },
+              {
+                "basis": "durationMs in session record P22.9-1t1.20261218T115250Z.0.jsonl",
+                "kind": "writer",
+                "ms": 54688,
+                "round": 1,
+                "startedAt": "2026-12-18T11:52:54Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T11:53:56Z",
+                "ms": 376,
+                "basis": "selectionMs in run 2026-12-18T11:57:56Z.633be9's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T11:57:56Z.633be9"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T11:53:57Z",
+                "ms": 239153,
+                "basis": "durationMs in run 2026-12-18T11:57:56Z.633be9's record (run-test-gate --record)",
+                "runId": "2026-12-18T11:57:56Z.633be9"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P22.9-1t1.20261218T115250Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-18T11:58:03Z"
+              },
+              {
+                "basis": "durationMs in session record P22.9-1t1.20261218T115250Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 18696,
+                "round": 1,
+                "startedAt": "2026-12-18T11:58:04Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-18T11:52:50Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-18T11:52:50Z",
+            "dirtyPaths": 2,
+            "record": "c39e50bc8914bbf024e9f898e6c3ee22"
+          },
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261218T115250Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "7f9e1113-f6e4-4b0e-9a8e-1b62ded3218f",
+              "record": ".claude/state/sessions/drive/P22.9-1t1.20261218T115250Z.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.1790413,
+              "stream": ".claude/state/sessions/P22.9-1t1.writer.20261218T115254Z.26253.jsonl",
+              "head": "4190d6415d20faf197326368a7bf3ca978423938",
+              "startedAt": "2026-12-18T11:52:54Z",
+              "ms": 54688
+            },
+            {
+              "role": "reviewer",
+              "start": "20261218T115250Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "18f2ef63-b78c-4f28-8bbf-73a7d40bed64",
+              "record": ".claude/state/sessions/drive/P22.9-1t1.20261218T115250Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.1009058,
+              "stream": ".claude/state/sessions/P22.9-1t1.reviewer.20261218T115804Z.65150.jsonl",
+              "head": "4190d6415d20faf197326368a7bf3ca978423938",
+              "startedAt": "2026-12-18T11:58:04Z",
+              "ms": 18696
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-18T11:57:56Z.633be9",
+            "status": "passed",
+            "durationMs": 239153,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+              "treeMutated": [],
+              "treeBasis": "git described the tree before and after",
+              "coverage": [
+                "docs/design.md",
+                "docs/roadmap.md",
+                "scripts/layout.mjs"
+              ],
+              "coverageBasis": "the runner named 156 path(s); the work under test declares 5 file(s); 2 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 146 more; declared but not named by the run: scripts/layout/lanes.mjs, scripts/layout/routing.mjs; breadth: the run named 16 suite path(s) and this task declares 5 file(s), and 15 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/bench/layout.bench.mjs, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json and 10 more) - this gate asks more than the task changed; that is reported, not refused"
+            },
+            "banners": [],
+            "recorderHeld": true,
+            "gateReach": {
+              "gaps": [
+                {
+                  "path": "docs/roadmap.md",
+                  "why": "no suite reaches it by the affected-test derivation's reading - its recorded listing, its import graph and its walks",
+                  "suites": []
+                },
+                {
+                  "path": "docs/design.md",
+                  "why": "no suite reaches it by the affected-test derivation's reading - its recorded listing, its import graph and its walks",
+                  "suites": []
+                },
+                {
+                  "path": "scripts/layout/lanes.mjs",
+                  "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                  "suites": [
+                    "tests/fixtures/e2e/fragments/books.json",
+                    "tests/fixtures/e2e/fragments/express.json",
+                    "tests/fixtures/e2e/fragments/queues.json",
+                    "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                    "tests/fixtures/e2e/pipeline/fragments/root.json",
+                    "tests/fixtures/e2e/pipeline/fragments/src.json",
+                    "tests/fixtures/e2e/synth.json",
+                    "tests/fixtures/e2e/update/books.json"
+                  ]
+                },
+                {
+                  "path": "scripts/layout/routing.mjs",
+                  "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                  "suites": [
+                    "tests/fixtures/e2e/fragments/books.json",
+                    "tests/fixtures/e2e/fragments/express.json",
+                    "tests/fixtures/e2e/fragments/queues.json",
+                    "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                    "tests/fixtures/e2e/pipeline/fragments/root.json",
+                    "tests/fixtures/e2e/pipeline/fragments/src.json",
+                    "tests/fixtures/e2e/synth.json",
+                    "tests/fixtures/e2e/update/books.json"
+                  ]
+                },
+                {
+                  "path": "scripts/layout.mjs",
+                  "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                  "suites": [
+                    "tests/fixtures/e2e/fragments/books.json",
+                    "tests/fixtures/e2e/fragments/express.json",
+                    "tests/fixtures/e2e/fragments/queues.json",
+                    "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                    "tests/fixtures/e2e/pipeline/fragments/root.json",
+                    "tests/fixtures/e2e/pipeline/fragments/src.json",
+                    "tests/fixtures/e2e/synth.json",
+                    "tests/fixtures/e2e/update/books.json"
+                  ]
+                }
+              ]
+            },
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:ce756c49ff0b9b43518f04da3d265816b20c48e18af4ec00ebbc99fc0d360432",
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+            "startedAt": "2026-12-18T11:53:57Z",
+            "selectionMs": 376,
+            "at": "2026-12-18T11:57:56Z",
+            "testedState": {
+              "head": "4190d64",
+              "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+              "scopeDigest": "sha256:ca5d5890ef2a9cb44f14d6d0fef5ceee0d6725affebd34670f1d4200074cbfb9",
+              "scopeBasis": "5 declared file(s); 5 read, 0 missing",
+              "scopeListDigest": "sha256:0ff7f005e42e8643998abde3a56650643ccf2d2b861107cb7283f14351959aa8",
+              "dirtyDigest": "sha256:2c384e8beb6d1208be2e2cd1f7a4cc58d933c6c617d02fb833a63a02e29b14c5",
+              "dirtyBasis": "git described the tree before the run; 7 dirty path(s)"
+            },
+            "steps": [
+              {
+                "name": "test",
+                "exit": 0,
+                "ran": null,
+                "measured": "not-knowable",
+                "durationMs": 239092,
+                "suiteReader": "none",
+                "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+              }
+            ],
+            "machine": "this run had the machine to itself"
+          },
+          "testEvidence": {
+            "runId": "2026-12-18T11:57:56Z.633be9",
+            "status": "passed",
+            "at": "2026-12-18T11:57:56Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-18T11:52:50Z",
+            "round": 1,
+            "at": "2026-12-18T11:58:00Z",
+            "scopeDigest": "sha256:ca5d5890ef2a9cb44f14d6d0fef5ceee0d6725affebd34670f1d4200074cbfb9",
+            "scope": [
+              "docs/roadmap.md",
+              "docs/design.md",
+              "scripts/layout/lanes.mjs",
+              "scripts/layout/routing.mjs",
+              "scripts/layout.mjs"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches docs/design.md, docs/roadmap.md, scripts/layout.mjs, scripts/layout/lanes.mjs, scripts/layout/routing.mjs; red-first not-attempted. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P22.9-1t1 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [],
+              "redFirst": {
+                "at": "2026-12-18T11:53:56Z",
+                "basis": "tests.mode gate-only: only a tdd task owes a red-first proof",
+                "head": "4190d6415d20faf197326368a7bf3ca978423938",
+                "status": "not-attempted"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:9cdc4752f57167f9038fde8ecb60ab6c5936b4cdfb6277f96132bf261772479f\",\"dirtyDigest\":\"sha256:082792c73c38d8a764adb055bfbb589a51afe42babdde836b4116933581cb61e\",\"dirtyPaths\":{\"docs/design.md\":\"0b79d1668583c89e\",\"docs/roadmap.md\":\"fd0a0c56e41f02b0\",\"scripts/layout.mjs\":\"5005d379f99fd140\",\"scripts/layout/lanes.mjs\":\"b60b6e15d3087eb2\",\"scripts/layout/routing.mjs\":\"d1263e2888892ac8\"},\"head\":\"4190d64\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"docs/design.md\",\"docs/roadmap.md\",\"scripts/layout.mjs\",\"scripts/layout/lanes.mjs\",\"scripts/layout/routing.mjs\"],\"scopeDigest\":\"sha256:ca5d5890ef2a9cb44f14d6d0fef5ceee0d6725affebd34670f1d4200074cbfb9\",\"v\":2}",
+              "writerClaim": "All four cosmetic findings are fixed and left uncommitted. The layout golden test (10 tests), `tests/readme.test.mjs` and `tests/bench.test.mjs` (18 tests together) pass. I didn't run the full gate, since the drive runs it.\n\n- **P22-R7:** I re-wrapped the paragraph at `docs/roadmap.md` lines 40–43. Every line is now 120 columns or fewer.\n- **P22-R9:** I did not change `docs/design.md` line 87, because the `layout/` line 89 already names `scripts/layout/` and P22.5 had done it. I added `scripts/layout/` at the two other places that named only `layout.mjs`, the roadmap step \"Write `layout.mjs`\" (line 253) and the bench `--assert` sentence (line 289).\n- **P22-R10:** I removed the unused `n = comp.length` from `ask` in `scripts/layout/lanes.mjs`.\n- **P22-R11:** In `scripts/layout/routing.mjs`, the two comment lines above `detourBends` are now at column 0. `keepOff` is wrapped as a normal multi-line object. I also removed the double blank line in `scripts/layout.mjs`, at old line 63.\n\nEach listed dependant of the changed files:\n- **`docs/roadmap.md` dependants** (`architecture.model.json`, `archmap.html`, `tests/readme.test.mjs`, `README.md`, `docs/design.md`, `architecture.files.json`): still correct. Only the wrapping of one paragraph changed, with the same words, and `tests/readme.test.mjs` passes.\n- **`docs/design.md` dependants** (`scan.mjs`, `architecture.model.json`, `archmap.html`, `diffmap.mjs`, `issues.mjs`, `group-state.mjs`, `glob.mjs`, `pipeline.mjs`): still correct. Two prose lines now also name `scripts/layout/`, and no path, anchor or heading changed.\n- **`scripts/layout/lanes.mjs` dependants** (`badges.mjs`, `routing.mjs`, `docs/design.md`): still correct. Only an unused local variable is gone, so the exports and behaviour are the same.\n- **`scripts/layout/routing.mjs` dependants** (`badges.mjs`, `choice.mjs`, `group-state.mjs`, `lanes.mjs`, `packing.mjs`, `docs/design.md`): still correct. The `keepOff` and `detourBends` exports and their logic are the same, and only whitespace and comment indentation changed.\n- **`scripts/layout.mjs` dependants** (`export.mjs`, `bench.test.mjs`, `layout.bench.mjs`, `export.test.mjs`, `golden.test.mjs`, `layout-fixtures.mjs`, `issues-overlay.test.mjs`, `layout-golden.test.mjs`): still correct. Only a blank line was removed, and the golden snapshots are byte-identical.\n\n{}",
+              "diffPaths": [
+                "docs/design.md",
+                "docs/roadmap.md",
+                "scripts/layout.mjs",
+                "scripts/layout/lanes.mjs",
+                "scripts/layout/routing.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-18T11:52:50Z",
+            "at": "2026-12-18T11:59:15Z",
+            "return": {
+              "findings": [],
+              "preExisting": [],
+              "intent": {
+                "answer": "matches",
+                "note": "The diff does what each of the four clauses asks. R7: the docs/roadmap.md paragraph at lines 40-43 is re-wrapped with the same words, and no line in the file is over 120 columns (awk check). R9: docs/design.md line 89 already names `layout/` and line 104 names `scripts/layout/`, so P22.5 had done it. The executor added `scripts/layout/` at line 253 (the step-2 prose) and line 289 (the bench `--assert` sentence), which is the 'where P22.5 has not already done so' case. R10: the unused `const n = comp.length` is removed from `ask` in lanes.mjs. `ask` no longer references `n`, and the `n` in `laneSet` (line 101) and `setOut` (line 155) is still declared and used. R11: in routing.mjs `keepOff` is re-wrapped as a multi-line object with the same three properties and the same expressions. The two comment lines above `detourBends` are now at column 0. The double blank line in layout.mjs is gone. The writerClaim matches the diff: only whitespace, comment indentation, prose and one unused local changed. Each listed dependant (importers of lanes.mjs, routing.mjs and layout.mjs, and the docs dependants) is unaffected because no export, path, anchor or heading changed.",
+                "missing": [],
+                "redFirst": "not-attempted",
+                "redFirstBasis": "tests.mode gate-only: the filed redFirst says only a tdd task owes a red-first proof, and tests.add is none.",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project, so the question does not apply."
+              },
+              "verdict": "clean",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-18T11:52:50Z",
+                "round": 1,
+                "tag": "2026-12-18T11:52:50Z round 1 sha256:b6d88db0ae5abb30dad3512d89b5b69d810941c75227ce840018671cde92b62d",
+                "returnDigest": "sha256:1ac40f534935083f8891db9c5a55667c936a1475a3417424a6c092bd7450ae23"
+              }
+            }
+          }
         }
       ],
       "reviewPerTask": "phase",
@@ -42295,7 +42594,8 @@
       "P20.61-ng0",
       "P22.2",
       "P22.4",
-      "P22.5"
+      "P22.5",
+      "P22.9-1t1"
     ],
     "tests/layout.test.mjs": [
       "P2.2",
@@ -44039,7 +44339,8 @@
     ],
     "scripts/layout/routing.mjs": [
       "P22.4",
-      "P22.5"
+      "P22.5",
+      "P22.9-1t1"
     ],
     "scripts/layout/lanes.mjs": [
       "P22.4",

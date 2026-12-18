@@ -141,7 +141,7 @@ export function laneDetours(routes, boxes, settle = false) {
     // BUG-77-ng0: the width a set's lanes need, against the width its channel has: a demand when it falls short (the packing widens
     // the gap by the difference)
     const ask = (comp) => {
-      const [lo, hi] = shared(comp), n = comp.length, need = (Math.max(...lanesOf(comp)) + 1) * DETOUR_LANE + CHANNEL_MARGIN;
+      const [lo, hi] = shared(comp), need = (Math.max(...lanesOf(comp)) + 1) * DETOUR_LANE + CHANNEL_MARGIN;
       if (!Number.isFinite(hi - lo) || hi - lo >= need - 0.5) return;
       const cs = comp.map((s) => s.c);
       demands.push({ hor: comp[0].hor, c: (Math.min(...cs) + Math.max(...cs)) / 2, lo: Math.min(...comp.map((s) => s.lo)), hi: Math.max(...comp.map((s) => s.hi)),
