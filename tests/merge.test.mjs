@@ -2245,6 +2245,30 @@ test('m35e an explorer job node citing a range that covers the extract\'s job ta
   assert.equal(jobIds(two).length, 3, `ambiguous holders are left alone: ${JSON.stringify(jobIds(two))}`);
 });
 
+// BUG-173-n05: a pipeline node that would hold nothing is not made
+test('m35g a workflow whose jobs all match explorer job nodes leaves no pipeline node without an edge', () => {
+  const file = '.github/workflows/ci.yml';
+  const slices = [{
+    area: 'root',
+    pipelines: [{ kind: 'github-actions', name: 'bookshop', triggers: ['push'], file, line: 1, lines: '1-41' }],
+    jobs: [
+      { id: 'check', pipeline: file, needs: [], file, line: 13, lines: '13-34' },
+      { id: 'image', pipeline: file, needs: ['check'], file, line: 36, lines: '36-41' },
+    ],
+  }];
+  const { model } = merge({ fragments: [jobFrag(['ci-check', '4-34'], ['ci-image', '36-41'])], extracts: slices, meta: META });
+  assert.equal(validate(model).ok, true, JSON.stringify(validate(model).findings));
+  assert.deepEqual(model.nodes.filter((n) => n.kind === 'pipeline').map((n) => n.id), [], 'no pipeline node holding nothing');
+  assert.deepEqual(model.nodes.filter((n) => n.kind === 'job').map((n) => n.id).sort(), ['ci-check', 'ci-image']);
+  const linked = new Set(model.edges.flatMap((e) => [e.from, e.to]));
+  assert.deepEqual(model.nodes.filter((n) => n.kind === 'pipeline' && !linked.has(n.id)), [], 'no pipeline node without an edge');
+  // one job the explorer did not draw: the pipeline node is made and holds it
+  const part = merge({ fragments: [jobFrag(['ci-check', '4-34'])], extracts: slices, meta: META }).model;
+  const pipe = part.nodes.find((n) => n.kind === 'pipeline');
+  assert.ok(pipe, 'pipeline node made when a job is made under it');
+  assert.equal(part.nodes.filter((n) => n.kind === 'job').length, 2);
+});
+
 test('m35f one wide explorer job range holding two extract jobs is no match for either: both jobs are made and linked', () => {
   const file = '.github/workflows/ci.yml';
   const slices = [{

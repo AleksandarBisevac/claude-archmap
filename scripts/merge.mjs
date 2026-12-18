@@ -894,6 +894,7 @@ function makePlatformNodes({ nodes, slices, zoneId }) {
 
   // --- pipelines: a node per pipeline file and one per job or stage; needs and artefact hand-offs between the jobs
   const pipeNode = new Map(); // pipeline file -> node id
+  const madePipe = new Set(); // pipeline files whose node this merge made
   for (const p of rows('pipelines')) {
     if (pipeNode.has(p.file)) continue;
     const name = typeof p.name === 'string' && p.name ? p.name : posix.basename(p.file);
@@ -907,7 +908,10 @@ function makePlatformNodes({ nodes, slices, zoneId }) {
       role: `${PIPELINE_LABEL[p.kind] ?? p.kind} pipeline ${name}, ${list(p.triggers).length ? `triggered by ${list(p.triggers).join(', ')}` : 'with no declared trigger'}; made by merge.mjs from the prescan extract.`,
       evidence: rowEvidence(p),
     });
-    if (id !== null) pipeNode.set(p.file, id);
+    if (id !== null) {
+      pipeNode.set(p.file, id);
+      madePipe.add(p.file);
+    }
   }
   const jobs = rows('jobs');
   // BUG-170: an explorer's job node whose evidence range on the job's file holds the job's whole block (ci.yml 4-34 around
@@ -931,14 +935,18 @@ function makePlatformNodes({ nodes, slices, zoneId }) {
     return holding.length === 1 ? holding[0].id : null;
   };
   const jobNode = new Map(); // `<pipeline file>\0<job or stage id>` -> node id
+  const jobsOf = new Map(); // pipeline file -> { matched: jobs an explorer node took, wanted: jobs that needed a node of their own }
   for (const j of jobs) {
     const key = `${j.pipeline}\0${j.id}`;
     if (typeof j.id !== 'string' || !j.id || typeof j.pipeline !== 'string' || jobNode.has(key)) continue;
     const found = find({ row: j }) ?? coveringJob(j);
+    const tally = jobsOf.get(j.pipeline) ?? jobsOf.set(j.pipeline, { matched: 0, wanted: 0 }).get(j.pipeline);
     if (found !== null) {
       jobNode.set(key, found);
+      tally.matched++;
       continue;
     }
+    tally.wanted++;
     const head = pipeNode.has(j.pipeline) ? pipeNode.get(j.pipeline) : slug(j.pipeline);
     const what = j.kind === 'stage' ? 'stage' : 'job';
     const id = place('pipelines', j, {
@@ -947,6 +955,15 @@ function makePlatformNodes({ nodes, slices, zoneId }) {
       evidence: rowEvidence(j),
     });
     if (id !== null) jobNode.set(key, id);
+  }
+  // BUG-173: a pipeline node this merge made holds nothing when an explorer's job nodes took every job of its file: it
+  // would stand alone with no edge and no child, so it is not made.
+  for (const file of madePipe) {
+    const t = jobsOf.get(file);
+    if (t === undefined || t.matched === 0 || t.wanted > 0) continue;
+    nodes.delete(pipeNode.get(file));
+    pipeNode.delete(file);
+    made.pipelines--;
   }
   for (const j of jobs) {
     const from = jobNode.get(`${j.pipeline}\0${j.id}`) ?? null;
