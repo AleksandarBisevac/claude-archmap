@@ -2221,6 +2221,49 @@ test('m35d a compose service built from a Dockerfile that runs an explorer\'s ap
   assert.deepEqual(other.nodes.map((n) => n.id).sort(), ['api', 'api-server']);
 });
 
+// BUG-170-n05: the extract's job is matched to the explorer's job node whose evidence range covers it
+const jobSlices = (id = 'check', lines = '13-34') => [{
+  area: 'root',
+  pipelines: [{ kind: 'github-actions', name: 'ci', triggers: ['push'], file: '.github/workflows/ci.yml', line: 1, lines: '1-40' }],
+  jobs: [{ id, pipeline: '.github/workflows/ci.yml', needs: [], file: '.github/workflows/ci.yml', line: Number(lines.split('-')[0]), lines }],
+}];
+const jobFrag = (...ids) => frag('root', {
+  coverage: ['*'],
+  nodes: ids.map(([id, lines]) => node(id, { kind: 'job', level: 3, paths: [], evidence: ev('.github/workflows/ci.yml', lines) })),
+});
+
+test('m35e an explorer job node citing a range that covers the extract\'s job takes it and no second job node is made', () => {
+  const jobIds = (model) => model.nodes.filter((n) => n.kind === 'job').map((n) => n.id);
+  const { model } = merge({ fragments: [jobFrag(['ci-check', '4-34'])], extracts: jobSlices(), meta: META });
+  assert.equal(validate(model).ok, true, JSON.stringify(validate(model).findings));
+  assert.deepEqual(jobIds(model), ['ci-check'], `one job node: ${JSON.stringify(jobIds(model))}`);
+  // a range that stops short of the job's block does not cover it: the job is made
+  const short = merge({ fragments: [jobFrag(['ci-check', '4-20'])], extracts: jobSlices(), meta: META }).model;
+  assert.equal(jobIds(short).length, 2, `a short range is not a match: ${JSON.stringify(jobIds(short))}`);
+  // two job nodes hold the block: the range does not say which, so none is chosen
+  const two = merge({ fragments: [jobFrag(['ci-check', '4-34'], ['ci-lint', '1-40'])], extracts: jobSlices(), meta: META }).model;
+  assert.equal(jobIds(two).length, 3, `ambiguous holders are left alone: ${JSON.stringify(jobIds(two))}`);
+});
+
+test('m35f one wide explorer job range holding two extract jobs is no match for either: both jobs are made and linked', () => {
+  const file = '.github/workflows/ci.yml';
+  const slices = [{
+    area: 'root',
+    pipelines: [{ kind: 'github-actions', name: 'ci', triggers: ['push'], file, line: 1, lines: '1-70' }],
+    jobs: [
+      { id: 'build', pipeline: file, needs: [], file, line: 13, lines: '13-34' },
+      { id: 'test', pipeline: file, needs: ['build'], file, line: 36, lines: '36-60' },
+    ],
+  }];
+  const { model } = merge({ fragments: [jobFrag(['ci-all', '4-60'])], extracts: slices, meta: META });
+  assert.equal(validate(model).ok, true, JSON.stringify(validate(model).findings));
+  const ids = model.nodes.filter((n) => n.kind === 'job').map((n) => n.id);
+  assert.equal(ids.length, 3, `ci-all and one node per job: ${JSON.stringify(ids)}`);
+  const [build, test2] = ['build', 'test'].map((t) => model.nodes.find((n) => n.kind === 'job' && n.id !== 'ci-all' && n.title === t));
+  assert.ok(build && test2, 'a node for each job');
+  assert.ok(model.edges.some((e) => e.from === test2.id && e.to === build.id && e.type === 'depends'), 'the needs link between the two jobs is kept');
+});
+
 test('m35b dbt models and sources become nodes and ref() and source() lineage becomes lineage edges from the upstream to the model, cited at the call', async () => {
   const { model } = await platformModel('data-platform');
   const slices = await platformSlices('data-platform');

@@ -910,11 +910,31 @@ function makePlatformNodes({ nodes, slices, zoneId }) {
     if (id !== null) pipeNode.set(p.file, id);
   }
   const jobs = rows('jobs');
+  // BUG-170: an explorer's job node whose evidence range on the job's file holds the job's whole block (ci.yml 4-34 around
+  // the job at 13-34) is the node of that job, under whatever id. Only job nodes count - the pipeline node cites the whole
+  // file - and when several hold the block none is chosen: the range does not say which. A node whose range holds the blocks
+  // of two or more jobs of the file (4-60 around jobs at 13-34 and 36-60) names none of them, so it is no match for any.
+  const spans = (n, file) => list(n.evidence).flatMap((c) => {
+    const r = isObj(c) && typeof c.path === 'string' && c.path.replace(/^(\.\/)+/, '') === file && typeof c.lines === 'string' ? LINES.exec(c.lines) : null;
+    return r === null ? [] : [[Number(r[1]), Number(r[2] ?? r[1])]];
+  });
+  const blockOf = (j) => {
+    const m = LINES.exec(j.lines);
+    return m === null ? null : [Number(m[1]), m[2] === undefined ? Number(m[1]) : Number(m[2])];
+  };
+  const coveringJob = (j) => {
+    const block = blockOf(j);
+    if (block === null) return null;
+    const holds = (n, [start, end]) => spans(n, j.file).some(([from, to]) => from <= start && end <= to);
+    const holding = existing.filter((n) => kindOf(n) === 'job' && holds(n, block) &&
+      jobs.filter((o) => o.file === j.file && blockOf(o) !== null && holds(n, blockOf(o))).length === 1);
+    return holding.length === 1 ? holding[0].id : null;
+  };
   const jobNode = new Map(); // `<pipeline file>\0<job or stage id>` -> node id
   for (const j of jobs) {
     const key = `${j.pipeline}\0${j.id}`;
     if (typeof j.id !== 'string' || !j.id || typeof j.pipeline !== 'string' || jobNode.has(key)) continue;
-    const found = find({ row: j });
+    const found = find({ row: j }) ?? coveringJob(j);
     if (found !== null) {
       jobNode.set(key, found);
       continue;
