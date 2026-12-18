@@ -43,15 +43,43 @@
     <p class="note">This is the map of archmap itself, built by archmap. The viewer runs in your browser, with no network access needed.</p>
   </section>
 
+  <section aria-labelledby="demos">
+    <h2 id="demos">Two live demos</h2>
+    <ul class="demos">
+      <li>
+        <a href="map/">
+          <picture>
+            <source media="(prefers-color-scheme: dark)" srcset="media/graph-dark.png">
+            <img src="media/graph-light.png" width="1600" height="900" alt="The System view of archmap's own map, fitted whole: every component in its zone with the relations between them.">
+          </picture>
+          <strong>archmap mapping itself</strong>
+          <span>The map of this repository: a build driver, its scripts, agents and the viewer. No database, so no data tabs.</span>
+        </a>
+      </li>
+      <li>
+        <a href="demo/">
+          <img src="media/er.png" width="1600" height="1000" alt="The data model of the sample bookshop app: seven tables with their fields, keys and the foreign keys between them.">
+          <strong>a sample app with a database</strong>
+          <span>The map of a small fictional bookshop service: its tables, the CRUD matrix of who touches which table, and the lineage of a table through the code.</span>
+        </a>
+      </li>
+    </ul>
+  </section>
+
   <section aria-labelledby="explore">
     <h2 id="explore">Look around the live map</h2>
     <ul class="links">
       <li><a href="map/#architecture"><strong>Architecture</strong><span>The components, grouped into zones, and how they connect.</span></a></li>
       <li><a href="map/#er"><strong>Data model</strong><span>Entities, fields and relations in an ER diagram.</span></a></li>
       <li><a href="map/#sequences"><strong>Sequences</strong><span>A flow played step by step on the graph.</span></a></li>
-      <li><a href="map/#crud"><strong>CRUD and lineage</strong><span>Who creates, reads, updates and deletes which data.</span></a></li>
       <li><a href="map/#deployment"><strong>Deployment</strong><span>Where the parts run, and what they need.</span></a></li>
       <li><a href="map/#file=scripts/pipeline.mjs"><strong>A file in the Explorer</strong><span>The repository tree beside the graph, opened on <code>scripts/pipeline.mjs</code>.</span></a></li>
+    </ul>
+    <h3 id="explore-demo">And the sample app</h3>
+    <ul class="links">
+      <li><a href="demo/#er"><strong>Data model</strong><span>The bookshop's tables, keys and foreign keys.</span></a></li>
+      <li><a href="demo/#crud"><strong>CRUD and lineage</strong><span>Who creates, reads, updates and deletes which table, and the lineage of a table in the graph.</span></a></li>
+      <li><a href="demo/#sequences"><strong>Sequences</strong><span>Placing and paying an order, played on the graph.</span></a></li>
     </ul>
   </section>
 

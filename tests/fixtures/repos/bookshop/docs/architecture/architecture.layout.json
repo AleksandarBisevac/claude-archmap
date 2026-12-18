@@ -1,0 +1,6486 @@
+{
+  "schemaVersion": 1,
+  "graph": {
+    "nodes": {
+      "api": {
+        "x": 813,
+        "y": 144,
+        "w": 160,
+        "h": 56
+      },
+      "api-input": {
+        "x": 1436.33,
+        "y": 331,
+        "w": 160,
+        "h": 56
+      },
+      "api-server": {
+        "x": 1013,
+        "y": 243,
+        "w": 160,
+        "h": 56
+      },
+      "api-src": {
+        "x": 613,
+        "y": 201,
+        "w": 160,
+        "h": 56
+      },
+      "books-routes": {
+        "x": 1223,
+        "y": 533,
+        "w": 160,
+        "h": 56
+      },
+      "catalog-repository": {
+        "x": 1936.33,
+        "y": 436.67,
+        "w": 190,
+        "h": 56
+      },
+      "catalog-service": {
+        "x": 1699.67,
+        "y": 542.33,
+        "w": 160,
+        "h": 56
+      },
+      "ci-check": {
+        "x": 295,
+        "y": 89,
+        "w": 160,
+        "h": 56
+      },
+      "ci-image": {
+        "x": 115,
+        "y": 98.33,
+        "w": 160,
+        "h": 56
+      },
+      "config": {
+        "x": 2193,
+        "y": 691.6,
+        "w": 160,
+        "h": 56
+      },
+      "db-catalog": {
+        "x": 2539,
+        "y": 284.11,
+        "w": 160,
+        "h": 56
+      },
+      "db-pool": {
+        "x": 1940.5,
+        "y": 624.93,
+        "w": 160,
+        "h": 56
+      },
+      "errors": {
+        "x": 1673,
+        "y": 321.67,
+        "w": 190,
+        "h": 56
+      },
+      "mail-client": {
+        "x": 1943,
+        "y": 779.6,
+        "w": 200,
+        "h": 56
+      },
+      "mail-provider": {
+        "x": 2489,
+        "y": 929,
+        "w": 160,
+        "h": 56
+      },
+      "orders-repository": {
+        "x": 1939.67,
+        "y": 512.67,
+        "w": 180,
+        "h": 56
+      },
+      "orders-routes": {
+        "x": 1225,
+        "y": 634,
+        "w": 160,
+        "h": 56
+      },
+      "orders-service": {
+        "x": 1695.86,
+        "y": 619.33,
+        "w": 160,
+        "h": 56
+      },
+      "payment-client": {
+        "x": 1923,
+        "y": 855.6,
+        "w": 230,
+        "h": 56
+      },
+      "payment-provider": {
+        "x": 2489,
+        "y": 1005,
+        "w": 170,
+        "h": 56
+      },
+      "payments-repository": {
+        "x": 1673,
+        "y": 397.67,
+        "w": 200,
+        "h": 56
+      },
+      "payments-service": {
+        "x": 1433,
+        "y": 648,
+        "w": 170,
+        "h": 56
+      },
+      "queue": {
+        "x": 2729,
+        "y": 234,
+        "w": 160,
+        "h": 56
+      },
+      "queue-emails": {
+        "x": 2539,
+        "y": 436.11,
+        "w": 160,
+        "h": 56
+      },
+      "queue-orders": {
+        "x": 2539,
+        "y": 360.11,
+        "w": 160,
+        "h": 56
+      },
+      "web-api-client": {
+        "x": 255,
+        "y": 317,
+        "w": 190,
+        "h": 56
+      },
+      "web-page": {
+        "x": 55,
+        "y": 317,
+        "w": 180,
+        "h": 56
+      },
+      "worker": {
+        "x": 613,
+        "y": 277,
+        "w": 160,
+        "h": 56
+      },
+      "worker-handlers": {
+        "x": 1440.5,
+        "y": 879.6,
+        "w": 160,
+        "h": 56
+      },
+      "worker-src": {
+        "x": 1213,
+        "y": 900.8,
+        "w": 180,
+        "h": 56
+      }
+    },
+    "zones": {
+      "browser": {
+        "x": 37,
+        "y": 281,
+        "w": 456,
+        "h": 110
+      },
+      "data": {
+        "x": 2471,
+        "y": 198,
+        "w": 436,
+        "h": 312.11
+      },
+      "delivery": {
+        "x": 97,
+        "y": 53,
+        "w": 396,
+        "h": 195.33
+      },
+      "external": {
+        "x": 2471,
+        "y": 893,
+        "w": 206,
+        "h": 186
+      },
+      "service": {
+        "x": 575,
+        "y": 53,
+        "w": 1796,
+        "h": 933.6
+      }
+    },
+    "edges": {
+      "api-depends-db-catalog": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 973,
+              "y": 176
+            },
+            "endPoint": {
+              "x": 2539,
+              "y": 296.56
+            },
+            "bendPoints": [
+              {
+                "x": 1003,
+                "y": 176
+              },
+              {
+                "x": 1003,
+                "y": 221
+              },
+              {
+                "x": 2396,
+                "y": 221
+              },
+              {
+                "x": 2396,
+                "y": 289
+              },
+              {
+                "x": 2509,
+                "y": 289
+              },
+              {
+                "x": 2509,
+                "y": 296.56
+              }
+            ]
+          }
+        ]
+      },
+      "api-depends-queue": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 973,
+              "y": 160
+            },
+            "endPoint": {
+              "x": 2729,
+              "y": 242
+            },
+            "bendPoints": [
+              {
+                "x": 993,
+                "y": 160
+              },
+              {
+                "x": 993,
+                "y": 111
+              },
+              {
+                "x": 2436,
+                "y": 111
+              },
+              {
+                "x": 2436,
+                "y": 236
+              },
+              {
+                "x": 2709,
+                "y": 236
+              },
+              {
+                "x": 2709,
+                "y": 242
+              }
+            ]
+          }
+        ]
+      },
+      "api-input-errors": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 1596.33,
+              "y": 359
+            },
+            "endPoint": {
+              "x": 1673,
+              "y": 359
+            }
+          }
+        ]
+      },
+      "api-queue-redis": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 973,
+              "y": 168
+            },
+            "endPoint": {
+              "x": 2729,
+              "y": 250
+            },
+            "bendPoints": [
+              {
+                "x": 1003,
+                "y": 168
+              },
+              {
+                "x": 1003,
+                "y": 122
+              },
+              {
+                "x": 2426,
+                "y": 122
+              },
+              {
+                "x": 2426,
+                "y": 247
+              },
+              {
+                "x": 2709,
+                "y": 247
+              },
+              {
+                "x": 2709,
+                "y": 250
+              }
+            ]
+          }
+        ]
+      },
+      "api-runs-server": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 973,
+              "y": 192
+            },
+            "endPoint": {
+              "x": 1013,
+              "y": 271
+            },
+            "bendPoints": [
+              {
+                "x": 983,
+                "y": 192
+              },
+              {
+                "x": 983,
+                "y": 271
+              }
+            ]
+          }
+        ]
+      },
+      "api-server-books-routes": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 1173,
+              "y": 276.6
+            },
+            "endPoint": {
+              "x": 1223,
+              "y": 551.67
+            },
+            "bendPoints": [
+              {
+                "x": 1193,
+                "y": 276.6
+              },
+              {
+                "x": 1193,
+                "y": 551.67
+              }
+            ]
+          }
+        ]
+      },
+      "api-server-errors": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 1173,
+              "y": 265.4
+            },
+            "endPoint": {
+              "x": 1673,
+              "y": 340.33
+            },
+            "bendPoints": [
+              {
+                "x": 1203,
+                "y": 265.4
+              },
+              {
+                "x": 1203,
+                "y": 320
+              },
+              {
+                "x": 1613,
+                "y": 320
+              },
+              {
+                "x": 1613,
+                "y": 340.33
+              }
+            ]
+          }
+        ]
+      },
+      "api-server-orders-routes": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 1173,
+              "y": 287.8
+            },
+            "endPoint": {
+              "x": 1225,
+              "y": 652.67
+            },
+            "bendPoints": [
+              {
+                "x": 1183,
+                "y": 287.8
+              },
+              {
+                "x": 1183,
+                "y": 652.67
+              }
+            ]
+          }
+        ]
+      },
+      "api-server-web": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 1173,
+              "y": 254.2
+            },
+            "endPoint": {
+              "x": 55,
+              "y": 335.67
+            },
+            "bendPoints": [
+              {
+                "x": 1183,
+                "y": 254.2
+              },
+              {
+                "x": 1183,
+                "y": 89
+              },
+              {
+                "x": 2386,
+                "y": 89
+              },
+              {
+                "x": 2386,
+                "y": 33
+              },
+              {
+                "x": 22,
+                "y": 33
+              },
+              {
+                "x": 22,
+                "y": 336
+              },
+              {
+                "x": 32,
+                "y": 335.67
+              }
+            ]
+          }
+        ]
+      },
+      "api-ships-web": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 973,
+              "y": 152
+            },
+            "endPoint": {
+              "x": 55,
+              "y": 354.33
+            },
+            "bendPoints": [
+              {
+                "x": 983,
+                "y": 152
+              },
+              {
+                "x": 983,
+                "y": 100
+              },
+              {
+                "x": 2396,
+                "y": 100
+              },
+              {
+                "x": 2396,
+                "y": 23
+              },
+              {
+                "x": 12,
+                "y": 23
+              },
+              {
+                "x": 12,
+                "y": 354
+              },
+              {
+                "x": 32,
+                "y": 354.33
+              }
+            ]
+          }
+        ]
+      },
+      "api-sql-postgres": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 973,
+              "y": 184
+            },
+            "endPoint": {
+              "x": 2539,
+              "y": 302.78
+            },
+            "bendPoints": [
+              {
+                "x": 993,
+                "y": 184
+              },
+              {
+                "x": 993,
+                "y": 232
+              },
+              {
+                "x": 2386,
+                "y": 232
+              },
+              {
+                "x": 2386,
+                "y": 299
+              },
+              {
+                "x": 2499,
+                "y": 299
+              },
+              {
+                "x": 2499,
+                "y": 302.78
+              }
+            ]
+          }
+        ]
+      },
+      "books-routes-api-input": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 1383,
+              "y": 551.67
+            },
+            "endPoint": {
+              "x": 1436.33,
+              "y": 349.67
+            },
+            "bendPoints": [
+              {
+                "x": 1403,
+                "y": 551.67
+              },
+              {
+                "x": 1403,
+                "y": 349.67
+              }
+            ]
+          }
+        ]
+      },
+      "books-routes-catalog-service": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 1383,
+              "y": 570.33
+            },
+            "endPoint": {
+              "x": 1699.67,
+              "y": 570.33
+            }
+          }
+        ]
+      },
+      "catalog-repository-db": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 2126.33,
+              "y": 464.67
+            },
+            "endPoint": {
+              "x": 2539,
+              "y": 321.44
+            },
+            "bendPoints": [
+              {
+                "x": 2376,
+                "y": 465
+              },
+              {
+                "x": 2396,
+                "y": 465
+              },
+              {
+                "x": 2396,
+                "y": 329
+              },
+              {
+                "x": 2509,
+                "y": 329
+              },
+              {
+                "x": 2509,
+                "y": 321.44
+              }
+            ]
+          }
+        ]
+      },
+      "catalog-service-catalog-repository": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 1859.67,
+              "y": 561
+            },
+            "endPoint": {
+              "x": 1936.33,
+              "y": 455.33
+            },
+            "bendPoints": [
+              {
+                "x": 1883,
+                "y": 561
+              },
+              {
+                "x": 1883,
+                "y": 455.33
+              }
+            ]
+          }
+        ]
+      },
+      "catalog-service-db-pool": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 1859.67,
+              "y": 579.67
+            },
+            "endPoint": {
+              "x": 1940.5,
+              "y": 638.93
+            },
+            "bendPoints": [
+              {
+                "x": 1913,
+                "y": 579.67
+              },
+              {
+                "x": 1913,
+                "y": 638.93
+              }
+            ]
+          }
+        ]
+      },
+      "ci-check-applies-migrations": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 455,
+              "y": 107.67
+            },
+            "endPoint": {
+              "x": 2539,
+              "y": 290.33
+            },
+            "bendPoints": [
+              {
+                "x": 498,
+                "y": 108
+              },
+              {
+                "x": 508,
+                "y": 108
+              },
+              {
+                "x": 508,
+                "y": 12
+              },
+              {
+                "x": 2446,
+                "y": 12
+              },
+              {
+                "x": 2446,
+                "y": 279
+              },
+              {
+                "x": 2519,
+                "y": 279
+              },
+              {
+                "x": 2519,
+                "y": 290.33
+              }
+            ]
+          }
+        ]
+      },
+      "ci-check-typechecks-src": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 455,
+              "y": 126.33
+            },
+            "endPoint": {
+              "x": 613,
+              "y": 210.33
+            },
+            "bendPoints": [
+              {
+                "x": 465,
+                "y": 126.33
+              },
+              {
+                "x": 465,
+                "y": 165
+              },
+              {
+                "x": 508,
+                "y": 165
+              },
+              {
+                "x": 508,
+                "y": 209
+              },
+              {
+                "x": 603,
+                "y": 209
+              },
+              {
+                "x": 603,
+                "y": 210.33
+              }
+            ]
+          }
+        ]
+      },
+      "ci-image-builds-dockerfile": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 275,
+              "y": 135.67
+            },
+            "endPoint": {
+              "x": 813,
+              "y": 162.67
+            },
+            "bendPoints": [
+              {
+                "x": 285,
+                "y": 135.67
+              },
+              {
+                "x": 285,
+                "y": 155
+              },
+              {
+                "x": 518,
+                "y": 155
+              },
+              {
+                "x": 518,
+                "y": 163
+              },
+              {
+                "x": 570,
+                "y": 162.67
+              }
+            ]
+          }
+        ]
+      },
+      "ci-image-depends-ci-check": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 275,
+              "y": 117
+            },
+            "endPoint": {
+              "x": 295,
+              "y": 117
+            }
+          }
+        ]
+      },
+      "db-pool-config": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 2100.5,
+              "y": 652.93
+            },
+            "endPoint": {
+              "x": 2193,
+              "y": 702.8
+            },
+            "bendPoints": [
+              {
+                "x": 2163,
+                "y": 652.93
+              },
+              {
+                "x": 2163,
+                "y": 702.8
+              }
+            ]
+          }
+        ]
+      },
+      "e-src-orders-sql": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 2119.67,
+              "y": 540.67
+            },
+            "endPoint": {
+              "x": 2539,
+              "y": 327.67
+            },
+            "bendPoints": [
+              {
+                "x": 2376,
+                "y": 541
+              },
+              {
+                "x": 2406,
+                "y": 541
+              },
+              {
+                "x": 2406,
+                "y": 339
+              },
+              {
+                "x": 2519,
+                "y": 339
+              },
+              {
+                "x": 2519,
+                "y": 327.67
+              }
+            ]
+          }
+        ]
+      },
+      "e-src-payments-sql": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 1873,
+              "y": 425.67
+            },
+            "endPoint": {
+              "x": 2539,
+              "y": 315.22
+            },
+            "bendPoints": [
+              {
+                "x": 2376,
+                "y": 426
+              },
+              {
+                "x": 2386,
+                "y": 426
+              },
+              {
+                "x": 2386,
+                "y": 319
+              },
+              {
+                "x": 2499,
+                "y": 319
+              },
+              {
+                "x": 2499,
+                "y": 315.22
+              }
+            ]
+          }
+        ]
+      },
+      "mail-client-config": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 2143,
+              "y": 798.27
+            },
+            "endPoint": {
+              "x": 2193,
+              "y": 725.2
+            },
+            "bendPoints": [
+              {
+                "x": 2163,
+                "y": 798.27
+              },
+              {
+                "x": 2163,
+                "y": 725.2
+              }
+            ]
+          }
+        ]
+      },
+      "mail-client-mail-provider": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 2143,
+              "y": 816.93
+            },
+            "endPoint": {
+              "x": 2489,
+              "y": 957
+            },
+            "bendPoints": [
+              {
+                "x": 2183,
+                "y": 816.93
+              },
+              {
+                "x": 2183,
+                "y": 956.6
+              },
+              {
+                "x": 2376,
+                "y": 957
+              }
+            ]
+          }
+        ]
+      },
+      "orders-routes-api-input": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 1385,
+              "y": 648
+            },
+            "endPoint": {
+              "x": 1436.33,
+              "y": 368.33
+            },
+            "bendPoints": [
+              {
+                "x": 1413,
+                "y": 648
+              },
+              {
+                "x": 1413,
+                "y": 368.33
+              }
+            ]
+          }
+        ]
+      },
+      "orders-routes-orders-service": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 1385,
+              "y": 662
+            },
+            "endPoint": {
+              "x": 1695.86,
+              "y": 633.33
+            },
+            "bendPoints": [
+              {
+                "x": 1423,
+                "y": 662
+              },
+              {
+                "x": 1423,
+                "y": 637
+              },
+              {
+                "x": 1633,
+                "y": 637
+              },
+              {
+                "x": 1633,
+                "y": 633.33
+              }
+            ]
+          }
+        ]
+      },
+      "orders-routes-payments-service": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 1385,
+              "y": 676
+            },
+            "endPoint": {
+              "x": 1433,
+              "y": 676
+            }
+          }
+        ]
+      },
+      "orders-service-catalog-repository": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 1855.86,
+              "y": 630.53
+            },
+            "endPoint": {
+              "x": 1936.33,
+              "y": 474
+            },
+            "bendPoints": [
+              {
+                "x": 1893,
+                "y": 630.53
+              },
+              {
+                "x": 1893,
+                "y": 474
+              }
+            ]
+          }
+        ]
+      },
+      "orders-service-db-pool": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 1855.86,
+              "y": 652.93
+            },
+            "endPoint": {
+              "x": 1940.5,
+              "y": 652.93
+            }
+          }
+        ]
+      },
+      "orders-service-orders-repository": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 1855.86,
+              "y": 641.73
+            },
+            "endPoint": {
+              "x": 1939.67,
+              "y": 550
+            },
+            "bendPoints": [
+              {
+                "x": 1903,
+                "y": 641.73
+              },
+              {
+                "x": 1903,
+                "y": 550
+              }
+            ]
+          }
+        ]
+      },
+      "orders-service-queue-queue-orders": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 1855.86,
+              "y": 664.13
+            },
+            "endPoint": {
+              "x": 2539,
+              "y": 378.78
+            },
+            "bendPoints": [
+              {
+                "x": 1883,
+                "y": 664.13
+              },
+              {
+                "x": 1883,
+                "y": 757.6
+              },
+              {
+                "x": 2376,
+                "y": 758
+              },
+              {
+                "x": 2426,
+                "y": 758
+              },
+              {
+                "x": 2426,
+                "y": 379
+              },
+              {
+                "x": 2466,
+                "y": 378.78
+              }
+            ]
+          }
+        ]
+      },
+      "payment-client-config": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 2153,
+              "y": 874.27
+            },
+            "endPoint": {
+              "x": 2193,
+              "y": 736.4
+            },
+            "bendPoints": [
+              {
+                "x": 2173,
+                "y": 874.27
+              },
+              {
+                "x": 2173,
+                "y": 736.4
+              }
+            ]
+          }
+        ]
+      },
+      "payment-client-payment-provider": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 2153,
+              "y": 892.93
+            },
+            "endPoint": {
+              "x": 2489,
+              "y": 1033
+            },
+            "bendPoints": [
+              {
+                "x": 2163,
+                "y": 892.93
+              },
+              {
+                "x": 2163,
+                "y": 967.6
+              },
+              {
+                "x": 2376,
+                "y": 968
+              },
+              {
+                "x": 2386,
+                "y": 968
+              },
+              {
+                "x": 2386,
+                "y": 1033
+              }
+            ]
+          }
+        ]
+      },
+      "payments-service-db-pool": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 1603,
+              "y": 685.33
+            },
+            "endPoint": {
+              "x": 1940.5,
+              "y": 666.93
+            },
+            "bendPoints": [
+              {
+                "x": 1893,
+                "y": 685.33
+              },
+              {
+                "x": 1893,
+                "y": 666.93
+              }
+            ]
+          }
+        ]
+      },
+      "payments-service-orders-repository": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 1603,
+              "y": 666.67
+            },
+            "endPoint": {
+              "x": 1939.67,
+              "y": 531.33
+            },
+            "bendPoints": [
+              {
+                "x": 1623,
+                "y": 666.67
+              },
+              {
+                "x": 1623,
+                "y": 531.33
+              }
+            ]
+          }
+        ]
+      },
+      "payments-service-orders-service": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 1603,
+              "y": 676
+            },
+            "endPoint": {
+              "x": 1695.86,
+              "y": 647.33
+            },
+            "bendPoints": [
+              {
+                "x": 1633,
+                "y": 676
+              },
+              {
+                "x": 1633,
+                "y": 647.33
+              }
+            ]
+          }
+        ]
+      },
+      "payments-service-payment-client": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 1603,
+              "y": 694.67
+            },
+            "endPoint": {
+              "x": 1923,
+              "y": 883.6
+            },
+            "bendPoints": [
+              {
+                "x": 1663,
+                "y": 694.67
+              },
+              {
+                "x": 1663,
+                "y": 883.6
+              }
+            ]
+          }
+        ]
+      },
+      "payments-service-payments-repository": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 1603,
+              "y": 657.33
+            },
+            "endPoint": {
+              "x": 1673,
+              "y": 425.67
+            },
+            "bendPoints": [
+              {
+                "x": 1613,
+                "y": 657.33
+              },
+              {
+                "x": 1613,
+                "y": 425.67
+              }
+            ]
+          }
+        ]
+      },
+      "queue-emails-depends-queue": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 2699,
+              "y": 464.11
+            },
+            "endPoint": {
+              "x": 2729,
+              "y": 282
+            },
+            "bendPoints": [
+              {
+                "x": 2719,
+                "y": 464.11
+              },
+              {
+                "x": 2719,
+                "y": 282
+              }
+            ]
+          }
+        ]
+      },
+      "queue-orders-depends-queue": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 2699,
+              "y": 388.11
+            },
+            "endPoint": {
+              "x": 2729,
+              "y": 274
+            },
+            "bendPoints": [
+              {
+                "x": 2709,
+                "y": 388.11
+              },
+              {
+                "x": 2709,
+                "y": 274
+              }
+            ]
+          }
+        ]
+      },
+      "web-api-client-get-books": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 445,
+              "y": 325
+            },
+            "endPoint": {
+              "x": 613,
+              "y": 219.67
+            },
+            "bendPoints": [
+              {
+                "x": 455,
+                "y": 325
+              },
+              {
+                "x": 455,
+                "y": 321
+              },
+              {
+                "x": 508,
+                "y": 321
+              },
+              {
+                "x": 508,
+                "y": 219
+              },
+              {
+                "x": 603,
+                "y": 219
+              },
+              {
+                "x": 603,
+                "y": 219.67
+              }
+            ]
+          }
+        ]
+      },
+      "web-api-client-get-order": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 445,
+              "y": 333
+            },
+            "endPoint": {
+              "x": 613,
+              "y": 229
+            },
+            "bendPoints": [
+              {
+                "x": 455,
+                "y": 333
+              },
+              {
+                "x": 455,
+                "y": 331
+              },
+              {
+                "x": 518,
+                "y": 331
+              },
+              {
+                "x": 518,
+                "y": 229
+              }
+            ]
+          }
+        ]
+      },
+      "web-api-client-post-orders": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 445,
+              "y": 341
+            },
+            "endPoint": {
+              "x": 613,
+              "y": 238.33
+            },
+            "bendPoints": [
+              {
+                "x": 528,
+                "y": 341
+              },
+              {
+                "x": 528,
+                "y": 239
+              },
+              {
+                "x": 603,
+                "y": 239
+              },
+              {
+                "x": 603,
+                "y": 238.33
+              }
+            ]
+          }
+        ]
+      },
+      "web-api-client-post-payment": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 445,
+              "y": 349
+            },
+            "endPoint": {
+              "x": 613,
+              "y": 247.67
+            },
+            "bendPoints": [
+              {
+                "x": 455,
+                "y": 349
+              },
+              {
+                "x": 455,
+                "y": 351
+              },
+              {
+                "x": 538,
+                "y": 351
+              },
+              {
+                "x": 538,
+                "y": 249
+              },
+              {
+                "x": 603,
+                "y": 249
+              },
+              {
+                "x": 603,
+                "y": 247.67
+              }
+            ]
+          }
+        ]
+      },
+      "web-books-routes": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 445,
+              "y": 357
+            },
+            "endPoint": {
+              "x": 1223,
+              "y": 570.33
+            },
+            "bendPoints": [
+              {
+                "x": 465,
+                "y": 357
+              },
+              {
+                "x": 465,
+                "y": 361
+              },
+              {
+                "x": 518,
+                "y": 361
+              },
+              {
+                "x": 518,
+                "y": 570
+              },
+              {
+                "x": 570,
+                "y": 570.33
+              }
+            ]
+          }
+        ]
+      },
+      "web-orders-routes": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 445,
+              "y": 365
+            },
+            "endPoint": {
+              "x": 1225,
+              "y": 671.33
+            },
+            "bendPoints": [
+              {
+                "x": 455,
+                "y": 365
+              },
+              {
+                "x": 455,
+                "y": 371
+              },
+              {
+                "x": 508,
+                "y": 371
+              },
+              {
+                "x": 508,
+                "y": 671
+              },
+              {
+                "x": 570,
+                "y": 671.33
+              }
+            ]
+          }
+        ]
+      },
+      "web-page-calls-api-client": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 235,
+              "y": 345
+            },
+            "endPoint": {
+              "x": 255,
+              "y": 345
+            }
+          }
+        ]
+      },
+      "worker-config": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 1393,
+              "y": 912
+            },
+            "endPoint": {
+              "x": 2193,
+              "y": 714
+            },
+            "bendPoints": [
+              {
+                "x": 1403,
+                "y": 912
+              },
+              {
+                "x": 1403,
+                "y": 714
+              }
+            ]
+          }
+        ]
+      },
+      "worker-depends-api": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 773,
+              "y": 293
+            },
+            "endPoint": {
+              "x": 813,
+              "y": 181.33
+            },
+            "bendPoints": [
+              {
+                "x": 793,
+                "y": 293
+              },
+              {
+                "x": 793,
+                "y": 181.33
+              }
+            ]
+          }
+        ]
+      },
+      "worker-depends-db-catalog": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 773,
+              "y": 309
+            },
+            "endPoint": {
+              "x": 2539,
+              "y": 309
+            }
+          }
+        ]
+      },
+      "worker-depends-queue": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 773,
+              "y": 285
+            },
+            "endPoint": {
+              "x": 2729,
+              "y": 258
+            },
+            "bendPoints": [
+              {
+                "x": 783,
+                "y": 285
+              },
+              {
+                "x": 783,
+                "y": 133
+              },
+              {
+                "x": 2416,
+                "y": 133
+              },
+              {
+                "x": 2416,
+                "y": 258
+              }
+            ]
+          }
+        ]
+      },
+      "worker-handlers-mail-client": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 1600.5,
+              "y": 907.6
+            },
+            "endPoint": {
+              "x": 1943,
+              "y": 807.6
+            },
+            "bendPoints": [
+              {
+                "x": 1653,
+                "y": 907.6
+              },
+              {
+                "x": 1653,
+                "y": 807.6
+              }
+            ]
+          }
+        ]
+      },
+      "worker-handlers-orders-service": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 1600.5,
+              "y": 893.6
+            },
+            "endPoint": {
+              "x": 1695.86,
+              "y": 661.33
+            },
+            "bendPoints": [
+              {
+                "x": 1643,
+                "y": 893.6
+              },
+              {
+                "x": 1643,
+                "y": 661.33
+              }
+            ]
+          }
+        ]
+      },
+      "worker-handlers-queue-queue-emails": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 1600.5,
+              "y": 921.6
+            },
+            "endPoint": {
+              "x": 2539,
+              "y": 454.78
+            },
+            "bendPoints": [
+              {
+                "x": 2376,
+                "y": 922
+              },
+              {
+                "x": 2446,
+                "y": 922
+              },
+              {
+                "x": 2446,
+                "y": 455
+              },
+              {
+                "x": 2466,
+                "y": 454.78
+              }
+            ]
+          }
+        ]
+      },
+      "worker-queue-redis": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 773,
+              "y": 301
+            },
+            "endPoint": {
+              "x": 2729,
+              "y": 266
+            },
+            "bendPoints": [
+              {
+                "x": 803,
+                "y": 301
+              },
+              {
+                "x": 803,
+                "y": 210
+              },
+              {
+                "x": 2406,
+                "y": 210
+              },
+              {
+                "x": 2406,
+                "y": 269
+              },
+              {
+                "x": 2709,
+                "y": 269
+              },
+              {
+                "x": 2709,
+                "y": 266
+              }
+            ]
+          }
+        ]
+      },
+      "worker-runs-index": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 773,
+              "y": 325
+            },
+            "endPoint": {
+              "x": 1213,
+              "y": 928.8
+            },
+            "bendPoints": [
+              {
+                "x": 783,
+                "y": 325
+              },
+              {
+                "x": 783,
+                "y": 928.8
+              }
+            ]
+          }
+        ]
+      },
+      "worker-sql-postgres": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 773,
+              "y": 317
+            },
+            "endPoint": {
+              "x": 2539,
+              "y": 333.89
+            },
+            "bendPoints": [
+              {
+                "x": 793,
+                "y": 317
+              },
+              {
+                "x": 793,
+                "y": 608.33
+              },
+              {
+                "x": 2376,
+                "y": 608
+              },
+              {
+                "x": 2416,
+                "y": 608
+              },
+              {
+                "x": 2416,
+                "y": 349
+              },
+              {
+                "x": 2529,
+                "y": 349
+              },
+              {
+                "x": 2529,
+                "y": 333.89
+              }
+            ]
+          }
+        ]
+      },
+      "worker-src-queue-queue-emails": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 1393,
+              "y": 945.6
+            },
+            "endPoint": {
+              "x": 2539,
+              "y": 473.44
+            },
+            "bendPoints": [
+              {
+                "x": 2376,
+                "y": 946
+              },
+              {
+                "x": 2456,
+                "y": 946
+              },
+              {
+                "x": 2456,
+                "y": 473
+              },
+              {
+                "x": 2466,
+                "y": 473.44
+              }
+            ]
+          }
+        ]
+      },
+      "worker-src-queue-queue-orders": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 1393,
+              "y": 923.2
+            },
+            "endPoint": {
+              "x": 2539,
+              "y": 397.44
+            },
+            "bendPoints": [
+              {
+                "x": 1413,
+                "y": 923.2
+              },
+              {
+                "x": 1413,
+                "y": 768.6
+              },
+              {
+                "x": 2376,
+                "y": 769
+              },
+              {
+                "x": 2436,
+                "y": 769
+              },
+              {
+                "x": 2436,
+                "y": 397
+              },
+              {
+                "x": 2466,
+                "y": 397.44
+              }
+            ]
+          }
+        ]
+      },
+      "worker-worker-handlers": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 1393,
+              "y": 934.4
+            },
+            "endPoint": {
+              "x": 1440.5,
+              "y": 907.6
+            },
+            "bendPoints": [
+              {
+                "x": 1423,
+                "y": 934.4
+              },
+              {
+                "x": 1423,
+                "y": 907.6
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "er": {
+    "entities": {
+      "authors": {
+        "x": 616,
+        "y": 264,
+        "w": 190,
+        "h": 80,
+        "ports": {
+          "id": {
+            "x": 0,
+            "y": 41,
+            "side": "WEST"
+          },
+          "name": {
+            "x": 190,
+            "y": 63,
+            "side": "EAST"
+          }
+        }
+      },
+      "books": {
+        "x": 334,
+        "y": 242,
+        "w": 200,
+        "h": 146,
+        "ports": {
+          "id": {
+            "x": 0,
+            "y": 41,
+            "side": "WEST"
+          },
+          "author_id": {
+            "x": 200,
+            "y": 63,
+            "side": "EAST"
+          },
+          "title": {
+            "x": 200,
+            "y": 85,
+            "side": "EAST"
+          },
+          "isbn": {
+            "x": 200,
+            "y": 107,
+            "side": "EAST"
+          },
+          "price_cents": {
+            "x": 200,
+            "y": 129,
+            "side": "EAST"
+          }
+        }
+      },
+      "customers": {
+        "x": 616,
+        "y": 78,
+        "w": 220,
+        "h": 124,
+        "ports": {
+          "id": {
+            "x": 0,
+            "y": 41,
+            "side": "WEST"
+          },
+          "email": {
+            "x": 220,
+            "y": 63,
+            "side": "EAST"
+          },
+          "full_name": {
+            "x": 220,
+            "y": 85,
+            "side": "EAST"
+          },
+          "created_at": {
+            "x": 220,
+            "y": 107,
+            "side": "EAST"
+          }
+        }
+      },
+      "inventory": {
+        "x": 62,
+        "y": 384,
+        "w": 190,
+        "h": 102,
+        "ports": {
+          "book_id": {
+            "x": 190,
+            "y": 41,
+            "side": "EAST"
+          },
+          "on_hand": {
+            "x": 190,
+            "y": 63,
+            "side": "EAST"
+          },
+          "reserved": {
+            "x": 190,
+            "y": 85,
+            "side": "EAST"
+          }
+        }
+      },
+      "order-items": {
+        "x": 12,
+        "y": 220,
+        "w": 240,
+        "h": 124,
+        "ports": {
+          "order_id": {
+            "x": 240,
+            "y": 41,
+            "side": "EAST"
+          },
+          "book_id": {
+            "x": 240,
+            "y": 63,
+            "side": "EAST"
+          },
+          "quantity": {
+            "x": 240,
+            "y": 85,
+            "side": "EAST"
+          },
+          "unit_price_cents": {
+            "x": 240,
+            "y": 107,
+            "side": "EAST"
+          }
+        }
+      },
+      "orders": {
+        "x": 324,
+        "y": 56,
+        "w": 220,
+        "h": 146,
+        "ports": {
+          "id": {
+            "x": 0,
+            "y": 41,
+            "side": "WEST"
+          },
+          "customer_id": {
+            "x": 220,
+            "y": 63,
+            "side": "EAST"
+          },
+          "status": {
+            "x": 220,
+            "y": 85,
+            "side": "EAST"
+          },
+          "total_cents": {
+            "x": 220,
+            "y": 107,
+            "side": "EAST"
+          },
+          "placed_at": {
+            "x": 220,
+            "y": 129,
+            "side": "EAST"
+          }
+        }
+      },
+      "payments": {
+        "x": 32,
+        "y": 12,
+        "w": 220,
+        "h": 168,
+        "ports": {
+          "id": {
+            "x": 220,
+            "y": 41,
+            "side": "EAST"
+          },
+          "order_id": {
+            "x": 220,
+            "y": 63,
+            "side": "EAST"
+          },
+          "status": {
+            "x": 220,
+            "y": 85,
+            "side": "EAST"
+          },
+          "amount_cents": {
+            "x": 220,
+            "y": 107,
+            "side": "EAST"
+          },
+          "provider_ref": {
+            "x": 220,
+            "y": 129,
+            "side": "EAST"
+          },
+          "created_at": {
+            "x": 220,
+            "y": 151,
+            "side": "EAST"
+          }
+        }
+      }
+    },
+    "relations": {
+      "books.author_id->authors.id": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 534,
+              "y": 305
+            },
+            "endPoint": {
+              "x": 616,
+              "y": 305
+            }
+          }
+        ]
+      },
+      "inventory.book_id->books.id": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 252,
+              "y": 425
+            },
+            "endPoint": {
+              "x": 334,
+              "y": 283
+            },
+            "bendPoints": [
+              {
+                "x": 262,
+                "y": 425
+              },
+              {
+                "x": 262,
+                "y": 283
+              }
+            ]
+          }
+        ]
+      },
+      "order-items.book_id->books.id": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 252,
+              "y": 283
+            },
+            "endPoint": {
+              "x": 334,
+              "y": 283
+            }
+          }
+        ]
+      },
+      "order-items.order_id->orders.id": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 252,
+              "y": 261
+            },
+            "endPoint": {
+              "x": 324,
+              "y": 97
+            },
+            "bendPoints": [
+              {
+                "x": 262,
+                "y": 261
+              },
+              {
+                "x": 262,
+                "y": 97
+              }
+            ]
+          }
+        ]
+      },
+      "orders.customer_id->customers.id": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 544,
+              "y": 119
+            },
+            "endPoint": {
+              "x": 616,
+              "y": 119
+            }
+          }
+        ]
+      },
+      "payments.order_id->orders.id": {
+        "sections": [
+          {
+            "startPoint": {
+              "x": 252,
+              "y": 75
+            },
+            "endPoint": {
+              "x": 324,
+              "y": 97
+            },
+            "bendPoints": [
+              {
+                "x": 262,
+                "y": 75
+              },
+              {
+                "x": 262,
+                "y": 97
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "views": {
+    "api-components": {
+      "nodes": {
+        "api-input": {
+          "x": 413.33,
+          "y": 106.33,
+          "w": 160,
+          "h": 56
+        },
+        "api-server": {
+          "x": 30,
+          "y": 412,
+          "w": 160,
+          "h": 56
+        },
+        "books-routes": {
+          "x": 220,
+          "y": 87.67,
+          "w": 160,
+          "h": 56
+        },
+        "catalog-repository": {
+          "x": 893.33,
+          "y": 59,
+          "w": 190,
+          "h": 56
+        },
+        "catalog-service": {
+          "x": 646.67,
+          "y": 59,
+          "w": 160,
+          "h": 56
+        },
+        "config": {
+          "x": 1130,
+          "y": 258.33,
+          "w": 160,
+          "h": 56
+        },
+        "db-catalog": {
+          "x": 1408,
+          "y": 116,
+          "w": 160,
+          "h": 56
+        },
+        "db-pool": {
+          "x": 897.5,
+          "y": 249,
+          "w": 160,
+          "h": 56
+        },
+        "errors": {
+          "x": 620,
+          "y": 135,
+          "w": 190,
+          "h": 56
+        },
+        "orders-repository": {
+          "x": 896.67,
+          "y": 401,
+          "w": 180,
+          "h": 56
+        },
+        "orders-routes": {
+          "x": 220,
+          "y": 426,
+          "w": 160,
+          "h": 56
+        },
+        "orders-service": {
+          "x": 646.67,
+          "y": 430.67,
+          "w": 160,
+          "h": 56
+        },
+        "payment-client": {
+          "x": 880,
+          "y": 325,
+          "w": 230,
+          "h": 56
+        },
+        "payment-provider": {
+          "x": 1408,
+          "y": 334,
+          "w": 170,
+          "h": 56
+        },
+        "payments-repository": {
+          "x": 620,
+          "y": 211,
+          "w": 200,
+          "h": 56
+        },
+        "payments-service": {
+          "x": 410,
+          "y": 382.33,
+          "w": 170,
+          "h": 56
+        },
+        "queue-orders": {
+          "x": 1408,
+          "y": 192,
+          "w": 160,
+          "h": 56
+        }
+      },
+      "zones": {
+        "data": {
+          "x": 1390,
+          "y": 80,
+          "w": 196,
+          "h": 186
+        },
+        "external": {
+          "x": 1390,
+          "y": 298,
+          "w": 206,
+          "h": 110
+        },
+        "service": {
+          "x": 12,
+          "y": 12,
+          "w": 1296,
+          "h": 492.67
+        }
+      },
+      "edges": {
+        "api-input-errors": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 573.33,
+                "y": 134.33
+              },
+              "endPoint": {
+                "x": 620,
+                "y": 153.67
+              },
+              "bendPoints": [
+                {
+                  "x": 590,
+                  "y": 134.33
+                },
+                {
+                  "x": 590,
+                  "y": 153.67
+                }
+              ]
+            }
+          ]
+        },
+        "api-server-books-routes": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 190,
+                "y": 426
+              },
+              "endPoint": {
+                "x": 220,
+                "y": 115.67
+              },
+              "bendPoints": [
+                {
+                  "x": 200,
+                  "y": 426
+                },
+                {
+                  "x": 200,
+                  "y": 115.67
+                }
+              ]
+            }
+          ]
+        },
+        "api-server-errors": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 190,
+                "y": 440
+              },
+              "endPoint": {
+                "x": 620,
+                "y": 172.33
+              },
+              "bendPoints": [
+                {
+                  "x": 210,
+                  "y": 440
+                },
+                {
+                  "x": 210,
+                  "y": 172.33
+                }
+              ]
+            }
+          ]
+        },
+        "api-server-orders-routes": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 190,
+                "y": 454
+              },
+              "endPoint": {
+                "x": 220,
+                "y": 454
+              }
+            }
+          ]
+        },
+        "books-routes-api-input": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 380,
+                "y": 125
+              },
+              "endPoint": {
+                "x": 413.33,
+                "y": 125
+              }
+            }
+          ]
+        },
+        "books-routes-catalog-service": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 380,
+                "y": 106.33
+              },
+              "endPoint": {
+                "x": 646.67,
+                "y": 87
+              },
+              "bendPoints": [
+                {
+                  "x": 390,
+                  "y": 106.33
+                },
+                {
+                  "x": 390,
+                  "y": 87
+                }
+              ]
+            }
+          ]
+        },
+        "catalog-repository-db": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1083.33,
+                "y": 87
+              },
+              "endPoint": {
+                "x": 1408,
+                "y": 144
+              },
+              "bendPoints": [
+                {
+                  "x": 1323,
+                  "y": 87
+                },
+                {
+                  "x": 1323,
+                  "y": 144
+                }
+              ]
+            }
+          ]
+        },
+        "catalog-service-catalog-repository": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 806.67,
+                "y": 77.67
+              },
+              "endPoint": {
+                "x": 893.33,
+                "y": 77.67
+              }
+            }
+          ]
+        },
+        "catalog-service-db-pool": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 806.67,
+                "y": 96.33
+              },
+              "endPoint": {
+                "x": 897.5,
+                "y": 263
+              },
+              "bendPoints": [
+                {
+                  "x": 830,
+                  "y": 96.33
+                },
+                {
+                  "x": 830,
+                  "y": 263
+                }
+              ]
+            }
+          ]
+        },
+        "db-pool-config": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1057.5,
+                "y": 277
+              },
+              "endPoint": {
+                "x": 1130,
+                "y": 277
+              }
+            }
+          ]
+        },
+        "e-src-orders-sql": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1076.67,
+                "y": 429
+              },
+              "endPoint": {
+                "x": 1408,
+                "y": 158
+              },
+              "bendPoints": [
+                {
+                  "x": 1323,
+                  "y": 429
+                },
+                {
+                  "x": 1323,
+                  "y": 158
+                }
+              ]
+            }
+          ]
+        },
+        "e-src-payments-sql": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 820,
+                "y": 239
+              },
+              "endPoint": {
+                "x": 1408,
+                "y": 130
+              },
+              "bendPoints": [
+                {
+                  "x": 840,
+                  "y": 239
+                },
+                {
+                  "x": 840,
+                  "y": 48
+                },
+                {
+                  "x": 1333,
+                  "y": 48
+                },
+                {
+                  "x": 1333,
+                  "y": 130
+                }
+              ]
+            }
+          ]
+        },
+        "orders-routes-api-input": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 380,
+                "y": 440
+              },
+              "endPoint": {
+                "x": 413.33,
+                "y": 143.67
+              },
+              "bendPoints": [
+                {
+                  "x": 390,
+                  "y": 440
+                },
+                {
+                  "x": 390,
+                  "y": 143.67
+                }
+              ]
+            }
+          ]
+        },
+        "orders-routes-orders-service": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 380,
+                "y": 468
+              },
+              "endPoint": {
+                "x": 646.67,
+                "y": 468
+              }
+            }
+          ]
+        },
+        "orders-routes-payments-service": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 380,
+                "y": 454
+              },
+              "endPoint": {
+                "x": 410,
+                "y": 410.33
+              },
+              "bendPoints": [
+                {
+                  "x": 400,
+                  "y": 454
+                },
+                {
+                  "x": 400,
+                  "y": 410.33
+                }
+              ]
+            }
+          ]
+        },
+        "orders-service-catalog-repository": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 806.67,
+                "y": 441.87
+              },
+              "endPoint": {
+                "x": 893.33,
+                "y": 96.33
+              },
+              "bendPoints": [
+                {
+                  "x": 850,
+                  "y": 441.87
+                },
+                {
+                  "x": 850,
+                  "y": 96.33
+                }
+              ]
+            }
+          ]
+        },
+        "orders-service-db-pool": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 806.67,
+                "y": 453.07
+              },
+              "endPoint": {
+                "x": 897.5,
+                "y": 291
+              },
+              "bendPoints": [
+                {
+                  "x": 860,
+                  "y": 453.07
+                },
+                {
+                  "x": 860,
+                  "y": 291
+                }
+              ]
+            }
+          ]
+        },
+        "orders-service-orders-repository": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 806.67,
+                "y": 464.27
+              },
+              "endPoint": {
+                "x": 896.67,
+                "y": 438.33
+              },
+              "bendPoints": [
+                {
+                  "x": 870,
+                  "y": 464.27
+                },
+                {
+                  "x": 870,
+                  "y": 438.33
+                }
+              ]
+            }
+          ]
+        },
+        "orders-service-queue-queue-orders": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 806.67,
+                "y": 475.47
+              },
+              "endPoint": {
+                "x": 1408,
+                "y": 220
+              },
+              "bendPoints": [
+                {
+                  "x": 1313,
+                  "y": 475
+                },
+                {
+                  "x": 1333,
+                  "y": 475
+                },
+                {
+                  "x": 1333,
+                  "y": 220
+                }
+              ]
+            }
+          ]
+        },
+        "payment-client-config": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1110,
+                "y": 343.67
+              },
+              "endPoint": {
+                "x": 1130,
+                "y": 295.67
+              },
+              "bendPoints": [
+                {
+                  "x": 1120,
+                  "y": 343.67
+                },
+                {
+                  "x": 1120,
+                  "y": 295.67
+                }
+              ]
+            }
+          ]
+        },
+        "payment-client-payment-provider": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1110,
+                "y": 362.33
+              },
+              "endPoint": {
+                "x": 1408,
+                "y": 362
+              },
+              "bendPoints": [
+                {
+                  "x": 1313,
+                  "y": 362
+                }
+              ]
+            }
+          ]
+        },
+        "payments-service-db-pool": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 580,
+                "y": 401
+              },
+              "endPoint": {
+                "x": 897.5,
+                "y": 277
+              },
+              "bendPoints": [
+                {
+                  "x": 600,
+                  "y": 401
+                },
+                {
+                  "x": 600,
+                  "y": 277
+                }
+              ]
+            }
+          ]
+        },
+        "payments-service-orders-repository": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 580,
+                "y": 419.67
+              },
+              "endPoint": {
+                "x": 896.67,
+                "y": 419.67
+              }
+            }
+          ]
+        },
+        "payments-service-orders-service": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 580,
+                "y": 429
+              },
+              "endPoint": {
+                "x": 646.67,
+                "y": 449.33
+              },
+              "bendPoints": [
+                {
+                  "x": 590,
+                  "y": 429
+                },
+                {
+                  "x": 590,
+                  "y": 449.33
+                }
+              ]
+            }
+          ]
+        },
+        "payments-service-payment-client": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 580,
+                "y": 410.33
+              },
+              "endPoint": {
+                "x": 880,
+                "y": 353
+              },
+              "bendPoints": [
+                {
+                  "x": 610,
+                  "y": 410.33
+                },
+                {
+                  "x": 610,
+                  "y": 353
+                }
+              ]
+            }
+          ]
+        },
+        "payments-service-payments-repository": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 580,
+                "y": 391.67
+              },
+              "endPoint": {
+                "x": 620,
+                "y": 239
+              },
+              "bendPoints": [
+                {
+                  "x": 590,
+                  "y": 391.67
+                },
+                {
+                  "x": 590,
+                  "y": 239
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "deployment": {
+      "nodes": {
+        "api": {
+          "x": 703,
+          "y": 311,
+          "w": 160,
+          "h": 56
+        },
+        "api-server": {
+          "x": 928,
+          "y": 331,
+          "w": 160,
+          "h": 56
+        },
+        "api-src": {
+          "x": 488,
+          "y": 171,
+          "w": 160,
+          "h": 56
+        },
+        "ci-check": {
+          "x": 210,
+          "y": 95.33,
+          "w": 160,
+          "h": 56
+        },
+        "ci-image": {
+          "x": 30,
+          "y": 124,
+          "w": 160,
+          "h": 56
+        },
+        "db-catalog": {
+          "x": 1226,
+          "y": 171,
+          "w": 160,
+          "h": 56
+        },
+        "queue": {
+          "x": 1226,
+          "y": 247,
+          "w": 160,
+          "h": 56
+        },
+        "web-page": {
+          "x": 1206,
+          "y": 389,
+          "w": 180,
+          "h": 56
+        },
+        "worker": {
+          "x": 488,
+          "y": 247,
+          "w": 160,
+          "h": 56
+        },
+        "worker-src": {
+          "x": 688,
+          "y": 210,
+          "w": 180,
+          "h": 56
+        }
+      },
+      "zones": {
+        "browser": {
+          "x": 1188,
+          "y": 353,
+          "w": 216,
+          "h": 110
+        },
+        "data": {
+          "x": 1188,
+          "y": 135,
+          "w": 216,
+          "h": 186
+        },
+        "delivery": {
+          "x": 12,
+          "y": 12,
+          "w": 376,
+          "h": 186
+        },
+        "service": {
+          "x": 470,
+          "y": 135,
+          "w": 636,
+          "h": 270
+        }
+      },
+      "edges": {
+        "api-depends-db-catalog": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 863,
+                "y": 319
+              },
+              "endPoint": {
+                "x": 1226,
+                "y": 208.33
+              },
+              "bendPoints": [
+                {
+                  "x": 878,
+                  "y": 319
+                },
+                {
+                  "x": 878,
+                  "y": 254
+                },
+                {
+                  "x": 1121,
+                  "y": 254
+                },
+                {
+                  "x": 1121,
+                  "y": 209
+                },
+                {
+                  "x": 1216,
+                  "y": 209
+                },
+                {
+                  "x": 1216,
+                  "y": 208.33
+                }
+              ]
+            }
+          ]
+        },
+        "api-depends-queue": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 863,
+                "y": 335
+              },
+              "endPoint": {
+                "x": 1226,
+                "y": 280.6
+              },
+              "bendPoints": [
+                {
+                  "x": 898,
+                  "y": 335
+                },
+                {
+                  "x": 898,
+                  "y": 298
+                },
+                {
+                  "x": 1161,
+                  "y": 298
+                },
+                {
+                  "x": 1161,
+                  "y": 281
+                },
+                {
+                  "x": 1183,
+                  "y": 280.6
+                }
+              ]
+            }
+          ]
+        },
+        "api-queue-redis": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 863,
+                "y": 343
+              },
+              "endPoint": {
+                "x": 1226,
+                "y": 291.8
+              },
+              "bendPoints": [
+                {
+                  "x": 908,
+                  "y": 343
+                },
+                {
+                  "x": 908,
+                  "y": 309
+                },
+                {
+                  "x": 1171,
+                  "y": 309
+                },
+                {
+                  "x": 1171,
+                  "y": 292
+                },
+                {
+                  "x": 1183,
+                  "y": 291.8
+                }
+              ]
+            }
+          ]
+        },
+        "api-runs-server": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 863,
+                "y": 359
+              },
+              "endPoint": {
+                "x": 928,
+                "y": 359
+              }
+            }
+          ]
+        },
+        "api-server-web": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1088,
+                "y": 359
+              },
+              "endPoint": {
+                "x": 1206,
+                "y": 426.33
+              },
+              "bendPoints": [
+                {
+                  "x": 1121,
+                  "y": 359
+                },
+                {
+                  "x": 1121,
+                  "y": 426
+                },
+                {
+                  "x": 1183,
+                  "y": 426.33
+                }
+              ]
+            }
+          ]
+        },
+        "api-ships-web": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 863,
+                "y": 351
+              },
+              "endPoint": {
+                "x": 1206,
+                "y": 407.67
+              },
+              "bendPoints": [
+                {
+                  "x": 918,
+                  "y": 351
+                },
+                {
+                  "x": 918,
+                  "y": 320
+                },
+                {
+                  "x": 1131,
+                  "y": 320
+                },
+                {
+                  "x": 1131,
+                  "y": 408
+                },
+                {
+                  "x": 1183,
+                  "y": 407.67
+                }
+              ]
+            }
+          ]
+        },
+        "api-sql-postgres": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 863,
+                "y": 327
+              },
+              "endPoint": {
+                "x": 1226,
+                "y": 217.67
+              },
+              "bendPoints": [
+                {
+                  "x": 888,
+                  "y": 327
+                },
+                {
+                  "x": 888,
+                  "y": 265
+                },
+                {
+                  "x": 1131,
+                  "y": 265
+                },
+                {
+                  "x": 1131,
+                  "y": 219
+                },
+                {
+                  "x": 1216,
+                  "y": 219
+                },
+                {
+                  "x": 1216,
+                  "y": 217.67
+                }
+              ]
+            }
+          ]
+        },
+        "ci-check-applies-migrations": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 370,
+                "y": 114
+              },
+              "endPoint": {
+                "x": 1226,
+                "y": 180.33
+              },
+              "bendPoints": [
+                {
+                  "x": 1121,
+                  "y": 114
+                },
+                {
+                  "x": 1121,
+                  "y": 179
+                },
+                {
+                  "x": 1216,
+                  "y": 179
+                },
+                {
+                  "x": 1216,
+                  "y": 180.33
+                }
+              ]
+            }
+          ]
+        },
+        "ci-check-typechecks-src": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 370,
+                "y": 132.67
+              },
+              "endPoint": {
+                "x": 488,
+                "y": 199
+              },
+              "bendPoints": [
+                {
+                  "x": 393,
+                  "y": 133
+                },
+                {
+                  "x": 413,
+                  "y": 133
+                },
+                {
+                  "x": 413,
+                  "y": 199
+                }
+              ]
+            }
+          ]
+        },
+        "ci-image-builds-dockerfile": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 190,
+                "y": 161.33
+              },
+              "endPoint": {
+                "x": 703,
+                "y": 348.33
+              },
+              "bendPoints": [
+                {
+                  "x": 393,
+                  "y": 161
+                },
+                {
+                  "x": 403,
+                  "y": 161
+                },
+                {
+                  "x": 403,
+                  "y": 348
+                },
+                {
+                  "x": 465,
+                  "y": 348.33
+                }
+              ]
+            }
+          ]
+        },
+        "ci-image-depends-ci-check": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 190,
+                "y": 142.67
+              },
+              "endPoint": {
+                "x": 210,
+                "y": 123.33
+              },
+              "bendPoints": [
+                {
+                  "x": 200,
+                  "y": 142.67
+                },
+                {
+                  "x": 200,
+                  "y": 123.33
+                }
+              ]
+            }
+          ]
+        },
+        "worker-depends-api": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 648,
+                "y": 295
+              },
+              "endPoint": {
+                "x": 703,
+                "y": 329.67
+              },
+              "bendPoints": [
+                {
+                  "x": 658,
+                  "y": 295
+                },
+                {
+                  "x": 658,
+                  "y": 329.67
+                }
+              ]
+            }
+          ]
+        },
+        "worker-depends-db-catalog": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 648,
+                "y": 255
+              },
+              "endPoint": {
+                "x": 1226,
+                "y": 189.67
+              },
+              "bendPoints": [
+                {
+                  "x": 658,
+                  "y": 255
+                },
+                {
+                  "x": 658,
+                  "y": 188
+                },
+                {
+                  "x": 1121,
+                  "y": 188
+                },
+                {
+                  "x": 1121,
+                  "y": 189
+                },
+                {
+                  "x": 1216,
+                  "y": 189
+                },
+                {
+                  "x": 1216,
+                  "y": 189.67
+                }
+              ]
+            }
+          ]
+        },
+        "worker-depends-queue": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 648,
+                "y": 279
+              },
+              "endPoint": {
+                "x": 1226,
+                "y": 258.2
+              },
+              "bendPoints": [
+                {
+                  "x": 658,
+                  "y": 279
+                },
+                {
+                  "x": 658,
+                  "y": 276
+                },
+                {
+                  "x": 1141,
+                  "y": 276
+                },
+                {
+                  "x": 1141,
+                  "y": 258
+                },
+                {
+                  "x": 1183,
+                  "y": 258.2
+                }
+              ]
+            }
+          ]
+        },
+        "worker-queue-redis": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 648,
+                "y": 287
+              },
+              "endPoint": {
+                "x": 1226,
+                "y": 269.4
+              },
+              "bendPoints": [
+                {
+                  "x": 1151,
+                  "y": 287
+                },
+                {
+                  "x": 1151,
+                  "y": 269
+                },
+                {
+                  "x": 1183,
+                  "y": 269.4
+                }
+              ]
+            }
+          ]
+        },
+        "worker-runs-index": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 648,
+                "y": 271
+              },
+              "endPoint": {
+                "x": 688,
+                "y": 238
+              },
+              "bendPoints": [
+                {
+                  "x": 678,
+                  "y": 271
+                },
+                {
+                  "x": 678,
+                  "y": 238
+                }
+              ]
+            }
+          ]
+        },
+        "worker-sql-postgres": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 648,
+                "y": 263
+              },
+              "endPoint": {
+                "x": 1226,
+                "y": 199
+              },
+              "bendPoints": [
+                {
+                  "x": 668,
+                  "y": 263
+                },
+                {
+                  "x": 668,
+                  "y": 199
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "system": {
+      "nodes": {
+        "api": {
+          "x": 240,
+          "y": 329,
+          "w": 160,
+          "h": 56
+        },
+        "db-catalog": {
+          "x": 548,
+          "y": 322,
+          "w": 160,
+          "h": 56
+        },
+        "mail-provider": {
+          "x": 152.5,
+          "y": 48,
+          "w": 160,
+          "h": 56
+        },
+        "payment-provider": {
+          "x": 147.5,
+          "y": 124,
+          "w": 170,
+          "h": 56
+        },
+        "queue": {
+          "x": 548,
+          "y": 246,
+          "w": 160,
+          "h": 56
+        },
+        "web-page": {
+          "x": 548,
+          "y": 464,
+          "w": 180,
+          "h": 56
+        },
+        "worker": {
+          "x": 30,
+          "y": 310.33,
+          "w": 160,
+          "h": 56
+        }
+      },
+      "zones": {
+        "browser": {
+          "x": 530,
+          "y": 428,
+          "w": 216,
+          "h": 110
+        },
+        "data": {
+          "x": 530,
+          "y": 210,
+          "w": 196,
+          "h": 186
+        },
+        "external": {
+          "x": 129.5,
+          "y": 12,
+          "w": 206,
+          "h": 186
+        },
+        "service": {
+          "x": 12,
+          "y": 230,
+          "w": 436,
+          "h": 173
+        }
+      },
+      "edges": {
+        "api-depends-db-catalog": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 400,
+                "y": 357
+              },
+              "endPoint": {
+                "x": 548,
+                "y": 355.6
+              },
+              "bendPoints": [
+                {
+                  "x": 410,
+                  "y": 357
+                },
+                {
+                  "x": 410,
+                  "y": 355.67
+                },
+                {
+                  "x": 453,
+                  "y": 356
+                },
+                {
+                  "x": 525,
+                  "y": 355.6
+                }
+              ]
+            }
+          ]
+        },
+        "api-depends-queue": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 400,
+                "y": 338.33
+              },
+              "endPoint": {
+                "x": 548,
+                "y": 279.6
+              },
+              "bendPoints": [
+                {
+                  "x": 410,
+                  "y": 338.33
+                },
+                {
+                  "x": 410,
+                  "y": 287
+                },
+                {
+                  "x": 483,
+                  "y": 287
+                },
+                {
+                  "x": 483,
+                  "y": 280
+                },
+                {
+                  "x": 525,
+                  "y": 279.6
+                }
+              ]
+            }
+          ]
+        },
+        "api-queue-redis": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 400,
+                "y": 347.67
+              },
+              "endPoint": {
+                "x": 548,
+                "y": 290.8
+              },
+              "bendPoints": [
+                {
+                  "x": 420,
+                  "y": 347.67
+                },
+                {
+                  "x": 420,
+                  "y": 297
+                },
+                {
+                  "x": 493,
+                  "y": 297
+                },
+                {
+                  "x": 493,
+                  "y": 291
+                },
+                {
+                  "x": 525,
+                  "y": 290.8
+                }
+              ]
+            }
+          ]
+        },
+        "api-ships-web": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 400,
+                "y": 375.67
+              },
+              "endPoint": {
+                "x": 548,
+                "y": 492
+              },
+              "bendPoints": [
+                {
+                  "x": 453,
+                  "y": 376
+                },
+                {
+                  "x": 463,
+                  "y": 376
+                },
+                {
+                  "x": 463,
+                  "y": 492
+                }
+              ]
+            }
+          ]
+        },
+        "api-sql-postgres": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 400,
+                "y": 366.33
+              },
+              "endPoint": {
+                "x": 548,
+                "y": 366.8
+              },
+              "bendPoints": [
+                {
+                  "x": 410,
+                  "y": 366.33
+                },
+                {
+                  "x": 410,
+                  "y": 365.67
+                },
+                {
+                  "x": 453,
+                  "y": 366
+                },
+                {
+                  "x": 463,
+                  "y": 366
+                },
+                {
+                  "x": 463,
+                  "y": 367
+                },
+                {
+                  "x": 525,
+                  "y": 366.8
+                }
+              ]
+            }
+          ]
+        },
+        "worker-depends-api": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 190,
+                "y": 357
+              },
+              "endPoint": {
+                "x": 240,
+                "y": 357
+              }
+            }
+          ]
+        },
+        "worker-depends-db-catalog": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 190,
+                "y": 338.33
+              },
+              "endPoint": {
+                "x": 548,
+                "y": 333.2
+              },
+              "bendPoints": [
+                {
+                  "x": 220,
+                  "y": 338.33
+                },
+                {
+                  "x": 220,
+                  "y": 307
+                },
+                {
+                  "x": 473,
+                  "y": 307
+                },
+                {
+                  "x": 473,
+                  "y": 333
+                },
+                {
+                  "x": 525,
+                  "y": 333.2
+                }
+              ]
+            }
+          ]
+        },
+        "worker-depends-queue": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 190,
+                "y": 319.67
+              },
+              "endPoint": {
+                "x": 548,
+                "y": 257.2
+              },
+              "bendPoints": [
+                {
+                  "x": 200,
+                  "y": 319.67
+                },
+                {
+                  "x": 200,
+                  "y": 266
+                },
+                {
+                  "x": 463,
+                  "y": 266
+                },
+                {
+                  "x": 463,
+                  "y": 257
+                },
+                {
+                  "x": 525,
+                  "y": 257.2
+                }
+              ]
+            }
+          ]
+        },
+        "worker-queue-redis": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 190,
+                "y": 329
+              },
+              "endPoint": {
+                "x": 548,
+                "y": 268.4
+              },
+              "bendPoints": [
+                {
+                  "x": 210,
+                  "y": 329
+                },
+                {
+                  "x": 210,
+                  "y": 277
+                },
+                {
+                  "x": 473,
+                  "y": 277
+                },
+                {
+                  "x": 473,
+                  "y": 268
+                },
+                {
+                  "x": 525,
+                  "y": 268.4
+                }
+              ]
+            }
+          ]
+        },
+        "worker-sql-postgres": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 190,
+                "y": 347.67
+              },
+              "endPoint": {
+                "x": 548,
+                "y": 344.4
+              },
+              "bendPoints": [
+                {
+                  "x": 230,
+                  "y": 347.67
+                },
+                {
+                  "x": 230,
+                  "y": 318
+                },
+                {
+                  "x": 463,
+                  "y": 318
+                },
+                {
+                  "x": 463,
+                  "y": 344
+                },
+                {
+                  "x": 525,
+                  "y": 344.4
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "trust": {
+      "nodes": {
+        "api": {
+          "x": 803,
+          "y": 163,
+          "w": 160,
+          "h": 56
+        },
+        "api-input": {
+          "x": 1436.33,
+          "y": 462.8,
+          "w": 160,
+          "h": 56
+        },
+        "api-server": {
+          "x": 1023,
+          "y": 145,
+          "w": 160,
+          "h": 56
+        },
+        "api-src": {
+          "x": 583,
+          "y": 648.87,
+          "w": 160,
+          "h": 56
+        },
+        "books-routes": {
+          "x": 1233,
+          "y": 444.13,
+          "w": 160,
+          "h": 56
+        },
+        "catalog-repository": {
+          "x": 1966.33,
+          "y": 310,
+          "w": 190,
+          "h": 56
+        },
+        "catalog-service": {
+          "x": 1709.67,
+          "y": 310,
+          "w": 160,
+          "h": 56
+        },
+        "config": {
+          "x": 2213,
+          "y": 635.47,
+          "w": 160,
+          "h": 56
+        },
+        "db-catalog": {
+          "x": 2569,
+          "y": 260,
+          "w": 160,
+          "h": 56
+        },
+        "db-pool": {
+          "x": 1970.5,
+          "y": 386,
+          "w": 160,
+          "h": 56
+        },
+        "errors": {
+          "x": 1683,
+          "y": 222,
+          "w": 190,
+          "h": 56
+        },
+        "mail-client": {
+          "x": 1973,
+          "y": 712.47,
+          "w": 200,
+          "h": 56
+        },
+        "mail-provider": {
+          "x": 2529,
+          "y": 630,
+          "w": 160,
+          "h": 56
+        },
+        "orders-repository": {
+          "x": 1969.67,
+          "y": 462,
+          "w": 180,
+          "h": 56
+        },
+        "orders-routes": {
+          "x": 1235,
+          "y": 525.8,
+          "w": 160,
+          "h": 56
+        },
+        "orders-service": {
+          "x": 1705.86,
+          "y": 502.67,
+          "w": 160,
+          "h": 56
+        },
+        "payment-client": {
+          "x": 1953,
+          "y": 558.47,
+          "w": 230,
+          "h": 56
+        },
+        "payment-provider": {
+          "x": 2529,
+          "y": 554,
+          "w": 170,
+          "h": 56
+        },
+        "payments-repository": {
+          "x": 1683,
+          "y": 414.67,
+          "w": 200,
+          "h": 56
+        },
+        "payments-service": {
+          "x": 1433,
+          "y": 539.8,
+          "w": 170,
+          "h": 56
+        },
+        "queue": {
+          "x": 2759,
+          "y": 214,
+          "w": 160,
+          "h": 56
+        },
+        "queue-emails": {
+          "x": 2569,
+          "y": 412,
+          "w": 160,
+          "h": 56
+        },
+        "queue-orders": {
+          "x": 2569,
+          "y": 336,
+          "w": 160,
+          "h": 56
+        },
+        "web-api-client": {
+          "x": 245,
+          "y": 660,
+          "w": 190,
+          "h": 56
+        },
+        "web-page": {
+          "x": 45,
+          "y": 660,
+          "w": 180,
+          "h": 56
+        },
+        "worker": {
+          "x": 583,
+          "y": 724.87,
+          "w": 160,
+          "h": 56
+        },
+        "worker-handlers": {
+          "x": 1440.5,
+          "y": 698.47,
+          "w": 160,
+          "h": 56
+        },
+        "worker-src": {
+          "x": 1223,
+          "y": 744.87,
+          "w": 180,
+          "h": 56
+        }
+      },
+      "zones": {
+        "browser": {
+          "x": 27,
+          "y": 624,
+          "w": 456,
+          "h": 110
+        },
+        "data": {
+          "x": 2511,
+          "y": 171,
+          "w": 426,
+          "h": 315
+        },
+        "external": {
+          "x": 2511,
+          "y": 518,
+          "w": 206,
+          "h": 186
+        },
+        "service": {
+          "x": 565,
+          "y": 32,
+          "w": 1826,
+          "h": 788.87
+        }
+      },
+      "edges": {
+        "api-depends-db-catalog": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 963,
+                "y": 187
+              },
+              "endPoint": {
+                "x": 2569,
+                "y": 274
+              },
+              "bendPoints": [
+                {
+                  "x": 993,
+                  "y": 187
+                },
+                {
+                  "x": 993,
+                  "y": 123
+                },
+                {
+                  "x": 2436,
+                  "y": 123
+                },
+                {
+                  "x": 2436,
+                  "y": 268
+                },
+                {
+                  "x": 2549,
+                  "y": 268
+                },
+                {
+                  "x": 2549,
+                  "y": 274
+                }
+              ]
+            }
+          ]
+        },
+        "api-depends-queue": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 963,
+                "y": 171
+              },
+              "endPoint": {
+                "x": 2759,
+                "y": 238
+              },
+              "bendPoints": [
+                {
+                  "x": 973,
+                  "y": 171
+                },
+                {
+                  "x": 973,
+                  "y": 101
+                },
+                {
+                  "x": 2456,
+                  "y": 101
+                },
+                {
+                  "x": 2456,
+                  "y": 238
+                }
+              ]
+            }
+          ]
+        },
+        "api-input-errors": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1596.33,
+                "y": 490.8
+              },
+              "endPoint": {
+                "x": 1683,
+                "y": 259.33
+              },
+              "bendPoints": [
+                {
+                  "x": 1613,
+                  "y": 490.8
+                },
+                {
+                  "x": 1613,
+                  "y": 259.33
+                }
+              ]
+            }
+          ]
+        },
+        "api-queue-redis": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 963,
+                "y": 179
+              },
+              "endPoint": {
+                "x": 2759,
+                "y": 246
+              },
+              "bendPoints": [
+                {
+                  "x": 983,
+                  "y": 179
+                },
+                {
+                  "x": 983,
+                  "y": 112
+                },
+                {
+                  "x": 2446,
+                  "y": 112
+                },
+                {
+                  "x": 2446,
+                  "y": 249
+                },
+                {
+                  "x": 2739,
+                  "y": 249
+                },
+                {
+                  "x": 2739,
+                  "y": 246
+                }
+              ]
+            }
+          ]
+        },
+        "api-runs-server": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 963,
+                "y": 203
+              },
+              "endPoint": {
+                "x": 1023,
+                "y": 173
+              },
+              "bendPoints": [
+                {
+                  "x": 1013,
+                  "y": 203
+                },
+                {
+                  "x": 1013,
+                  "y": 173
+                }
+              ]
+            }
+          ]
+        },
+        "api-server-books-routes": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1183,
+                "y": 178.6
+              },
+              "endPoint": {
+                "x": 1233,
+                "y": 462.8
+              },
+              "bendPoints": [
+                {
+                  "x": 1203,
+                  "y": 178.6
+                },
+                {
+                  "x": 1203,
+                  "y": 462.8
+                }
+              ]
+            }
+          ]
+        },
+        "api-server-errors": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1183,
+                "y": 156.2
+              },
+              "endPoint": {
+                "x": 1683,
+                "y": 240.67
+              },
+              "bendPoints": [
+                {
+                  "x": 1613,
+                  "y": 156.2
+                },
+                {
+                  "x": 1613,
+                  "y": 240.67
+                }
+              ]
+            }
+          ]
+        },
+        "api-server-orders-routes": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1183,
+                "y": 189.8
+              },
+              "endPoint": {
+                "x": 1235,
+                "y": 544.47
+              },
+              "bendPoints": [
+                {
+                  "x": 1193,
+                  "y": 189.8
+                },
+                {
+                  "x": 1193,
+                  "y": 544.47
+                }
+              ]
+            }
+          ]
+        },
+        "api-server-web": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1183,
+                "y": 167.4
+              },
+              "endPoint": {
+                "x": 45,
+                "y": 678.67
+              },
+              "bendPoints": [
+                {
+                  "x": 2396,
+                  "y": 167
+                },
+                {
+                  "x": 2496,
+                  "y": 167
+                },
+                {
+                  "x": 2496,
+                  "y": 12
+                },
+                {
+                  "x": 12,
+                  "y": 12
+                },
+                {
+                  "x": 12,
+                  "y": 679
+                },
+                {
+                  "x": 22,
+                  "y": 678.67
+                }
+              ]
+            }
+          ]
+        },
+        "api-ships-web": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 963,
+                "y": 211
+              },
+              "endPoint": {
+                "x": 45,
+                "y": 697.33
+              },
+              "bendPoints": [
+                {
+                  "x": 2416,
+                  "y": 211
+                },
+                {
+                  "x": 2416,
+                  "y": 841
+                },
+                {
+                  "x": 12,
+                  "y": 841
+                },
+                {
+                  "x": 12,
+                  "y": 697
+                },
+                {
+                  "x": 22,
+                  "y": 697.33
+                }
+              ]
+            }
+          ]
+        },
+        "api-sql-postgres": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 963,
+                "y": 195
+              },
+              "endPoint": {
+                "x": 2569,
+                "y": 281
+              },
+              "bendPoints": [
+                {
+                  "x": 1003,
+                  "y": 195
+                },
+                {
+                  "x": 1003,
+                  "y": 134
+                },
+                {
+                  "x": 2426,
+                  "y": 134
+                },
+                {
+                  "x": 2426,
+                  "y": 278
+                },
+                {
+                  "x": 2539,
+                  "y": 278
+                },
+                {
+                  "x": 2539,
+                  "y": 281
+                }
+              ]
+            }
+          ]
+        },
+        "books-routes-api-input": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1393,
+                "y": 481.47
+              },
+              "endPoint": {
+                "x": 1436.33,
+                "y": 481.47
+              }
+            }
+          ]
+        },
+        "books-routes-catalog-service": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1393,
+                "y": 462.8
+              },
+              "endPoint": {
+                "x": 1709.67,
+                "y": 338
+              },
+              "bendPoints": [
+                {
+                  "x": 1413,
+                  "y": 462.8
+                },
+                {
+                  "x": 1413,
+                  "y": 338
+                }
+              ]
+            }
+          ]
+        },
+        "catalog-repository-db": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 2156.33,
+                "y": 338
+              },
+              "endPoint": {
+                "x": 2569,
+                "y": 302
+              },
+              "bendPoints": [
+                {
+                  "x": 2406,
+                  "y": 338
+                },
+                {
+                  "x": 2406,
+                  "y": 308
+                },
+                {
+                  "x": 2549,
+                  "y": 308
+                },
+                {
+                  "x": 2549,
+                  "y": 302
+                }
+              ]
+            }
+          ]
+        },
+        "catalog-service-catalog-repository": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1869.67,
+                "y": 328.67
+              },
+              "endPoint": {
+                "x": 1966.33,
+                "y": 328.67
+              }
+            }
+          ]
+        },
+        "catalog-service-db-pool": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1869.67,
+                "y": 347.33
+              },
+              "endPoint": {
+                "x": 1970.5,
+                "y": 400
+              },
+              "bendPoints": [
+                {
+                  "x": 1893,
+                  "y": 347.33
+                },
+                {
+                  "x": 1893,
+                  "y": 400
+                }
+              ]
+            }
+          ]
+        },
+        "db-pool-config": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 2130.5,
+                "y": 414
+              },
+              "endPoint": {
+                "x": 2213,
+                "y": 646.67
+              },
+              "bendPoints": [
+                {
+                  "x": 2203,
+                  "y": 414
+                },
+                {
+                  "x": 2203,
+                  "y": 646.67
+                }
+              ]
+            }
+          ]
+        },
+        "e-src-orders-sql": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 2149.67,
+                "y": 490
+              },
+              "endPoint": {
+                "x": 2569,
+                "y": 309
+              },
+              "bendPoints": [
+                {
+                  "x": 2426,
+                  "y": 490
+                },
+                {
+                  "x": 2426,
+                  "y": 318
+                },
+                {
+                  "x": 2559,
+                  "y": 318
+                },
+                {
+                  "x": 2559,
+                  "y": 309
+                }
+              ]
+            }
+          ]
+        },
+        "e-src-payments-sql": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1883,
+                "y": 442.67
+              },
+              "endPoint": {
+                "x": 2569,
+                "y": 295
+              },
+              "bendPoints": [
+                {
+                  "x": 1903,
+                  "y": 442.67
+                },
+                {
+                  "x": 1903,
+                  "y": 299
+                },
+                {
+                  "x": 2426,
+                  "y": 299
+                },
+                {
+                  "x": 2426,
+                  "y": 298
+                },
+                {
+                  "x": 2539,
+                  "y": 298
+                },
+                {
+                  "x": 2539,
+                  "y": 295
+                }
+              ]
+            }
+          ]
+        },
+        "mail-client-config": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 2173,
+                "y": 731.13
+              },
+              "endPoint": {
+                "x": 2213,
+                "y": 669.07
+              },
+              "bendPoints": [
+                {
+                  "x": 2193,
+                  "y": 731.13
+                },
+                {
+                  "x": 2193,
+                  "y": 669.07
+                }
+              ]
+            }
+          ]
+        },
+        "mail-client-mail-provider": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 2173,
+                "y": 749.8
+              },
+              "endPoint": {
+                "x": 2529,
+                "y": 658
+              },
+              "bendPoints": [
+                {
+                  "x": 2396,
+                  "y": 750
+                },
+                {
+                  "x": 2476,
+                  "y": 750
+                },
+                {
+                  "x": 2476,
+                  "y": 658
+                }
+              ]
+            }
+          ]
+        },
+        "orders-routes-api-input": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1395,
+                "y": 539.8
+              },
+              "endPoint": {
+                "x": 1436.33,
+                "y": 500.13
+              },
+              "bendPoints": [
+                {
+                  "x": 1413,
+                  "y": 539.8
+                },
+                {
+                  "x": 1413,
+                  "y": 500.13
+                }
+              ]
+            }
+          ]
+        },
+        "orders-routes-orders-service": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1395,
+                "y": 553.8
+              },
+              "endPoint": {
+                "x": 1705.86,
+                "y": 516.67
+              },
+              "bendPoints": [
+                {
+                  "x": 1423,
+                  "y": 553.8
+                },
+                {
+                  "x": 1423,
+                  "y": 528.8
+                },
+                {
+                  "x": 1613,
+                  "y": 528.8
+                },
+                {
+                  "x": 1613,
+                  "y": 516.67
+                }
+              ]
+            }
+          ]
+        },
+        "orders-routes-payments-service": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1395,
+                "y": 567.8
+              },
+              "endPoint": {
+                "x": 1433,
+                "y": 567.8
+              }
+            }
+          ]
+        },
+        "orders-service-catalog-repository": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1865.86,
+                "y": 513.87
+              },
+              "endPoint": {
+                "x": 1966.33,
+                "y": 347.33
+              },
+              "bendPoints": [
+                {
+                  "x": 1913,
+                  "y": 513.87
+                },
+                {
+                  "x": 1913,
+                  "y": 347.33
+                }
+              ]
+            }
+          ]
+        },
+        "orders-service-db-pool": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1865.86,
+                "y": 525.07
+              },
+              "endPoint": {
+                "x": 1970.5,
+                "y": 428
+              },
+              "bendPoints": [
+                {
+                  "x": 1933,
+                  "y": 525.07
+                },
+                {
+                  "x": 1933,
+                  "y": 428
+                }
+              ]
+            }
+          ]
+        },
+        "orders-service-orders-repository": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1865.86,
+                "y": 536.27
+              },
+              "endPoint": {
+                "x": 1969.67,
+                "y": 499.33
+              },
+              "bendPoints": [
+                {
+                  "x": 1943,
+                  "y": 536.27
+                },
+                {
+                  "x": 1943,
+                  "y": 499.33
+                }
+              ]
+            }
+          ]
+        },
+        "orders-service-queue-queue-orders": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1865.86,
+                "y": 547.47
+              },
+              "endPoint": {
+                "x": 2569,
+                "y": 354.67
+              },
+              "bendPoints": [
+                {
+                  "x": 2396,
+                  "y": 547
+                },
+                {
+                  "x": 2436,
+                  "y": 547
+                },
+                {
+                  "x": 2436,
+                  "y": 355
+                },
+                {
+                  "x": 2506,
+                  "y": 354.67
+                }
+              ]
+            }
+          ]
+        },
+        "payment-client-config": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 2183,
+                "y": 595.8
+              },
+              "endPoint": {
+                "x": 2213,
+                "y": 657.87
+              },
+              "bendPoints": [
+                {
+                  "x": 2193,
+                  "y": 595.8
+                },
+                {
+                  "x": 2193,
+                  "y": 657.87
+                }
+              ]
+            }
+          ]
+        },
+        "payment-client-payment-provider": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 2183,
+                "y": 577.13
+              },
+              "endPoint": {
+                "x": 2529,
+                "y": 582
+              },
+              "bendPoints": [
+                {
+                  "x": 2396,
+                  "y": 577
+                },
+                {
+                  "x": 2476,
+                  "y": 577
+                },
+                {
+                  "x": 2476,
+                  "y": 582
+                }
+              ]
+            }
+          ]
+        },
+        "payments-service-db-pool": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1603,
+                "y": 567.8
+              },
+              "endPoint": {
+                "x": 1970.5,
+                "y": 414
+              },
+              "bendPoints": [
+                {
+                  "x": 1643,
+                  "y": 567.8
+                },
+                {
+                  "x": 1643,
+                  "y": 491.67
+                },
+                {
+                  "x": 1923,
+                  "y": 491.67
+                },
+                {
+                  "x": 1923,
+                  "y": 414
+                }
+              ]
+            }
+          ]
+        },
+        "payments-service-orders-repository": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1603,
+                "y": 558.47
+              },
+              "endPoint": {
+                "x": 1969.67,
+                "y": 480.67
+              },
+              "bendPoints": [
+                {
+                  "x": 1633,
+                  "y": 558.47
+                },
+                {
+                  "x": 1633,
+                  "y": 480.67
+                }
+              ]
+            }
+          ]
+        },
+        "payments-service-orders-service": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1603,
+                "y": 577.13
+              },
+              "endPoint": {
+                "x": 1705.86,
+                "y": 530.67
+              },
+              "bendPoints": [
+                {
+                  "x": 1653,
+                  "y": 577.13
+                },
+                {
+                  "x": 1653,
+                  "y": 530.67
+                }
+              ]
+            }
+          ]
+        },
+        "payments-service-payment-client": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1603,
+                "y": 586.47
+              },
+              "endPoint": {
+                "x": 1953,
+                "y": 586.47
+              }
+            }
+          ]
+        },
+        "payments-service-payments-repository": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1603,
+                "y": 549.13
+              },
+              "endPoint": {
+                "x": 1683,
+                "y": 442.67
+              },
+              "bendPoints": [
+                {
+                  "x": 1623,
+                  "y": 549.13
+                },
+                {
+                  "x": 1623,
+                  "y": 442.67
+                }
+              ]
+            }
+          ]
+        },
+        "queue-emails-depends-queue": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 2729,
+                "y": 440
+              },
+              "endPoint": {
+                "x": 2759,
+                "y": 262
+              },
+              "bendPoints": [
+                {
+                  "x": 2749,
+                  "y": 440
+                },
+                {
+                  "x": 2749,
+                  "y": 262
+                }
+              ]
+            }
+          ]
+        },
+        "queue-orders-depends-queue": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 2729,
+                "y": 364
+              },
+              "endPoint": {
+                "x": 2759,
+                "y": 254
+              },
+              "bendPoints": [
+                {
+                  "x": 2739,
+                  "y": 364
+                },
+                {
+                  "x": 2739,
+                  "y": 254
+                }
+              ]
+            }
+          ]
+        },
+        "web-api-client-get-books": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 435,
+                "y": 668
+              },
+              "endPoint": {
+                "x": 583,
+                "y": 660.07
+              },
+              "bendPoints": [
+                {
+                  "x": 445,
+                  "y": 668
+                },
+                {
+                  "x": 445,
+                  "y": 664
+                },
+                {
+                  "x": 498,
+                  "y": 664
+                },
+                {
+                  "x": 498,
+                  "y": 660
+                },
+                {
+                  "x": 560,
+                  "y": 660.07
+                }
+              ]
+            }
+          ]
+        },
+        "web-api-client-get-order": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 435,
+                "y": 676
+              },
+              "endPoint": {
+                "x": 583,
+                "y": 671.27
+              },
+              "bendPoints": [
+                {
+                  "x": 445,
+                  "y": 676
+                },
+                {
+                  "x": 445,
+                  "y": 674
+                },
+                {
+                  "x": 498,
+                  "y": 674
+                },
+                {
+                  "x": 498,
+                  "y": 671
+                },
+                {
+                  "x": 560,
+                  "y": 671.27
+                }
+              ]
+            }
+          ]
+        },
+        "web-api-client-post-orders": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 435,
+                "y": 684
+              },
+              "endPoint": {
+                "x": 583,
+                "y": 682.47
+              },
+              "bendPoints": [
+                {
+                  "x": 498,
+                  "y": 684
+                },
+                {
+                  "x": 498,
+                  "y": 682
+                },
+                {
+                  "x": 560,
+                  "y": 682.47
+                }
+              ]
+            }
+          ]
+        },
+        "web-api-client-post-payment": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 435,
+                "y": 692
+              },
+              "endPoint": {
+                "x": 583,
+                "y": 693.67
+              },
+              "bendPoints": [
+                {
+                  "x": 445,
+                  "y": 692
+                },
+                {
+                  "x": 445,
+                  "y": 694
+                },
+                {
+                  "x": 560,
+                  "y": 693.67
+                }
+              ]
+            }
+          ]
+        },
+        "web-books-routes": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 435,
+                "y": 700
+              },
+              "endPoint": {
+                "x": 1233,
+                "y": 481.47
+              },
+              "bendPoints": [
+                {
+                  "x": 455,
+                  "y": 700
+                },
+                {
+                  "x": 455,
+                  "y": 704
+                },
+                {
+                  "x": 508,
+                  "y": 704
+                },
+                {
+                  "x": 508,
+                  "y": 791
+                },
+                {
+                  "x": 560,
+                  "y": 790.87
+                },
+                {
+                  "x": 1203,
+                  "y": 790.87
+                },
+                {
+                  "x": 1203,
+                  "y": 481.47
+                }
+              ]
+            }
+          ]
+        },
+        "web-orders-routes": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 435,
+                "y": 708
+              },
+              "endPoint": {
+                "x": 1235,
+                "y": 563.13
+              },
+              "bendPoints": [
+                {
+                  "x": 445,
+                  "y": 708
+                },
+                {
+                  "x": 445,
+                  "y": 714
+                },
+                {
+                  "x": 498,
+                  "y": 714
+                },
+                {
+                  "x": 498,
+                  "y": 802
+                },
+                {
+                  "x": 560,
+                  "y": 801.87
+                },
+                {
+                  "x": 1213,
+                  "y": 801.87
+                },
+                {
+                  "x": 1213,
+                  "y": 563.13
+                }
+              ]
+            }
+          ]
+        },
+        "web-page-calls-api-client": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 225,
+                "y": 688
+              },
+              "endPoint": {
+                "x": 245,
+                "y": 688
+              }
+            }
+          ]
+        },
+        "worker-config": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1403,
+                "y": 778.47
+              },
+              "endPoint": {
+                "x": 2213,
+                "y": 680.27
+              },
+              "bendPoints": [
+                {
+                  "x": 2203,
+                  "y": 778.47
+                },
+                {
+                  "x": 2203,
+                  "y": 680.27
+                }
+              ]
+            }
+          ]
+        },
+        "worker-depends-api": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 743,
+                "y": 756.87
+              },
+              "endPoint": {
+                "x": 803,
+                "y": 191
+              },
+              "bendPoints": [
+                {
+                  "x": 783,
+                  "y": 756.87
+                },
+                {
+                  "x": 783,
+                  "y": 191
+                }
+              ]
+            }
+          ]
+        },
+        "worker-depends-db-catalog": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 743,
+                "y": 748.87
+              },
+              "endPoint": {
+                "x": 2569,
+                "y": 267
+              },
+              "bendPoints": [
+                {
+                  "x": 773,
+                  "y": 748.87
+                },
+                {
+                  "x": 773,
+                  "y": 90
+                },
+                {
+                  "x": 2466,
+                  "y": 90
+                },
+                {
+                  "x": 2466,
+                  "y": 228
+                },
+                {
+                  "x": 2559,
+                  "y": 228
+                },
+                {
+                  "x": 2559,
+                  "y": 267
+                }
+              ]
+            }
+          ]
+        },
+        "worker-depends-queue": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 743,
+                "y": 732.87
+              },
+              "endPoint": {
+                "x": 2759,
+                "y": 222
+              },
+              "bendPoints": [
+                {
+                  "x": 753,
+                  "y": 732.87
+                },
+                {
+                  "x": 753,
+                  "y": 68
+                },
+                {
+                  "x": 2486,
+                  "y": 68
+                },
+                {
+                  "x": 2486,
+                  "y": 207
+                },
+                {
+                  "x": 2749,
+                  "y": 207
+                },
+                {
+                  "x": 2749,
+                  "y": 222
+                }
+              ]
+            }
+          ]
+        },
+        "worker-handlers-mail-client": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1600.5,
+                "y": 740.47
+              },
+              "endPoint": {
+                "x": 1973,
+                "y": 740.47
+              }
+            }
+          ]
+        },
+        "worker-handlers-orders-service": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1600.5,
+                "y": 712.47
+              },
+              "endPoint": {
+                "x": 1705.86,
+                "y": 544.67
+              },
+              "bendPoints": [
+                {
+                  "x": 1663,
+                  "y": 712.47
+                },
+                {
+                  "x": 1663,
+                  "y": 544.67
+                }
+              ]
+            }
+          ]
+        },
+        "worker-handlers-queue-queue-emails": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1600.5,
+                "y": 726.47
+              },
+              "endPoint": {
+                "x": 2569,
+                "y": 449.33
+              },
+              "bendPoints": [
+                {
+                  "x": 1673,
+                  "y": 726.47
+                },
+                {
+                  "x": 1673,
+                  "y": 701.47
+                },
+                {
+                  "x": 2396,
+                  "y": 701
+                },
+                {
+                  "x": 2456,
+                  "y": 701
+                },
+                {
+                  "x": 2456,
+                  "y": 449
+                },
+                {
+                  "x": 2506,
+                  "y": 449.33
+                }
+              ]
+            }
+          ]
+        },
+        "worker-queue-redis": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 743,
+                "y": 740.87
+              },
+              "endPoint": {
+                "x": 2759,
+                "y": 230
+              },
+              "bendPoints": [
+                {
+                  "x": 763,
+                  "y": 740.87
+                },
+                {
+                  "x": 763,
+                  "y": 79
+                },
+                {
+                  "x": 2476,
+                  "y": 79
+                },
+                {
+                  "x": 2476,
+                  "y": 218
+                },
+                {
+                  "x": 2739,
+                  "y": 218
+                },
+                {
+                  "x": 2739,
+                  "y": 230
+                }
+              ]
+            }
+          ]
+        },
+        "worker-runs-index": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 743,
+                "y": 772.87
+              },
+              "endPoint": {
+                "x": 1223,
+                "y": 772.87
+              }
+            }
+          ]
+        },
+        "worker-sql-postgres": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 743,
+                "y": 764.87
+              },
+              "endPoint": {
+                "x": 2569,
+                "y": 288
+              },
+              "bendPoints": [
+                {
+                  "x": 793,
+                  "y": 764.87
+                },
+                {
+                  "x": 793,
+                  "y": 288
+                }
+              ]
+            }
+          ]
+        },
+        "worker-src-queue-queue-emails": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1403,
+                "y": 756.07
+              },
+              "endPoint": {
+                "x": 2569,
+                "y": 430.67
+              },
+              "bendPoints": [
+                {
+                  "x": 1413,
+                  "y": 756.07
+                },
+                {
+                  "x": 1413,
+                  "y": 624.47
+                },
+                {
+                  "x": 2396,
+                  "y": 624
+                },
+                {
+                  "x": 2446,
+                  "y": 624
+                },
+                {
+                  "x": 2446,
+                  "y": 431
+                },
+                {
+                  "x": 2506,
+                  "y": 430.67
+                }
+              ]
+            }
+          ]
+        },
+        "worker-src-queue-queue-orders": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1403,
+                "y": 789.67
+              },
+              "endPoint": {
+                "x": 2569,
+                "y": 373.33
+              },
+              "bendPoints": [
+                {
+                  "x": 2396,
+                  "y": 790
+                },
+                {
+                  "x": 2466,
+                  "y": 790
+                },
+                {
+                  "x": 2466,
+                  "y": 459
+                },
+                {
+                  "x": 2506,
+                  "y": 459.33
+                },
+                {
+                  "x": 2539,
+                  "y": 459.33
+                },
+                {
+                  "x": 2539,
+                  "y": 373.33
+                }
+              ]
+            }
+          ]
+        },
+        "worker-worker-handlers": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 1403,
+                "y": 767.27
+              },
+              "endPoint": {
+                "x": 1440.5,
+                "y": 726.47
+              },
+              "bendPoints": [
+                {
+                  "x": 1423,
+                  "y": 767.27
+                },
+                {
+                  "x": 1423,
+                  "y": 726.47
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "web-components": {
+      "nodes": {
+        "books-routes": {
+          "x": 538,
+          "y": 48,
+          "w": 160,
+          "h": 56
+        },
+        "orders-routes": {
+          "x": 538,
+          "y": 124,
+          "w": 160,
+          "h": 56
+        },
+        "web-api-client": {
+          "x": 230,
+          "y": 115,
+          "w": 190,
+          "h": 56
+        },
+        "web-page": {
+          "x": 30,
+          "y": 115,
+          "w": 180,
+          "h": 56
+        }
+      },
+      "zones": {
+        "browser": {
+          "x": 12,
+          "y": 79,
+          "w": 426,
+          "h": 110
+        },
+        "service": {
+          "x": 520,
+          "y": 12,
+          "w": 196,
+          "h": 186
+        }
+      },
+      "edges": {
+        "web-books-routes": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 420,
+                "y": 133.67
+              },
+              "endPoint": {
+                "x": 538,
+                "y": 76
+              },
+              "bendPoints": [
+                {
+                  "x": 443,
+                  "y": 134
+                },
+                {
+                  "x": 453,
+                  "y": 134
+                },
+                {
+                  "x": 453,
+                  "y": 76
+                }
+              ]
+            }
+          ]
+        },
+        "web-orders-routes": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 420,
+                "y": 152.33
+              },
+              "endPoint": {
+                "x": 538,
+                "y": 152
+              },
+              "bendPoints": [
+                {
+                  "x": 443,
+                  "y": 152
+                }
+              ]
+            }
+          ]
+        },
+        "web-page-calls-api-client": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 210,
+                "y": 143
+              },
+              "endPoint": {
+                "x": 230,
+                "y": 143
+              }
+            }
+          ]
+        }
+      }
+    },
+    "worker-components": {
+      "nodes": {
+        "catalog-repository": {
+          "x": 690,
+          "y": 149,
+          "w": 190,
+          "h": 56
+        },
+        "config": {
+          "x": 900,
+          "y": 275,
+          "w": 160,
+          "h": 56
+        },
+        "db-catalog": {
+          "x": 1198,
+          "y": 112,
+          "w": 160,
+          "h": 56
+        },
+        "db-pool": {
+          "x": 705,
+          "y": 237,
+          "w": 160,
+          "h": 56
+        },
+        "mail-client": {
+          "x": 440,
+          "y": 207.33,
+          "w": 200,
+          "h": 56
+        },
+        "mail-provider": {
+          "x": 1178,
+          "y": 406,
+          "w": 160,
+          "h": 56
+        },
+        "orders-repository": {
+          "x": 695,
+          "y": 73,
+          "w": 180,
+          "h": 56
+        },
+        "orders-service": {
+          "x": 472,
+          "y": 89.8,
+          "w": 160,
+          "h": 56
+        },
+        "queue-emails": {
+          "x": 1198,
+          "y": 188,
+          "w": 160,
+          "h": 56
+        },
+        "queue-orders": {
+          "x": 1198,
+          "y": 264,
+          "w": 160,
+          "h": 56
+        },
+        "worker-handlers": {
+          "x": 250,
+          "y": 48,
+          "w": 160,
+          "h": 56
+        },
+        "worker-src": {
+          "x": 30,
+          "y": 64.8,
+          "w": 180,
+          "h": 56
+        }
+      },
+      "zones": {
+        "data": {
+          "x": 1160,
+          "y": 76,
+          "w": 216,
+          "h": 262
+        },
+        "external": {
+          "x": 1160,
+          "y": 370,
+          "w": 196,
+          "h": 110
+        },
+        "service": {
+          "x": 12,
+          "y": 12,
+          "w": 1066,
+          "h": 359
+        }
+      },
+      "edges": {
+        "catalog-repository-db": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 880,
+                "y": 177
+              },
+              "endPoint": {
+                "x": 1198,
+                "y": 149.33
+              },
+              "bendPoints": [
+                {
+                  "x": 1093,
+                  "y": 177
+                },
+                {
+                  "x": 1093,
+                  "y": 149
+                },
+                {
+                  "x": 1155,
+                  "y": 149.33
+                }
+              ]
+            }
+          ]
+        },
+        "db-pool-config": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 865,
+                "y": 265
+              },
+              "endPoint": {
+                "x": 900,
+                "y": 289
+              },
+              "bendPoints": [
+                {
+                  "x": 890,
+                  "y": 265
+                },
+                {
+                  "x": 890,
+                  "y": 289
+                }
+              ]
+            }
+          ]
+        },
+        "e-src-orders-sql": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 875,
+                "y": 101
+              },
+              "endPoint": {
+                "x": 1198,
+                "y": 130.67
+              },
+              "bendPoints": [
+                {
+                  "x": 1093,
+                  "y": 101
+                },
+                {
+                  "x": 1093,
+                  "y": 131
+                },
+                {
+                  "x": 1155,
+                  "y": 130.67
+                }
+              ]
+            }
+          ]
+        },
+        "mail-client-config": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 640,
+                "y": 244.67
+              },
+              "endPoint": {
+                "x": 900,
+                "y": 303
+              },
+              "bendPoints": [
+                {
+                  "x": 650,
+                  "y": 244.67
+                },
+                {
+                  "x": 650,
+                  "y": 303
+                }
+              ]
+            }
+          ]
+        },
+        "mail-client-mail-provider": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 640,
+                "y": 226
+              },
+              "endPoint": {
+                "x": 1178,
+                "y": 434
+              },
+              "bendPoints": [
+                {
+                  "x": 1093,
+                  "y": 226
+                },
+                {
+                  "x": 1093,
+                  "y": 434
+                }
+              ]
+            }
+          ]
+        },
+        "orders-service-catalog-repository": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 632,
+                "y": 112.2
+              },
+              "endPoint": {
+                "x": 690,
+                "y": 177
+              },
+              "bendPoints": [
+                {
+                  "x": 680,
+                  "y": 112.2
+                },
+                {
+                  "x": 680,
+                  "y": 177
+                }
+              ]
+            }
+          ]
+        },
+        "orders-service-db-pool": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 632,
+                "y": 134.6
+              },
+              "endPoint": {
+                "x": 705,
+                "y": 265
+              },
+              "bendPoints": [
+                {
+                  "x": 660,
+                  "y": 134.6
+                },
+                {
+                  "x": 660,
+                  "y": 265
+                }
+              ]
+            }
+          ]
+        },
+        "orders-service-orders-repository": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 632,
+                "y": 101
+              },
+              "endPoint": {
+                "x": 695,
+                "y": 101
+              }
+            }
+          ]
+        },
+        "orders-service-queue-queue-orders": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 632,
+                "y": 123.4
+              },
+              "endPoint": {
+                "x": 1198,
+                "y": 282.67
+              },
+              "bendPoints": [
+                {
+                  "x": 670,
+                  "y": 123.4
+                },
+                {
+                  "x": 670,
+                  "y": 215
+                },
+                {
+                  "x": 1155,
+                  "y": 215.33
+                },
+                {
+                  "x": 1188,
+                  "y": 215.33
+                },
+                {
+                  "x": 1188,
+                  "y": 282.67
+                }
+              ]
+            }
+          ]
+        },
+        "worker-config": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 210,
+                "y": 87.2
+              },
+              "endPoint": {
+                "x": 900,
+                "y": 317
+              },
+              "bendPoints": [
+                {
+                  "x": 240,
+                  "y": 87.2
+                },
+                {
+                  "x": 240,
+                  "y": 314
+                },
+                {
+                  "x": 890,
+                  "y": 314
+                },
+                {
+                  "x": 890,
+                  "y": 317
+                }
+              ]
+            }
+          ]
+        },
+        "worker-handlers-mail-client": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 410,
+                "y": 90
+              },
+              "endPoint": {
+                "x": 440,
+                "y": 235.33
+              },
+              "bendPoints": [
+                {
+                  "x": 420,
+                  "y": 90
+                },
+                {
+                  "x": 420,
+                  "y": 235.33
+                }
+              ]
+            }
+          ]
+        },
+        "worker-handlers-orders-service": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 410,
+                "y": 76
+              },
+              "endPoint": {
+                "x": 472,
+                "y": 117.8
+              },
+              "bendPoints": [
+                {
+                  "x": 430,
+                  "y": 76
+                },
+                {
+                  "x": 430,
+                  "y": 117.8
+                }
+              ]
+            }
+          ]
+        },
+        "worker-handlers-queue-queue-emails": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 410,
+                "y": 62
+              },
+              "endPoint": {
+                "x": 1198,
+                "y": 206.67
+              },
+              "bendPoints": [
+                {
+                  "x": 1103,
+                  "y": 62
+                },
+                {
+                  "x": 1103,
+                  "y": 121
+                },
+                {
+                  "x": 1155,
+                  "y": 120.67
+                },
+                {
+                  "x": 1188,
+                  "y": 120.67
+                },
+                {
+                  "x": 1188,
+                  "y": 206.67
+                }
+              ]
+            }
+          ]
+        },
+        "worker-src-queue-queue-emails": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 210,
+                "y": 98.4
+              },
+              "endPoint": {
+                "x": 1198,
+                "y": 225.33
+              },
+              "bendPoints": [
+                {
+                  "x": 230,
+                  "y": 98.4
+                },
+                {
+                  "x": 230,
+                  "y": 341
+                },
+                {
+                  "x": 1103,
+                  "y": 341
+                },
+                {
+                  "x": 1103,
+                  "y": 225
+                },
+                {
+                  "x": 1155,
+                  "y": 225.33
+                }
+              ]
+            }
+          ]
+        },
+        "worker-src-queue-queue-orders": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 210,
+                "y": 109.6
+              },
+              "endPoint": {
+                "x": 1198,
+                "y": 301.33
+              },
+              "bendPoints": [
+                {
+                  "x": 220,
+                  "y": 109.6
+                },
+                {
+                  "x": 220,
+                  "y": 352
+                },
+                {
+                  "x": 1113,
+                  "y": 352
+                },
+                {
+                  "x": 1113,
+                  "y": 301
+                },
+                {
+                  "x": 1155,
+                  "y": 301.33
+                }
+              ]
+            }
+          ]
+        },
+        "worker-worker-handlers": {
+          "sections": [
+            {
+              "startPoint": {
+                "x": 210,
+                "y": 76
+              },
+              "endPoint": {
+                "x": 250,
+                "y": 76
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

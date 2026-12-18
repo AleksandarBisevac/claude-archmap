@@ -1,15 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 // Case ids (m1, m2, ...) lead every title so the suite prints them first.
-// docs/media holds the pictures of the README and the Pages landing, written by tools/capture-media.mjs from the committed self-map.
+// docs/media holds the pictures of the README and the Pages landing, written by tools/capture-media.mjs from the committed self-map and
+// from the committed map of the example app (tests/fixtures/repos/bookshop).
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const MEDIA = join(ROOT, 'docs', 'media');
-const { SHOTS, MAX_BYTES, MAX_CARD_BYTES, captureAll } = await import('../tools/capture-media.mjs');
+const { SHOTS, MAX_BYTES, MAX_CARD_BYTES, BOOKSHOP_VIEWER, captureAll, reportLine, richestView } = await import('../tools/capture-media.mjs');
 const { findChromium } = await import('../scripts/export.mjs');
 
 const SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -34,8 +35,8 @@ function readPng(buf, name) {
   return { width, height };
 }
 
-test('m1 tools/capture-media.mjs lists the shots (graph light and dark, ER, sequence playing on the graph, data, Explorer, social card) with the deep link and size of each, and every committed file under docs/media is one of them', () => {
-  assert.deepEqual(SHOTS.map((s) => s.file), ['graph-light.png', 'graph-dark.png', 'er.png', 'sequence.png', 'data.png', 'explorer.png', 'social-card.png']);
+test('m1 tools/capture-media.mjs lists the shots (graph light and dark, ER, sequence playing on the graph, data, lineage, Explorer, social card) with the deep link and size of each, and every committed file under docs/media is one of them', () => {
+  assert.deepEqual(SHOTS.map((s) => s.file), ['graph-light.png', 'graph-dark.png', 'er.png', 'sequence.png', 'data.png', 'lineage.png', 'explorer.png', 'social-card.png']);
   const DEEP_LINK = /^#(architecture|er|crud|sequences|deployment|trust|file=\S+)$/;
   for (const s of SHOTS) {
     assert.match(s.hash, DEEP_LINK, `${s.file}: the viewer deep link is not one the viewer reads`);
@@ -48,12 +49,37 @@ test('m1 tools/capture-media.mjs lists the shots (graph light and dark, ER, sequ
   assert.equal(by['er.png'].hash, '#er');
   assert.equal(by['sequence.png'].prepare, 'play', 'the sequence shot is the player running on the graph');
   assert.equal(by['data.png'].prepare, 'data', 'the data shot is the CRUD tab when the map has access rows, a data store otherwise (BUG-157-n05)');
+  assert.equal(by['lineage.png'].prepare, 'lineage');
+  assert.equal(by['graph-light.png'].prepare, 'overview', 'the graph shots are the richest overview view');
+  for (const f of ['er.png', 'data.png', 'lineage.png']) assert.equal(by[f].map, 'bookshop', `${f} is taken from the map of the example app`);
   assert.match(by['explorer.png'].hash, /^#file=/, 'the Explorer shot opens a file row by its deep link');
   assert.deepEqual([by['social-card.png'].width, by['social-card.png'].height], [1280, 640]);
   assert.equal(new Set(SHOTS.map((s) => s.file)).size, SHOTS.length, 'a file is named twice');
 
   const committed = readdirSync(MEDIA).sort();
   assert.deepEqual(committed, SHOTS.map((s) => s.file).sort(), 'docs/media holds exactly the files the shot list names');
+});
+
+test('m1b the example app has a committed map with the data the ER, CRUD and lineage shots need, and the data shot opens its CRUD tab', () => {
+  assert.ok(existsSync(BOOKSHOP_VIEWER), 'the committed viewer of the example app is missing');
+  const dir = dirname(BOOKSHOP_VIEWER);
+  const model = JSON.parse(readFileSync(join(dir, 'architecture.model.json'), 'utf8'));
+  assert.ok(model.entities.length >= 5, `entities: ${model.entities.length}`);
+  assert.ok(model.access.length > 0, 'the map has no data access rows, so its viewer has no CRUD tab and no lineage');
+  assert.match(readFileSync(BOOKSHOP_VIEWER, 'utf8'), /data-tab="crud"/, 'the viewer has no CRUD tab button');
+  assert.equal(SHOTS.find((s) => s.file === 'data.png').hash, '#crud', 'the data shot opens the CRUD tab by its deep link');
+  assert.match(reportLine({ file: 'data.png', bytes: 1, branch: 'crud' }), /data\.png .*branch: crud/, 'the report line names the branch');
+  assert.doesNotMatch(reportLine({ file: 'er.png', bytes: 1 }), /branch/, 'a shot with no branch reports none');
+});
+
+test('m1c the graph shots are of the view with the most components, then the most relations, among the graph tab views', () => {
+  const model = { views: [{ id: 'a', nodes: ['1', '2'] }, { id: 'b', nodes: ['1', '2', '3'] }, { id: 'c', nodes: ['1', '2', '3'] }, { id: 'd', nodes: ['1', '2', '3', '4'] }],
+    edges: [{ from: '1', to: '2' }, { from: '2', to: '3' }, { from: '3', to: '4' }] };
+  assert.equal(richestView(model, ['a', 'b', 'c']), 'b', 'the first of two equals; a view outside the graph tab is not taken');
+  assert.equal(richestView(model, ['a', 'b', 'c', 'd']), 'd');
+  const self = JSON.parse(readFileSync(join(ROOT, 'docs', 'architecture', 'architecture.model.json'), 'utf8'));
+  const ids = self.views.filter((v) => v.id !== 'deployment' && v.id !== 'trust').map((v) => v.id);
+  assert.equal(richestView(self, ids), 'system', 'the richest overview of the self-map is its System view');
 });
 
 test('m2 every committed PNG is a valid PNG of the declared size, under 600 KB; the social card is 1280x640 and under 1 MB', () => {
@@ -82,6 +108,11 @@ test('m3 the capture step writes every shot at its declared size when a Chrome b
   try {
     const written = await captureAll(chrome, dir);
     assert.deepEqual(written.map((w) => w.file), SHOTS.map((s) => s.file));
+    // P23-R9: the data shot is the CRUD tab of the bookshop map, and the capture says so; the lineage shot says it took the lineage
+    const branch = Object.fromEntries(written.map((w) => [w.file, w.branch]));
+    assert.equal(branch['data.png'], 'crud', 'data.png was not taken from the CRUD tab');
+    assert.equal(branch['lineage.png'], 'lineage');
+    assert.match(written.map(reportLine).join('\n'), /data\.png .*branch: crud/);
     assert.deepEqual(readdirSync(dir).sort(), SHOTS.map((s) => s.file).sort());
     for (const s of SHOTS) {
       const { width, height } = readPng(readFileSync(join(dir, s.file)), s.file);

@@ -99,3 +99,19 @@ test('ex6 every foreign key of the bookshop migrations names a table the migrati
     }
   }
 });
+
+// The second demo's map: the committed build of the example, the source of the ER, CRUD and lineage pictures and of the Pages demo/.
+test('ex7 the committed map of the bookshop is its own: one entity per migration table, access rows, a viewer, and nothing of this repository', () => {
+  const dir = `${APP}/docs/architecture`;
+  for (const f of ['architecture.model.json', 'architecture.files.json', 'architecture.layout.json', 'archmap.html']) assert.ok(existsSync(join(ROOT, dir, f)), `${dir}/${f} is not committed`);
+  const model = JSON.parse(read(`${dir}/architecture.model.json`));
+  assert.equal(model.meta.project, 'bookshop');
+  const sql = readdirSync(join(ROOT, `${APP}/db/migrations`)).filter((f) => f.endsWith('.sql')).map((f) => read(`${APP}/db/migrations/${f}`)).join('\n');
+  const tables = [...sql.matchAll(/\bCREATE TABLE (\w+)/g)].map((m) => m[1]);
+  assert.equal(model.entities.length, tables.length, 'an entity per declared table');
+  assert.ok(model.relations.length >= 4, 'foreign keys are relations');
+  assert.ok(model.access.length > 0, 'the map has no data access rows');
+  const owned = new Set(model.nodes.map((n) => n.id));
+  for (const a of model.access) assert.ok(owned.has(a.node), `an access row names ${a.node}, which is no node`);
+  assert.doesNotMatch(read(`${dir}/archmap.html`), /claude-archmap|\/Users\//, 'the example viewer names this repository or a local path');
+});

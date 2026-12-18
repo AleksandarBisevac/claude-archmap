@@ -46,6 +46,13 @@ h2 { font-size: 1.5rem; margin: 3rem 0 1rem; }
 .button:hover { filter: brightness(1.08); }
 .shot { display: block; border: 1px solid var(--line); border-radius: .75rem; overflow: hidden; }
 .shot img { display: block; width: 100%; height: auto; }
+.demos { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
+.demos a { display: block; height: 100%; padding: .75rem .75rem 1rem; background: var(--card); border: 1px solid var(--line); border-radius: .75rem; color: var(--fg); text-decoration: none; }
+.demos a:hover { border-color: var(--accent); }
+.demos img { display: block; width: 100%; height: auto; margin-bottom: .75rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--bg); }
+.demos strong { display: block; color: var(--accent); font-size: 1.1rem; }
+.demos span { display: block; color: var(--muted); font-size: .95rem; }
+h3 { font-size: 1.15rem; margin: 2rem 0 .75rem; }
 .note { color: var(--muted); font-size: .95rem; }
 .links { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
 .links a { display: block; height: 100%; padding: 1rem; background: var(--card); border: 1px solid var(--line); border-radius: .6rem; color: var(--fg); text-decoration: none; }

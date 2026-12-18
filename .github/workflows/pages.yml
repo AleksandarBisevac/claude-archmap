@@ -1,6 +1,7 @@
 name: pages
 
-# Live demo: the landing page in site/, the committed viewer under map/, the pictures under media/.
+# Live demo: the landing page in site/, the committed viewer of this repository under map/, the committed viewer of the example app
+# (tests/fixtures/repos/bookshop) under demo/, the pictures under media/.
 # Published from this workflow, never from a folder of the repository, so nothing else is served and Jekyll does not run.
 # Needs the repository's Pages source set to GitHub Actions.
 
@@ -9,6 +10,7 @@ on:
     branches: [main]
     paths:
       - docs/architecture/archmap.html
+      - tests/fixtures/repos/bookshop/docs/architecture/archmap.html
       - docs/media/**
       - site/**
       - .github/workflows/pages.yml
@@ -31,35 +33,39 @@ jobs:
       - uses: actions/checkout@v4
       - name: Assemble the site
         run: |
-          mkdir -p _site/map _site/media
+          mkdir -p _site/map _site/demo _site/media
           cp -R site/. _site/
           cp docs/architecture/archmap.html _site/map/index.html
+          cp tests/fixtures/repos/bookshop/docs/architecture/archmap.html _site/demo/index.html
           cp -R docs/media/. _site/media/
           touch _site/.nojekyll
-      - name: Check the viewer loads nothing over the network
+      - name: Check the viewers load nothing over the network
         run: |
           node - <<'NODE'
           const fs = require('fs');
-          const html = fs.readFileSync('_site/map/index.html', 'utf8');
           const net = '(?:https?:)?//';
           const hits = [];
-          const note = (kind, m) => hits.push(kind + ': ' + m[0].slice(0, 120));
-          // a tag that loads a file or page: its src, poster or data, a stylesheet or preload link
-          for (const m of html.matchAll(/<(script|img|iframe|source|video|audio|embed|object|track|input)\b[^>]*>/gi)) {
-            if (new RegExp('\\s(?:src|poster|data|srcset)\\s*=\\s*["\']?\\s*' + net, 'i').test(m[0])) note('tag', m);
+          // both viewers are read: the map of this repository and the map of the example app
+          for (const file of ['_site/map/index.html', '_site/demo/index.html']) {
+            const html = fs.readFileSync(file, 'utf8');
+            const note = (kind, m) => hits.push(file + ' ' + kind + ': ' + m[0].slice(0, 120));
+            // a tag that loads a file or page: its src, poster or data, a stylesheet or preload link
+            for (const m of html.matchAll(/<(script|img|iframe|source|video|audio|embed|object|track|input)\b[^>]*>/gi)) {
+              if (new RegExp('\\s(?:src|poster|data|srcset)\\s*=\\s*["\']?\\s*' + net, 'i').test(m[0])) note('tag', m);
+            }
+            for (const m of html.matchAll(/<link\b[^>]*>/gi)) {
+              if (new RegExp('\\shref\\s*=\\s*["\']?\\s*' + net, 'i').test(m[0])) note('link', m);
+            }
+            for (const m of html.matchAll(new RegExp('url\\(\\s*["\']?\\s*' + net, 'gi'))) note('css url', m);
+            for (const m of html.matchAll(new RegExp('@import\\s+(?:url\\(\\s*)?["\']?\\s*' + net, 'gi'))) note('css import', m);
+            // a script that fetches or opens a connection to a literal address
+            for (const m of html.matchAll(new RegExp('\\b(?:fetch|importScripts|import|open|EventSource|WebSocket|sendBeacon)\\s*\\(\\s*(?:[^,)]*,\\s*)?["\'`]\\s*(?:wss?:|' + net + ')', 'g'))) note('script', m);
           }
-          for (const m of html.matchAll(/<link\b[^>]*>/gi)) {
-            if (new RegExp('\\shref\\s*=\\s*["\']?\\s*' + net, 'i').test(m[0])) note('link', m);
-          }
-          for (const m of html.matchAll(new RegExp('url\\(\\s*["\']?\\s*' + net, 'gi'))) note('css url', m);
-          for (const m of html.matchAll(new RegExp('@import\\s+(?:url\\(\\s*)?["\']?\\s*' + net, 'gi'))) note('css import', m);
-          // a script that fetches or opens a connection to a literal address
-          for (const m of html.matchAll(new RegExp('\\b(?:fetch|importScripts|import|open|EventSource|WebSocket|sendBeacon)\\s*\\(\\s*(?:[^,)]*,\\s*)?["\'`]\\s*(?:wss?:|' + net + ')', 'g'))) note('script', m);
           if (hits.length) {
-            console.error('the viewer references the network:\n  ' + hits.join('\n  '));
+            console.error('a viewer references the network:\n  ' + hits.join('\n  '));
             process.exit(1);
           }
-          console.log('the viewer references no http(s) resource');
+          console.log('the viewers reference no http(s) resource');
           NODE
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

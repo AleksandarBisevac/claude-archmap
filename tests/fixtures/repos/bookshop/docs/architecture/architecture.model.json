@@ -1,0 +1,3088 @@
+{
+  "meta": {
+    "schemaVersion": "1.0",
+    "project": "bookshop",
+    "commit": "350cae6634298c4b079b574e389fc88d19657c65",
+    "generatedAt": "2026-12-18T22:02:18Z",
+    "profile": "max",
+    "sources": [
+      {
+        "derived": {
+          "access": 17,
+          "edges": 12,
+          "entities": 7,
+          "entitiesInferred": 0,
+          "entitiesMerged": 0,
+          "queues": 0,
+          "relations": 0,
+          "stores": 0
+        },
+        "note": "merge.mjs made 7 entities (and merged 0 into the explorers'), 0 store node(s) and 0 queue node(s) from the declared tables and queues, and derived 12 edge(s), 17 access row(s) from the SQL and ORM models and 0 fk relation(s) from the prescan extracts; 0 link(s) or statement(s) could not be cited or resolved",
+        "skipped": {
+          "count": 0,
+          "reasons": []
+        },
+        "type": "derivation"
+      },
+      {
+        "area": ".github",
+        "skipped": {
+          "count": 1,
+          "reasons": [
+            "downgraded to inferred: edge ci-image-builds-dockerfile from \"ci-image\" cites no use site (evidence only in files of \"api\" or other nodes, or on comment lines)"
+          ]
+        },
+        "type": "explorer"
+      },
+      {
+        "area": "db",
+        "skipped": {
+          "count": 8,
+          "reasons": [
+            "downgraded to inferred: edge e-root-catalog-deploy from \"postgres\" cites no use site (evidence only in files of \"db-catalog\" or other nodes, or on comment lines)",
+            "downgraded to inferred: edge e-root-orders-deploy from \"postgres\" cites no use site (evidence only in files of \"db-orders\" or other nodes, or on comment lines)",
+            "downgraded to inferred: edge e-root-payments-deploy from \"postgres\" cites no use site (evidence only in files of \"db-payments\" or other nodes, or on comment lines)",
+            "self-loop after resolution: edge e-orders-catalog-fk ran between two nodes of one database, \"db-catalog\"",
+            "self-loop after resolution: edge e-payments-orders-fk ran between two nodes of one database, \"db-catalog\"",
+            "self-loop after resolution: edge e-root-catalog-deploy ran between two nodes of one database, \"db-catalog\"",
+            "self-loop after resolution: edge e-root-orders-deploy ran between two nodes of one database, \"db-catalog\"",
+            "self-loop after resolution: edge e-root-payments-deploy ran between two nodes of one database, \"db-catalog\""
+          ]
+        },
+        "type": "explorer"
+      },
+      {
+        "area": "merge",
+        "edge": "api-server-web",
+        "merged": [
+          "api-serves-web-page"
+        ],
+        "note": "edges api-serves-web-page folded into api-server-web: one edge per from, to and type across areas",
+        "type": "normalisation"
+      },
+      {
+        "area": "merge",
+        "edge": "catalog-repository-db",
+        "merged": [
+          "e-src-catalog-sql"
+        ],
+        "note": "edges e-src-catalog-sql folded into catalog-repository-db: one edge per from, to and type across areas",
+        "type": "normalisation"
+      },
+      {
+        "area": "merge",
+        "edge": "e-src-orders-sql",
+        "merged": [
+          "orders-repository-db"
+        ],
+        "note": "edges orders-repository-db folded into e-src-orders-sql: one edge per from, to and type after the stores were joined",
+        "type": "normalisation"
+      },
+      {
+        "area": "merge",
+        "edge": "e-src-payments-sql",
+        "merged": [
+          "payments-repository-db"
+        ],
+        "note": "edges payments-repository-db folded into e-src-payments-sql: one edge per from, to and type after the stores were joined",
+        "type": "normalisation"
+      },
+      {
+        "area": "merge",
+        "joined": [
+          "db-orders",
+          "db-payments",
+          "postgres"
+        ],
+        "node": "db-catalog",
+        "note": "stores db-orders, db-payments, postgres joined into db-catalog: shown to be the same database",
+        "type": "normalisation"
+      },
+      {
+        "area": "root",
+        "skipped": {
+          "count": 4,
+          "reasons": [
+            "downgraded to inferred: edge worker-queue-redis from \"worker\" cites no use site (evidence only in files of \"queue\" or other nodes, or on comment lines)",
+            "downgraded to inferred: edge worker-runs-index from \"worker\" cites no use site (evidence only in files of \"worker-src\" or other nodes, or on comment lines)",
+            "downgraded to inferred: edge worker-sql-postgres from \"worker\" cites no use site (evidence only in files of \"postgres\" or other nodes, or on comment lines)",
+            "self-loop after resolution: edge migrations-init-postgres ran between two nodes of one database, \"db-catalog\""
+          ]
+        },
+        "type": "explorer"
+      },
+      {
+        "area": "src",
+        "skipped": {
+          "count": 0,
+          "reasons": []
+        },
+        "type": "explorer"
+      },
+      {
+        "area": "synthesizer",
+        "fixed": 1,
+        "note": "sequence pay-order: 1 step field(s) filled (fragment t, message d and r, note tone)",
+        "sequence": "pay-order",
+        "type": "normalisation"
+      },
+      {
+        "area": "synthesizer",
+        "fixed": 1,
+        "note": "sequence place-order: 1 step field(s) filled (fragment t, message d and r, note tone)",
+        "sequence": "place-order",
+        "type": "normalisation"
+      },
+      {
+        "area": "synthesizer",
+        "fixed": 1,
+        "note": "sequence send-email: 1 step field(s) filled (fragment t, message d and r, note tone)",
+        "sequence": "send-email",
+        "type": "normalisation"
+      },
+      {
+        "area": "synthesizer",
+        "fixed": 2,
+        "note": "sequence reserve-stock: 2 step field(s) filled (fragment t, message d and r, note tone)",
+        "sequence": "reserve-stock",
+        "type": "normalisation"
+      },
+      {
+        "area": "web",
+        "skipped": {
+          "count": 0,
+          "reasons": []
+        },
+        "type": "explorer"
+      }
+    ],
+    "coverage": {
+      ".github": [
+        ".github/**"
+      ],
+      "db": [
+        "db/**"
+      ],
+      "root": [
+        "Dockerfile",
+        "docker-compose.yml",
+        "package.json",
+        "README.md",
+        "tsconfig.json"
+      ],
+      "src": [
+        "src/**"
+      ],
+      "web": [
+        "web/**"
+      ]
+    }
+  },
+  "zones": [
+    {
+      "id": "browser",
+      "kind": "browser",
+      "label": "browser"
+    },
+    {
+      "id": "data",
+      "kind": "data",
+      "label": "data"
+    },
+    {
+      "id": "delivery",
+      "kind": "delivery",
+      "label": "delivery"
+    },
+    {
+      "id": "external",
+      "kind": "external",
+      "label": "external"
+    },
+    {
+      "id": "service",
+      "kind": "service",
+      "label": "service"
+    }
+  ],
+  "nodes": [
+    {
+      "evidence": [
+        {
+          "lines": "3-17",
+          "path": "docker-compose.yml"
+        },
+        {
+          "lines": "2-10",
+          "path": "Dockerfile"
+        }
+      ],
+      "id": "api",
+      "kind": "service",
+      "level": 2,
+      "paths": [
+        "Dockerfile",
+        "docker-compose.yml"
+      ],
+      "role": "Container that runs the Express server, serving the bookshop API and the static web client on port 3000.",
+      "title": "api",
+      "zone": "service"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "4-16",
+          "path": "src/api/input.ts"
+        }
+      ],
+      "id": "api-input",
+      "kind": "module",
+      "level": 3,
+      "paths": [
+        "src/api/input.ts"
+      ],
+      "role": "Checks numbers and text from paths and bodies, and answers 400 when they are invalid.",
+      "title": "Input checks",
+      "zone": "service"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "10-38",
+          "path": "src/api/server.ts"
+        }
+      ],
+      "id": "api-server",
+      "kind": "route-group",
+      "level": 3,
+      "paths": [
+        "src/api/server.ts"
+      ],
+      "role": "Mounts the routers, answers GET /health, serves the static web files, maps errors to responses and shuts down cleanly on SIGTERM.",
+      "title": "API server",
+      "zone": "service"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "19-30",
+          "path": "src/api/server.ts"
+        }
+      ],
+      "id": "api-src",
+      "kind": "app",
+      "level": 2,
+      "paths": [
+        "src/api/**"
+      ],
+      "role": "The Express process that serves the JSON API and the web page. No edge: it is the container of the server and router modules, which carry the edges.",
+      "title": "Bookshop API",
+      "zone": "service"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "7-14",
+          "path": "src/api/routes/books.ts"
+        }
+      ],
+      "id": "books-routes",
+      "kind": "route-group",
+      "level": 3,
+      "paths": [
+        "src/api/routes/books.ts"
+      ],
+      "role": "Lists or searches books and returns one book under /api/books.",
+      "title": "Books routes",
+      "zone": "service"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "13-54",
+          "path": "src/repositories/catalog.repository.ts"
+        }
+      ],
+      "id": "catalog-repository",
+      "kind": "module",
+      "level": 3,
+      "paths": [
+        "src/repositories/catalog.repository.ts"
+      ],
+      "role": "Holds the SQL for books, authors and inventory, including the conditional stock reservation.",
+      "title": "Catalog repository",
+      "zone": "service"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "5-11",
+          "path": "src/services/catalog.service.ts"
+        }
+      ],
+      "id": "catalog-service",
+      "kind": "service",
+      "level": 3,
+      "paths": [
+        "src/services/catalog.service.ts"
+      ],
+      "role": "Searches books and finds one book, with a 404 when it does not exist.",
+      "title": "Catalog service",
+      "zone": "service"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "13-34",
+          "path": ".github/workflows/ci.yml"
+        }
+      ],
+      "id": "ci-check",
+      "kind": "job",
+      "level": 3,
+      "paths": [
+        ".github/workflows/ci.yml"
+      ],
+      "role": "Installs dependencies, type-checks the code and applies every migration to an empty, throwaway Postgres service container.",
+      "title": "CI job: check",
+      "zone": "delivery"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "36-41",
+          "path": ".github/workflows/ci.yml"
+        }
+      ],
+      "id": "ci-image",
+      "kind": "job",
+      "level": 3,
+      "paths": [
+        ".github/workflows/ci.yml"
+      ],
+      "role": "Builds the bookshop container image tagged with the commit SHA once check passes, without pushing or deploying it.",
+      "title": "CI job: image",
+      "zone": "delivery"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "2-23",
+          "path": "src/config.ts"
+        }
+      ],
+      "id": "config",
+      "kind": "module",
+      "level": 3,
+      "paths": [
+        "src/config.ts"
+      ],
+      "role": "Reads the port, database, queue and provider settings from the environment.",
+      "title": "Configuration",
+      "zone": "service"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "1-22",
+          "path": "db/migrations/001_catalog.sql"
+        },
+        {
+          "lines": "1-26",
+          "path": "db/migrations/002_orders.sql"
+        },
+        {
+          "lines": "1-12",
+          "path": "db/migrations/003_payments.sql"
+        },
+        {
+          "lines": "36-49",
+          "path": "docker-compose.yml"
+        }
+      ],
+      "id": "db-catalog",
+      "kind": "store",
+      "level": 2,
+      "paths": [
+        "db/migrations/001_catalog.sql",
+        "db/migrations/002_orders.sql",
+        "db/migrations/003_payments.sql",
+        "docker-compose.yml"
+      ],
+      "role": "PostgreSQL 17 database of the shop, kept on the pgdata volume and initialised from the mounted migrations.",
+      "title": "postgres",
+      "zone": "data"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "4-23",
+          "path": "src/db/pool.ts"
+        }
+      ],
+      "id": "db-pool",
+      "kind": "module",
+      "level": 3,
+      "paths": [
+        "src/db/pool.ts"
+      ],
+      "role": "Owns the PostgreSQL connection pool and the transaction helper the services use.",
+      "title": "Database pool",
+      "zone": "service"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "2-14",
+          "path": "src/errors.ts"
+        }
+      ],
+      "id": "errors",
+      "kind": "module",
+      "level": 3,
+      "paths": [
+        "src/errors.ts"
+      ],
+      "role": "Defines the errors that carry an HTTP status for the API to return.",
+      "title": "Application errors",
+      "zone": "service"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "5-14",
+          "path": "src/clients/mail-provider.ts"
+        }
+      ],
+      "id": "mail-client",
+      "kind": "module",
+      "level": 3,
+      "paths": [
+        "src/clients/mail-provider.ts"
+      ],
+      "role": "Sends one message over HTTP and throws when it is refused, so the queue retries.",
+      "title": "Mail provider client",
+      "zone": "service"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "7-12",
+          "path": "src/clients/mail-provider.ts"
+        },
+        {
+          "lines": "19-23",
+          "path": "src/config.ts"
+        }
+      ],
+      "id": "mail-provider",
+      "kind": "external",
+      "level": 1,
+      "paths": [],
+      "role": "The third-party API that delivers email, at MAIL_PROVIDER_URL.",
+      "title": "Mail provider",
+      "zone": "external"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "19-73",
+          "path": "src/repositories/orders.repository.ts"
+        }
+      ],
+      "id": "orders-repository",
+      "kind": "module",
+      "level": 3,
+      "paths": [
+        "src/repositories/orders.repository.ts"
+      ],
+      "role": "Holds the SQL for customers, orders and order items, including the guarded status change.",
+      "title": "Orders repository",
+      "zone": "service"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "9-28",
+          "path": "src/api/routes/orders.ts"
+        }
+      ],
+      "id": "orders-routes",
+      "kind": "route-group",
+      "level": 3,
+      "paths": [
+        "src/api/routes/orders.ts"
+      ],
+      "role": "Places an order, returns one order and takes its payment under /api/orders.",
+      "title": "Orders routes",
+      "zone": "service"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "24-72",
+          "path": "src/services/orders.service.ts"
+        }
+      ],
+      "id": "orders-service",
+      "kind": "service",
+      "level": 3,
+      "paths": [
+        "src/services/orders.service.ts"
+      ],
+      "role": "Prices and stores an order in one transaction, publishes it after the commit, and reserves its stock or marks it backordered.",
+      "title": "Orders service",
+      "zone": "service"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "12-23",
+          "path": "src/clients/payment-provider.ts"
+        }
+      ],
+      "id": "payment-client",
+      "kind": "module",
+      "level": 3,
+      "paths": [
+        "src/clients/payment-provider.ts"
+      ],
+      "role": "Charges a card over HTTP with an idempotency key and a ten-second timeout.",
+      "title": "Payment provider client",
+      "zone": "service"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "14-19",
+          "path": "src/clients/payment-provider.ts"
+        },
+        {
+          "lines": "14-17",
+          "path": "src/config.ts"
+        }
+      ],
+      "id": "payment-provider",
+      "kind": "external",
+      "level": 1,
+      "paths": [],
+      "role": "The third-party API that charges cards, at PAYMENT_PROVIDER_URL.",
+      "title": "Payment provider",
+      "zone": "external"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "9-27",
+          "path": "src/repositories/payments.repository.ts"
+        }
+      ],
+      "id": "payments-repository",
+      "kind": "module",
+      "level": 3,
+      "paths": [
+        "src/repositories/payments.repository.ts"
+      ],
+      "role": "Holds the SQL that opens or reuses a payment attempt and closes it.",
+      "title": "Payments repository",
+      "zone": "service"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "9-24",
+          "path": "src/services/payments.service.ts"
+        }
+      ],
+      "id": "payments-service",
+      "kind": "service",
+      "level": 3,
+      "paths": [
+        "src/services/payments.service.ts"
+      ],
+      "role": "Takes the payment of a reserved order, storing the attempt before the charge so a retry does not charge twice.",
+      "title": "Payments service",
+      "zone": "service"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "51-57",
+          "path": "docker-compose.yml"
+        }
+      ],
+      "id": "queue",
+      "kind": "queue",
+      "level": 2,
+      "paths": [
+        "docker-compose.yml"
+      ],
+      "role": "Append-only Redis 7 broker that holds the BullMQ orders and emails queues.",
+      "title": "queue",
+      "zone": "data"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "14-25",
+          "path": "src/queues/queues.ts"
+        }
+      ],
+      "id": "queue-emails",
+      "kind": "queue",
+      "level": 3,
+      "paths": [
+        "src/queues/queues.ts"
+      ],
+      "role": "BullMQ queue of send-email jobs, retried up to five times with exponential backoff.",
+      "title": "emails queue",
+      "zone": "data"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "14-21",
+          "path": "src/queues/queues.ts"
+        }
+      ],
+      "id": "queue-orders",
+      "kind": "queue",
+      "level": 3,
+      "paths": [
+        "src/queues/queues.ts"
+      ],
+      "role": "BullMQ queue of order-placed jobs, retried up to five times with exponential backoff.",
+      "title": "orders queue",
+      "zone": "data"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "1-29",
+          "path": "web/api.js"
+        }
+      ],
+      "id": "web-api-client",
+      "kind": "module",
+      "level": 3,
+      "paths": [
+        "web/api.js"
+      ],
+      "role": "Wraps fetch for the book, order and payment endpoints and turns error responses into thrown errors.",
+      "title": "Browser API client",
+      "zone": "browser"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "7-34",
+          "path": "web/index.html"
+        },
+        {
+          "lines": "1-61",
+          "path": "web/main.js"
+        }
+      ],
+      "id": "web-page",
+      "kind": "app",
+      "level": 2,
+      "paths": [
+        "web/index.html",
+        "web/main.js"
+      ],
+      "role": "Single static page whose script handles the book search, order and payment forms and shows their outcome.",
+      "title": "Bookshop web page",
+      "zone": "browser"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "19-34",
+          "path": "docker-compose.yml"
+        }
+      ],
+      "id": "worker",
+      "kind": "service",
+      "level": 2,
+      "paths": [
+        "docker-compose.yml"
+      ],
+      "role": "Container that runs the same image with the worker command and consumes the orders and emails queues.",
+      "title": "worker",
+      "zone": "service"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "7-21",
+          "path": "src/worker/handlers.ts"
+        }
+      ],
+      "id": "worker-handlers",
+      "kind": "module",
+      "level": 3,
+      "paths": [
+        "src/worker/handlers.ts"
+      ],
+      "role": "Reserves the stock of a new order and queues the customer's email, and sends queued emails.",
+      "title": "Job handlers",
+      "zone": "service"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "8-20",
+          "path": "src/worker/index.ts"
+        }
+      ],
+      "id": "worker-src",
+      "kind": "app",
+      "level": 2,
+      "paths": [
+        "src/worker/**"
+      ],
+      "role": "The background process that consumes the orders and emails queues with BullMQ workers.",
+      "title": "Background worker",
+      "zone": "service"
+    }
+  ],
+  "edges": [
+    {
+      "confidence": "verified",
+      "desc": "Starts after postgres (compose depends_on): start order, not a call.",
+      "evidence": [
+        {
+          "lines": "3-17",
+          "path": "docker-compose.yml"
+        }
+      ],
+      "foundBy": "static",
+      "from": "api",
+      "id": "api-depends-db-catalog",
+      "label": "depends_on",
+      "to": "db-catalog",
+      "type": "depends"
+    },
+    {
+      "confidence": "verified",
+      "desc": "Starts after queue (compose depends_on): start order, not a call.",
+      "evidence": [
+        {
+          "lines": "3-17",
+          "path": "docker-compose.yml"
+        }
+      ],
+      "foundBy": "static",
+      "from": "api",
+      "id": "api-depends-queue",
+      "label": "depends_on",
+      "to": "queue",
+      "type": "depends"
+    },
+    {
+      "confidence": "verified",
+      "desc": "The checks throw a 400 error for invalid input.",
+      "evidence": [
+        {
+          "lines": "7-14",
+          "path": "src/api/input.ts"
+        }
+      ],
+      "from": "api-input",
+      "id": "api-input-errors",
+      "to": "errors",
+      "type": "call"
+    },
+    {
+      "async": true,
+      "confidence": "verified",
+      "desc": "The API process opens the BullMQ queues on the Redis host named by QUEUE_HOST.",
+      "evidence": [
+        {
+          "lines": "16-17",
+          "path": "src/queues/queues.ts"
+        },
+        {
+          "lines": "5",
+          "path": "src/api/server.ts"
+        },
+        {
+          "lines": "10",
+          "path": "docker-compose.yml"
+        }
+      ],
+      "from": "api",
+      "id": "api-queue-redis",
+      "to": "queue",
+      "type": "queue"
+    },
+    {
+      "confidence": "verified",
+      "desc": "The image's default command starts the API server entry point.",
+      "evidence": [
+        {
+          "lines": "10",
+          "path": "Dockerfile"
+        }
+      ],
+      "from": "api",
+      "id": "api-runs-server",
+      "to": "api-server",
+      "type": "deploy"
+    },
+    {
+      "confidence": "verified",
+      "desc": "The server mounts the books router at /api/books.",
+      "evidence": [
+        {
+          "lines": "25",
+          "path": "src/api/server.ts"
+        }
+      ],
+      "from": "api-server",
+      "id": "api-server-books-routes",
+      "to": "books-routes",
+      "type": "call"
+    },
+    {
+      "confidence": "verified",
+      "desc": "The error handler turns an application error into its HTTP status.",
+      "evidence": [
+        {
+          "lines": "11-14",
+          "path": "src/api/server.ts"
+        }
+      ],
+      "from": "api-server",
+      "id": "api-server-errors",
+      "to": "errors",
+      "type": "call"
+    },
+    {
+      "confidence": "verified",
+      "desc": "The server mounts the orders router at /api/orders.",
+      "evidence": [
+        {
+          "lines": "26",
+          "path": "src/api/server.ts"
+        }
+      ],
+      "from": "api-server",
+      "id": "api-server-orders-routes",
+      "to": "orders-routes",
+      "type": "call"
+    },
+    {
+      "confidence": "verified",
+      "desc": "The server serves the web directory as static files.",
+      "evidence": [
+        {
+          "lines": "27",
+          "path": "src/api/server.ts"
+        }
+      ],
+      "from": "api-server",
+      "id": "api-server-web",
+      "to": "web-page",
+      "type": "static"
+    },
+    {
+      "confidence": "inferred",
+      "desc": "The image copies the web client and Express serves it as static files.",
+      "evidence": [
+        {
+          "lines": "7",
+          "path": "Dockerfile"
+        },
+        {
+          "lines": "27",
+          "path": "src/api/server.ts"
+        }
+      ],
+      "from": "api",
+      "id": "api-ships-web",
+      "to": "web-page",
+      "type": "static"
+    },
+    {
+      "confidence": "verified",
+      "desc": "The API process queries the database through the pg pool built from DATABASE_URL.",
+      "evidence": [
+        {
+          "lines": "4",
+          "path": "src/db/pool.ts"
+        },
+        {
+          "lines": "3",
+          "path": "src/api/server.ts"
+        },
+        {
+          "lines": "9",
+          "path": "docker-compose.yml"
+        }
+      ],
+      "from": "api",
+      "id": "api-sql-postgres",
+      "to": "db-catalog",
+      "type": "sql"
+    },
+    {
+      "confidence": "verified",
+      "desc": "The route checks the book id.",
+      "evidence": [
+        {
+          "lines": "13",
+          "path": "src/api/routes/books.ts"
+        }
+      ],
+      "from": "books-routes",
+      "id": "books-routes-api-input",
+      "to": "api-input",
+      "type": "call"
+    },
+    {
+      "confidence": "verified",
+      "desc": "The routes list books and get one book.",
+      "evidence": [
+        {
+          "lines": "7-14",
+          "path": "src/api/routes/books.ts"
+        }
+      ],
+      "from": "books-routes",
+      "id": "books-routes-catalog-service",
+      "to": "catalog-service",
+      "type": "call"
+    },
+    {
+      "confidence": "inferred",
+      "desc": "The repository reads books, authors and inventory and reserves stock.",
+      "evidence": [
+        {
+          "lines": "14-24",
+          "path": "src/repositories/catalog.repository.ts"
+        },
+        {
+          "lines": "49-52",
+          "path": "src/repositories/catalog.repository.ts"
+        },
+        {
+          "lines": "43",
+          "path": "src/repositories/catalog.repository.ts"
+        }
+      ],
+      "from": "catalog-repository",
+      "id": "catalog-repository-db",
+      "to": "db-catalog",
+      "type": "sql"
+    },
+    {
+      "confidence": "verified",
+      "desc": "The service searches and finds books.",
+      "evidence": [
+        {
+          "lines": "5-8",
+          "path": "src/services/catalog.service.ts"
+        }
+      ],
+      "from": "catalog-service",
+      "id": "catalog-service-catalog-repository",
+      "to": "catalog-repository",
+      "type": "call"
+    },
+    {
+      "confidence": "verified",
+      "desc": "The service passes the pool to the catalog queries.",
+      "evidence": [
+        {
+          "lines": "5-8",
+          "path": "src/services/catalog.service.ts"
+        }
+      ],
+      "from": "catalog-service",
+      "id": "catalog-service-db-pool",
+      "to": "db-pool",
+      "type": "call"
+    },
+    {
+      "confidence": "inferred",
+      "desc": "Reads all migration files in name order and applies them in one transaction to the CI database.",
+      "evidence": [
+        {
+          "lines": "31-34",
+          "path": ".github/workflows/ci.yml"
+        }
+      ],
+      "from": "ci-check",
+      "id": "ci-check-applies-migrations",
+      "to": "db-catalog",
+      "type": "pull"
+    },
+    {
+      "confidence": "inferred",
+      "desc": "Runs the typecheck script, which compiles src with tsc and emits nothing.",
+      "evidence": [
+        {
+          "lines": "30",
+          "path": ".github/workflows/ci.yml"
+        }
+      ],
+      "from": "ci-check",
+      "id": "ci-check-typechecks-src",
+      "to": "api-src",
+      "type": "pull"
+    },
+    {
+      "confidence": "inferred",
+      "desc": "Builds the root Dockerfile, the single image that serves both the API and the worker.",
+      "evidence": [
+        {
+          "lines": "41",
+          "path": ".github/workflows/ci.yml"
+        }
+      ],
+      "from": "ci-image",
+      "id": "ci-image-builds-dockerfile",
+      "to": "api",
+      "type": "pull"
+    },
+    {
+      "confidence": "verified",
+      "desc": "Runs after check (needs); the pipeline orders the two, nothing is called.",
+      "evidence": [
+        {
+          "lines": "36-41",
+          "path": ".github/workflows/ci.yml"
+        }
+      ],
+      "foundBy": "static",
+      "from": "ci-image",
+      "id": "ci-image-depends-ci-check",
+      "label": "needs",
+      "to": "ci-check",
+      "type": "depends"
+    },
+    {
+      "confidence": "verified",
+      "desc": "The pool takes its connection string from the configuration.",
+      "evidence": [
+        {
+          "lines": "4",
+          "path": "src/db/pool.ts"
+        }
+      ],
+      "from": "db-pool",
+      "id": "db-pool-config",
+      "to": "config",
+      "type": "call"
+    },
+    {
+      "confidence": "verified",
+      "desc": "The orders repository saves customers, orders and items, reads them back and moves an order between statuses.",
+      "evidence": [
+        {
+          "lines": "20-25",
+          "path": "src/repositories/orders.repository.ts"
+        },
+        {
+          "lines": "30-33",
+          "path": "src/repositories/orders.repository.ts"
+        },
+        {
+          "lines": "38-43",
+          "path": "src/repositories/orders.repository.ts"
+        },
+        {
+          "lines": "47-53",
+          "path": "src/repositories/orders.repository.ts"
+        },
+        {
+          "lines": "71",
+          "path": "src/repositories/orders.repository.ts"
+        },
+        {
+          "lines": "20-71",
+          "path": "src/repositories/orders.repository.ts"
+        }
+      ],
+      "from": "orders-repository",
+      "id": "e-src-orders-sql",
+      "to": "db-catalog",
+      "type": "sql"
+    },
+    {
+      "confidence": "verified",
+      "desc": "The payments repository opens a payment attempt, or returns the live one, and closes it with the provider reference.",
+      "evidence": [
+        {
+          "lines": "10-16",
+          "path": "src/repositories/payments.repository.ts"
+        },
+        {
+          "lines": "26",
+          "path": "src/repositories/payments.repository.ts"
+        },
+        {
+          "lines": "10-26",
+          "path": "src/repositories/payments.repository.ts"
+        }
+      ],
+      "from": "payments-repository",
+      "id": "e-src-payments-sql",
+      "to": "db-catalog",
+      "type": "sql"
+    },
+    {
+      "confidence": "verified",
+      "desc": "The client reads the mail provider's URL, key and sender.",
+      "evidence": [
+        {
+          "lines": "6",
+          "path": "src/clients/mail-provider.ts"
+        }
+      ],
+      "from": "mail-client",
+      "id": "mail-client-config",
+      "to": "config",
+      "type": "call"
+    },
+    {
+      "confidence": "external",
+      "desc": "The client posts a message to /v1/messages.",
+      "evidence": [
+        {
+          "lines": "7-12",
+          "path": "src/clients/mail-provider.ts"
+        }
+      ],
+      "from": "mail-client",
+      "id": "mail-client-mail-provider",
+      "to": "mail-provider",
+      "type": "api"
+    },
+    {
+      "confidence": "verified",
+      "desc": "The routes check ids, quantities and required text.",
+      "evidence": [
+        {
+          "lines": "12-25",
+          "path": "src/api/routes/orders.ts"
+        }
+      ],
+      "from": "orders-routes",
+      "id": "orders-routes-api-input",
+      "to": "api-input",
+      "type": "call"
+    },
+    {
+      "confidence": "verified",
+      "desc": "The routes place and read orders.",
+      "evidence": [
+        {
+          "lines": "9-21",
+          "path": "src/api/routes/orders.ts"
+        }
+      ],
+      "from": "orders-routes",
+      "id": "orders-routes-orders-service",
+      "to": "orders-service",
+      "type": "call"
+    },
+    {
+      "confidence": "verified",
+      "desc": "The payment route pays for an order and answers 402 when the card is declined.",
+      "evidence": [
+        {
+          "lines": "23-28",
+          "path": "src/api/routes/orders.ts"
+        }
+      ],
+      "from": "orders-routes",
+      "id": "orders-routes-payments-service",
+      "to": "payments-service",
+      "type": "call"
+    },
+    {
+      "confidence": "verified",
+      "desc": "The service reads current prices and reserves stock.",
+      "evidence": [
+        {
+          "lines": "26",
+          "path": "src/services/orders.service.ts"
+        },
+        {
+          "lines": "70",
+          "path": "src/services/orders.service.ts"
+        }
+      ],
+      "from": "orders-service",
+      "id": "orders-service-catalog-repository",
+      "to": "catalog-repository",
+      "type": "call"
+    },
+    {
+      "confidence": "verified",
+      "desc": "The service places and reserves orders in transactions.",
+      "evidence": [
+        {
+          "lines": "25",
+          "path": "src/services/orders.service.ts"
+        },
+        {
+          "lines": "60",
+          "path": "src/services/orders.service.ts"
+        }
+      ],
+      "from": "orders-service",
+      "id": "orders-service-db-pool",
+      "to": "db-pool",
+      "type": "call"
+    },
+    {
+      "confidence": "verified",
+      "desc": "The service stores customers, orders and items, and moves orders between statuses.",
+      "evidence": [
+        {
+          "lines": "35-49",
+          "path": "src/services/orders.service.ts"
+        },
+        {
+          "lines": "63-69",
+          "path": "src/services/orders.service.ts"
+        }
+      ],
+      "from": "orders-service",
+      "id": "orders-service-orders-repository",
+      "to": "orders-repository",
+      "type": "call"
+    },
+    {
+      "async": true,
+      "confidence": "verified",
+      "desc": "Enqueues orders; the sender does not wait.",
+      "evidence": [
+        {
+          "lines": "42",
+          "path": "src/services/orders.service.ts"
+        }
+      ],
+      "foundBy": "static",
+      "from": "orders-service",
+      "id": "orders-service-queue-queue-orders",
+      "label": "orders",
+      "to": "queue-orders",
+      "type": "queue"
+    },
+    {
+      "confidence": "verified",
+      "desc": "The client reads the payment provider's URL and key.",
+      "evidence": [
+        {
+          "lines": "13",
+          "path": "src/clients/payment-provider.ts"
+        }
+      ],
+      "from": "payment-client",
+      "id": "payment-client-config",
+      "to": "config",
+      "type": "call"
+    },
+    {
+      "confidence": "external",
+      "desc": "The client posts a charge to /v1/charges.",
+      "evidence": [
+        {
+          "lines": "14-19",
+          "path": "src/clients/payment-provider.ts"
+        }
+      ],
+      "from": "payment-client",
+      "id": "payment-client-payment-provider",
+      "to": "payment-provider",
+      "type": "api"
+    },
+    {
+      "confidence": "verified",
+      "desc": "The service records the charge result in one transaction.",
+      "evidence": [
+        {
+          "lines": "19-22",
+          "path": "src/services/payments.service.ts"
+        }
+      ],
+      "from": "payments-service",
+      "id": "payments-service-db-pool",
+      "to": "db-pool",
+      "type": "call"
+    },
+    {
+      "confidence": "verified",
+      "desc": "The service moves the order to paid when the charge is approved.",
+      "evidence": [
+        {
+          "lines": "21",
+          "path": "src/services/payments.service.ts"
+        }
+      ],
+      "from": "payments-service",
+      "id": "payments-service-orders-repository",
+      "to": "orders-repository",
+      "type": "call"
+    },
+    {
+      "confidence": "verified",
+      "desc": "The service reads the order to check that it is reserved.",
+      "evidence": [
+        {
+          "lines": "10-11",
+          "path": "src/services/payments.service.ts"
+        }
+      ],
+      "from": "payments-service",
+      "id": "payments-service-orders-service",
+      "to": "orders-service",
+      "type": "call"
+    },
+    {
+      "confidence": "verified",
+      "desc": "The service charges the card under the key of the payment attempt.",
+      "evidence": [
+        {
+          "lines": "17",
+          "path": "src/services/payments.service.ts"
+        }
+      ],
+      "from": "payments-service",
+      "id": "payments-service-payment-client",
+      "to": "payment-client",
+      "type": "call"
+    },
+    {
+      "confidence": "verified",
+      "desc": "The service opens a payment attempt and closes it with the result.",
+      "evidence": [
+        {
+          "lines": "15-20",
+          "path": "src/services/payments.service.ts"
+        }
+      ],
+      "from": "payments-service",
+      "id": "payments-service-payments-repository",
+      "to": "payments-repository",
+      "type": "call"
+    },
+    {
+      "confidence": "verified",
+      "desc": "Queue emails runs on the broker queue: the connection its declaration opens names that compose service.",
+      "evidence": [
+        {
+          "lines": "17",
+          "path": "src/queues/queues.ts"
+        }
+      ],
+      "foundBy": "static",
+      "from": "queue-emails",
+      "id": "queue-emails-depends-queue",
+      "label": "connection",
+      "to": "queue",
+      "type": "depends"
+    },
+    {
+      "confidence": "verified",
+      "desc": "Queue orders runs on the broker queue: the connection its declaration opens names that compose service.",
+      "evidence": [
+        {
+          "lines": "16",
+          "path": "src/queues/queues.ts"
+        }
+      ],
+      "foundBy": "static",
+      "from": "queue-orders",
+      "id": "queue-orders-depends-queue",
+      "label": "connection",
+      "to": "queue",
+      "type": "depends"
+    },
+    {
+      "confidence": "verified",
+      "desc": "GET /api/books searches the catalog by title or author.",
+      "evidence": [
+        {
+          "lines": "16",
+          "path": "web/api.js"
+        }
+      ],
+      "from": "web-api-client",
+      "id": "web-api-client-get-books",
+      "to": "api-src",
+      "type": "api"
+    },
+    {
+      "confidence": "verified",
+      "desc": "GET /api/orders/:orderId reads the order so the page can check its status before payment.",
+      "evidence": [
+        {
+          "lines": "24",
+          "path": "web/api.js"
+        }
+      ],
+      "from": "web-api-client",
+      "id": "web-api-client-get-order",
+      "to": "api-src",
+      "type": "api"
+    },
+    {
+      "confidence": "verified",
+      "desc": "POST /api/orders places an order with the customer's email, name and items.",
+      "evidence": [
+        {
+          "lines": "20",
+          "path": "web/api.js"
+        }
+      ],
+      "from": "web-api-client",
+      "id": "web-api-client-post-orders",
+      "to": "api-src",
+      "type": "api"
+    },
+    {
+      "confidence": "verified",
+      "desc": "POST /api/orders/:orderId/payments pays for the order with a card token.",
+      "evidence": [
+        {
+          "lines": "28",
+          "path": "web/api.js"
+        }
+      ],
+      "from": "web-api-client",
+      "id": "web-api-client-post-payment",
+      "to": "api-src",
+      "type": "api"
+    },
+    {
+      "confidence": "verified",
+      "desc": "The page searches books with GET /api/books.",
+      "evidence": [
+        {
+          "lines": "16",
+          "path": "web/api.js"
+        }
+      ],
+      "from": "web-api-client",
+      "id": "web-books-routes",
+      "to": "books-routes",
+      "type": "api"
+    },
+    {
+      "confidence": "verified",
+      "desc": "The page places an order, reads it and pays for it.",
+      "evidence": [
+        {
+          "lines": "19-29",
+          "path": "web/api.js"
+        }
+      ],
+      "from": "web-api-client",
+      "id": "web-orders-routes",
+      "to": "orders-routes",
+      "type": "api"
+    },
+    {
+      "confidence": "verified",
+      "desc": "The page script imports the client to list books, place and read an order, and pay for it.",
+      "evidence": [
+        {
+          "lines": "1",
+          "path": "web/main.js"
+        },
+        {
+          "lines": "22",
+          "path": "web/main.js"
+        },
+        {
+          "lines": "41",
+          "path": "web/main.js"
+        },
+        {
+          "lines": "48-54",
+          "path": "web/main.js"
+        }
+      ],
+      "from": "web-page",
+      "id": "web-page-calls-api-client",
+      "to": "web-api-client",
+      "type": "call"
+    },
+    {
+      "confidence": "verified",
+      "desc": "The worker takes its queue connection from the configuration.",
+      "evidence": [
+        {
+          "lines": "8-9",
+          "path": "src/worker/index.ts"
+        }
+      ],
+      "from": "worker-src",
+      "id": "worker-config",
+      "to": "config",
+      "type": "call"
+    },
+    {
+      "confidence": "verified",
+      "desc": "Starts after api (compose depends_on): start order, not a call.",
+      "evidence": [
+        {
+          "lines": "19-34",
+          "path": "docker-compose.yml"
+        }
+      ],
+      "foundBy": "static",
+      "from": "worker",
+      "id": "worker-depends-api",
+      "label": "depends_on",
+      "to": "api",
+      "type": "depends"
+    },
+    {
+      "confidence": "verified",
+      "desc": "Starts after postgres (compose depends_on): start order, not a call.",
+      "evidence": [
+        {
+          "lines": "19-34",
+          "path": "docker-compose.yml"
+        }
+      ],
+      "foundBy": "static",
+      "from": "worker",
+      "id": "worker-depends-db-catalog",
+      "label": "depends_on",
+      "to": "db-catalog",
+      "type": "depends"
+    },
+    {
+      "confidence": "verified",
+      "desc": "Starts after queue (compose depends_on): start order, not a call.",
+      "evidence": [
+        {
+          "lines": "19-34",
+          "path": "docker-compose.yml"
+        }
+      ],
+      "foundBy": "static",
+      "from": "worker",
+      "id": "worker-depends-queue",
+      "label": "depends_on",
+      "to": "queue",
+      "type": "depends"
+    },
+    {
+      "confidence": "verified",
+      "desc": "The send-email handler sends the queued message.",
+      "evidence": [
+        {
+          "lines": "19-21",
+          "path": "src/worker/handlers.ts"
+        }
+      ],
+      "from": "worker-handlers",
+      "id": "worker-handlers-mail-client",
+      "to": "mail-client",
+      "type": "call"
+    },
+    {
+      "confidence": "verified",
+      "desc": "The order-placed handler reserves the order and reads its outcome.",
+      "evidence": [
+        {
+          "lines": "9-11",
+          "path": "src/worker/handlers.ts"
+        }
+      ],
+      "from": "worker-handlers",
+      "id": "worker-handlers-orders-service",
+      "to": "orders-service",
+      "type": "call"
+    },
+    {
+      "async": true,
+      "confidence": "verified",
+      "desc": "Enqueues emails; the sender does not wait.",
+      "evidence": [
+        {
+          "lines": "16",
+          "path": "src/worker/handlers.ts"
+        }
+      ],
+      "foundBy": "static",
+      "from": "worker-handlers",
+      "id": "worker-handlers-queue-queue-emails",
+      "label": "emails",
+      "to": "queue-emails",
+      "type": "queue"
+    },
+    {
+      "async": true,
+      "confidence": "inferred",
+      "desc": "The worker process takes orders and emails jobs from Redis with BullMQ workers.",
+      "evidence": [
+        {
+          "lines": "8-9",
+          "path": "src/worker/index.ts"
+        },
+        {
+          "lines": "24",
+          "path": "docker-compose.yml"
+        }
+      ],
+      "from": "worker",
+      "id": "worker-queue-redis",
+      "to": "queue",
+      "type": "queue"
+    },
+    {
+      "confidence": "inferred",
+      "desc": "The compose command starts the worker entry point instead of the image default.",
+      "evidence": [
+        {
+          "lines": "21",
+          "path": "docker-compose.yml"
+        }
+      ],
+      "from": "worker",
+      "id": "worker-runs-index",
+      "to": "worker-src",
+      "type": "deploy"
+    },
+    {
+      "confidence": "inferred",
+      "desc": "The worker process uses the same pg pool, built from its own DATABASE_URL.",
+      "evidence": [
+        {
+          "lines": "4",
+          "path": "src/db/pool.ts"
+        },
+        {
+          "lines": "4",
+          "path": "src/worker/index.ts"
+        },
+        {
+          "lines": "23",
+          "path": "docker-compose.yml"
+        }
+      ],
+      "from": "worker",
+      "id": "worker-sql-postgres",
+      "to": "db-catalog",
+      "type": "sql"
+    },
+    {
+      "async": true,
+      "confidence": "verified",
+      "desc": "Takes emails jobs off the queue and works them.",
+      "evidence": [
+        {
+          "lines": "9",
+          "path": "src/worker/index.ts"
+        }
+      ],
+      "foundBy": "static",
+      "from": "worker-src",
+      "id": "worker-src-queue-queue-emails",
+      "label": "emails",
+      "to": "queue-emails",
+      "type": "queue"
+    },
+    {
+      "async": true,
+      "confidence": "verified",
+      "desc": "Takes orders jobs off the queue and works them.",
+      "evidence": [
+        {
+          "lines": "8",
+          "path": "src/worker/index.ts"
+        }
+      ],
+      "foundBy": "static",
+      "from": "worker-src",
+      "id": "worker-src-queue-queue-orders",
+      "label": "orders",
+      "to": "queue-orders",
+      "type": "queue"
+    },
+    {
+      "confidence": "verified",
+      "desc": "The worker runs one handler for each queue's jobs.",
+      "evidence": [
+        {
+          "lines": "8-9",
+          "path": "src/worker/index.ts"
+        }
+      ],
+      "from": "worker-src",
+      "id": "worker-worker-handlers",
+      "to": "worker-handlers",
+      "type": "call"
+    }
+  ],
+  "entities": [
+    {
+      "evidence": [
+        {
+          "lines": "2-5",
+          "path": "db/migrations/001_catalog.sql"
+        }
+      ],
+      "fields": [
+        {
+          "name": "id",
+          "pk": true,
+          "provenance": "declared",
+          "type": "integer"
+        },
+        {
+          "name": "name",
+          "provenance": "declared",
+          "type": "text"
+        }
+      ],
+      "id": "authors",
+      "kind": "table",
+      "name": "authors",
+      "store": "db-catalog"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "7-13",
+          "path": "db/migrations/001_catalog.sql"
+        }
+      ],
+      "fields": [
+        {
+          "name": "id",
+          "pk": true,
+          "provenance": "declared",
+          "type": "integer"
+        },
+        {
+          "name": "author_id",
+          "provenance": "declared",
+          "type": "integer"
+        },
+        {
+          "name": "title",
+          "provenance": "declared",
+          "type": "text"
+        },
+        {
+          "name": "isbn",
+          "provenance": "declared",
+          "type": "text"
+        },
+        {
+          "name": "price_cents",
+          "provenance": "declared",
+          "type": "integer"
+        }
+      ],
+      "id": "books",
+      "kind": "table",
+      "name": "books",
+      "store": "db-catalog"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "2-7",
+          "path": "db/migrations/002_orders.sql"
+        }
+      ],
+      "fields": [
+        {
+          "name": "id",
+          "pk": true,
+          "provenance": "declared",
+          "type": "integer"
+        },
+        {
+          "name": "email",
+          "provenance": "declared",
+          "type": "text"
+        },
+        {
+          "name": "full_name",
+          "provenance": "declared",
+          "type": "text"
+        },
+        {
+          "name": "created_at",
+          "provenance": "declared",
+          "type": "timestamptz"
+        }
+      ],
+      "id": "customers",
+      "kind": "table",
+      "name": "customers",
+      "store": "db-catalog"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "18-22",
+          "path": "db/migrations/001_catalog.sql"
+        }
+      ],
+      "fields": [
+        {
+          "name": "book_id",
+          "pk": true,
+          "provenance": "declared",
+          "type": "integer"
+        },
+        {
+          "name": "on_hand",
+          "provenance": "declared",
+          "type": "integer"
+        },
+        {
+          "name": "reserved",
+          "provenance": "declared",
+          "type": "integer"
+        }
+      ],
+      "id": "inventory",
+      "kind": "table",
+      "name": "inventory",
+      "store": "db-catalog"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "20-26",
+          "path": "db/migrations/002_orders.sql"
+        }
+      ],
+      "fields": [
+        {
+          "name": "order_id",
+          "pk": true,
+          "provenance": "declared",
+          "type": "integer"
+        },
+        {
+          "name": "book_id",
+          "pk": true,
+          "provenance": "declared",
+          "type": "integer"
+        },
+        {
+          "name": "quantity",
+          "provenance": "declared",
+          "type": "integer"
+        },
+        {
+          "name": "unit_price_cents",
+          "provenance": "declared",
+          "type": "integer"
+        }
+      ],
+      "id": "order-items",
+      "kind": "table",
+      "name": "order_items",
+      "store": "db-catalog"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "9-15",
+          "path": "db/migrations/002_orders.sql"
+        }
+      ],
+      "fields": [
+        {
+          "name": "id",
+          "pk": true,
+          "provenance": "declared",
+          "type": "integer"
+        },
+        {
+          "name": "customer_id",
+          "provenance": "declared",
+          "type": "integer"
+        },
+        {
+          "name": "status",
+          "provenance": "declared",
+          "type": "text"
+        },
+        {
+          "name": "total_cents",
+          "provenance": "declared",
+          "type": "integer"
+        },
+        {
+          "name": "placed_at",
+          "provenance": "declared",
+          "type": "timestamptz"
+        }
+      ],
+      "id": "orders",
+      "kind": "table",
+      "name": "orders",
+      "store": "db-catalog"
+    },
+    {
+      "evidence": [
+        {
+          "lines": "2-9",
+          "path": "db/migrations/003_payments.sql"
+        }
+      ],
+      "fields": [
+        {
+          "name": "id",
+          "pk": true,
+          "provenance": "declared",
+          "type": "integer"
+        },
+        {
+          "name": "order_id",
+          "provenance": "declared",
+          "type": "integer"
+        },
+        {
+          "name": "status",
+          "provenance": "declared",
+          "type": "text"
+        },
+        {
+          "name": "amount_cents",
+          "provenance": "declared",
+          "type": "integer"
+        },
+        {
+          "name": "provider_ref",
+          "provenance": "declared",
+          "type": "text"
+        },
+        {
+          "name": "created_at",
+          "provenance": "declared",
+          "type": "timestamptz"
+        }
+      ],
+      "id": "payments",
+      "kind": "table",
+      "name": "payments",
+      "store": "db-catalog"
+    }
+  ],
+  "relations": [
+    {
+      "cardinality": "1-n",
+      "from": {
+        "entity": "books",
+        "field": "author_id"
+      },
+      "kind": "fk",
+      "provenance": "declared",
+      "to": {
+        "entity": "authors",
+        "field": "id"
+      }
+    },
+    {
+      "cardinality": "1-n",
+      "from": {
+        "entity": "inventory",
+        "field": "book_id"
+      },
+      "kind": "fk",
+      "provenance": "declared",
+      "to": {
+        "entity": "books",
+        "field": "id"
+      }
+    },
+    {
+      "cardinality": "1-n",
+      "from": {
+        "entity": "order-items",
+        "field": "book_id"
+      },
+      "kind": "fk",
+      "provenance": "declared",
+      "to": {
+        "entity": "books",
+        "field": "id"
+      }
+    },
+    {
+      "cardinality": "1-n",
+      "from": {
+        "entity": "order-items",
+        "field": "order_id"
+      },
+      "kind": "fk",
+      "provenance": "declared",
+      "to": {
+        "entity": "orders",
+        "field": "id"
+      }
+    },
+    {
+      "cardinality": "1-n",
+      "from": {
+        "entity": "orders",
+        "field": "customer_id"
+      },
+      "kind": "fk",
+      "provenance": "declared",
+      "to": {
+        "entity": "customers",
+        "field": "id"
+      }
+    },
+    {
+      "cardinality": "1-n",
+      "from": {
+        "entity": "payments",
+        "field": "order_id"
+      },
+      "kind": "fk",
+      "provenance": "declared",
+      "to": {
+        "entity": "orders",
+        "field": "id"
+      }
+    }
+  ],
+  "access": [
+    {
+      "entity": "authors",
+      "evidence": [
+        {
+          "lines": "15",
+          "path": "src/repositories/catalog.repository.ts"
+        },
+        {
+          "lines": "30",
+          "path": "src/repositories/catalog.repository.ts"
+        }
+      ],
+      "node": "catalog-repository",
+      "ops": "R"
+    },
+    {
+      "entity": "books",
+      "evidence": [
+        {
+          "lines": "15",
+          "path": "src/repositories/catalog.repository.ts"
+        },
+        {
+          "lines": "30",
+          "path": "src/repositories/catalog.repository.ts"
+        },
+        {
+          "lines": "43",
+          "path": "src/repositories/catalog.repository.ts"
+        }
+      ],
+      "node": "catalog-repository",
+      "ops": "R"
+    },
+    {
+      "entity": "inventory",
+      "evidence": [
+        {
+          "lines": "15",
+          "path": "src/repositories/catalog.repository.ts"
+        },
+        {
+          "lines": "30",
+          "path": "src/repositories/catalog.repository.ts"
+        },
+        {
+          "lines": "50",
+          "path": "src/repositories/catalog.repository.ts"
+        }
+      ],
+      "node": "catalog-repository",
+      "ops": "RU"
+    },
+    {
+      "entity": "customers",
+      "evidence": [
+        {
+          "lines": "21",
+          "path": "src/repositories/orders.repository.ts"
+        },
+        {
+          "lines": "48",
+          "path": "src/repositories/orders.repository.ts"
+        }
+      ],
+      "node": "orders-repository",
+      "ops": "CR"
+    },
+    {
+      "entity": "order-items",
+      "evidence": [
+        {
+          "lines": "38",
+          "path": "src/repositories/orders.repository.ts"
+        },
+        {
+          "lines": "60",
+          "path": "src/repositories/orders.repository.ts"
+        }
+      ],
+      "node": "orders-repository",
+      "ops": "CR"
+    },
+    {
+      "entity": "orders",
+      "evidence": [
+        {
+          "lines": "30",
+          "path": "src/repositories/orders.repository.ts"
+        },
+        {
+          "lines": "48",
+          "path": "src/repositories/orders.repository.ts"
+        },
+        {
+          "lines": "71",
+          "path": "src/repositories/orders.repository.ts"
+        }
+      ],
+      "node": "orders-repository",
+      "ops": "CRU"
+    },
+    {
+      "entity": "payments",
+      "evidence": [
+        {
+          "lines": "11",
+          "path": "src/repositories/payments.repository.ts"
+        },
+        {
+          "lines": "26",
+          "path": "src/repositories/payments.repository.ts"
+        }
+      ],
+      "node": "payments-repository",
+      "ops": "CU"
+    }
+  ],
+  "sequences": [
+    {
+      "id": "browse-books",
+      "participants": [
+        {
+          "id": "page",
+          "label": "Web page",
+          "node": "web-page"
+        },
+        {
+          "id": "client",
+          "label": "Browser API client",
+          "node": "web-api-client"
+        },
+        {
+          "id": "routes",
+          "label": "Books routes",
+          "node": "books-routes"
+        },
+        {
+          "id": "service",
+          "label": "Catalog service",
+          "node": "catalog-service"
+        },
+        {
+          "id": "repo",
+          "label": "Catalog repository",
+          "node": "catalog-repository"
+        },
+        {
+          "id": "db",
+          "label": "PostgreSQL",
+          "node": "db-catalog"
+        }
+      ],
+      "steps": [
+        {
+          "d": "The page asks for books on load with an empty search, and again when the search form is sent.",
+          "k": "call",
+          "m": [
+            "page",
+            "client"
+          ],
+          "r": [
+            "web/main.js:21-23",
+            "web/main.js:37",
+            "web/main.js:59-61"
+          ],
+          "t": "fetchBooks(search)"
+        },
+        {
+          "d": "The route takes the search text from the query string, or an empty string when there is none.",
+          "k": "api",
+          "m": [
+            "client",
+            "routes"
+          ],
+          "r": [
+            "web/api.js:15",
+            "src/api/routes/books.ts:7-10"
+          ],
+          "t": "GET /api/books"
+        },
+        {
+          "d": "The route hands the search to the catalog service.",
+          "k": "call",
+          "m": [
+            "routes",
+            "service"
+          ],
+          "r": [
+            "src/api/routes/books.ts:9"
+          ],
+          "t": "listBooks(search)"
+        },
+        {
+          "d": "The service runs the search on the shared connection pool.",
+          "k": "call",
+          "m": [
+            "service",
+            "repo"
+          ],
+          "r": [
+            "src/services/catalog.service.ts:5"
+          ],
+          "t": "searchBooks"
+        },
+        {
+          "d": "Matches title or author, works out available copies as on hand minus reserved, and returns at most 50 books.",
+          "k": "sql",
+          "m": [
+            "repo",
+            "db"
+          ],
+          "r": [
+            "src/repositories/catalog.repository.ts:13-26"
+          ],
+          "t": "SELECT books, authors, inventory"
+        }
+      ],
+      "summary": "The page lists books, with the copies still available, as it loads and on each search.",
+      "title": "Search the catalog"
+    },
+    {
+      "id": "pay-order",
+      "participants": [
+        {
+          "id": "routes",
+          "label": "Orders routes",
+          "node": "orders-routes"
+        },
+        {
+          "id": "payments",
+          "label": "Payments service",
+          "node": "payments-service"
+        },
+        {
+          "id": "service",
+          "label": "Orders service",
+          "node": "orders-service"
+        },
+        {
+          "id": "payrepo",
+          "label": "Payments repository",
+          "node": "payments-repository"
+        },
+        {
+          "id": "payclient",
+          "label": "Payment client",
+          "node": "payment-client"
+        },
+        {
+          "id": "provider",
+          "label": "Payment provider",
+          "node": "payment-provider"
+        },
+        {
+          "id": "orders",
+          "label": "Orders repository",
+          "node": "orders-repository"
+        }
+      ],
+      "steps": [
+        {
+          "d": "POST /api/orders/:orderId/payments passes on the order id and card token.",
+          "k": "call",
+          "m": [
+            "routes",
+            "payments"
+          ],
+          "r": [
+            "src/api/routes/orders.ts:23-28"
+          ],
+          "t": "payOrder"
+        },
+        {
+          "d": "Loads the order; any status other than reserved ends in a 409.",
+          "k": "call",
+          "m": [
+            "payments",
+            "service"
+          ],
+          "r": [
+            "src/services/payments.service.ts:10-11"
+          ],
+          "t": "getOrder"
+        },
+        {
+          "d": "Opens an attempt or returns the one already open; an attempt that succeeded ends in a 409.",
+          "k": "call",
+          "m": [
+            "payments",
+            "payrepo"
+          ],
+          "r": [
+            "src/services/payments.service.ts:13-16",
+            "src/repositories/payments.repository.ts:9-18"
+          ],
+          "t": "openPayment"
+        },
+        {
+          "d": "Passes a key made from the payment id, the order total and the card token.",
+          "k": "call",
+          "m": [
+            "payments",
+            "payclient"
+          ],
+          "r": [
+            "src/services/payments.service.ts:17"
+          ],
+          "t": "charge"
+        },
+        {
+          "d": "Sends the charge in EUR with the idempotency key and a ten-second timeout.",
+          "k": "api",
+          "m": [
+            "payclient",
+            "provider"
+          ],
+          "r": [
+            "src/clients/payment-provider.ts:12-23"
+          ],
+          "t": "POST /v1/charges"
+        },
+        {
+          "d": "Records succeeded or declined with the provider's reference.",
+          "k": "call",
+          "m": [
+            "payments",
+            "payrepo"
+          ],
+          "r": [
+            "src/services/payments.service.ts:19-20",
+            "src/repositories/payments.repository.ts:20-27"
+          ],
+          "t": "closePayment"
+        },
+        {
+          "frag": "alt",
+          "t": "approved"
+        },
+        {
+          "d": "Runs in the same transaction that closes the payment; the route then answers 201.",
+          "k": "call",
+          "m": [
+            "payments",
+            "orders"
+          ],
+          "r": [
+            "src/services/payments.service.ts:19-22",
+            "src/api/routes/orders.ts:26"
+          ],
+          "t": "Move reserved to paid"
+        },
+        {
+          "frag": "else",
+          "t": "declined"
+        },
+        {
+          "note": [
+            "routes",
+            "payments"
+          ],
+          "t": "The order stays reserved and the route answers 402.",
+          "tone": "warn"
+        },
+        {
+          "frag": "end",
+          "t": ""
+        }
+      ],
+      "summary": "A reserved order is charged through the payment provider, with the attempt stored before the charge.",
+      "title": "Pay for an order"
+    },
+    {
+      "id": "place-order",
+      "participants": [
+        {
+          "id": "client",
+          "label": "Browser API client",
+          "node": "web-api-client"
+        },
+        {
+          "id": "routes",
+          "label": "Orders routes",
+          "node": "orders-routes"
+        },
+        {
+          "id": "service",
+          "label": "Orders service",
+          "node": "orders-service"
+        },
+        {
+          "id": "catalog",
+          "label": "Catalog repository",
+          "node": "catalog-repository"
+        },
+        {
+          "id": "orders",
+          "label": "Orders repository",
+          "node": "orders-repository"
+        },
+        {
+          "id": "db",
+          "label": "PostgreSQL",
+          "node": "db-catalog"
+        },
+        {
+          "id": "queue",
+          "label": "orders queue",
+          "node": "queue-orders"
+        }
+      ],
+      "steps": [
+        {
+          "d": "Sends email, name and items; the route checks them and adds up a book listed twice.",
+          "k": "api",
+          "m": [
+            "client",
+            "routes"
+          ],
+          "r": [
+            "web/api.js:19",
+            "src/api/routes/orders.ts:9-17",
+            "src/api/routes/orders.ts:31-39"
+          ],
+          "t": "POST /api/orders"
+        },
+        {
+          "d": "The service opens one transaction for pricing and storing the order.",
+          "k": "call",
+          "m": [
+            "routes",
+            "service"
+          ],
+          "r": [
+            "src/api/routes/orders.ts:11-15",
+            "src/services/orders.service.ts:24-25"
+          ],
+          "t": "placeOrder"
+        },
+        {
+          "d": "Asks for the current price of every ordered book.",
+          "k": "call",
+          "m": [
+            "service",
+            "catalog"
+          ],
+          "r": [
+            "src/services/orders.service.ts:26"
+          ],
+          "t": "findPrices"
+        },
+        {
+          "d": "Reads the prices by book id.",
+          "k": "sql",
+          "m": [
+            "catalog",
+            "db"
+          ],
+          "r": [
+            "src/repositories/catalog.repository.ts:42-45"
+          ],
+          "t": "SELECT books"
+        },
+        {
+          "frag": "alt",
+          "t": "a book does not exist"
+        },
+        {
+          "note": [
+            "service"
+          ],
+          "t": "Throws a 400 inside the transaction, so nothing is stored.",
+          "tone": "warn"
+        },
+        {
+          "frag": "else",
+          "t": "every book has a price"
+        },
+        {
+          "d": "Stores the total and the unit price of each item as they are at this moment.",
+          "k": "call",
+          "m": [
+            "service",
+            "orders"
+          ],
+          "r": [
+            "src/services/orders.service.ts:33-38"
+          ],
+          "t": "Save customer, order and items"
+        },
+        {
+          "d": "A known email reuses its customer and updates the name.",
+          "k": "sql",
+          "m": [
+            "orders",
+            "db"
+          ],
+          "r": [
+            "src/repositories/orders.repository.ts:19-44"
+          ],
+          "t": "INSERT customers, orders, order_items"
+        },
+        {
+          "d": "Published only after the commit, so the worker can read the order it is told about.",
+          "k": "queue",
+          "m": [
+            "service",
+            "queue"
+          ],
+          "r": [
+            "src/services/orders.service.ts:41-42",
+            "src/queues/queues.ts:19-21"
+          ],
+          "t": "order-placed"
+        },
+        {
+          "note": [
+            "service",
+            "queue"
+          ],
+          "t": "If publishing fails, the order is already committed and stays in status placed.",
+          "tone": "warn"
+        },
+        {
+          "frag": "end",
+          "t": ""
+        }
+      ],
+      "summary": "The API prices and stores the order in one transaction, then queues the stock reservation for the worker.",
+      "title": "Place an order"
+    },
+    {
+      "id": "reserve-stock",
+      "participants": [
+        {
+          "id": "worker",
+          "label": "Background worker",
+          "node": "worker-src"
+        },
+        {
+          "id": "oq",
+          "label": "orders queue",
+          "node": "queue-orders"
+        },
+        {
+          "id": "handlers",
+          "label": "Job handlers",
+          "node": "worker-handlers"
+        },
+        {
+          "id": "service",
+          "label": "Orders service",
+          "node": "orders-service"
+        },
+        {
+          "id": "orders",
+          "label": "Orders repository",
+          "node": "orders-repository"
+        },
+        {
+          "id": "catalog",
+          "label": "Catalog repository",
+          "node": "catalog-repository"
+        },
+        {
+          "id": "eq",
+          "label": "emails queue",
+          "node": "queue-emails"
+        }
+      ],
+      "steps": [
+        {
+          "d": "A BullMQ worker consumes the orders queue.",
+          "k": "queue",
+          "m": [
+            "worker",
+            "oq"
+          ],
+          "r": [
+            "src/worker/index.ts:8"
+          ],
+          "t": "Take order-placed job"
+        },
+        {
+          "d": "The handler receives the order id from the job.",
+          "k": "call",
+          "m": [
+            "worker",
+            "handlers"
+          ],
+          "r": [
+            "src/worker/index.ts:8",
+            "src/worker/handlers.ts:7-8"
+          ],
+          "t": "handleOrderPlaced"
+        },
+        {
+          "d": "Runs the reservation in one transaction.",
+          "k": "call",
+          "m": [
+            "handlers",
+            "service"
+          ],
+          "r": [
+            "src/worker/handlers.ts:9",
+            "src/services/orders.service.ts:58-60"
+          ],
+          "t": "reserveOrder"
+        },
+        {
+          "d": "The guarded update changes nothing for an order that has left placed, so a repeated job is harmless.",
+          "k": "call",
+          "m": [
+            "service",
+            "orders"
+          ],
+          "r": [
+            "src/services/orders.service.ts:68",
+            "src/repositories/orders.repository.ts:70-73"
+          ],
+          "t": "Move placed to reserved"
+        },
+        {
+          "d": "Reads the items in book order, so two orders lock the same books in the same sequence.",
+          "k": "call",
+          "m": [
+            "service",
+            "orders"
+          ],
+          "r": [
+            "src/services/orders.service.ts:69",
+            "src/repositories/orders.repository.ts:58-67"
+          ],
+          "t": "findOrderItems"
+        },
+        {
+          "frag": "loop",
+          "t": "each item"
+        },
+        {
+          "d": "Raises the reserved count only when enough copies are free.",
+          "k": "call",
+          "m": [
+            "service",
+            "catalog"
+          ],
+          "r": [
+            "src/services/orders.service.ts:70",
+            "src/repositories/catalog.repository.ts:48-54"
+          ],
+          "t": "reserveStock"
+        },
+        {
+          "frag": "end",
+          "t": ""
+        },
+        {
+          "frag": "opt",
+          "t": "an item is out of stock"
+        },
+        {
+          "d": "The whole reservation is rolled back first, then the order is marked backordered.",
+          "k": "call",
+          "m": [
+            "service",
+            "orders"
+          ],
+          "r": [
+            "src/services/orders.service.ts:61-63"
+          ],
+          "t": "Move placed to backordered"
+        },
+        {
+          "frag": "end",
+          "t": ""
+        },
+        {
+          "d": "Reads the resulting status and the customer's email to choose the message.",
+          "k": "call",
+          "m": [
+            "handlers",
+            "service"
+          ],
+          "r": [
+            "src/worker/handlers.ts:11-15"
+          ],
+          "t": "getOrder"
+        },
+        {
+          "d": "Queues the message instead of sending it, so a mail failure does not repeat the reservation.",
+          "k": "queue",
+          "m": [
+            "handlers",
+            "eq"
+          ],
+          "r": [
+            "src/worker/handlers.ts:16",
+            "src/queues/queues.ts:23-25"
+          ],
+          "t": "send-email"
+        }
+      ],
+      "summary": "The worker reserves every item of an order or none, then queues an email that tells the customer the outcome.",
+      "title": "Reserve stock in the background"
+    },
+    {
+      "id": "retry-payment",
+      "participants": [
+        {
+          "id": "routes",
+          "label": "Orders routes",
+          "node": "orders-routes"
+        },
+        {
+          "id": "payments",
+          "label": "Payments service",
+          "node": "payments-service"
+        },
+        {
+          "id": "payrepo",
+          "label": "Payments repository",
+          "node": "payments-repository"
+        },
+        {
+          "id": "payclient",
+          "label": "Payment client",
+          "node": "payment-client"
+        },
+        {
+          "id": "provider",
+          "label": "Payment provider",
+          "node": "payment-provider"
+        }
+      ],
+      "steps": [
+        {
+          "d": "The first request stores a pending attempt before any charge.",
+          "k": "call",
+          "m": [
+            "payments",
+            "payrepo"
+          ],
+          "r": [
+            "src/services/payments.service.ts:13-15"
+          ],
+          "t": "openPayment"
+        },
+        {
+          "d": "The call is aborted after ten seconds; an error status also throws.",
+          "k": "api",
+          "m": [
+            "payclient",
+            "provider"
+          ],
+          "r": [
+            "src/clients/payment-provider.ts:14-20"
+          ],
+          "t": "POST /v1/charges"
+        },
+        {
+          "note": [
+            "payments",
+            "payclient"
+          ],
+          "t": "The error skips closePayment, so the attempt stays pending. Nothing retries it automatically.",
+          "tone": "warn"
+        },
+        {
+          "d": "The customer sends the payment again; the order is still reserved, so it is accepted.",
+          "k": "call",
+          "m": [
+            "routes",
+            "payments"
+          ],
+          "r": [
+            "src/api/routes/orders.ts:23-25",
+            "src/services/payments.service.ts:10-11"
+          ],
+          "t": "payOrder again"
+        },
+        {
+          "d": "The insert conflicts with the pending attempt and returns the same payment id.",
+          "k": "call",
+          "m": [
+            "payments",
+            "payrepo"
+          ],
+          "r": [
+            "src/repositories/payments.repository.ts:9-18"
+          ],
+          "t": "openPayment finds the attempt"
+        },
+        {
+          "d": "The key comes from the payment id, so it does not change between tries.",
+          "k": "call",
+          "m": [
+            "payments",
+            "payclient"
+          ],
+          "r": [
+            "src/services/payments.service.ts:17"
+          ],
+          "t": "charge with the same key"
+        },
+        {
+          "d": "The code relies on the provider to charge once for a repeated key.",
+          "k": "api",
+          "m": [
+            "payclient",
+            "provider"
+          ],
+          "r": [
+            "src/clients/payment-provider.ts:8-18"
+          ],
+          "t": "POST /v1/charges, same key"
+        }
+      ],
+      "summary": "When the provider does not answer, a second request reuses the stored attempt and key, so the customer is not charged twice.",
+      "title": "Retry a payment that got no answer"
+    },
+    {
+      "id": "send-email",
+      "participants": [
+        {
+          "id": "worker",
+          "label": "Background worker",
+          "node": "worker-src"
+        },
+        {
+          "id": "eq",
+          "label": "emails queue",
+          "node": "queue-emails"
+        },
+        {
+          "id": "handlers",
+          "label": "Job handlers",
+          "node": "worker-handlers"
+        },
+        {
+          "id": "mail",
+          "label": "Mail client",
+          "node": "mail-client"
+        },
+        {
+          "id": "provider",
+          "label": "Mail provider",
+          "node": "mail-provider"
+        }
+      ],
+      "steps": [
+        {
+          "frag": "loop",
+          "t": "until accepted, at most 5 attempts"
+        },
+        {
+          "d": "A BullMQ worker consumes the emails queue, up to five jobs at a time.",
+          "k": "queue",
+          "m": [
+            "worker",
+            "eq"
+          ],
+          "r": [
+            "src/worker/index.ts:9"
+          ],
+          "t": "Take send-email job"
+        },
+        {
+          "d": "The handler passes the job data straight on.",
+          "k": "call",
+          "m": [
+            "worker",
+            "handlers"
+          ],
+          "r": [
+            "src/worker/index.ts:9",
+            "src/worker/handlers.ts:19-21"
+          ],
+          "t": "handleSendEmail"
+        },
+        {
+          "d": "The client adds the configured sender address.",
+          "k": "call",
+          "m": [
+            "handlers",
+            "mail"
+          ],
+          "r": [
+            "src/worker/handlers.ts:20",
+            "src/clients/mail-provider.ts:5-6"
+          ],
+          "t": "sendMail"
+        },
+        {
+          "d": "Sends the message with a ten-second timeout and throws when it is not accepted.",
+          "k": "api",
+          "m": [
+            "mail",
+            "provider"
+          ],
+          "r": [
+            "src/clients/mail-provider.ts:7-13"
+          ],
+          "t": "POST /v1/messages"
+        },
+        {
+          "note": [
+            "worker",
+            "eq"
+          ],
+          "t": "A thrown error fails the attempt; the queue waits with exponential backoff from one second.",
+          "tone": "info"
+        },
+        {
+          "frag": "end",
+          "t": ""
+        },
+        {
+          "note": [
+            "mail",
+            "provider"
+          ],
+          "t": "No idempotency key is sent, so a timed-out message that did arrive can be sent twice.",
+          "tone": "warn"
+        }
+      ],
+      "summary": "The worker sends queued emails through the mail provider, and the queue retries a refused message.",
+      "title": "Send an email, with retries"
+    }
+  ],
+  "views": [
+    {
+      "id": "api-components",
+      "kind": "graph",
+      "nodes": [
+        "api-server",
+        "books-routes",
+        "orders-routes",
+        "api-input",
+        "errors",
+        "catalog-service",
+        "orders-service",
+        "payments-service",
+        "catalog-repository",
+        "orders-repository",
+        "payments-repository",
+        "payment-client",
+        "db-pool",
+        "config",
+        "db-catalog",
+        "queue-orders",
+        "payment-provider"
+      ],
+      "title": "API components"
+    },
+    {
+      "id": "deployment",
+      "kind": "deployment",
+      "nodes": [
+        "ci-check",
+        "ci-image",
+        "api",
+        "worker",
+        "api-server",
+        "api-src",
+        "worker-src",
+        "web-page",
+        "db-catalog",
+        "queue"
+      ],
+      "title": "Delivery and deployment"
+    },
+    {
+      "id": "system",
+      "kind": "graph",
+      "nodes": [
+        "web-page",
+        "api",
+        "worker",
+        "db-catalog",
+        "queue",
+        "payment-provider",
+        "mail-provider"
+      ],
+      "title": "System"
+    },
+    {
+      "id": "trust",
+      "kind": "trust",
+      "title": "Trust zones",
+      "zones": [
+        "browser",
+        "service",
+        "data",
+        "external"
+      ]
+    },
+    {
+      "id": "web-components",
+      "kind": "graph",
+      "nodes": [
+        "web-page",
+        "web-api-client",
+        "books-routes",
+        "orders-routes"
+      ],
+      "title": "Web page components"
+    },
+    {
+      "id": "worker-components",
+      "kind": "graph",
+      "nodes": [
+        "worker-src",
+        "worker-handlers",
+        "orders-service",
+        "orders-repository",
+        "catalog-repository",
+        "mail-client",
+        "db-pool",
+        "config",
+        "db-catalog",
+        "queue-orders",
+        "queue-emails",
+        "mail-provider"
+      ],
+      "title": "Worker components"
+    }
+  ]
+}

@@ -15,6 +15,9 @@ const REPO_URL = 'https://github.com/AleksandarBisevac/claude-archmap';
 
 const page = read('site/index.html');
 const viewer = read('docs/architecture/archmap.html');
+// the committed map of the example app (a fictional bookshop with a database), the second demo; the app lives under tests/fixtures/repos
+const BOOKSHOP = 'tests/fixtures/repos/bookshop/docs/architecture';
+const bookshop = read(`${BOOKSHOP}/archmap.html`);
 const workflow = read('.github/workflows/pages.yml');
 
 const attrs = (tag) => Object.fromEntries([...tag.matchAll(/([a-z:-]+)\s*=\s*"([^"]*)"/gi)].map((m) => [m[1].toLowerCase(), m[2]]));
@@ -79,26 +82,36 @@ test('s1 site/index.html is self-contained: no external script, style, font or i
   assert.ok(hrefs.some((h) => h.startsWith(REPO_URL) && /README|#readme/i.test(h)), 'no link to the README');
 });
 
-test('s2 every deep link site/index.html offers into map/ names a route the viewer of docs/architecture/archmap.html handles', () => {
-  const links = tags(page, 'a').map((a) => a.href).filter((h) => h.startsWith('map/#'));
-  const routes = links.map((h) => decodeURIComponent(h.slice('map/#'.length)));
-  for (const want of ['architecture', 'er', 'sequences', 'crud', 'deployment']) assert.ok(routes.includes(want), `no deep link #${want}`);
-  assert.ok(routes.some((r) => r.startsWith('file=')), 'no #file= deep link');
-
+// the routes a landing page offers under a prefix (map/ or demo/), each a tab of the viewer given, or a file of the repository
+function checkRoutes(prefix, html, want, fileRoot) {
+  const links = tags(page, 'a').map((a) => a.href).filter((h) => h.startsWith(`${prefix}#`));
+  const routes = links.map((h) => decodeURIComponent(h.slice(`${prefix}#`.length)));
+  for (const w of want) assert.ok(routes.includes(w), `no deep link ${prefix}#${w}`);
   // the viewer: a panel name per tab in its PANEL table, a tab button per tab, and the #file= reader
-  const panel = /const PANEL = \{([^}]*)\}/.exec(viewer);
+  const panel = /const PANEL = \{([^}]*)\}/.exec(html);
   assert.ok(panel, 'the viewer has no PANEL table');
   const names = [...panel[1].matchAll(/(\w+):"([^"]+)"/g)].map((m) => m[2]);
-  assert.match(viewer, /\/\^file=\(\.\+\)\$\//, 'the viewer does not read #file=');
+  assert.match(html, /\/\^file=\(\.\+\)\$\//, 'the viewer does not read #file=');
   for (const r of routes) {
     if (r.startsWith('file=')) {
       const path = r.slice('file='.length);
-      assert.ok(path.length > 0 && existsSync(join(ROOT, path)), `#file=${path} is not a file of the repository`);
+      assert.ok(path.length > 0 && existsSync(join(ROOT, fileRoot, path)), `#file=${path} is not a file of the repository`);
       continue;
     }
     assert.ok(names.includes(r), `#${r} is not a viewer route (${names.join(', ')})`);
-    assert.ok(new RegExp(`aria-controls="${r}"`).test(viewer), `the viewer has no tab for #${r}`);
+    assert.ok(new RegExp(`aria-controls="${r}"`).test(html), `the viewer has no tab for #${r}`);
   }
+  return routes;
+}
+
+test('s2 every deep link site/index.html offers into map/ or demo/ names a route the viewer behind it handles', () => {
+  const own = checkRoutes('map/', viewer, ['architecture', 'er', 'sequences', 'deployment'], '');
+  assert.ok(own.some((r) => r.startsWith('file=')), 'no #file= deep link');
+  // the sample app has a database: its CRUD matrix and lineage are the reason for the second demo, so the page links them
+  checkRoutes('demo/', bookshop, ['er', 'crud', 'sequences'], '');
+  const model = JSON.parse(read(`${BOOKSHOP}/architecture.model.json`));
+  assert.ok(model.access.length > 0, 'the bookshop map has no data access rows: its viewer has no CRUD tab behind demo/#crud');
+  assert.ok(model.entities.length >= 5, 'the bookshop map has fewer than five entities');
 });
 
 // The check step of the workflow: the node script of its heredoc, run on a viewer file.
@@ -109,11 +122,13 @@ function checkScript() {
   const indent = /^ */.exec(lines[0])[0].length;
   return lines.map((l) => l.slice(indent)).join('\n');
 }
-function runCheck(viewerHtml) {
+function runCheck(viewerHtml, demoHtml = viewerHtml) {
   const dir = mkdtempSync(join(tmpdir(), 'archmap-site-'));
   try {
-    mkdirSync(join(dir, '_site', 'map'), { recursive: true });
-    writeFileSync(join(dir, '_site', 'map', 'index.html'), viewerHtml);
+    for (const sub of ['map', 'demo']) {
+      mkdirSync(join(dir, '_site', sub), { recursive: true });
+      writeFileSync(join(dir, '_site', sub, 'index.html'), sub === 'map' ? viewerHtml : demoHtml);
+    }
     return spawnSync(process.execPath, ['-'], { cwd: dir, input: checkScript(), encoding: 'utf8' });
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
@@ -131,7 +146,7 @@ test('s3 pages.yml deploys the site with upload-pages-artifact and deploy-pages,
   const paths = /paths:\n((?:\s+- .+\n)+)/.exec(on + '\n');
   assert.ok(paths, 'the push trigger has no paths');
   const listed = [...paths[1].matchAll(/- (\S+)/g)].map((m) => m[1]);
-  for (const need of ['docs/architecture/archmap.html', 'docs/media/**', 'site/**']) assert.ok(listed.includes(need), `the trigger does not name ${need}`);
+  for (const need of ['docs/architecture/archmap.html', `${BOOKSHOP}/archmap.html`, 'docs/media/**', 'site/**']) assert.ok(listed.includes(need), `the trigger does not name ${need}`);
   assert.doesNotMatch(on, /pull_request/, 'a pull request must not deploy');
 
   assert.match(workflow, /cp\s+docs\/architecture\/archmap\.html\s+_site\/map\/index\.html/);
@@ -145,8 +160,12 @@ test('s3 pages.yml deploys the site with upload-pages-artifact and deploy-pages,
   }
 
   // the check passes on the committed viewer, fails on each way of loading from the network
-  const ok = runCheck(viewer);
-  assert.equal(ok.status, 0, `the check fails on the committed viewer: ${ok.stderr}`);
+  const ok = runCheck(viewer, bookshop);
+  assert.equal(ok.status, 0, `the check fails on the committed viewers: ${ok.stderr}`);
+  // either viewer is read: a network reference in the second demo fails the step too
+  const badDemo = runCheck(viewer, '<!doctype html><html><body><script src="https://cdn.example/x.js"></script></body></html>');
+  assert.equal(badDemo.status, 1, 'the check passes on a demo viewer that loads a script over the network');
+  assert.match(badDemo.stderr, /demo\/index\.html/, 'the failure does not name the demo viewer');
   const bad = [
     '<script src="https://cdn.example/x.js"></script>',
     '<link rel="stylesheet" href="//cdn.example/x.css">',
@@ -161,4 +180,23 @@ test('s3 pages.yml deploys the site with upload-pages-artifact and deploy-pages,
   // a link a reader clicks and a model field are not resources
   const fine = runCheck('<html><body><a href="https://github.com/x/y">repo</a><script>const m = {"repoUrl":"https://github.com/x/y"};</script></body></html>');
   assert.equal(fine.status, 0, `the check fails on a plain link: ${fine.stderr}`);
+});
+
+test('s4 the Pages workflow publishes the committed map of the example app as demo/index.html, and the landing page links both demos', () => {
+  assert.match(workflow, /cp\s+tests\/fixtures\/repos\/bookshop\/docs\/architecture\/archmap\.html\s+_site\/demo\/index\.html/, 'the workflow does not copy the bookshop viewer to _site/demo/index.html');
+  assert.match(workflow, /mkdir -p [^\n]*_site\/demo/, 'the workflow does not create _site/demo');
+  assert.ok(existsSync(join(ROOT, BOOKSHOP, 'archmap.html')), 'the bookshop viewer is not committed');
+  assert.doesNotMatch(bookshop, /\/Users\/|\/home\/[a-z]/i, 'the demo viewer names a local path');
+
+  // the landing page names both demos and links each by a relative address
+  const link = (href) => tags(page, 'a').find((a) => a.href === href);
+  assert.ok(link('map/') && link('demo/'), 'the landing page does not link both map/ and demo/');
+  const text = (href) => [...page.matchAll(new RegExp(`<a href="${href}">([\\s\\S]*?)</a>`, 'g'))].map((m) => m[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')).join(' ');
+  assert.match(text('map/'), /archmap mapping itself/);
+  assert.match(text('demo/'), /a sample app with a database/);
+  // the demo's picture is one of the bookshop shots under docs/media
+  const demoCard = /<a href="demo\/">[\s\S]*?<\/a>/.exec(page)[0];
+  const shot = /src="media\/([^"]+)"/.exec(demoCard);
+  assert.ok(shot && ['er.png', 'data.png', 'lineage.png'].includes(shot[1]), 'the second demo card shows no picture of the sample app');
+  assert.ok(existsSync(join(ROOT, 'docs', 'media', shot[1])));
 });

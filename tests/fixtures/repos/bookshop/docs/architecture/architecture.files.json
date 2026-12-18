@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "commit": "350cae6634298c4b079b574e389fc88d19657c65",
+  "scope": "",
+  "counts": {"files":30,"listed":30,"dirs":13,"bytes":33530,"lines":911,"skipped":0,"unlisted":0},
+  "dirs": [
+    {"d":"","f":[["Dockerfile",237,10],["README.md",2433,46],["docker-compose.yml",1596,60],["package.json",632,24],["tsconfig.json",274,13]]},
+    {"d":".github/workflows","f":[["ci.yml",1147,41]]},
+    {"d":"db/migrations","f":[["001_catalog.sql",806,22],["002_orders.sql",1096,26],["003_payments.sql",635,12]]},
+    {"d":"src","f":[["config.ts",1043,23],["errors.ts",536,14]]},
+    {"d":"src/api","f":[["input.ts",649,16],["server.ts",1295,38]]},
+    {"d":"src/api/routes","f":[["books.ts",475,14],["orders.ts",1616,39]]},
+    {"d":"src/clients","f":[["mail-provider.ts",655,14],["payment-provider.ts",1035,23]]},
+    {"d":"src/db","f":[["pool.ts",743,23]]},
+    {"d":"src/queues","f":[["queues.ts",754,25]]},
+    {"d":"src/repositories","f":[["catalog.repository.ts",2000,54],["orders.repository.ts",2470,73],["payments.repository.ts",888,27]]},
+    {"d":"src/services","f":[["catalog.service.ts",423,11],["orders.service.ts",2690,72],["payments.service.ts",1360,24]]},
+    {"d":"src/worker","f":[["handlers.ts",917,21],["index.ts",1011,20]]},
+    {"d":"web","f":[["api.js",821,29],["index.html",1059,36],["main.js",2234,61]]}
+  ],
+  "skipped": [],
+  "collapsed": [],
+  "marks": {
+    "entry": ["src/api/server.ts","src/worker/index.ts","web/index.html","web/main.js"],
+    "manifests": ["package.json"],
+    "ci": [".github/workflows/ci.yml"],
+    "containers": ["Dockerfile","docker-compose.yml"]
+  }
+}
