@@ -1,67 +1,103 @@
 # archmap
 
-archmap is a Claude Code plugin that maps a repository's architecture into one evidence-backed model
-(`docs/architecture/architecture.model.json`) and renders it as a self-contained, offline HTML viewer
-(`docs/architecture/archmap.html`). Agents read the code and write the model; tested scripts merge, validate, lay out
-and draw it. The design is in [docs/design.md](docs/design.md).
+**Architecture maps your agent cannot make up: every component, relation and table cites `file:line`; one offline HTML file, refreshed from git diffs.**
 
-## Status
+[Live demo](https://aleksandarbisevac.github.io/claude-archmap/) · [Install](#install-and-quickstart) · [How it works](docs/design.md) · [Changelog](CHANGELOG.md)
 
-Released: version 1.4.0 is a Claude Code plugin that maps a repository's architecture into one evidence-backed model
-and renders it as an offline HTML viewer; beyond the 1.0.0 application map, 1.1 adds compose services, pipelines and
-jobs, IaC resources and dbt models and sources, with the flow player, and 1.4 adds the Explorer, a file tree of the
-repository docked beside the graph; see the [CHANGELOG](CHANGELOG.md). All six commands below work and are covered by
-the test suite and by five evals on three private repositories plus a build of this repository (see [What a build
-costs](#what-a-build-costs)).
+[![CI](https://github.com/AleksandarBisevac/claude-archmap/actions/workflows/ci.yml/badge.svg)](https://github.com/AleksandarBisevac/claude-archmap/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/AleksandarBisevac/claude-archmap)](https://github.com/AleksandarBisevac/claude-archmap/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Node 18 or later, zero npm dependencies](https://img.shields.io/badge/node-%3E%3D18%20%C2%B7%20zero%20deps-brightgreen)](#requirements)
 
-What comes next is in the [roadmap](docs/roadmap.md).
+<a href="https://aleksandarbisevac.github.io/claude-archmap/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/media/graph-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/media/graph-light.png">
+    <img src="docs/media/graph-light.png" alt="The architecture graph of the archmap repository itself in the archmap viewer: components grouped into zones and joined by typed, colour-coded arrows.">
+  </picture>
+</a>
 
-## Install
+archmap is a Claude Code plugin. Agents read the code and write one model of the architecture; tested scripts merge,
+validate, lay out and draw it. The picture is the map of this repository, built by archmap.
+
+## Install and quickstart
+
+In Claude Code:
 
 ```
 /plugin marketplace add AleksandarBisevac/claude-plugins
 /plugin install archmap@quality-gates
 ```
 
-For local development, from a clone of this repository:
+Then, in the repository you want mapped:
 
 ```
-/plugin marketplace add <path to your clone>
-/plugin install archmap@archmap-dev
+/archmap:build
 ```
 
-## Running without `/plugin install`
+It writes four files to `docs/architecture/`, ready to commit: the viewer `archmap.html` (open it in a browser), the
+model `architecture.model.json`, the layout `architecture.layout.json` and the file index `architecture.files.json`.
 
-Where `/plugin install` is unavailable (a cloud claude.ai/code session, a headless container), clone the plugin and
-drive the pipeline yourself from the repository you want mapped. The orchestrating session does what `/archmap:build`
-does, with the same scripts:
+On the default `balanced` profile, the measured builds of three private repositories cost 1.16 to 1.65 USD at list
+prices ([Cost](#cost)). After code changes, `/archmap:update` re-analyses only the areas git says changed.
 
-```
-git clone <url of this repository> <clone>
-node <clone>/scripts/pipeline.mjs plan . [--scope <path>] [--profile max|balanced|economy] [--issues]
-```
+## What you get
 
-`plan` prints one explorer brief per area (`<work>/briefs/<area>.md`) and the work directory. Dispatch each brief as a
-general-purpose agent, all in one message, telling it to follow `<clone>/agents/archmap-explorer.md` and to read its
-brief. Then, copying each agent's tokens and duration off its completion line, and the count on its `tool calls:` reply
-line after a `#`:
+- **A graph with evidence.** Components in zones, joined by typed relations. Each one links to the lines that show it,
+  and a relation that was inferred is drawn differently from one that was read in code.
 
-```
-node <clone>/scripts/pipeline.mjs finish --work <work> --usage <area>=<tokens>@<duration>#<tool calls> ...
-```
+  <img src="docs/media/graph-light.png" width="420" alt="The architecture graph: components in zones for services, data, platform and external systems, with a legend of relation types.">
 
-`finish` merges and validates the fragments and prints the synthesizer brief. Dispatch it alone as one general-purpose
-agent told to follow `<clone>/agents/archmap-synthesizer.md`, then:
+- **An ER diagram.** Tables with fields, keys and relations from ORM models, migrations and DDL, each field marked as
+  declared, observed or inferred.
 
-```
-node <clone>/scripts/pipeline.mjs render --work <work> --usage synthesizer=<tokens>@<duration>
-```
+  <img src="docs/media/er.png" width="420" alt="The ER diagram of the sample bookshop app: seven tables with their fields, primary and foreign keys, and the relations between them.">
 
-`render` writes the model, the layout and the HTML to `docs/architecture/`. To refresh an existing map, run `plan` with
-`--update [--since <sha>]` and continue the same way; when it lists no brief, go straight to `render`. The steps and
-their exit codes are described at the top of `scripts/pipeline.mjs` and in the skill's build and update flows.
+- **Sequences played on the graph.** Step through a request or a job and see each message light up its two components.
 
-## Commands
+  <img src="docs/media/sequence.png" width="420" alt="A sequence playing on the graph: step 2 of 9, with two components lit, the rest dimmed, and Prev, Play and Next buttons.">
+
+- **CRUD and lineage.** Which component creates, reads, updates or deletes which table, and the path to a table
+  through the code.
+
+  <img src="docs/media/data.png" width="420" alt="The CRUD matrix of the sample bookshop app: three repository components against seven tables, with the evidence of the selected cell."> <img src="docs/media/lineage.png" width="420" alt="The lineage of the orders table on the graph: the routes, services and repository that lead to the database are lit.">
+
+- **An Explorer.** The repository tree beside the graph, with a coverage mark on each file; pick a file to see the
+  component that owns it.
+
+  <img src="docs/media/explorer.png" width="420" alt="The Explorer docked left of the graph: the repository tree with owners and coverage marks, and the component that owns the selected file highlighted.">
+
+## Why archmap
+
+archmap keeps one model that links the components, the tables they read and write, the ER diagram and the sequences, so
+each view is the same evidence seen from another side.
+
+The table compares features only. The rows are from prior-art research of 2026-10-28
+([docs/design.md, section 14](docs/design.md#14-prior-art-research-results-2026-10-28)), which read the READMEs and
+listing pages of each project; the last two are from the [benchmark](skills/architecture-map/evals/BENCHMARK.md) of
+2026-11-01 and 2026-11-02, which records that neither tool produced an issues layer. Projects change, so check theirs
+before you choose. `n/s` is "not stated in the source", `n/a` is "does not apply".
+
+| Tool | ER fields/PK/FK | Sequences | Evidence | Issues overlay | Incremental | Stable layout |
+| --- | --- | --- | --- | --- | --- | --- |
+| **archmap** | yes, from ORM models, migrations, DDL and read-only introspection | yes, played on the graph | file and lines on every node and edge | yes, opt-in and kept apart from the clean map | yes, from git diffs, with a staleness hook | previous positions kept, nodes can be pinned |
+| [Archify](https://github.com/tt-a1i/archify) | yes (by hand) | yes | pinned commit, on request | no | chat edits, `compare` | agent-chosen |
+| [Understand-Anything](https://github.com/Egonex-AI/Understand-Anything) | no | guided tours | partial | diff overlay | yes (fingerprints, post-commit hook) | n/s |
+| [graphify](https://github.com/Graphify-Labs/graphify) | reads SQL, no ER | no | file + line | no | `--update`, hooks | no (force layout) |
+| code-modernization `/modernize-map` | no | flow walkthrough | file per node | 3–7 observations | no | n/s |
+| [arch-lens](https://github.com/cognitive-fab/arch-lens) | no | yes | paths verified against a pinned commit | rules only | `check`/`review --base` | deterministic lanes |
+| [draw-c4-skill](https://github.com/ShibaInu0817/draw-c4-skill) | no | flow player | instructed | no | manual | keep coords, park new nodes |
+| [codemap-skill](https://github.com/Asixa/codemap-skill) | no | no | findings file:line | health score per module, colour mode | `check` + `update` | n/s |
+| [knossos](https://github.com/AraneaDev/knossos) | no | routes | file:line + confidence on every relation | issues tab | watcher | n/s |
+| [diagram-codebase](https://github.com/ompug/diagram-codebase) | ERD | sequence | file, line range, symbol on every node and edge | no | `--update` | hash-keyed |
+| [DB Schema Spy](https://github.com/petrovicistefan/claude-code-plugins/tree/main/db-schema-spy) | yes, from Prisma/Drizzle/TypeORM/Django/Rails + read-only DB | n/a | no | schema smells as a list | no | n/a |
+| [dobrinov/schema](https://github.com/dobrinov/schema) | yes (dumps/DDL only) | n/a | n/a | n/a | ref diff | several layouts |
+| [oh-my-mermaid](https://github.com/oh-my-mermaid/oh-my-mermaid) | n/s | on one of three repositories | paths in element descriptions | no | n/s | n/s |
+| [cc-codemaps](https://github.com/STRML/cc-codemaps) | tables and fields, as text | numbered steps, as text | file or folder per component | no | n/s | no diagram |
+
+## What it adds
+
+### Commands
 
 Each row is the `description` and `argument-hint` of the command's file in `commands/`.
 
@@ -74,12 +110,89 @@ Each row is the `description` and `argument-hint` of the command's file in `comm
 | `/archmap:render` | `[--internal\|--shared]` | Re-render the architecture map HTML from the existing model, with no analysis and no model run. Default is the clean build in docs/architecture/. |
 | `/archmap:update` | `[--issues] [--profile max\|balanced\|economy] [--since sha]` | Refresh the architecture map after code changes - re-analyses only the areas git says changed, keeps locked nodes, notes and pinned positions. |
 
-`build`, `update` and `issues` run agents; `check`, `export` and `render` are scripts only and spend no tokens. The
-profile sets the models of the agents: `balanced` (the default) runs the explorers and the synthesizer on Sonnet and
-the issues reviewer on Opus; `max` runs all of them on Opus; `economy` runs the explorers on Haiku and the other
-two on Sonnet.
+`build`, `update` and `issues` run agents; `check`, `export` and `render` run scripts and start no agent. The profile
+sets the models of the agents: `balanced` (the default) runs the explorers and the synthesizer on Sonnet and the issues
+reviewer on Opus; `max` runs all of them on Opus; `economy` runs the explorers on Haiku and the other two on Sonnet.
+
+### Agents, skill and hook
+
+- **Three agents**: `archmap-explorer` maps one area of the code, several in parallel; `archmap-synthesizer` writes the
+  sequences and the views; `archmap-reviewer` looks for architecture-level issues, only when you ask for them.
+- **One skill**, `architecture-map`: the build and update procedure. Claude can also start it when you ask for an
+  architecture map in your own words.
+- **One SessionStart hook**, `scripts/staleness.mjs`: it compares the map's commit with `HEAD`, prints one line when the
+  map is behind and nothing otherwise. It never starts a build.
+- No MCP server and no background process.
+
+**Always-on token cost:** about 970 tokens in every session, for the names and descriptions of the skill, the commands
+and the agents. That is the estimate `claude plugin details archmap` printed for version 1.4.0; the
+[evals README](skills/architecture-map/evals/README.md#always-on-token-cost) records it per component.
+The hook adds only its one line, and only when the map is behind.
+
+## Cost
+
+List prices of headless runs on the balanced profile, each figure from a tracked cost profile:
+
+| Run | With the skill | Same prompt, no skill | Orchestrator turns |
+| --- | --- | --- | --- |
+| Build: evals 1, 4 and 5 | 1.16 to 1.65 USD | 1.55 to 2.96 USD | 11 to 13 |
+| Build with `--issues`: eval 2, three runs | 2.40 to 2.61 USD | 2.29 USD | 12 to 14 |
+| Update of this repository's map: three runs | 0.80 to 1.16 USD | - | 7 to 11 |
+
+The no-skill runs are a rough reference, not a like-for-like one: they produce a different output. The `max` profile
+costs more: the committed map of this repository took 4.49 USD. Every run, with its caveats, its evidence file and how
+it was measured, is in [the evals README](skills/architecture-map/evals/README.md#what-a-build-costs).
+
+The 1.0.0 build was also run once on the same three repositories beside three other mapping plugins for Claude Code:
+[the benchmark report](skills/architecture-map/evals/BENCHMARK.md) has the cost, duration, turns and scores.
+
+## Privacy
+
+**What stays on your machine.** The scripts read your files and git, and make no network request: the prescan, merge,
+validation, layout, render, export and the SessionStart hook all run locally in Node. There is no telemetry. The map is
+written to `docs/architecture/`, and the issues overlay to `<home>/.claude/archmap/<repo-slug>/`, outside the
+repository. SQLite and DuckDB files found in the repository are opened locally and read-only, for their schema and never
+their rows. `archmap.html` loads nothing from the network; its evidence links open your code host when you click one.
+
+**What is sent to the model.** `/archmap:build`, `/archmap:update` and `/archmap:issues` run agents, and agents send
+code to the model: the source, configuration and schema excerpts they read go to the model provider your Claude Code
+uses, as in any Claude Code session. archmap does not redact what an agent reads. To keep files out, narrow the build
+with `--scope` or deny them in your Claude Code permission settings.
+
+**What `--db` connects to.** Only the database named by the DSN you pass, with a client you already have. It reads
+`information_schema` (tables, columns, keys) and never rows, and the skill tells Claude not to print or store the DSN.
+The DSN is part of the command you type, so the model sees it, and it also sees the table and column names that come
+back: use read-only credentials. Without `--db`, no remote database is contacted.
+
+**What `--publish` uploads.** The rendered HTML map, as a Claude artifact in your account, and only when the session has
+the Artifact tool. The page holds component, table and field names, descriptions, flows and the list of file paths, not
+the contents of your files. It is the clean map without issues, unless you ask for the issues build, which is then the
+shared version. Without `--publish`, nothing is uploaded.
+
+## Requirements
+
+- Claude Code, and Node.js 18 or later. There are no npm dependencies and no install step.
+- Optional: the `sqlite3` or `duckdb` command line tool to read the schema of a database file, and a headless Chromium
+  for PNG export.
+
+### The vendored ELK bundle
+
+`assets/viewer/elk.bundled.js` (1.6 MB) is the one third-party file, and it is minified. It is an unmodified copy of
+[elkjs](https://github.com/kieler/elkjs) 0.12.0, the Eclipse Layout Kernel, used under EPL-2.0.
+
+- **Why it is vendored:** the layout runs on your machine at build time, so the plugin needs no `npm install`, fetches
+  no code, and gives the same layout from the same version everywhere.
+- **Why it is minified:** that is the form the elkjs package ships, copied byte for byte, so it can be checked against it.
+- **Where it runs:** in Node, from `scripts/layout/elk.mjs`. It is not embedded in `archmap.html`.
+
+[assets/viewer/ELK-NOTICE.md](assets/viewer/ELK-NOTICE.md) has the source package, the SHA-256 and the license notice.
+The other large files in this repository are tests, evals, the example map and development records; the commands, agents
+and hook do not use them.
 
 ## What a build delivers
+
+<details>
+<summary>The model, the file index, the viewer, the issues overlay and the map of this repository, in detail</summary>
 
 One model, `docs/architecture/architecture.model.json`, checked against `schema/archmap-model.schema.json`:
 
@@ -147,86 +260,58 @@ reports in this repository whenever the map falls behind HEAD, which is the hook
 | --- | --- | --- | --- | --- |
 | 114 | 119 | 6 | 7 | 10 |
 
-## What a build costs
+</details>
 
-Cost at list prices of a headless run of each eval, with the skill and without it (the baseline: the same prompt on
-the same orchestrator model with no skill). "Before" is the same eval in iteration 1, when the orchestrating session
-held every fragment and the whole model in its own context; the other columns are iteration 2, the script-driven
-flow, where `scripts/pipeline.mjs` runs every scripted step and the explorers write their fragments to files. The
-turns and the context are those of the orchestrating session. Each file in the Evidence column is under
-`skills/architecture-map/evals/evidence/`. Evals 1 to 5 ran on three private repositories; the self-build rows are the
-builds of this repository and the updates of its map, the runs whose whole output can be shared. The
-mixed-platform row is one build of the `tests/fixtures/repos/mixed-platform` fixture (a small Node API, a compose file,
-a GitHub Actions workflow, a Terraform module and a dbt project), which is public too.
+## Running without `/plugin install`
 
-| Eval | With skill | Baseline, no skill | Orchestrator turns | Orchestrator max context | Before: iteration 1, with skill | Result | Evidence |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 (build) | 1.16 USD | 1.55 USD | 11 | 62.9 K | 13.78 USD, 38 turns, 278.9 K | 7/7 expectations | with skill `iteration-2/1-with-skill-1.json`; baseline `iteration-2/1-without-skill-1.json`; before `iteration-1/1-with-skill-1.json` |
-| 2 (build with `--issues`), current reviewer, three runs | 2.40 to 2.61 USD | 2.29 USD | 12 to 14 | 68.9 to 69.4 K | 9.71 USD, 45 turns, 262.9 K | 7/7 in each run; issue recall 0.93 in each run | with skill `iteration-2/2-with-skill-4.json`, `iteration-2/2-with-skill-5.json`, `iteration-2/2-with-skill-6.json`; baseline `iteration-1/2-without-skill-1.json`; before `iteration-1/2-with-skill-1.json` |
-| 3 (build, then update) | 1.89 USD | 1.00 USD | 29 | 94.5 K | 6.40 USD, 46 turns, 193.6 K | 8/8 expectations; baseline 0/8 | with skill `iteration-2/3-with-skill-1.json`; baseline `iteration-2/3-without-skill-1.json`; before `iteration-1/3-with-skill-1.json` |
-| 4 (monorepo build) | 1.57 USD | 1.82 USD | 11 | 67.7 K | 12.55 USD, 67 turns, 267.4 K | 8/8 expectations | with skill `iteration-2/4-with-skill-1.json`; baseline `iteration-1/4-without-skill-1.json`; before `iteration-1/4-with-skill-1.json` |
-| 5 (build) | 1.65 USD | 2.96 USD | 13 | 75.7 K | 9.53 USD, 47 turns, 271.4 K | 7/7 expectations; baseline 0/7 | with skill `iteration-2/5-with-skill-1.json`; baseline `iteration-2/5-without-skill-1.json`; before `iteration-1/5-with-skill-1.json` |
-| self-build (balanced, no issues) | 1.00 USD | - | 10 | 57.6 K | - | model validates | with skill `iteration-2/self-with-skill-2.json` |
-| self-build update (balanced, no issues) | 0.80 USD | - | 11 | 54.6 K | - | model validates | with skill `iteration-2/self-with-skill-3.json` |
-| self-build (balanced, no issues) | 1.65 USD | - | 16 | 72.6 K | - | model validates | with skill `iteration-2/self-with-skill-4.json` |
-| self-build update (balanced, no issues) | 0.92 USD | - | 11 | 50.4 K | - | model validates | with skill `iteration-3/self-with-skill-5.json` |
-| self-build update (balanced, no issues) | 1.16 USD | - | 7 | 66.1 K | - | 18 of 47 nodes without an edge, not committed | with skill `iteration-3/self-with-skill-6.json` |
-| self-build (max, no issues), the committed map | 4.49 USD | - | 7 | 64.6 K | - | model validates | with skill `iteration-3/self-with-skill-7.json` |
-| mixed-platform build (balanced, no issues) | 0.50 USD | - | 9 | 45.1 K | - | model validates | with skill `iteration-3/mixed-with-skill-1.json` |
+<details>
+<summary>Drive the pipeline by hand, in a cloud session or a headless container</summary>
 
-Read the table with these caveats, which [the evals README](skills/architecture-map/evals/README.md) states in full:
+Where `/plugin install` is unavailable (a cloud claude.ai/code session, a headless container), clone the plugin and
+drive the pipeline yourself from the repository you want mapped. The orchestrating session does what `/archmap:build`
+does, with the same scripts:
 
-- **Eval 3 is two flows.** The session builds the map and then updates it after a new route and a new column, so its
-  29 turns cover a build and an update, and the 12-turn target of a single build does not apply to it.
-- **The baselines of evals 3 and 5 are not like for like.** Their expectations are archmap-shaped (the validate
-  script, the model file, the viewer), so the no-skill runs score 0 and their cost buys a different, ungraded output.
-- **Eval 2 recall depends on the reviewer.** The row is the three runs on the current reviewer, each matching 14 of
-  15 high and medium reference issues. The three earlier runs, on the reviewer before its catalogue named the reads
-  it must make, reached 0.67, 0.53 and 0.53 (mean 0.58, below the 0.60 threshold) at 1.80 to 2.05 USD; their figures
-  are in the evals README's run-by-run table.
-- **The baselines of evals 2 and 4 are iteration-1 runs**, as they were not rerun; the iteration-1 baselines of the
-  other evals are tracked beside the iteration-2 ones.
-- Eval 5 took 13 turns and eval 2 up to 14, one and two over the 12-turn target of a build.
-- **The committed map is a fresh build, not an update.** It is the `/archmap:build --profile max` of commit `8b60510`
-  (run 7, the last `self-build` row): it cost 4.49 USD in 7 orchestrator turns, with every agent on Opus, against
-  1.16 USD for the balanced update of the same commit (run 6), which left 18 of its 47 nodes without an edge.
-- **An update against its build.** Run 5 is the `/archmap:update` of the build made at commit `ddbd0be` (the run 4 row, the third `self-build` row, 1.65 USD in 16 orchestrator turns), run at `549c3c3`:
-  it cost 0.92 USD in 11 orchestrator turns, and its orchestrator's median context was 43.7 K tokens,
-  against 55.2 K for the build. The earlier update row (run 3) is the same comparison one build earlier:
-  `/archmap:update` re-analysed only the areas whose files changed between the build at `8174e41` and `63d7495`,
-  so it cost 0.80 USD against the build's 1.00 USD; its orchestrator's median
-  context was 47.3 K tokens, against 46.4 K for the build.
+```
+git clone <url of this repository> <clone>
+node <clone>/scripts/pipeline.mjs plan . [--scope <path>] [--profile max|balanced|economy] [--issues]
+```
 
-The 1.0.0 build was also benchmarked against three other mapping plugins for Claude Code, on the same prompt and the
-same three repositories, for cost, duration, turns, expectations passed and a rubric score:
-[the benchmark report](skills/architecture-map/evals/BENCHMARK.md) gives every figure and the evidence it comes from.
+`plan` prints one explorer brief per area (`<work>/briefs/<area>.md`) and the work directory. Dispatch each brief as a
+general-purpose agent, all in one message, telling it to follow `<clone>/agents/archmap-explorer.md` and to read its
+brief. Then, copying each agent's tokens and duration off its completion line, and the count on its `tool calls:` reply
+line after a `#`:
 
-## How these numbers were measured
+```
+node <clone>/scripts/pipeline.mjs finish --work <work> --usage <area>=<tokens>@<duration>#<tool calls> ...
+```
 
-- **Cost, turns and context.** Every run was a headless `claude -p` session whose `stream-json` transcript was
-  profiled with `node scripts/cost-profile.mjs <stream.jsonl> --json --basename`. The cost is the profile's
-  `total.costUsd` at the list prices of the rate table dated 2026-10-31 (the `rates` block of each file), taken
-  from the session's last `result` event; the turns and the context are the orchestrator row of `byAgent`, the
-  context being the largest turn's cache read + cache write + input. The profiles are tracked under
-  `skills/architecture-map/evals/evidence/`, one file per run; the transcripts themselves stay private.
-- **Results.** Each run was graded against the `expectations` of its eval in
-  `skills/architecture-map/evals/evals.json`, by script where the expectation is objective (`validate.mjs`, a search
-  of the clean HTML for issue ids, `diffmap.mjs`, `meta.commit` against `git rev-parse HEAD`).
-- **Issue recall.** `skills/architecture-map/evals/score-recall.mjs` scores the run's issues overlay against the
-  private reference issues: a reference issue of high or medium severity counts as recalled when a produced issue
-  has its category and its anchor or one of its keywords.
-- **Tests.** `node --test`, from the repository root, runs more than 400 test cases over the scripts, the schema, the
-  viewer, the commands and the skill, with no npm dependency.
-- **The checks behind this page.** `tests/readme.test.mjs` fails when a row of the command table differs from its
-  file in `commands/`, or when a figure of the cost table differs from the profile its row cites;
-  `tests/evals.test.mjs` does the same for every figure of
-  [the evals README](skills/architecture-map/evals/README.md), which gives the method, the run-by-run figures and
-  where the money goes in each run.
+`finish` merges and validates the fragments and prints the synthesizer brief. Dispatch it alone as one general-purpose
+agent told to follow `<clone>/agents/archmap-synthesizer.md`, then:
 
-## Requirements
+```
+node <clone>/scripts/pipeline.mjs render --work <work> --usage synthesizer=<tokens>@<duration>
+```
 
-Node.js 18 or later. No npm dependencies (elkjs is vendored). PNG export needs a headless Chromium.
+`render` writes the model, the layout and the HTML to `docs/architecture/`. To refresh an existing map, run `plan` with
+`--update [--since <sha>]` and continue the same way; when it lists no brief, go straight to `render`. The steps and
+their exit codes are described at the top of `scripts/pipeline.mjs` and in the skill's build and update flows.
+
+</details>
+
+For local development, from a clone of this repository:
+
+```
+/plugin marketplace add <path to your clone>
+/plugin install archmap@archmap-dev
+```
+
+## Status and roadmap
+
+Released: version 1.4.0. Beyond the 1.0.0 application map, 1.1 adds compose services, pipelines and jobs, IaC resources
+and dbt models and sources, with the flow player, and 1.4 adds the Explorer; see the [CHANGELOG](CHANGELOG.md).
+All six commands are covered by the test suite, and the build, update and issues flows by five evals on three private
+repositories plus builds of this repository. What comes next is in the [roadmap](docs/roadmap.md).
 
 ## License
 
-MIT. The vendored elkjs is EPL-2.0; its notice ships next to it.
+[MIT](LICENSE). The vendored elkjs is EPL-2.0; its [notice](assets/viewer/ELK-NOTICE.md) ships next to it.

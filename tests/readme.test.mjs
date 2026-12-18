@@ -7,8 +7,8 @@ import { join } from 'node:path';
 
 // Case ids (r1, r2, ...) lead every title so the suite prints them first.
 // The top-level README is what a prospective user reads: the command table must be the frontmatter of
-// commands/*.md, every cost, turn and context figure must be the tracked evidence profile the row cites, and the
-// text must carry no machine path and no "planned" or "pre-release" wording left over from before the build worked.
+// commands/*.md, every cost, turn and context figure must be the tracked evidence profile the row cites (the full cost
+// table is in the evals README, the README summarises it), and the text must carry no machine path and no "planned" or "pre-release" wording left over from before the build worked.
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const README = join(ROOT, 'README.md');
 const EVALS_DIR = join(ROOT, 'skills', 'architecture-map', 'evals');
@@ -68,7 +68,7 @@ const commandsOnDisk = () => {
 };
 
 const checkCommandTable = (text, onDisk = commandsOnDisk()) => {
-  const { header, rows } = table(section(text, 'Commands'), 'Command');
+  const { header, rows } = table(section(text, 'What it adds'), 'Command');
   const [cmd, args, what] = ['Command', 'Arguments', 'What it does'].map((n) => column(header, n));
   const unquote = (c) => c.replace(/^`(.*)`$/, '$1');
   assert.deepEqual(rows.map((r) => unquote(r[cmd])).sort(), onDisk.map((c) => c.name), 'one row per file of commands/, and no other');
@@ -107,7 +107,7 @@ const expectationCounts = () =>
   );
 
 // P13.8: the one LLM build of the mixed-platform fixture (a build, not an eval and not a self-build) is a row of the
-// README cost table and a row of the evals README build table; both re-derive from the one profile they cite. The map
+// evals README's full cost table and a row of its build table; both re-derive from the one profile they cite. The map
 // counts of that build are not derivable (its model is not tracked), so only the profile's figures are checked.
 const MIXED_PROFILE = 'iteration-3/mixed-with-skill-1.json';
 const modelSplit = (j, model) => {
@@ -119,7 +119,7 @@ const checkMixedBuild = (text, evalsReadme, read = readEvidence) => {
   const j = read(MIXED_PROFILE);
   const { header, rows } = table(section(text, 'What a build costs'), 'Eval');
   const mixed = rows.filter((r) => /^mixed-platform build\b/.test(r[column(header, 'Eval')]));
-  assert.equal(mixed.length, 1, 'one mixed-platform build row in the README cost table');
+  assert.equal(mixed.length, 1, 'one mixed-platform build row in the full cost table');
   const [r] = mixed;
   assert.equal(r[column(header, 'With skill')], `${usd(j)} USD`, 'mixed build: the cost is total.costUsd of the profile');
   assert.equal(r[column(header, 'Orchestrator turns')], String(orchestratorOf(j).turns), 'mixed build: the turns are the orchestrator row of the profile');
@@ -139,10 +139,12 @@ const checkMixedBuild = (text, evalsReadme, read = readEvidence) => {
   assert.equal(at('Orchestrator max context'), `${kTokens(j)} K`, 'mixed build: the evals README max context is the orchestrator maxContext of the profile');
   assert.equal(at('Opus'), modelSplit(j, 'claude-opus-5-5'), 'mixed build: the Opus split is the byModel row of the profile');
   assert.equal(at('Sonnet'), modelSplit(j, 'claude-sonnet-5-5'), 'mixed build: the Sonnet split is the byModel row of the profile');
-  assert.equal(j.rates.date, text.match(/rate table dated (\d{4}-\d{2}-\d{2})/)?.[1], 'mixed build: the profile was priced at the README rate table date');
+  assert.equal(j.rates.date, text.match(/rate table dated (\d{4}-\d{2}-\d{2})/)?.[1], 'mixed build: the profile was priced at the stated rate table date');
 };
 
-const checkCostTable = (text, read = readEvidence, expectations = expectationCounts(), evalsReadme = readFileSync(join(EVALS_DIR, 'README.md'), 'utf8')) => {
+const readEvalsReadme = () => readFileSync(join(EVALS_DIR, 'README.md'), 'utf8');
+// `text` is the evals README, which holds the full table; `evalsReadme` is the same file, read for its build table.
+const checkCostTable = (text, read = readEvidence, expectations = expectationCounts(), evalsReadme = readEvalsReadme()) => {
   const costs = section(text, 'What a build costs');
   assert.ok(costs.includes(EVIDENCE_PREFIX), `the section says the cited files are under ${EVIDENCE_PREFIX}`);
   const { header, rows } = table(costs, 'Eval');
@@ -219,7 +221,7 @@ const checkCostTable = (text, read = readEvidence, expectations = expectationCou
   assert.ok(flat.includes('is a fresh build, not an update'), 'the committed-map caveat says the committed map is a fresh build, not an update');
   // the rate table every cited profile was priced at is the date the README states
   const date = text.match(/rate table dated (\d{4}-\d{2}-\d{2})/)?.[1];
-  assert.ok(date, 'the README states the date of the rate table');
+  assert.ok(date, 'the evals README states the date of the rate table');
   for (const f of cited) assert.equal(read(f).rates.date, date, `${f} was priced at the rate table dated ${date}`);
   checkMixedBuild(text, evalsReadme, read);
 };
@@ -238,7 +240,8 @@ const PATH_LIKE = new RegExp(
 );
 const STALE_WORDING = /\bplanned\b|\bpre-?release\b|release candidate|not usable yet|coming soon/i;
 const pluginVersion = () => JSON.parse(readFileSync(join(ROOT, '.claude-plugin', 'plugin.json'), 'utf8')).version;
-const checkWording = (text, version = pluginVersion()) => {
+const checkWording = (readme, version = pluginVersion()) => {
+  const text = readme.replace(/\bhttps?:\/\/[^\s)"'<>]+/g, 'URL'); // a web address is no machine path
   const path = text.match(PATH_LIKE);
   assert.equal(path, null, `no machine path in the README${path ? `: "${text.slice(Math.max(0, path.index - 20), path.index + 30)}"` : ''}`);
   const stale = text.match(STALE_WORDING);
@@ -269,7 +272,7 @@ const checkCommittedViewerIsCurrent = (html, shipped = readFileSync(join(ROOT, '
   assert.ok(scripts[0].includes(shipped.trim()), `${VIEWER} embeds an older viewer.js than the one in assets/viewer; re-render it with scripts/render.mjs`);
 };
 const readCommittedModel = () => JSON.parse(readFileSync(join(ROOT, 'docs', 'architecture', 'architecture.model.json'), 'utf8'));
-const checkDeliversAndMethod = (text, evalsReadme = readFileSync(join(EVALS_DIR, 'README.md'), 'utf8'), model = readCommittedModel()) => {
+const checkDeliversAndMethod = (text, evalsReadme = readEvalsReadme(), model = readCommittedModel()) => {
   const delivers = section(text, 'What a build delivers');
   for (const w of ['file:line', 'confidence', 'provenance', 'CRUD', 'sequence', 'view', 'offline', 'issues overlay', 'staleness']) {
     assert.match(delivers, new RegExp(w, 'i'), `"What a build delivers" names ${w}`);
@@ -290,13 +293,13 @@ const checkDeliversAndMethod = (text, evalsReadme = readFileSync(join(EVALS_DIR,
   assert.ok(builtAt, '"What a build delivers" names the commit the committed map was built or updated at');
   assert.ok(String(model.meta?.commit ?? '').startsWith(builtAt), `the committed model records commit ${builtAt}`);
   // the cost table's committed-map row is the one self-build row so marked, citing the profile the evals README row names
-  const costCommitted = table(section(text, 'What a build costs'), 'Eval').rows.filter((r) => r[0].startsWith('self-build') && /the committed map/.test(r[0]));
+  const costCommitted = table(section(evalsReadme, 'What a build costs'), 'Eval').rows.filter((r) => r[0].startsWith('self-build') && /the committed map/.test(r[0]));
   assert.equal(costCommitted.length, 1, 'one self-build row of the cost table is the committed map');
   const [costSelf] = costCommitted;
   const profile = self[column(theirs.header, 'Evidence')].match(/`evidence\/([^`]+\.json)`/)?.[1];
   assert.ok(profile && costSelf.at(-1).includes(`\`${profile}\``), `the cost table self-build row cites ${profile}, the committed map's profile`);
-  const how = section(text, 'How these numbers were measured');
-  for (const s of ['scripts/cost-profile.mjs', '--json --basename', 'stream-json', 'evals.json', 'score-recall.mjs', 'skills/architecture-map/evals/README.md', EVIDENCE_PREFIX, 'node --test']) {
+  const how = section(evalsReadme, 'How these numbers were measured');
+  for (const s of ['scripts/cost-profile.mjs', '--json --basename', 'stream-json', 'evals.json', 'score-recall.mjs', EVIDENCE_PREFIX, 'node --test']) {
     assert.ok(how.includes(s), `the method section names ${s}`);
   }
   // the stated test count is a lower bound of the top-level test() cases the suite holds
@@ -365,7 +368,7 @@ const EVALS_README = join(EVALS_DIR, 'README.md');
 const linksTo = (text, name) =>
   [...text.matchAll(/\]\(([^)\s#]+)(?:#[^)]*)?\)/g)].map((m) => m[1]).filter((target) => target.split('/').pop() === name);
 const checkBenchmarkLinks = (readme, evalsReadme, exists = existsSync) => {
-  const cost = section(readme, 'What a build costs');
+  const cost = section(readme, 'Cost');
   const top = linksTo(cost, 'BENCHMARK.md');
   assert.ok(top.length >= 1, 'the README cost section links BENCHMARK.md');
   for (const l of top) assert.ok(exists(join(ROOT, l)), `the README link ${l} resolves`);
@@ -384,8 +387,8 @@ test('r1 the README command table has one row per commands/*.md, with its argume
   checkCommandTable(readReadme());
 });
 
-test('r2 every cost, baseline, turn, context and before figure of the README cost table equals the evidence profile its row cites', () => {
-  checkCostTable(readReadme());
+test('r2 every cost, baseline, turn, context and before figure of the full cost table in the evals README equals the evidence profile its row cites', () => {
+  checkCostTable(readEvalsReadme());
 });
 
 test('r3 the README carries no machine path and no planned, pre-release or not-usable-yet wording, and its status is released, with the version plugin.json carries and a CHANGELOG link', () => {
@@ -398,41 +401,49 @@ test('r3 the README carries no machine path and no planned, pre-release or not-u
   }
 });
 
-test('r4 what a build delivers names the model contents with the self-build counts of the evals README, and the method section names the scripts, the evidence directory and the test count', () => {
+test('r4 what a build delivers names the model contents with the self-build counts of the evals README, and the method section of the evals README names the scripts, the evidence directory and the test count', () => {
   checkDeliversAndMethod(readReadme());
 });
 
 test('r5 the README checks fail on a missing or altered command row, a tampered cost, turn, context, baseline or before figure, a wrong grade, a machine path and planned wording', () => {
   const text = readReadme();
+  const evals = readEvalsReadme();
   // the unbroken text passes, so each failure below is the edit's
   checkCommandTable(text);
-  checkCostTable(text);
+  checkCostTable(evals);
   checkWording(text);
   checkDeliversAndMethod(text);
   const swap = (from, to) => {
     assert.ok(text.includes(from), `the README carries ${from}`);
     return text.replace(from, to);
   };
-  const lines = text.split('\n');
-  const row = (re) => {
-    const l = lines.find((x) => re.test(x));
+  // the cost table and its caveats are in two sections of the evals README, so the edits stay inside that section
+  const costs = section(evals, 'What a build costs');
+  const swapCost = (from, to) => {
+    assert.ok(costs.includes(from), `the cost section carries ${from}`);
+    return evals.replace(costs, () => costs.replace(from, to));
+  };
+  const rowOf = (doc) => (re) => {
+    const l = doc.split('\n').find((x) => re.test(x));
     assert.ok(l, `a row matching ${re}`);
     return l;
   };
+  const row = rowOf(text);
+  const costRow = rowOf(costs);
   // commands: a dropped row, an altered description, an altered hint
   const build = row(/^\| `\/archmap:build` \|/);
   assert.throws(() => checkCommandTable(swap(`${build}\n`, '')), /one row per file/);
   assert.throws(() => checkCommandTable(swap(build, build.replace('Build the', 'Make the'))), /description cell/);
   assert.throws(() => checkCommandTable(swap(build, build.replace('--publish', '--push'))), /arguments cell/);
   // costs: a with-skill cost, a baseline, a turn count, a context, a before figure, a grade, a cited file
-  const one = row(/^\| 1 \(/);
+  const one = costRow(/^\| 1 \(/);
   const c = cells(one);
   const tamper = (i, to) => {
     const next = [...c];
     next[i] = to;
-    return swap(one, `| ${next.join(' | ')} |`);
+    return swapCost(one, `| ${next.join(' | ')} |`);
   };
-  const { header } = table(section(text, 'What a build costs'), 'Eval');
+  const { header } = table(costs, 'Eval');
   assert.throws(() => checkCostTable(tamper(column(header, 'With skill'), '1.17 USD')), /with-skill cost/);
   assert.throws(() => checkCostTable(tamper(column(header, 'Baseline, no skill'), '1.56 USD')), /baseline is/);
   assert.throws(() => checkCostTable(tamper(column(header, 'Orchestrator turns'), '10')), /turns are/);
@@ -446,21 +457,22 @@ test('r5 the README checks fail on a missing or altered command row, a tampered 
     if (rel === 'iteration-2/4-with-skill-1.json') j.total.costUsd += 0.05;
     return j;
   };
-  assert.throws(() => checkCostTable(text, inflated), /with-skill cost/);
-  // P13.8: the mixed-platform build rows of both READMEs
-  const evalsText = readFileSync(EVALS_README, 'utf8');
-  const mixedRow = row(/^\| mixed-platform build /);
-  assert.throws(() => checkCostTable(swap(mixedRow, mixedRow.replace(/\| \d+ \| /, '| 10 | '))), /mixed build: the turns/);
-  assert.throws(() => checkCostTable(swap(mixedRow, mixedRow.replace(/\| \d+\.\d USD \|/, '| 9.9 USD |').replace(/\| 0\.\d\d USD \|/, '| 0.99 USD |'))), /mixed build: the cost/);
-  assert.throws(() => checkCostTable(swap(mixedRow, mixedRow.replace('model validates', 'ok'))), /model validates|Result/);
-  assert.throws(() => checkCostTable(swap(`${mixedRow}\n`, '')), /one mixed-platform build row/);
-  const evalsMixed = evalsText.split('\n').find((x) => /^\| mixed-platform build /.test(x));
+  assert.throws(() => checkCostTable(evals, inflated), /with-skill cost/);
+  // P13.8: the mixed-platform build rows of both tables of the evals README
+  const mixedRow = costRow(/^\| mixed-platform build /);
+  assert.throws(() => checkCostTable(swapCost(mixedRow, mixedRow.replace(/\| \d+ \| /, '| 10 | '))), /mixed build: the turns/);
+  assert.throws(() => checkCostTable(swapCost(mixedRow, mixedRow.replace(/\| \d+\.\d USD \|/, '| 9.9 USD |').replace(/\| 0\.\d\d USD \|/, '| 0.99 USD |'))), /mixed build: the cost/);
+  assert.throws(() => checkCostTable(swapCost(mixedRow, mixedRow.replace('model validates', 'ok'))), /model validates|Result/);
+  assert.throws(() => checkCostTable(swapCost(`${mixedRow}\n`, '')), /one mixed-platform build row/);
+  const evalsMixed = table(evals, 'Build | Evidence').rows.find((x) => /^mixed-platform build /.test(x[0]));
   assert.ok(evalsMixed, 'the evals README carries the mixed-platform build row');
-  const evalsSwap = (to) => evalsText.replace(evalsMixed, to);
-  const ec = cells(evalsMixed);
-  const evalsTamper = (i, to) => evalsSwap(`| ${ec.map((x, k) => (k === i ? to : x)).join(' | ')} |`);
-  const { header: eh } = table(evalsText, 'Build | Evidence');
-  const withEvals = (t) => checkCostTable(text, readEvidence, undefined, t);
+  const evalsTamper = (i, to) => {
+    const line = `| ${evalsMixed.join(' | ')} |`;
+    assert.ok(evals.includes(line), 'the mixed-platform row is the line its cells give');
+    return evals.replace(line, `| ${evalsMixed.map((x, k) => (k === i ? to : x)).join(' | ')} |`);
+  };
+  const { header: eh } = table(evals, 'Build | Evidence');
+  const withEvals = (t) => checkCostTable(evals, readEvidence, undefined, t);
   assert.throws(() => withEvals(evalsTamper(column(eh, 'Opus'), '9 turns, 0.99 USD')), /Opus split/);
   assert.throws(() => withEvals(evalsTamper(column(eh, 'Sonnet'), '1 turns, 0.19 USD')), /Sonnet split/);
   assert.throws(() => withEvals(evalsTamper(column(eh, 'Orchestrator max context'), '99.9 K')), /evals README max context/);
@@ -468,7 +480,7 @@ test('r5 the README checks fail on a missing or altered command row, a tampered 
   // wording: a machine path, planned wording, a dropped status
   assert.throws(() => checkWording(`${text}\nSee /Users/someone/checkout/README.md.\n`), /machine path/);
   assert.throws(() => checkWording(`${text}\nThe export command is planned.\n`), /planned or pre-release/);
-  assert.throws(() => checkWording(swap('](CHANGELOG.md)', ']')), /links CHANGELOG/);
+  assert.throws(() => checkWording(text.replaceAll('](CHANGELOG.md)', ']')), /links CHANGELOG/);
   assert.throws(() => checkWording(text, '9.9.9'), /names version 9\.9\.9/);
   assert.throws(() => checkWording(`${text}\nThis is a release candidate.\n`), /planned or pre-release/);
   // delivers: an altered self-build count
@@ -479,31 +491,31 @@ test('r5 the README checks fail on a missing or altered command row, a tampered 
   const grown = readCommittedModel();
   grown.nodes.push({ id: 'extra' });
   assert.throws(() => checkDeliversAndMethod(text, undefined, grown), /Nodes count is the committed model's/);
-  assert.throws(() => checkDeliversAndMethod(swap('`iteration-3/self-with-skill-7.json`', '`iteration-2/self-with-skill-4.json`')), /committed map's profile/);
+  assert.throws(() => checkDeliversAndMethod(text, swapCost('`iteration-3/self-with-skill-7.json`', '`iteration-2/self-with-skill-4.json`')), /committed map's profile/);
   // P9.7: the update row, its caveat; BF2.2: the committed-map row and the commit it was built at
-  const update = row(/^\| self-build update /);
-  assert.throws(() => checkCostTable(swap(update, update.replace(/\| \d+ \| /, '| 12 | '))), /self-build update.*turns are/);
-  const committedRow = row(/^\| self-build \(.*, the committed map \|/);
-  assert.throws(() => checkCostTable(swap(committedRow, committedRow.replace(', the committed map', ''))), /last self-build row is the committed map/);
-  assert.throws(() => checkCostTable(swap(update, update.replace('self-build update', 'self-build'))), /the build, its update, the fresh build/);
-  assert.throws(() => checkCostTable(swap(committedRow, committedRow.replace(/\| \d+ \| /, '| 17 | '))), /self-build.*turns are/);
+  const update = costRow(/^\| self-build update /);
+  assert.throws(() => checkCostTable(swapCost(update, update.replace(/\| \d+ \| /, '| 12 | '))), /self-build update.*turns are/);
+  const committedRow = costRow(/^\| self-build \(.*, the committed map \|/);
+  assert.throws(() => checkCostTable(swapCost(committedRow, committedRow.replace(', the committed map', ''))), /last self-build row is the committed map/);
+  assert.throws(() => checkCostTable(swapCost(update, update.replace('self-build update', 'self-build'))), /the build, its update, the fresh build/);
+  assert.throws(() => checkCostTable(swapCost(committedRow, committedRow.replace(/\| \d+ \| /, '| 17 | '))), /self-build.*turns are/);
   // P14.2: the mark moved with the update: run 4's row carrying it again makes two committed-map rows, and the committed row's profile is iteration 3's
-  const run4Row = row(/^\| self-build \(balanced, no issues\) \| 1\.65 USD /);
-  assert.throws(() => checkCostTable(swap(run4Row, run4Row.replace('no issues)', 'no issues), the committed map'))), /last self-build row is the committed map/);
-  assert.throws(() => checkCostTable(swap(committedRow, committedRow.replace('iteration-3/self-with-skill-7.json', 'iteration-2/self-with-skill-4.json'))), /cites iteration-3 with-skill runs/);
-  assert.throws(() => checkCostTable(swap(`${update}\n`, '')), /the build, its update, the fresh build/);
-  assert.throws(() => checkCostTable(swap('context was 47.3 K', 'context was 54.6 K')), /median context is the orchestrator medianContext of the update/);
-  assert.throws(() => checkCostTable(swap('against 46.4 K for the build', 'against 57.6 K for the build')), /build's median context/);
-  assert.throws(() => checkCostTable(swap("against the build's 1.00 USD", "against the build's 1.11 USD")), /build's cost/);
+  const run4Row = costRow(/^\| self-build \(balanced, no issues\) \| 1\.65 USD /);
+  assert.throws(() => checkCostTable(swapCost(run4Row, run4Row.replace('no issues)', 'no issues), the committed map'))), /last self-build row is the committed map/);
+  assert.throws(() => checkCostTable(swapCost(committedRow, committedRow.replace('iteration-3/self-with-skill-7.json', 'iteration-2/self-with-skill-4.json'))), /cites iteration-3 with-skill runs/);
+  assert.throws(() => checkCostTable(swapCost(`${update}\n`, '')), /the build, its update, the fresh build/);
+  assert.throws(() => checkCostTable(swapCost('context was 47.3 K', 'context was 54.6 K')), /median context is the orchestrator medianContext of the update/);
+  assert.throws(() => checkCostTable(swapCost('against 46.4 K for the build', 'against 57.6 K for the build')), /build's median context/);
+  assert.throws(() => checkCostTable(swapCost("against the build's 1.00 USD", "against the build's 1.11 USD")), /build's cost/);
   assert.throws(() => checkDeliversAndMethod(swap('at commit `8b60510`, after', 'at commit `8174e41`, after')), /committed model records commit 8174e41/);
   // P14.3: the committed-map caveat against its profiles
-  assert.throws(() => checkCostTable(swap('cost 0.92 USD in 11 orchestrator turns', 'cost 0.93 USD in 11 orchestrator turns')), /update cost is total\.costUsd/);
-  assert.throws(() => checkCostTable(swap('0.92 USD in 11 orchestrator turns, and', '0.92 USD in 12 orchestrator turns, and')), /update turns are/);
-  assert.throws(() => checkCostTable(swap('was 43.7 K tokens', 'was 47.3 K tokens')), /update median context/);
-  assert.throws(() => checkCostTable(swap('against 55.2 K for the build', 'against 46.4 K for the build')), /build's median context is the orchestrator medianContext of the run 4/);
-  assert.throws(() => checkCostTable(swap('1.65 USD in 16 orchestrator turns)', '1.65 USD in 15 orchestrator turns)')), /build's turns are/);
-  assert.throws(() => checkCostTable(swap('is a fresh build, not an update', 'is an update')), /committed-map caveat/);
-  assert.throws(() => checkCostTable(swap('it cost 4.49 USD in 7', 'it cost 4.48 USD in 7')), /run 7 and run 6 figures/);
+  assert.throws(() => checkCostTable(swapCost('cost 0.92 USD in 11 orchestrator turns', 'cost 0.93 USD in 11 orchestrator turns')), /update cost is total\.costUsd/);
+  assert.throws(() => checkCostTable(swapCost('0.92 USD in 11 orchestrator turns, and', '0.92 USD in 12 orchestrator turns, and')), /update turns are/);
+  assert.throws(() => checkCostTable(swapCost('was 43.7 K tokens', 'was 47.3 K tokens')), /update median context/);
+  assert.throws(() => checkCostTable(swapCost('against 55.2 K for the build', 'against 46.4 K for the build')), /build's median context is the orchestrator medianContext of the run 4/);
+  assert.throws(() => checkCostTable(swapCost('1.65 USD in 16 orchestrator turns)', '1.65 USD in 15 orchestrator turns)')), /build's turns are/);
+  assert.throws(() => checkCostTable(swapCost('is a fresh build, not an update', 'is an update')), /committed-map caveat/);
+  assert.throws(() => checkCostTable(swapCost('it cost 4.49 USD in 7', 'it cost 4.48 USD in 7')), /run 7 and run 6 figures/);
   // BF2.2: the build wording and the update wording both name the commit; neither wording, no commit
   checkDeliversAndMethod(swap('built with `/archmap:build` at commit', 'updated with `/archmap:update` at commit'));
   assert.throws(() => checkDeliversAndMethod(swap('built with `/archmap:build` at commit', 'made at commit')), /names the commit the committed map was built or updated at/);
@@ -539,7 +551,7 @@ test('r9 the benchmark link check fails on a dropped link, a link that does not 
   const text = readReadme();
   const evals = readFileSync(EVALS_README, 'utf8');
   checkBenchmarkLinks(text, evals); // the unbroken pair passes, so each failure below is the edit's
-  const top = linksTo(section(text, 'What a build costs'), 'BENCHMARK.md')[0];
+  const top = linksTo(section(text, 'Cost'), 'BENCHMARK.md')[0];
   assert.throws(() => checkBenchmarkLinks(text.replaceAll(`](${top})`, ']'), evals), /README cost section links BENCHMARK\.md/);
   assert.throws(() => checkBenchmarkLinks(text.replaceAll(`](${top})`, `](${top.replace('BENCHMARK.md', 'benchmark/BENCHMARK.md')})`), evals), /README link .* resolves/);
   assert.throws(() => checkBenchmarkLinks(text, evals.replace(/\]\(BENCHMARK\.md\)/g, ']')), /evals README benchmark section links BENCHMARK\.md/);
@@ -772,4 +784,238 @@ test('r15 fails on a shallow clone when CI is set, and ci.yml\'s checkout has fe
   const checkout = ci.match(/uses:\s*actions\/checkout@[^\n]*\n((?:[ \t]+[^\n]*\n?)*)/)?.[1] ?? '';
   assert.match(checkout, /^\s*fetch-depth:\s*0\s*$/m, 'ci.yml checks out with fetch-depth: 0');
   assert.match(checkout, /^\s*fetch-tags:\s*true\s*$/m, 'ci.yml checks out with tags');
+});
+
+// --- r16 to r20: the page a visitor reads first: hero, install, comparison, cost summary, privacy, vendored ELK ------
+const DEMO = 'https://aleksandarbisevac.github.io/claude-archmap/';
+const flatten = (s) => s.replace(/\s+/g, ' ');
+const lineOf = (text, needle) => text.split('\n').findIndex((l) => l.includes(needle)) + 1;
+const attr = (tag, name) => tag.match(new RegExp(`\\b${name}="([^"]*)"`))?.[1];
+
+const checkHero = (text) => {
+  const hero = text.slice(0, text.indexOf('\n## '));
+  const lines = hero.split('\n').filter((l) => l.trim() !== '');
+  assert.equal(lines[0], '# archmap', 'the README opens with the name');
+  assert.match(lines[1], /file:line.*offline HTML.*git diffs/, 'a one-line pitch follows the name');
+  const links = Object.fromEntries([...lines[2].matchAll(/\[([^\]]+)\]\(([^)]+)\)/g)].map((m) => [m[1], m[2]]));
+  assert.deepEqual(Object.keys(links), ['Live demo', 'Install', 'How it works', 'Changelog'], 'the link row follows the pitch');
+  assert.equal(links['Live demo'], DEMO, 'the link row names the live demo');
+  const anchors = [...text.matchAll(/^##+ (.*)$/gm)].map((m) => `#${m[1].toLowerCase().replace(/[^\w\- ]/g, '').replace(/ /g, '-')}`);
+  assert.ok(anchors.includes(links.Install), 'the Install link is the anchor of a section');
+  for (const name of ['How it works', 'Changelog']) assert.ok(existsSync(join(ROOT, links[name])), `the ${name} link resolves`);
+  const badges = [...hero.matchAll(/\[!\[[^\]]+\]\(([^)]+)\)\]\([^)]+\)/g)].map((m) => m[1]);
+  assert.ok(badges.length >= 1 && badges.length <= 5, `one to five badges with alt text and a link, not ${badges.length}`);
+  assert.equal([...hero.matchAll(/!\[/g)].length, badges.length, 'every Markdown image of the hero is a badge');
+  for (const [name, re] of [['CI', /ci\.yml/], ['release', /release/], ['license', /license/i], ['Node', /node/i]]) assert.ok(badges.some((b) => re.test(b)), `a ${name} badge`);
+  const linked = hero.match(/<a href="([^"]+)">\s*<picture>([\s\S]*?)<\/picture>\s*<\/a>/);
+  assert.ok(linked, 'a picture element inside a link');
+  assert.equal(linked[1], DEMO, 'the picture links to the live demo');
+  for (const scheme of ['dark', 'light']) {
+    const source = (linked[2].match(/<source\b[^>]*>/g) ?? []).find((x) => x.includes(`prefers-color-scheme: ${scheme}`));
+    assert.equal(source && attr(source, 'srcset'), `docs/media/graph-${scheme}.png`, `the picture has a ${scheme} source from docs/media`);
+  }
+  // every picture of the page has alt text and a committed file
+  const imgs = text.match(/<img\b[^>]*>/g) ?? [];
+  assert.ok(linked[2].includes('<img'), 'the picture has an img');
+  for (const img of imgs) {
+    assert.ok((attr(img, 'alt') ?? '').length > 20, `alt text that describes the picture: ${img}`);
+    assert.ok(attr(img, 'src')?.startsWith('docs/media/') && existsSync(join(ROOT, attr(img, 'src'))), `a committed picture: ${img}`);
+  }
+};
+
+const INSTALL_LINES = ['/plugin marketplace add AleksandarBisevac/claude-plugins', '/plugin install archmap@quality-gates'];
+const checkInstall = (text) => {
+  const install = section(text, 'Install').split('\n');
+  const at = [...INSTALL_LINES, '/archmap:build'].map((l) => install.indexOf(l));
+  assert.ok(at.every((i) => i > 0), 'the Install section has the two marketplace lines and /archmap:build, each on its own line');
+  assert.deepEqual(at, [...at].sort((a, b) => a - b), 'in the order they are typed');
+  assert.ok(lineOf(text, '## Install') + at[2] <= 60, '/archmap:build comes within the first 60 lines');
+};
+
+// A cell of the comparison is the cell of docs/design.md section 14.1, so the README claims nothing the research did not record.
+const COMPARED = ['ER fields/PK/FK', 'Sequences', 'Evidence', 'Issues overlay', 'Incremental', 'Stable layout'];
+// The two benchmarked tools that section 14.1 does not list: each cell with the BENCHMARK.md words it is taken from, in the
+// tool's own section or, for the issues layer, in the sentence about every candidate. `n/s` cells have no such words.
+const NO_ISSUES = /No candidate produces an issues layer/;
+const BENCHMARKED = {
+  'oh-my-mermaid': {
+    'ER fields/PK/FK': ['n/s'],
+    Sequences: ['on one of three repositories', /It drew sequence diagrams on one repository/],
+    Evidence: ['paths in element descriptions', /element descriptions that carry paths/],
+    'Issues overlay': ['no', NO_ISSUES],
+    Incremental: ['n/s'],
+    'Stable layout': ['n/s'],
+  },
+  'cc-codemaps': {
+    'ER fields/PK/FK': ['tables and fields, as text', /a data file with every table and its fields/],
+    Sequences: ['numbered steps, as text', /a flows file with numbered steps/],
+    Evidence: ['file or folder per component', /each row names its implementing file or folder/],
+    'Issues overlay': ['no', NO_ISSUES],
+    Incremental: ['n/s'],
+    'Stable layout': ['no diagram', /It renders no diagram/],
+  },
+};
+const checkBenchmarkedRows = (ours, rows, benchmark) => {
+  const intro = benchmark.slice(0, benchmark.indexOf('\n## '));
+  for (const [tool, cellsOf] of Object.entries(BENCHMARKED)) {
+    assert.ok(intro.includes(`\`${tool}\``), `BENCHMARK.md names ${tool} as a candidate`);
+    const at = benchmark.indexOf(`\n### ${tool}\n`);
+    assert.ok(at >= 0, `BENCHMARK.md has a section on ${tool}`);
+    const own = flatten(benchmark.slice(at + 1).split(/\n##+ /)[0]);
+    assert.deepEqual(Object.keys(cellsOf), COMPARED, `${tool}: every compared column is pinned`);
+    for (const [c, [value, words]] of Object.entries(cellsOf)) {
+      assert.equal(rows.get(tool)[column(ours.header, c)], value, `${tool}: the ${c} cell is BENCHMARK.md's`);
+      if (value === 'n/s') continue;
+      assert.match(words === NO_ISSUES ? flatten(benchmark) : own, words, `${tool}: BENCHMARK.md carries the words behind the ${c} cell`);
+    }
+  }
+};
+const checkComparison = (text, design = readFileSync(DESIGN, 'utf8'), benchmark = readFileSync(join(EVALS_DIR, 'BENCHMARK.md'), 'utf8')) => {
+  const why = section(text, 'Why archmap');
+  assert.ok(why.includes('2026-10-28') && why.includes('docs/design.md') && linksTo(why, 'BENCHMARK.md').length >= 1, 'the comparison is dated and names its two sources');
+  assert.doesNotMatch(why, /★|\bstars?\b/i, 'no star counts');
+  const theirs = table(design.slice(design.indexOf('### 14.1')), 'Item');
+  const ours = table(why, 'Tool');
+  const nameOf = (c) => c.match(/^\[([^\]]+)\]/)?.[1] ?? c.replace(/ \(official.*$/, '');
+  const rows = new Map(ours.rows.map((r) => [nameOf(r[0]), r]));
+  for (const d of theirs.rows) {
+    const r = rows.get(nameOf(d[0]));
+    assert.ok(r, `the comparison has ${nameOf(d[0])}`);
+    for (const c of COMPARED) assert.equal(r[column(ours.header, c)], d[column(theirs.header, c)].replaceAll('**', ''), `${nameOf(d[0])}: the ${c} cell is the design's`);
+    rows.delete(nameOf(d[0]));
+  }
+  assert.deepEqual([...rows.keys()], ['**archmap**', 'oh-my-mermaid', 'cc-codemaps'], 'the other rows are archmap and the two benchmarked tools section 14.1 does not list');
+  checkBenchmarkedRows(ours, rows, benchmark);
+};
+
+// The three-row summary is derived from the full table of the evals README: the range of the rows each line covers.
+const checkCostSummary = (text, evalsReadme = readEvalsReadme()) => {
+  const cost = section(text, 'Cost');
+  assert.ok(cost.includes('](skills/architecture-map/evals/README.md#what-a-build-costs)'), 'the summary links the full table');
+  assert.ok(!text.includes('\n## What a build costs'), 'the full table is not in the README');
+  const full = table(section(evalsReadme, 'What a build costs'), 'Eval');
+  const { header, rows } = table(cost, 'Run');
+  assert.equal(rows.length, 3, 'the README keeps a three-row cost summary');
+  const range = (want, name) => {
+    const nums = full.rows.filter((r) => want.test(r[0])).flatMap((r) => r[column(full.header, name)].match(/\d+(?:\.\d+)?/g) ?? []);
+    return nums.length ? span([...new Set(nums)], name === 'Orchestrator turns' ? '' : ' USD') : '-';
+  };
+  for (const [i, label, want] of [[0, /evals 1, 4 and 5/, /^[145] /], [1, /eval 2/, /^2 /], [2, /^Update/, /^self-build update/]]) {
+    assert.match(rows[i][0], label);
+    for (const [ours, theirs] of [['With the skill', 'With skill'], ['Same prompt, no skill', 'Baseline, no skill'], ['Orchestrator turns', 'Orchestrator turns']]) {
+      assert.equal(rows[i][column(header, ours)], range(want, theirs), `${rows[i][0]}: ${ours} is the range of the full table's rows`);
+    }
+  }
+  const build = rows[0][column(header, 'With the skill')];
+  assert.ok(flatten(section(text, 'Install')).includes(`cost ${build}`), 'the quickstart states the cost of a build of the summary');
+  const max = full.rows.find((r) => /the committed map/.test(r[0]));
+  assert.ok(flatten(cost).includes(`took ${max[column(full.header, 'With skill')]}`), 'the cost of the committed map is the full table\'s');
+};
+
+const checkPrivacy = (text) => {
+  const privacy = flatten(section(text, 'Privacy'));
+  for (const [name, re] of [
+    ['what stays local', /stays on your machine.*scripts.*no network request/i],
+    ['that agents send code to the model', /agents send code to the model/i],
+    ['what --db connects to', /`--db` connects to.*database named by the DSN you pass.*information_schema.*never rows/i],
+    ['that the model sees the DSN', /the model sees it/i],
+    ['what --publish uploads', /`--publish` uploads.*HTML map.*artifact/i],
+    ['that nothing is uploaded without it', /Without `--publish`, nothing is uploaded/i],
+  ]) assert.match(privacy, re, `the Privacy section says ${name}`);
+};
+// "No network request" is a claim about scripts/: no script imports a network module or calls fetch.
+const NETWORK = /from '(?:node:)?(?:https?|http2|net|tls|dgram|dns)'|(?:require|import)\('(?:node:)?(?:https?|http2|net|tls|dgram|dns)'\)|^(?!\s*(?:\/\/|\*)).*(?<![\w.$])fetch\(|['"](?:ls-remote|fetch)['"]/m;
+const scriptsWithNetwork = () =>
+  readdirSync(join(ROOT, 'scripts'), { recursive: true })
+    .map((f) => String(f))
+    .filter((f) => f.endsWith('.mjs') && !f.includes('prescan')) // the prescan extractors hold the names of calls they look for
+    .filter((f) => NETWORK.test(readFileSync(join(ROOT, 'scripts', f), 'utf8')));
+
+const checkVendored = (text) => {
+  const req = flatten(section(text, 'Requirements'));
+  assert.ok(req.includes('assets/viewer/elk.bundled.js') && existsSync(join(ROOT, 'assets', 'viewer', 'elk.bundled.js')), 'the vendored bundle is named by its path');
+  assert.match(req, /minified/, 'it is said to be minified');
+  assert.match(req, /EPL-2\.0/, 'its license is named');
+  assert.match(req, /Why it is vendored:\*\* .*no `npm install`/, 'the reason it is vendored is given');
+  const notice = readFileSync(join(ROOT, 'assets', 'viewer', 'ELK-NOTICE.md'), 'utf8');
+  const version = notice.match(/\| Version \| (\d+\.\d+\.\d+)/)?.[1];
+  assert.ok(version && req.includes(version), 'the version is the one of ELK-NOTICE.md');
+};
+
+test('r16 the README opens with the pitch, the link row with the live demo, at most five badges and a light and dark picture linked to the demo; the install lines and /archmap:build are in the first 60 lines', () => {
+  const text = readReadme();
+  checkHero(text);
+  checkInstall(text);
+  assert.throws(() => checkHero(text.replace(`[Live demo](${DEMO})`, '[Live demo](#x)')), /names the live demo/);
+  assert.throws(() => checkHero(text.replace(`<a href="${DEMO}">`, '<a href="#x">')), /links to the live demo/);
+  assert.throws(() => checkHero(text.replace('srcset="docs/media/graph-dark.png"', 'srcset="x.png"')), /dark source/);
+  assert.throws(() => checkHero(text.replace(/alt="[^"]+"/, 'alt=""')), /alt text/);
+  const badge = text.match(/^\[!\[CI\].*$/m)[0];
+  assert.throws(() => checkHero(text.replace(badge, `${badge}\n${badge}\n${badge}`)), /one to five badges/);
+  assert.throws(() => checkInstall(text.replace('## Install', `${'\n'.repeat(40)}## Install`)), /first 60 lines/);
+  assert.throws(() => checkInstall(text.replace(INSTALL_LINES[1], '/plugin install other')), /two marketplace lines/);
+});
+
+test('r17 every cell of the comparison is the cell of docs/design.md section 14.1 or is backed by BENCHMARK.md, with the date and the sources and no star count', () => {
+  const text = readReadme();
+  checkComparison(text);
+  assert.throws(() => checkComparison(text.replace('no (force layout)', 'no')), /graphify: the Stable layout cell/);
+  assert.throws(() => checkComparison(text.replace('| cc-', '| x').replace('[knossos]', '[knossos2]')), /has knossos/);
+  assert.throws(() => checkComparison(text.replace('## Why archmap\n', '## Why archmap\n\n90k★\n')), /star counts/);
+  // the two benchmarked rows: an altered cell, and a BENCHMARK.md that no longer says what a cell claims
+  assert.throws(() => checkComparison(text.replace('| paths in element descriptions | no |', '| paths in element descriptions | yes |')), /oh-my-mermaid: the Issues overlay cell/);
+  assert.throws(() => checkComparison(text.replace('| no | n/s | no diagram |', '| no | yes | no diagram |')), /cc-codemaps: the Incremental cell/);
+  const benchmark = readFileSync(join(EVALS_DIR, 'BENCHMARK.md'), 'utf8');
+  assert.throws(() => checkComparison(text, undefined, benchmark.replace('No candidate produces an issues layer', 'It is one run')), /words behind the Issues overlay cell/);
+  assert.throws(() => checkComparison(text, undefined, benchmark.replace('It renders no diagram', 'It draws')), /words behind the Stable layout cell/);
+});
+
+test('r18 the README keeps a three-row cost summary that links the full table of the evals README and states its figures', () => {
+  const text = readReadme();
+  checkCostSummary(text);
+  assert.throws(() => checkCostSummary(text.replace('| 2.40 to 2.61 USD |', '| 2.00 to 2.61 USD |')), /With the skill is the range/);
+  assert.throws(() => checkCostSummary(text.replace('cost 1.16 to 1.65 USD', 'cost 1.00 USD')), /quickstart states/);
+  assert.throws(() => checkCostSummary(text.replaceAll('evals/README.md#what-a-build-costs', 'evals/README.md')), /links the full table/);
+});
+
+test('r19 the Privacy section says what stays local, that agents send code to the model, what --db connects to and what --publish uploads, and no script opens a network connection', () => {
+  const text = readReadme();
+  checkPrivacy(text);
+  for (const [from, name] of [['agents send\ncode to the model', /agents send code/], ['no network request', /stays local/], ['`--db` connects to', /--db connects/], ['`--publish` uploads', /--publish uploads/]]) {
+    assert.ok(text.includes(from), `the README carries ${from}`);
+    assert.throws(() => checkPrivacy(text.replace(from, 'x')), name);
+  }
+  assert.deepEqual(scriptsWithNetwork(), [], 'no script imports a network module, calls fetch or runs a git network command');
+});
+
+test('r20 the README names the vendored minified ELK bundle with its version, its license and why it is vendored', () => {
+  const text = readReadme();
+  checkVendored(text);
+  assert.throws(() => checkVendored(text.replaceAll('EPL-2.0', 'a license')), /its license/);
+  assert.throws(() => checkVendored(text.replace('Why it is vendored', 'Note')), /reason it is vendored/);
+});
+
+// --- r21: the always-on token cost has a record in the repo ----------------------------------------------------------
+// The figures are the output of `claude plugin details`, which the suite cannot run; the check holds the README to the
+// recorded total, the record to its own rows and the rows to the components on disk.
+const checkAlwaysOn = (text, evalsReadme = readEvalsReadme()) => {
+  const record = section(evalsReadme, 'Always-on token cost');
+  const total = Number(flatten(record).match(/(\d+) tokens in total/)?.[1]);
+  const { rows } = table(record, 'Component');
+  const names = (dir) => readdirSync(join(ROOT, dir)).map((f) => f.replace(/\.md$/, ''));
+  assert.deepEqual(rows.map((r) => r[0].replaceAll('`', '')).sort(), ['skills', 'agents', 'commands'].flatMap(names).sort(), 'one row per skill, agent and command');
+  const sum = rows.reduce((n, r) => n + Number(r[1]), 0);
+  assert.ok(Math.abs(sum - total) <= 5 * rows.length, `the rows add up to ${sum}, the total ${total} within their rounding to tens`);
+  const adds = flatten(section(text, 'What it adds'));
+  assert.equal(Number(adds.match(/about (\d+) tokens in every session/)?.[1]), Math.round(total / 10) * 10, 'the README states the recorded total, rounded to tens');
+  assert.ok(adds.includes('](skills/architecture-map/evals/README.md#always-on-token-cost)'), 'the README links the record');
+};
+
+test('r21 the always-on token cost of the README is the total recorded in the evals README, whose rows are the components on disk', () => {
+  const text = readReadme();
+  const evals = readEvalsReadme();
+  checkAlwaysOn(text);
+  assert.throws(() => checkAlwaysOn(text.replace('about 970 tokens', 'about 500 tokens')), /states the recorded total/);
+  assert.throws(() => checkAlwaysOn(text, evals.replace('| `architecture-map` | 310 |', '| `architecture-map` | 110 |')), /rows add up/);
+  assert.throws(() => checkAlwaysOn(text, evals.replace('| `update` | 50 |\n', '')), /one row per skill/);
 });

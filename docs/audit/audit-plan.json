@@ -42819,40 +42819,50 @@
             "severity": "low",
             "file": "tools/capture-media.mjs:41,54-61 (docs/media/sequence.png)",
             "issue": "The sequence shot is a weak piece of README proof. The 'Build, part 1' sequence is stepped to step 2 of 9 on a 1600x900 viewport. The graph shows at 72% and its bottom is cut off. Every node except one is faded, so the PLATFORM and BROWSER boxes are clipped. FIT does not bring the whole drawing into the frame.",
-            "resolution": "Hide or shrink the step panel, or take a taller or clipped region, so the highlighted path and its neighbours are fully in frame. Alternatively step to a frame with more lit nodes. Cosmetic, so it can join the phase cleanup task.",
-            "fixTask": "P23.6-n05"
+            "resolution": "fixed in P23.6-n05 (d6ff43236e86): Hide or shrink the step panel, or take a taller or clipped region, so the highlighted path and its neighbours are fully in frame. Alternatively step to a frame with more lit nodes. Cosmetic, so it can join the phase cleanup task.",
+            "fixTask": "P23.6-n05",
+            "commit": "d6ff43236e86",
+            "status": "fixed"
           },
           {
             "id": "P23-R7",
             "severity": "low",
             "file": "docs/media/er.png",
             "issue": "The ER shot is at 100%, not fitted, and shows one full entity ('benchmark summary cell') plus the top of a second. No relation and no crow's-foot link is visible, so it does not show the ER view's value. The FIT step does not appear to take effect on the #er page.",
-            "resolution": "Fit the ER figure, or use a taller viewport, so that several entities and the relation between them are visible.",
-            "fixTask": "P23.6-n05"
+            "resolution": "fixed in P23.6-n05 (d6ff43236e86): Fit the ER figure, or use a taller viewport, so that several entities and the relation between them are visible.",
+            "fixTask": "P23.6-n05",
+            "commit": "d6ff43236e86",
+            "status": "fixed"
           },
           {
             "id": "P23-R8",
             "severity": "med",
             "file": "tools/capture-media.mjs:30-33,54; docs/media/data.png",
             "issue": "contradicts task clause: the task asks for \"data.png (CRUD or lineage)\". The committed data.png is neither. The self-map has no data access rows (`access: 0` at docs/architecture/architecture.model.json:12, and the viewer nav shows only Graph, ER, Sequences, Deployment and Trust). PICK_DATA therefore falls back to clicking the 'map-artifacts' store on the graph. The picture is a store detail panel under the architecture graph. It is not a CRUD matrix or a lineage view, and the README's \"what you get\" section would be showing the wrong thing. The CRUD branch of the script never runs against the committed model. The executor logged this as BUG-157-n05 and says it is open. Their claim that `data.png` is \"a real CRUD shot whenever the model has access rows\" is only true for models other than this one.",
-            "resolution": "Do not close BUG-157-n05 as accepted. Either give the self-map access rows so the CRUD tab appears, and regenerate data.png and the model through the normal build, or rework the shot into a real lineage view. If neither is feasible, the owner decides whether to narrow the task wording. Giving the self-map access rows changes model content, so ask the owner with AskUserQuestion. Also assert in tests/media.test.mjs that data.png was taken from the CRUD tab, or that the store fallback was chosen deliberately, so the gap cannot pass silently.",
-            "fixTask": "P23.6-n05"
+            "resolution": "fixed in P23.6-n05 (d6ff43236e86): Do not close BUG-157-n05 as accepted. Either give the self-map access rows so the CRUD tab appears, and regenerate data.png and the model through the normal build, or rework the shot into a real lineage view. If neither is feasible, the owner decides whether to narrow the task wording. Giving the self-map access rows changes model content, so ask the owner with AskUserQuestion. Also assert in tests/media.test.mjs that data.png was taken from the CRUD tab, or that the store fallback was chosen deliberately, so the gap cannot pass silently.",
+            "fixTask": "P23.6-n05",
+            "commit": "d6ff43236e86",
+            "status": "fixed"
           },
           {
             "id": "P23-R9",
             "severity": "low",
             "file": "tests/media.test.mjs:50; tools/capture-media.mjs:54",
             "issue": "m1 only checks that the data shot has `prepare: 'data'`, and m2 only checks size and byte limits. Nothing in the tests would fail if data.png showed neither CRUD nor lineage, which is its current state. PICK_DATA returns 'crud' or 'store' but captureViewer discards that value.",
-            "resolution": "Have captureViewer or captureAll report which branch was taken, for example the PICK_DATA return value in `written`. Then have m3 assert the branch against whether the model has access rows.",
-            "fixTask": "P23.6-n05"
+            "resolution": "fixed in P23.6-n05 (d6ff43236e86): Have captureViewer or captureAll report which branch was taken, for example the PICK_DATA return value in `written`. Then have m3 assert the branch against whether the model has access rows.",
+            "fixTask": "P23.6-n05",
+            "commit": "d6ff43236e86",
+            "status": "fixed"
           },
           {
             "id": "P23-R10",
             "severity": "low",
             "file": "docs/media/sequence.png",
             "issue": "The shot is cut off at the bottom: the played graph is at 72%, and the PLATFORM and BROWSER zones and the lower nodes are clipped. The non-active nodes are faded. This is a cosmetic matter for the README and changes no assertion.",
-            "resolution": "Batch it into the phase's cosmetic cleanup task. Optionally take the shot at a taller viewport, or scroll or fit so the active step and its neighbours are fully visible.",
-            "fixTask": "P23.6-n05"
+            "resolution": "fixed in P23.6-n05 (d6ff43236e86): Batch it into the phase's cosmetic cleanup task. Optionally take the shot at a taller viewport, or scroll or fit so the active step and its neighbours are fully visible.",
+            "fixTask": "P23.6-n05",
+            "commit": "d6ff43236e86",
+            "status": "fixed"
           },
           {
             "id": "P23-R11",
@@ -43137,9 +43147,44 @@
             "file": "docs/media/data.png",
             "issue": "The data picture is the page from the section top down to the bottom of the viewport. The lower third shows the 'Coverage and sources' tables, which sell nothing, and the matrix does not fill the frame. The ER and lineage shots use foot-of-drawing framing. The data shot has no 'foot', so it does not.",
             "resolution": "Give the data shot a foot at the CRUD detail panel, or crop it above the coverage section. Cosmetic: batch it into the cleanup task."
+          },
+          {
+            "id": "P23-R49",
+            "severity": "low",
+            "file": "README.md:127-129",
+            "issue": "The 'about 970 tokens' always-on cost cites the output of `claude plugin details archmap` for 1.4.0 (Claude Code 2.1.352). No tracked file, evidence profile or test holds that figure, and the writer admits 'No test re-derives it'. It is a number nobody can check from the repo, in a README that otherwise has every figure checked against evidence. It also goes stale when the descriptions change.",
+            "resolution": "Record the measurement in a tracked evidence file and have a README test compare the figure against it. Or give it as a dated, versioned observation that a test pins to the plugin version."
+          },
+          {
+            "id": "P23-R50",
+            "severity": "low",
+            "file": "README.md:131-140",
+            "issue": "The cost summary's 'Update of this repository's map: three runs 0.80 to 1.16 USD' includes run 6. That run left 18 of 47 nodes without an edge and was not committed (evals README row). The README row gives no hint of that, so 1.16 USD reads as a cost of a good update. The writer's own note says the caveat is only in the evals README.",
+            "resolution": "Add a short note to the summary row or the paragraph under it, such as 'one of the three left nodes without an edge', and link the evals README caveat."
+          },
+          {
+            "id": "P23-R51",
+            "severity": "low",
+            "file": "README.md:5-6, 14-20",
+            "issue": "The hero link row and the linked picture point at https://aleksandarbisevac.github.io/claude-archmap/, which returned 404 when the writer checked. Pages is not deployed by this diff. The first screen of the README has a dead primary link until the Pages task lands.",
+            "resolution": "Confirm that a later phase task deploys Pages before the phase signs off. Do not release the README alone."
+          },
+          {
+            "id": "P23-R52",
+            "severity": "low",
+            "file": "README.md:5,10-17",
+            "issue": "The link row's \"Live demo\" and the hero picture both point to https://aleksandarbisevac.github.io/claude-archmap/. I fetched it and got HTTP 404. .github/workflows/pages.yml exists in the tree, but the site is not deployed yet. The executor's writerClaim says this 404 has no bug id. The task text and r16 require this exact URL, so the diff is right to use it. Until Pages is deployed, the first link on the page is dead.",
+            "resolution": "Log the 404 as a bug with an id. Fix it in the Pages task: set the repository's Pages source to GitHub Actions and run pages.yml on main. Re-check that the URL returns 200 before phase sign-off."
+          },
+          {
+            "id": "P23-R53",
+            "severity": "low",
+            "file": "skills/architecture-map/evals/README.md:340-362; README.md:126-130; tests/readme.test.mjs (r21)",
+            "issue": "The always-on figures (972 tokens in total, with per-component rows) are attributed to `claude --plugin-dir <clone> plugin details archmap` run on 2026-12-18 with Claude Code 2.1.352. Nothing in the repo or the test can verify that. r21 only checks that the README matches the recorded total, that the rows add up, and that the rows match the components on disk. The README's \"about 970 tokens\" therefore rests on a transcription I could not check.",
+            "resolution": "Keep the claim, but state in the record that it is a manual measurement. Re-measure it when the plugin version changes."
           }
         ],
-        "outcome": "[findings: 48 - 0 high, 3 med, 45 low; 10 with a recorded fix commit]"
+        "outcome": "[findings: 53 - 0 high, 3 med, 50 low; 15 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -44568,7 +44613,7 @@
         {
           "id": "P23.4",
           "title": "README: hero, quickstart, what you get, comparison, privacy and collapsed reference",
-          "status": "pending",
+          "status": "in_progress",
           "description": "BUG-148-1t1 and BUG-149-1t1, and the README rewrite of the research report. Order: (1) hero: name, the pitch (Architecture maps your agent cannot make up: every component, relation and table cites file:line; one offline HTML file, refreshed from git diffs), a link row (Live demo, Install, How it works, Changelog), badges for CI, release, license and Node >= 18 zero deps, and a picture element (graph-dark/graph-light from docs/media) linked to the live demo; (2) Quickstart: the two install lines, then /archmap:build, what it writes and what it costs on the balanced profile, from the measured figures already in the README; (3) What you get: five short bullets with small images (graph with evidence, ER, sequences played on the graph, CRUD and lineage, Explorer); (4) Why archmap: a dated, feature-only comparison with the tools of docs/design.md section 14 and BENCHMARK.md, every cell from those sources, no star counts or claims not documented there; (5) What it adds: the commands table (kept, tests read it) plus the agents, the skill, the SessionStart hook and its always-on token cost; (6) Cost: three-row summary, full table moved to skills/architecture-map/evals/README.md; (7) Privacy: what runs locally, what is sent to the model by the agents, --db, --publish (BUG-148-1t1); (8) Requirements, the manual pipeline in a collapsed details block, the vendored ELK bundle (license, minified, why vendored, for the plugin directory review; BUG-149-1t1), Status and roadmap links, License. Plain, accurate wording; no marketing claims the repo cannot back. Close BUG-149-1t1 with this commit.",
           "files": [
             "README.md",
@@ -44593,14 +44638,14 @@
           "dependsOn": [
             "P23.6-n05"
           ],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-18T22:38:23Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -44608,8 +44653,425 @@
               "at": "2026-12-18T13:10:37Z",
               "text": "the committed viewer is a snapshot of the self-map at its meta.commit and its evidence links name that commit, so a README rewrite after it leaves every cited line valid; it is rewritten only by a map build",
               "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-18T22:38:25Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-18T22:38:23Z over scope 53e650259e32"
+            },
+            {
+              "at": "2026-12-18T22:43:07Z",
+              "text": "writer session 22ce55c6-19f5-49ce-bbab-3b8468484e41 round 0: total_cost_usd=2.2305234 (from its own result; stream P23.4.writer.20261218T223827Z.70485.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T22:47:18Z",
+              "text": "drive mark: measured for the start of 2026-12-18T22:38:23Z: \"2026-12-18T22:47:15Z.aa844f:sha256-73be90e6763d3d3eb05c96830994b232\""
+            },
+            {
+              "at": "2026-12-18T22:47:21Z",
+              "text": "drive mark: measured for the start of 2026-12-18T22:38:23Z: \"2026-12-18T22:47:19Z.29c0c8:sha256-e24d83d0e7a73e8a23bbfcea0d21f9be\""
+            },
+            {
+              "at": "2026-12-18T22:47:26Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-18T22:38:23Z over round {\"at\":\"2026-12-18T22:47:24Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-18T22:48:12Z",
+              "text": "reviewer session 66fdcea6-8024-4eaf-b612-bb70d5396ce2 round 0: total_cost_usd=0.3012708 (from its own result; stream P23.4.reviewer.20261218T224728Z.74249.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T22:48:18Z",
+              "text": "drive mark: reviewSentBack for the start of 2026-12-18T22:38:23Z: {\"findings\":1,\"intent\":\"intent diverges\",\"resumed\":\"22ce55c6-19f5-49ce-bbab-3b8468484e41\",\"said\":\"P23.4's task review (med README.md:95-96; intent diverges) go to a resume of session 22ce55c6-19f5-49ce-bbab-3b8468484e41 (session 22ce55c6 was last active 5 min ago; the cache lives 60 min)\"}"
+            },
+            {
+              "at": "2026-12-18T22:49:09Z",
+              "text": "writer session 22ce55c6-19f5-49ce-bbab-3b8468484e41 round 0: total_cost_usd=2.5730674 (from its own result; stream P23.4.writer.20261218T224819Z.74858.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T22:49:12Z",
+              "text": "drive mark: spent for the start of 2026-12-18T22:38:23Z: \"2026-12-18T22:47:19Z.29c0c8\""
+            },
+            {
+              "at": "2026-12-18T22:53:23Z",
+              "text": "drive mark: measured for the start of 2026-12-18T22:38:23Z: \"2026-12-18T22:53:20Z.715335:sha256-5f52f605e03ed57f6868e4949cd9e7c5\""
+            },
+            {
+              "at": "2026-12-18T22:53:26Z",
+              "text": "drive mark: measured for the start of 2026-12-18T22:38:23Z: \"2026-12-18T22:53:24Z.b1dc3d:sha256-4d067e535d938500eec0611b86871a25\""
+            },
+            {
+              "at": "2026-12-18T22:53:31Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-18T22:38:23Z over round {\"at\":\"2026-12-18T22:53:29Z\",\"round\":2}"
+            },
+            {
+              "at": "2026-12-18T22:54:14Z",
+              "text": "reviewer session fa581d5f-2765-4ba7-8f3e-3289540b4d7c round 0: total_cost_usd=0.32330420000000004 (from its own result; stream P23.4.reviewer.20261218T225333Z.72621.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
             }
-          ]
+          ],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.4.20261218T223823Z.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-18T22:38:26Z"
+              },
+              {
+                "basis": "durationMs in session record P23.4.20261218T223823Z.0.jsonl",
+                "kind": "writer",
+                "ms": 277397,
+                "round": 1,
+                "startedAt": "2026-12-18T22:38:27Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T22:43:09Z",
+                "ms": 446,
+                "basis": "selectionMs in run 2026-12-18T22:47:15Z.aa844f's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T22:47:15Z.aa844f"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T22:43:10Z",
+                "ms": 245776,
+                "basis": "durationMs in run 2026-12-18T22:47:15Z.aa844f's record (run-test-gate --record)",
+                "runId": "2026-12-18T22:47:15Z.aa844f"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> start of run 2026-12-18T22:47:15Z.aa844f",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T22:43:09Z"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.4.20261218T223823Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-18T22:47:27Z"
+              },
+              {
+                "basis": "durationMs in session record P23.4.20261218T223823Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 41369,
+                "round": 1,
+                "startedAt": "2026-12-18T22:47:28Z"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.4.20261218T223823Z.1.jsonl",
+                "kind": "wait",
+                "ms": 2000,
+                "startedAt": "2026-12-18T22:48:17Z"
+              },
+              {
+                "basis": "durationMs in session record P23.4.20261218T223823Z.1.jsonl",
+                "kind": "writer",
+                "ms": 47553,
+                "round": 1,
+                "startedAt": "2026-12-18T22:48:19Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T22:49:14Z",
+                "ms": 444,
+                "basis": "selectionMs in run 2026-12-18T22:53:20Z.715335's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T22:53:20Z.715335"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T22:49:15Z",
+                "ms": 245358,
+                "basis": "durationMs in run 2026-12-18T22:53:20Z.715335's record (run-test-gate --record)",
+                "runId": "2026-12-18T22:53:20Z.715335"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> start of run 2026-12-18T22:53:20Z.715335",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T22:49:14Z"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.4.20261218T223823Z.reviewer.1.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-18T22:53:32Z"
+              },
+              {
+                "basis": "durationMs in session record P23.4.20261218T223823Z.reviewer.1.jsonl",
+                "kind": "reviewer",
+                "ms": 38655,
+                "round": 2,
+                "startedAt": "2026-12-18T22:53:33Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-18T22:38:23Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-18T22:38:23Z",
+            "dirtyPaths": 2,
+            "record": "c3fba20533361682b05b91f7cea25802"
+          },
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261218T223823Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "22ce55c6-19f5-49ce-bbab-3b8468484e41",
+              "record": ".claude/state/sessions/drive/P23.4.20261218T223823Z.0.jsonl",
+              "model": "claude-opus-5-5",
+              "cost": 2.2305234,
+              "stream": ".claude/state/sessions/P23.4.writer.20261218T223827Z.70485.jsonl",
+              "head": "d6ff43236e867edbc03d25143c2f0aa144bb0eea",
+              "startedAt": "2026-12-18T22:38:27Z",
+              "ms": 277397
+            },
+            {
+              "role": "reviewer",
+              "start": "20261218T223823Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "66fdcea6-8024-4eaf-b612-bb70d5396ce2",
+              "record": ".claude/state/sessions/drive/P23.4.20261218T223823Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.3012708,
+              "stream": ".claude/state/sessions/P23.4.reviewer.20261218T224728Z.74249.jsonl",
+              "head": "d6ff43236e867edbc03d25143c2f0aa144bb0eea",
+              "startedAt": "2026-12-18T22:47:28Z",
+              "ms": 41369
+            },
+            {
+              "role": "writer",
+              "start": "20261218T223823Z",
+              "seq": 1,
+              "round": 0,
+              "sessionId": "22ce55c6-19f5-49ce-bbab-3b8468484e41",
+              "record": ".claude/state/sessions/drive/P23.4.20261218T223823Z.1.jsonl",
+              "model": "claude-opus-5-5",
+              "cost": 2.5730674,
+              "stream": ".claude/state/sessions/P23.4.writer.20261218T224819Z.74858.jsonl",
+              "head": "d6ff43236e867edbc03d25143c2f0aa144bb0eea",
+              "startedAt": "2026-12-18T22:48:19Z",
+              "ms": 47553
+            },
+            {
+              "role": "reviewer",
+              "start": "20261218T223823Z",
+              "seq": 1,
+              "round": 0,
+              "sessionId": "fa581d5f-2765-4ba7-8f3e-3289540b4d7c",
+              "record": ".claude/state/sessions/drive/P23.4.20261218T223823Z.reviewer.1.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.32330420000000004,
+              "stream": ".claude/state/sessions/P23.4.reviewer.20261218T225333Z.72621.jsonl",
+              "head": "d6ff43236e867edbc03d25143c2f0aa144bb0eea",
+              "startedAt": "2026-12-18T22:53:33Z",
+              "ms": 38655
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-18T22:53:24Z.b1dc3d",
+            "status": "passed",
+            "durationMs": 152,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no command ran, so nothing here counted a check",
+              "treeMutated": null,
+              "treeBasis": "no command ran, so the tree was not bracketed",
+              "coverage": null,
+              "coverageBasis": "no command ran, so no runner named a path here; the run named above is where that question was asked"
+            },
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:06c5d2bd6b2d86ddec7f7897d9d664277f667c350d52035de2e1966e62db54a8",
+            "verdictSource": "reused",
+            "reusedFrom": {
+              "runId": "2026-12-18T22:53:20Z.715335",
+              "ts": "2026-12-18T22:53:20Z",
+              "status": "passed"
+            },
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+            "selectionMs": 0,
+            "at": "2026-12-18T22:53:24Z",
+            "machine": "this run had the machine to itself",
+            "repeatedRun": {
+              "runId": "2026-12-18T22:53:20Z.715335",
+              "startedAt": "2026-12-18T22:49:15Z",
+              "durationMs": 245358,
+              "selectionMs": 444,
+              "status": "passed",
+              "failed": [],
+              "reuseKey": "1:sha256:06c5d2bd6b2d86ddec7f7897d9d664277f667c350d52035de2e1966e62db54a8",
+              "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+              "gateSource": "task",
+              "banners": [
+                "NO OVERLAP WITH THIS WORK"
+              ],
+              "machine": "this run had the machine to itself",
+              "launch": "2026-12-18T22:49:14Z-80ef459e",
+              "gateReach": {
+                "gaps": [
+                  {
+                    "path": "README.md",
+                    "why": "no suite reaches it by the affected-test derivation's reading - its recorded listing, its import graph and its walks",
+                    "suites": []
+                  },
+                  {
+                    "path": "skills/architecture-map/evals/README.md",
+                    "why": "no suite reaches it by the affected-test derivation's reading - its recorded listing, its import graph and its walks",
+                    "suites": []
+                  },
+                  {
+                    "path": "tests/readme.test.mjs",
+                    "why": "the affected-test derivation cannot say which suite reaches it",
+                    "suites": [],
+                    "cause": "unrecognised: no arm reads tests/readme.test.mjs - no related listing answered for it, and it is not Python, [truncated]"
+                  }
+                ]
+              },
+              "observations": {
+                "ranTotal": null,
+                "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+                "treeMutated": [],
+                "treeBasis": "git described the tree before and after",
+                "coverage": [],
+                "coverageBasis": "the runner named 167 path(s); the work under test declares 3 file(s); 2 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 157 more; declared but not named by the run: README.md, skills/architecture-map/evals/README.md, tests/readme.test.mjs; breadth: the run named 17 suite path(s) and this task declares 3 file(s), and 17 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/bench/layout.bench.mjs, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json and 12 more) - this gate asks more than the task changed; that is reported, not refused"
+              },
+              "recorderHeld": true,
+              "via": "cli",
+              "attempt": 1,
+              "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+              "at": "2026-12-18T22:53:20Z",
+              "testedState": {
+                "head": "d6ff432",
+                "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+                "scopeDigest": "sha256:e41d6748fe9bc07cda0bcbc9775133fa2ccf7749c22b522f5a6a44c191bc50bc",
+                "scopeBasis": "3 declared file(s); 3 read, 0 missing",
+                "scopeListDigest": "sha256:abc1bd1ac75d799ae32b20f965f560b88b22e96a36c2593d98d172ab54c2867e",
+                "dirtyDigest": "sha256:c5e09022be8c2c43536b50ecbf707ec32481d07fdb47a32525745bc7a81bf0a2",
+                "dirtyBasis": "git described the tree before the run; 5 dirty path(s)"
+              },
+              "steps": [
+                {
+                  "name": "test",
+                  "exit": 0,
+                  "ran": null,
+                  "measured": "not-knowable",
+                  "durationMs": 245297,
+                  "suiteReader": "none",
+                  "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+                }
+              ]
+            },
+            "sharedWithRepeated": [
+              "banners",
+              "gateReach",
+              "steps"
+            ],
+            "replacedLaunches": [
+              {
+                "runId": "2026-12-18T22:53:20Z.715335",
+                "launch": "2026-12-18T22:49:14Z-80ef459e",
+                "status": "passed",
+                "at": "2026-12-18T22:53:20Z"
+              },
+              {
+                "runId": "2026-12-18T22:47:15Z.aa844f",
+                "launch": "2026-12-18T22:43:09Z-1eb00513",
+                "status": "passed",
+                "at": "2026-12-18T22:47:15Z"
+              }
+            ]
+          },
+          "testEvidence": {
+            "runId": "2026-12-18T22:53:24Z.b1dc3d",
+            "status": "passed",
+            "at": "2026-12-18T22:53:24Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-18T22:38:23Z",
+            "round": 2,
+            "at": "2026-12-18T22:53:29Z",
+            "scopeDigest": "sha256:e41d6748fe9bc07cda0bcbc9775133fa2ccf7749c22b522f5a6a44c191bc50bc",
+            "scope": [
+              "README.md",
+              "skills/architecture-map/evals/README.md",
+              "tests/readme.test.mjs"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches README.md, skills/architecture-map/evals/README.md, tests/readme.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P23.4 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [
+                "tests/readme.test.mjs: the README opens with a one-line pitch, a link row naming the live demo (https://aleksandarbisevac.github.io/claude-archmap/), install, how it works and changelog, at most five badges, and a picture element with light and dark sources from docs/media with alt text, linked to the demo; the Install section with the two marketplace lines and /archmap:build comes within the first 60 lines; a Privacy section names that agents send code to the model, what --db connects to and what --publish uploads, and what stays local; the vendored minified ELK bundle is named with its license and why it is vendored; the commands table checks stay; the full cost table lives in skills/architecture-map/evals/README.md and the README keeps a three-row summary linking it"
+              ],
+              "redFirst": {
+                "at": "2026-12-18T22:53:27Z",
+                "basis": "tests/readme.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+                "head": "d6ff43236e867edbc03d25143c2f0aa144bb0eea",
+                "status": "could-not-prove"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:b56b154ac2c3e3d16002f5c7a3bfa92a686b8c3fa9e93b8669f726efc4f2cebd\",\"dirtyDigest\":\"sha256:dcee000f44398de65e0be8e6ff2d231cb6f68accd7f7095c48b14ffb89769d72\",\"dirtyPaths\":{\"README.md\":\"76fc98ceb50a9512\",\"skills/architecture-map/evals/README.md\":\"0abecf7ff60a1da3\",\"tests/readme.test.mjs\":\"9e348cd1e6130cfa\"},\"head\":\"d6ff432\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"README.md\",\"skills/architecture-map/evals/README.md\",\"tests/readme.test.mjs\"],\"scopeDigest\":\"sha256:e41d6748fe9bc07cda0bcbc9775133fa2ccf7749c22b522f5a6a44c191bc50bc\",\"v\":2}",
+              "writerClaim": "I fixed both gaps the reviewer found, but I kept the two Issues overlay cells at `no` instead of changing them to `n/s`. The `readme`, `evals`, `manifest` and `benchmark` tests pass. I did not run the full suite, and the changes are uncommitted.\n\n**1. Issues overlay cells (README, \"Why archmap\")**\n- **Why `no` stays:** `BENCHMARK.md:71` says \"No candidate produces an issues layer\", and `oh-my-mermaid` and `cc-codemaps` were both candidates. The reviewer looked only at the two tool sections (lines 101-117), and this sentence is in \"Issue recall, outside the comparison\". The README defines `n/s` as \"not stated in the source\", so using it here would be wrong.\n- **What was missing:** nothing in the README or the tests showed where those cells came from. The README now says the benchmark records that neither tool produced an issues layer.\n- **Test added:** r17 now pins all twelve cells of the two rows. Each cell that makes a claim is tied to the `BENCHMARK.md` words behind it. The test fails if a cell changes or if those words disappear.\n\n**2. Always-on token figure had no source in the repo**\n- The evals README has a new section, \"Always-on token cost\". It records the command, date, versions, the 972-token total and a figure for each component. The README links to it.\n- The new test r21 checks three things: the README's figure matches the recorded total, the rows add up to it, and the rows match the skill, agents and commands on disk. It cannot re-run the `claude plugin details` estimate itself.\n\n**Dependants:** my earlier answers still hold. Of the files that depend on these three, only `README.md`, the evals README and `tests/readme.test.mjs` changed this round.\n\n**Still open:** the live demo returned 404 when I checked last round, and that has no bug id yet. BUG-148-1t1 and BUG-149-1t1 still need to be closed by the drive with the commit.\n\n{\"1\": {\"delivered\": true, \"file\": \"tests/readme.test.mjs\", \"line\": 945}}",
+              "diffPaths": [
+                "README.md",
+                "skills/architecture-map/evals/README.md",
+                "tests/readme.test.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [
+                "tests/readme.test.mjs: the README opens with a one-line pitch, a link row naming the live demo (https://aleksandarbisevac.github.io/claude-archmap/), install, how it works and changelog, at most five badges, and a picture element with light and dark sources from docs/media with alt text, linked to the demo; the Install section with the two marketplace lines and /archmap:build comes within the first 60 lines; a Privacy section names that agents send code to the model, what --db connects to and what --publish uploads, and what stays local; the vendored minified ELK bundle is named with its license and why it is vendored; the commands table checks stay; the full cost table lives in skills/architecture-map/evals/README.md and the README keeps a three-row summary linking it - no case id bound (`casesAdded[0]` is absent or not an id)"
+              ],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-18T22:38:23Z",
+            "at": "2026-12-18T22:54:16Z",
+            "return": {
+              "findings": [
+                {
+                  "id": 1,
+                  "severity": "low",
+                  "file": "README.md:5,10-17",
+                  "issue": "The link row's \"Live demo\" and the hero picture both point to https://aleksandarbisevac.github.io/claude-archmap/. I fetched it and got HTTP 404. .github/workflows/pages.yml exists in the tree, but the site is not deployed yet. The executor's writerClaim says this 404 has no bug id. The task text and r16 require this exact URL, so the diff is right to use it. Until Pages is deployed, the first link on the page is dead.",
+                  "resolution": "Log the 404 as a bug with an id. Fix it in the Pages task: set the repository's Pages source to GitHub Actions and run pages.yml on main. Re-check that the URL returns 200 before phase sign-off."
+                },
+                {
+                  "id": 2,
+                  "severity": "low",
+                  "file": "skills/architecture-map/evals/README.md:340-362; README.md:126-130; tests/readme.test.mjs (r21)",
+                  "issue": "The always-on figures (972 tokens in total, with per-component rows) are attributed to `claude --plugin-dir <clone> plugin details archmap` run on 2026-12-18 with Claude Code 2.1.352. Nothing in the repo or the test can verify that. r21 only checks that the README matches the recorded total, that the rows add up, and that the rows match the components on disk. The README's \"about 970 tokens\" therefore rests on a transcription I could not check.",
+                  "resolution": "Keep the claim, but state in the record that it is a manual measurement. Re-measure it when the plugin version changes."
+                }
+              ],
+              "preExisting": [],
+              "intent": {
+                "answer": "matches",
+                "note": "Each clause of the description is met in the diff. (1) Hero: `# archmap`, then the bold pitch \"Architecture maps your agent cannot make up: every component, relation and table cites file:line; one offline HTML file, refreshed from git diffs\", then the link row Live demo / Install / How it works / Changelog, four badges (CI, Release, License, Node >= 18 zero deps), and an `<a href=demo><picture>` with dark and light sources from docs/media. (2) \"Install and quickstart\" has the two marketplace lines, then `/archmap:build`, what it writes, and the balanced-profile cost of 1.16 to 1.65 USD, which matches evals 1, 4 and 5 in the full table. (3) \"What you get\" has five bullets, each with small images. (4) \"Why archmap\" is dated 2026-10-28 and cites design.md section 14 and BENCHMARK.md, with no star counts. r17 pins every non-archmap cell to design.md section 14.1 or to BENCHMARK.md. I checked the `#14-prior-art-research-results-2026-10-28` anchor against the heading at design.md:319. (5) \"What it adds\" keeps the commands table and adds the three agents, the skill, the hook and the always-on token cost. (6) \"Cost\" has three rows. The full table and the method section moved to the evals README under the same headings, and the cost-table checks were re-pointed at them. (7) \"Privacy\" covers what stays local, what is sent to the model, `--db` and `--publish`. I checked the local claims: the viewer asset has no http URLs, fetch calls or sockets, and r19 scans scripts/ for network use. (8) The README has Requirements, the manual pipeline in `<details>`, the vendored ELK subsection (path, version 0.12.0, EPL-2.0, why vendored, why minified, matching ELK-NOTICE.md), Status and roadmap, and License. I ran `node --test tests/readme.test.mjs` once: 23 of 23 pass. The executor's outcome is only the drive's generic filing text and says nothing wrong about the diff. Its writerClaim matches the diff: Issues overlay cells stay `no`, backed by BENCHMARK.md:71; r21 and the always-on section were added. The dependants hold. The commands-table check now reads \"What it adds\". The evals README gained sections but its earlier sections are unchanged. The CHANGELOG link, the `docs/architecture/archmap.html` link and the roadmap link all resolve. Closing BUG-148-1t1 and BUG-149-1t1 is the drive's job with the commit and is not visible in this diff.",
+                "missing": [],
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "The executor's basis is verbatim: \"tests/readme.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths\". No red run is recorded. r16 to r21 also carry their own assert.throws tamper cases, which show the checks can fail on an altered README. They are not a red run against the old README, so I do not grade this proved.",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project, so the question is not asked."
+              },
+              "verdict": "findings",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-18T22:38:23Z",
+                "round": 2,
+                "tag": "2026-12-18T22:38:23Z round 2 sha256:eb652792702565f4e9f4e3933698caf2acac32163cb7714fab6582345b962def",
+                "returnDigest": "sha256:a871bca102e3550e1b9eb1ce8b4fd048fcc8545e52393a702ccabbd6bf32094d"
+              }
+            }
+          }
         },
         {
           "id": "P23.5-n05",
@@ -45056,7 +45518,7 @@
         {
           "id": "P23.6-n05",
           "title": "Demo map of the example app: its committed build, ER, CRUD and lineage shots from it, and a second demo on Pages",
-          "status": "in_progress",
+          "status": "done",
           "description": "The orchestrator runs a headless /archmap:build of examples/bookshop and leaves its output in examples/bookshop/docs/architecture/ (a task note gives the figures); never re-run a build or hand-edit the model. Then: (1) tools/capture-media.mjs takes er.png (fitted, every entity readable), data.png (the CRUD matrix tab) and a lineage shot from the bookshop map, and reports which branch each data shot took; tests/media.test.mjs asserts data.png came from the CRUD tab (P23-R8, P23-R9). (2) Retake the self-map shots so they sell: graph-light.png and graph-dark.png on the richest overview view, fitted; sequence.png fitted with the active step and its neighbours fully visible (P23-R6, P23-R10); er.png fitted (P23-R7). Keep each under 600 KB. (3) The Pages workflow also publishes the bookshop viewer at _site/demo/index.html, and the landing page links both: 'archmap mapping itself' and 'a sample app with a database'. tests/site.test.mjs covers the second demo.",
           "files": [
             "examples/bookshop/docs/architecture",
@@ -45098,14 +45560,17 @@
           ],
           "attempts": 2,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "d6ff43236e86",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches .github/workflows/pages.yml, docs/media/data.png, docs/media/er.png, docs/media/explorer.png, docs/media/graph-dark.png, docs/media/graph-light.png, docs/media/lineage.png, docs/media/sequence.png, docs/media/social-card.png, site/index.html, site/site.css, tests/examples.test.mjs, tests/fixtures/repos/bookshop/docs/architecture/architecture.files.json, tests/fixtures/repos/bookshop/docs/architecture/architecture.layout.json, tests/fixtures/repos/bookshop/docs/architecture/architecture.model.json, tests/fixtures/repos/bookshop/docs/architecture/archmap.html, tests/media.test.mjs, tests/site.test.mjs, tools/capture-media.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P23.6-n05 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-18T22:22:20Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-18T22:38:21Z",
+          "verifiedBy": [
+            "tests/media.test.mjs: data.png is taken from the CRUD tab of the bookshop map, and the capture reports the branch it took",
+            "tests/site.test.mjs: the Pages workflow publishes examples/bookshop/docs/architecture/archmap.html as demo/index.html and the landing page links it"
+          ],
           "notes": [
             {
               "at": "2026-12-18T17:17:53Z",
@@ -45219,17 +45684,17 @@
                 "ms": 52161,
                 "round": 1,
                 "startedAt": "2026-12-18T22:37:19Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit d6ff43236e86",
+                "kind": "commit",
+                "ms": 918,
+                "startedAt": "2026-12-18T22:38:19Z"
               }
             ],
             "firstStartedAt": "2026-12-18T17:44:51Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-18T17:44:51Z",
-            "dirtyPaths": 2,
-            "record": "488ec16d79fef0592e055a17a23e8227"
-          },
           "sessions": [
             {
               "role": "writer",
@@ -45644,6 +46109,18 @@
                 "returnDigest": "sha256:9e948e9a53c16c2644db2a9275e63bdd905333746e0ed979046f98cd4abe12fa"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "d6ff43236e86",
+            "at": "2026-12-18T22:38:21Z",
+            "basis": "a fix task for P23-R8, P23-R9, P23-R6, P23-R7, P23-R10: the phase review raised the finding, and the fix's own diff was read by the task's reviewer, filed for the round it holds before the close"
+          },
+          "redFirst": {
+            "at": "2026-12-18T22:37:13Z",
+            "basis": "tests/media.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths; tests/site.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+            "head": "5c466acbe6b2a138ce779cf8f444c2a328e15446",
+            "status": "could-not-prove"
           }
         },
         {
@@ -59789,7 +60266,7 @@
     {
       "id": "BUG-157-n05",
       "title": "Media: data.png is a data-store detail, not a CRUD or lineage view",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "med",
       "reportedAt": "2026-12-18T16:58:11Z",
       "reportedBy": null,
@@ -59802,7 +60279,7 @@
         "docs/media/data.png"
       ],
       "taskId": "P23.6-n05",
-      "fixedIn": null,
+      "fixedIn": "d6ff43236e86",
       "notes": null
     },
     {
