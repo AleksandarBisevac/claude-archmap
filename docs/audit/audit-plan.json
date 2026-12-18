@@ -38964,7 +38964,7 @@
     {
       "id": "P22",
       "title": "Quality: layout tests as invariants, layout split, perf benchmark",
-      "status": "in_progress",
+      "status": "done",
       "description": "",
       "desiredOutcome": "Layout tests assert invariants over several fixtures instead of exact counts of one fixture; CPU and work budgets move from the gate to a separate benchmark; scripts/layout.mjs is split into packing, routing, badges and drawing choice with a short design note; no behaviour change, golden outputs identical.",
       "testGate": [
@@ -38973,7 +38973,7 @@
       "blockedBy": [],
       "baseRef": "123b6ab4d4e59c4934d9a8f9d47894974c56793e",
       "branch": "audit/p22-quality-layout-tests-as-invari",
-      "mergedAt": null,
+      "mergedAt": "2026-12-18T12:06:22Z",
       "review": {
         "tool": null,
         "model": "sonnet",
@@ -42745,7 +42745,8 @@
         "runId": "2026-12-18T12:06:13Z.9f94c7",
         "status": "passed",
         "at": "2026-12-18T12:06:13Z"
-      }
+      },
+      "mergedHead": "375d302fd954a72e685387d3e2f248c88f43fbb5"
     }
   ],
   "fileIndex": {
