@@ -17,6 +17,10 @@ jobs:
         node: [18, 20, 22]
     steps:
       - uses: actions/checkout@v4
+        with:
+          # r15 asks git for the self-map commit's ancestry and the v1.4.0 tag, so it needs the full history
+          fetch-depth: 0
+          fetch-tags: true
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}

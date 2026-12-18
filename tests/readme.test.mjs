@@ -747,9 +747,29 @@ test('r14 the committed self-map has project archmap and the GitHub repoUrl, and
   assert.throws(() => checkSelfMapIdentity(model, `${html}<script type="application/json" id="archmap-issues">{"issues":[]}</script>`), /no issues overlay/);
 });
 
+// What r15 does with the clone it runs in: a clone with history runs the check; a shallow clone (or an export without
+// .git) skips it locally, but fails when CI is set, because a CI that cannot run r15 would never notice a stale commit.
+const selfMapHistoryVerdict = (isShallowOutput, ci) => {
+  if (isShallowOutput === 'false') return 'run';
+  return ci ? 'fail' : 'skip';
+};
+
 test('r15 the committed self-map commit is an ancestor of HEAD and not older than v1.4.0; the 1.1.0 commit fails the check', (t) => {
-  // a shallow clone (a CI checkout of depth 1) or an export without .git holds no history to ask
-  if (git('rev-parse', '--is-shallow-repository').stdout.trim() !== 'false') return t.skip('needs the full git history');
+  const verdict = selfMapHistoryVerdict(git('rev-parse', '--is-shallow-repository').stdout.trim(), process.env.CI);
+  assert.notEqual(verdict, 'fail', 'CI must check out the full history (fetch-depth: 0 with tags) so r15 runs instead of skipping');
+  if (verdict === 'skip') return t.skip('needs the full git history');
   checkSelfMapCommit(readCommittedModel().meta.commit);
   assert.throws(() => checkSelfMapCommit('549c3c35bb9e0815db4fc2c67b98d8d6b2f3598f'), /not older than v1\.4\.0/);
+});
+
+test('r15 fails on a shallow clone when CI is set, and ci.yml\'s checkout has fetch-depth 0', () => {
+  assert.equal(selfMapHistoryVerdict('true', 'true'), 'fail', 'a shallow clone fails r15 in CI');
+  assert.equal(selfMapHistoryVerdict('', 'true'), 'fail', 'a clone without history fails r15 in CI');
+  assert.equal(selfMapHistoryVerdict('true', undefined), 'skip', 'a shallow clone still skips r15 outside CI');
+  assert.equal(selfMapHistoryVerdict('true', ''), 'skip', 'an empty CI variable is not CI');
+  assert.equal(selfMapHistoryVerdict('false', 'true'), 'run', 'a full clone runs r15 in CI');
+  const ci = readFileSync(join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8');
+  const checkout = ci.match(/uses:\s*actions\/checkout@[^\n]*\n((?:[ \t]+[^\n]*\n?)*)/)?.[1] ?? '';
+  assert.match(checkout, /^\s*fetch-depth:\s*0\s*$/m, 'ci.yml checks out with fetch-depth: 0');
+  assert.match(checkout, /^\s*fetch-tags:\s*true\s*$/m, 'ci.yml checks out with tags');
 });

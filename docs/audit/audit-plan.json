@@ -42953,9 +42953,23 @@
             "file": "skills/architecture-map/SKILL.md:312; CHANGELOG.md:110; scripts/merge.mjs:110,2688",
             "issue": "Docs and comments now contradict the code. SKILL.md line 312 and CHANGELOG.md line 110 say `plan --update` 'briefs every area', reports `partitionChanged` and merges without `--areas`. The `merge.mjs` comments at lines 110 and 2688 describe a 'partition-changed update'. The diff removed the `partitionChanged` field and that behaviour. The changelog also has no Fixed entry for BUG-156. The skill text is read by the model that drives the plugin, so it may look for a field that is gone.",
             "resolution": "Update the SKILL.md line, the CHANGELOG entry (add a BUG-156 Fixed line) and the `merge.mjs` comments in the phase's cosmetic cleanup task. Log them with an id."
+          },
+          {
+            "id": "P23-R25",
+            "severity": "low",
+            "file": "tests/readme.test.mjs:772-774",
+            "issue": "The regex that isolates the checkout step captures every following line that starts with whitespace: `((?:[ \\t]+[^\\n]*\\n?)*)`. The next step, `      - uses: actions/setup-node@v4`, also starts with whitespace, so the match runs to the end of ci.yml. The `fetch-depth: 0` and `fetch-tags: true` assertions would pass if those keys sat under any later step, for example setup-node, and the checkout stayed at depth 1. The test's title and its message ('ci.yml checks out with fetch-depth: 0') claim more than it checks.",
+            "resolution": "Stop the capture at the next step marker, for example by matching lines indented deeper than the `- uses` line, or by splitting on /^\\s*- /m. Parse the first step's `with:` block, or add a negative case where the keys sit under a different step."
+          },
+          {
+            "id": "P23-R26",
+            "severity": "low",
+            "file": "tests/readme.test.mjs:758-760",
+            "issue": "The new test exercises only the helper `selfMapHistoryVerdict`, not r15's own wiring. If r15's `assert.notEqual(verdict, 'fail', ...)` line were removed or reverted to an unconditional skip, the helper cases would still pass. Only the ci.yml check, which is itself loose (finding 1), would still guard the change. The task says r15 must fail rather than skip when CI is set and the clone is shallow, and nothing exercises that behaviour end to end.",
+            "resolution": "Accept it, since r15 is a one-line wiring of the helper, or have r15 and the test share one function that returns the verdict and the failure message. Do not add a subprocess test for something this small."
           }
         ],
-        "outcome": "[findings: 24 - 0 high, 3 med, 21 low; 2 with a recorded fix commit]"
+        "outcome": "[findings: 26 - 0 high, 3 med, 23 low; 2 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -45865,7 +45879,7 @@
         {
           "id": "P23.9-n05",
           "title": "Fix BUG-156-n05: an update with no changed file and a changed partition does not brief every area",
-          "status": "in_progress",
+          "status": "done",
           "description": "When diffmap reports no changed file since the previous commit, plan --update must not brief explorers just because prescan's area partition differs from the previous model's: it carries the previous areas over and goes straight to finish and render (metadata and rendering refresh). When files did change, only the areas owning them are briefed, mapped through the previous model's ownership when the names differ.",
           "files": [
             "scripts/pipeline.mjs",
@@ -45889,14 +45903,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "ffb7f957e00f",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches scripts/pipeline.mjs, tests/pipeline.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P23.9-n05 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-18T18:35:04Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-18T18:47:56Z",
+          "verifiedBy": [
+            "tests/pipeline.test.mjs: plan --update --since HEAD on a fixture whose previous model has other area names briefs no area"
+          ],
           "bugId": "BUG-156-n05",
           "notes": [
             {
@@ -45986,17 +46002,17 @@
                 "ms": 30584,
                 "round": 1,
                 "startedAt": "2026-12-18T18:47:17Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit ffb7f957e00f",
+                "kind": "commit",
+                "ms": 745,
+                "startedAt": "2026-12-18T18:47:54Z"
               }
             ],
             "firstStartedAt": "2026-12-18T18:35:04Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-18T18:35:04Z",
-            "dirtyPaths": 2,
-            "record": "089c7ec766bd29830d7e3745189d7870"
-          },
           "sessions": [
             {
               "role": "writer",
@@ -46190,12 +46206,23 @@
                 "returnDigest": "sha256:d0e9414f49cc411703266d610936db7ea2da3911d5022663bbfd3e7f34a381ec"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "ffb7f957e00f",
+            "at": "2026-12-18T18:47:56Z"
+          },
+          "redFirst": {
+            "at": "2026-12-18T18:47:12Z",
+            "basis": "tests/pipeline.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+            "head": "909c4183b8c552653cbcada61913c90722558ef8",
+            "status": "could-not-prove"
           }
         },
         {
           "id": "P23.10-n05",
           "title": "CI checkout fetches full history so r15 runs in CI",
-          "status": "pending",
+          "status": "in_progress",
           "description": "r15 (the self-map commit is an ancestor of HEAD and not older than v1.4.0) skips on a shallow clone, and ci.yml checks out at depth 1, so it never runs in CI. Set fetch-depth: 0 with tags on the checkout, and make r15 fail rather than skip when CI is set and the clone is shallow.",
           "files": [
             ".github/workflows/ci.yml",
@@ -46218,14 +46245,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-18T18:47:58Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -46265,12 +46292,271 @@
               "at": "2026-12-18T17:50:20Z",
               "text": "its section names the committed model as a file; this task does not rebuild or rename it",
               "waives": "docs/design.md"
+            },
+            {
+              "at": "2026-12-18T18:48:00Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-18T18:47:58Z over scope 920eafc3a261"
+            },
+            {
+              "at": "2026-12-18T18:48:29Z",
+              "text": "writer session 39322463-b80a-418a-909a-6c0c843a1b80 round 0: total_cost_usd=0.1350669 (from its own result; stream P23.10-n05.writer.20261218T184801Z.47210.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T18:54:37Z",
+              "text": "drive mark: measured for the start of 2026-12-18T18:47:58Z: \"2026-12-18T18:54:36Z.5a3dd1:sha256-cfa19c85dca3cf88d3964d9d45fb1081\""
+            },
+            {
+              "at": "2026-12-18T18:54:42Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-18T18:47:58Z over round {\"at\":\"2026-12-18T18:54:40Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-18T18:55:10Z",
+              "text": "reviewer session d4923d0a-9909-42fc-904f-8bda2cbe83cf round 0: total_cost_usd=0.0777751 (from its own result; stream P23.10-n05.reviewer.20261218T185444Z.2397.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
             }
           ],
           "fixes": [
             "P23-R3",
             "P23-R4"
-          ]
+          ],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.10-n05.20261218T184758Z.0.jsonl",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T18:48:01Z"
+              },
+              {
+                "basis": "durationMs in session record P23.10-n05.20261218T184758Z.0.jsonl",
+                "kind": "writer",
+                "ms": 24447,
+                "round": 1,
+                "startedAt": "2026-12-18T18:48:01Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T18:48:30Z",
+                "ms": 382,
+                "basis": "selectionMs in run 2026-12-18T18:54:36Z.5a3dd1's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T18:54:36Z.5a3dd1"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T18:48:31Z",
+                "ms": 365001,
+                "basis": "durationMs in run 2026-12-18T18:54:36Z.5a3dd1's record (run-test-gate --record)",
+                "runId": "2026-12-18T18:54:36Z.5a3dd1"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.10-n05.20261218T184758Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T18:54:44Z"
+              },
+              {
+                "basis": "durationMs in session record P23.10-n05.20261218T184758Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 22631,
+                "round": 1,
+                "startedAt": "2026-12-18T18:54:44Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-18T18:47:58Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-18T18:47:58Z",
+            "dirtyPaths": 2,
+            "record": "b0128c450b5c97a142a270e1862e8863"
+          },
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261218T184758Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "39322463-b80a-418a-909a-6c0c843a1b80",
+              "record": ".claude/state/sessions/drive/P23.10-n05.20261218T184758Z.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.1350669,
+              "stream": ".claude/state/sessions/P23.10-n05.writer.20261218T184801Z.47210.jsonl",
+              "head": "ffb7f957e00ffe044ddc8261e49f01e02034d291",
+              "startedAt": "2026-12-18T18:48:01Z",
+              "ms": 24447
+            },
+            {
+              "role": "reviewer",
+              "start": "20261218T184758Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "d4923d0a-9909-42fc-904f-8bda2cbe83cf",
+              "record": ".claude/state/sessions/drive/P23.10-n05.20261218T184758Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.0777751,
+              "stream": ".claude/state/sessions/P23.10-n05.reviewer.20261218T185444Z.2397.jsonl",
+              "head": "ffb7f957e00ffe044ddc8261e49f01e02034d291",
+              "startedAt": "2026-12-18T18:54:44Z",
+              "ms": 22631
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-18T18:54:36Z.5a3dd1",
+            "status": "passed",
+            "durationMs": 365001,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+              "treeMutated": [],
+              "treeBasis": "git described the tree before and after",
+              "coverage": [
+                ".github/workflows/ci.yml"
+              ],
+              "coverageBasis": "the runner named 164 path(s); the work under test declares 3 file(s); 2 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 154 more; declared but not named by the run: tests/readme.test.mjs; breadth: the run named 16 suite path(s) and this task declares 3 file(s), and 16 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/bench/layout.bench.mjs, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json and 11 more) - this gate asks more than the task changed; that is reported, not refused"
+            },
+            "banners": [],
+            "recorderHeld": true,
+            "gateReach": {
+              "gaps": [
+                {
+                  "path": ".github/workflows/ci.yml",
+                  "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                  "suites": [
+                    "tests/fixtures/e2e/fragments/books.json",
+                    "tests/fixtures/e2e/fragments/express.json",
+                    "tests/fixtures/e2e/fragments/queues.json",
+                    "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                    "tests/fixtures/e2e/pipeline/fragments/root.json",
+                    "tests/fixtures/e2e/pipeline/fragments/src.json",
+                    "tests/fixtures/e2e/synth.json",
+                    "tests/fixtures/e2e/update/books.json"
+                  ]
+                },
+                {
+                  "path": "tests/readme.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/readme.test.mjs - no related listing answered for it, and it is not Python, [truncated]"
+                }
+              ]
+            },
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:90edd1b0a3895ca7e8a0269cdb364d3cf1db93871e3214e0b785bfcd3f8101e0",
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+            "startedAt": "2026-12-18T18:48:31Z",
+            "selectionMs": 382,
+            "at": "2026-12-18T18:54:36Z",
+            "testedState": {
+              "head": "ffb7f95",
+              "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+              "scopeDigest": "sha256:959a89cc40724ba95a64012c9496efb23c39c7983df581b61ca5ac638ea0e192",
+              "scopeBasis": "2 declared file(s); 2 read, 0 missing",
+              "scopeListDigest": "sha256:7ee0e97e67d9b6702f58e14985eb97d4c9f6c39aeff0f742130addc1a64c80b7",
+              "dirtyDigest": "sha256:537d65ca61548f1719812b182c674bba670b79bfbca4930337b1d9479a0524d6",
+              "dirtyBasis": "git described the tree before the run; 4 dirty path(s)"
+            },
+            "steps": [
+              {
+                "name": "test",
+                "exit": 0,
+                "ran": null,
+                "measured": "not-knowable",
+                "durationMs": 364922,
+                "suiteReader": "none",
+                "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+              }
+            ],
+            "machine": "this run had the machine to itself"
+          },
+          "testEvidence": {
+            "runId": "2026-12-18T18:54:36Z.5a3dd1",
+            "status": "passed",
+            "at": "2026-12-18T18:54:36Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-18T18:47:58Z",
+            "round": 1,
+            "at": "2026-12-18T18:54:40Z",
+            "scopeDigest": "sha256:959a89cc40724ba95a64012c9496efb23c39c7983df581b61ca5ac638ea0e192",
+            "scope": [
+              ".github/workflows/ci.yml",
+              "tests/readme.test.mjs",
+              "tests/readme.test.mjs"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches .github/workflows/ci.yml, tests/readme.test.mjs; red-first not-attempted. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P23.10-n05 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [
+                "tests/readme.test.mjs: r15 fails on a shallow clone when CI is set, and ci.yml's checkout has fetch-depth 0"
+              ],
+              "redFirst": {
+                "at": "2026-12-18T18:48:30Z",
+                "basis": "tests.mode regression: only a tdd task owes a red-first proof",
+                "head": "ffb7f957e00ffe044ddc8261e49f01e02034d291",
+                "status": "not-attempted"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:02aa51a99e56eceb61b8916c39913f6c7a0d775ec0fd5b22ea482a444cb6479c\",\"dirtyDigest\":\"sha256:c4e3803d3da646b1fc3b62428c1a57c2dec4e7549dcb73c934cf5e5e157cb9c3\",\"dirtyPaths\":{\".github/workflows/ci.yml\":\"baa27afbbe381302\",\"tests/readme.test.mjs\":\"f1dfb121aed62544\"},\"head\":\"ffb7f95\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\".github/workflows/ci.yml\",\"tests/readme.test.mjs\"],\"scopeDigest\":\"sha256:959a89cc40724ba95a64012c9496efb23c39c7983df581b61ca5ac638ea0e192\",\"v\":2}",
+              "writerClaim": "Both changes are in and pass. `node --test tests/readme.test.mjs` gives 17 pass, 0 fail, 0 skipped. With `CI=true`, both r15 tests pass.\n\n- `.github/workflows/ci.yml`: the checkout step now sets `fetch-depth: 0` and `fetch-tags: true`.\n- `tests/readme.test.mjs`: r15 no longer skips when `CI` is set and the clone has no full history. It fails with a message pointing at `fetch-depth: 0`. Outside CI it still skips as before.\n- The new test covers the decision and reads `ci.yml`'s checkout step. It asserts the shallow-in-CI fail, the local skip, the full-clone run, and `fetch-depth: 0` plus tags in the workflow.\n\n**Dependants of `.github/workflows/ci.yml`** (the 8 shown: `docs/architecture/architecture.files.json`, `architecture.model.json`, `archmap.html`, `tests/evals.test.mjs`, `tests/fileindex.test.mjs`, `tests/fixtures/glob-cases.json`, `tests/fixtures/golden/architecture.model.json` and `tests/prescan-core.test.mjs`). All are still correct. They depend on the workflow by path, and I only added `with:` options to the checkout step. The workflow's name, jobs, steps and test commands are unchanged, so none of their content or path references moved.\n\n**Dependants of `tests/readme.test.mjs`** (`docs/architecture/architecture.model.json`, `docs/architecture/archmap.html`, `README.md`, and `docs/architecture/architecture.files.json` by basename). All are still correct. I only changed r15's skip logic and added one test. The files it reads are not touched, and r15 still reads the committed model's commit.\n\n{\"1\": {\"delivered\": true, \"file\": \"tests/readme.test.mjs\", \"line\": 767}}",
+              "diffPaths": [
+                ".github/workflows/ci.yml",
+                "tests/readme.test.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [
+                "tests/readme.test.mjs: r15 fails on a shallow clone when CI is set, and ci.yml's checkout has fetch-depth 0 - no case id bound (`casesAdded[0]` is absent or not an id)"
+              ],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-18T18:47:58Z",
+            "at": "2026-12-18T18:55:11Z",
+            "return": {
+              "findings": [
+                {
+                  "id": 1,
+                  "severity": "low",
+                  "file": "tests/readme.test.mjs:772-774",
+                  "issue": "The regex that isolates the checkout step captures every following line that starts with whitespace: `((?:[ \\t]+[^\\n]*\\n?)*)`. The next step, `      - uses: actions/setup-node@v4`, also starts with whitespace, so the match runs to the end of ci.yml. The `fetch-depth: 0` and `fetch-tags: true` assertions would pass if those keys sat under any later step, for example setup-node, and the checkout stayed at depth 1. The test's title and its message ('ci.yml checks out with fetch-depth: 0') claim more than it checks.",
+                  "resolution": "Stop the capture at the next step marker, for example by matching lines indented deeper than the `- uses` line, or by splitting on /^\\s*- /m. Parse the first step's `with:` block, or add a negative case where the keys sit under a different step."
+                },
+                {
+                  "id": 2,
+                  "severity": "low",
+                  "file": "tests/readme.test.mjs:758-760",
+                  "issue": "The new test exercises only the helper `selfMapHistoryVerdict`, not r15's own wiring. If r15's `assert.notEqual(verdict, 'fail', ...)` line were removed or reverted to an unconditional skip, the helper cases would still pass. Only the ci.yml check, which is itself loose (finding 1), would still guard the change. The task says r15 must fail rather than skip when CI is set and the clone is shallow, and nothing exercises that behaviour end to end.",
+                  "resolution": "Accept it, since r15 is a one-line wiring of the helper, or have r15 and the test share one function that returns the verdict and the failure message. Do not add a subprocess test for something this small."
+                }
+              ],
+              "preExisting": [],
+              "intent": {
+                "answer": "matches",
+                "note": "Clause 1: 'Set fetch-depth: 0 with tags on the checkout'. ci.yml's `actions/checkout@v4` step now has `fetch-depth: 0` and `fetch-tags: true`. The name, jobs, matrix and test commands are unchanged. Clause 2: 'make r15 fail rather than skip when CI is set and the clone is shallow'. r15 now takes `selfMapHistoryVerdict(isShallowOutput, process.env.CI)`. It runs when the output is 'false', fails when CI is truthy, and skips otherwise. An empty CI variable counts as not CI. A missing `.git` gives an empty output, which fails in CI and skips locally, as the comment says. The claim matches the diff: the writerClaim says the checkout got both options, r15 fails in CI and skips locally, and one test was added. The outcome text is generic drive boilerplate, not a description of the change. I ran `CI=true node --test tests/readme.test.mjs` and got 17 pass, 0 fail, 0 skipped. The clone I ran in is not shallow, so the shallow-fail path was exercised only through the helper cases. The dependants listed (the architecture model, files and html, the other tests, README.md) are read by path or basename. The diff changes none of the files the tests read, and the self-map files are untouched. `pages.yml` has its own checkout and does not run the tests, so it is unaffected. The `CI` env check is the only new contract, and the new test pins it. The drive named a gap: no case id is bound to the one declared test. It is a drive-side binding gap and does not change the code verdict.",
+                "missing": [],
+                "redFirst": "not-attempted",
+                "redFirstBasis": "The executor filed 'tests.mode regression: only a tdd task owes a red-first proof', so none is owed. I did not see the test red. Read cold, it would fail on the unfixed code: `selfMapHistoryVerdict` is undefined there, and ci.yml has no `fetch-depth`. The test touches no network, mail or payment. It reads only the local ci.yml (readme.test.mjs:771).",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "`tests.gate` is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project, so the question does not apply."
+              },
+              "verdict": "findings",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-18T18:47:58Z",
+                "round": 1,
+                "tag": "2026-12-18T18:47:58Z round 1 sha256:443ce2e954ced82ebd77a4c1f09f0de412932b3452877cb1e3b95822d54d545f",
+                "returnDigest": "sha256:ed1a3cfb0e33779618ce2726c5b5039482d975a7dc1bbec705935621b778b35a"
+              }
+            }
+          }
         },
         {
           "id": "P23.11-n05",
@@ -52436,7 +52722,7 @@
     {
       "id": "BUG-156-n05",
       "title": "An update after a partition change briefs every area even when no file changed",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-18T16:42:58Z",
       "reportedBy": null,
@@ -52448,7 +52734,7 @@
         "scripts/pipeline.mjs"
       ],
       "taskId": "P23.9-n05",
-      "fixedIn": null,
+      "fixedIn": "ffb7f957e00f",
       "notes": null
     },
     {
