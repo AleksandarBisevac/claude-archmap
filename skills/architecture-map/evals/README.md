@@ -176,6 +176,8 @@ report lists them, and the models of runs 1 to 5 and of run 7 passed `validate.m
   release. It ran headlessly on a clone of this repository, like run 5. The area names had changed since run 5, so it
   re-explored every area. Its explorers stopped early and left 18 of the 47 nodes without an edge, which is tracked as
   BUG-153-n05, so its map was not committed and is not in this repository: its counts below are from its build report.
+  Since that fix the explorer follows the imports and callers of each node before it writes, and `pipeline.mjs finish`
+  has the explorers of thin areas sent again, once. No run in this table was made with it.
 - **Run 7** is a fresh `/archmap:build --profile max` (without `--issues`) at the same commit `8b60510`, run the same way,
   and is the committed map: its model, layout, file index and clean viewer are
   `docs/architecture/architecture.model.json`, `docs/architecture/architecture.layout.json`,
@@ -188,6 +190,10 @@ report lists them, and the models of runs 1 to 5 and of run 7 passed `validate.m
   URL, as `pipeline.mjs` has no option for the URL; the merge carried the URL into the new model, so its evidence links to
   GitHub. Against run 5 the map grew from 51 to 114 nodes and from 41 to 119 edges, by both the code added since 1.1.0
   and the deeper profile. It shows the jobs of `.github/workflows/ci.yml` as the nodes `ci-test` and `ci-test-test`. The run took 280 seconds and exited 0.
+  Its schema explorer left `schema-files`, `schema-model` and `schema-theme` without an edge, though `scripts/merge.mjs`,
+  `scripts/validate.mjs` and `scripts/render.mjs` read the schemas: it took those callers for another area's. The
+  explorer now has to emit such an edge (`from: "area:<id>"`, cited at the caller's line). The committed model is the
+  output of this run and is not edited by hand, so the edges come with the next build.
 
 | Build | Evidence | Cost | Orchestrator turns | Orchestrator max context | Opus | Sonnet | Nodes | Edges | Entities | Sequences | Views |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |

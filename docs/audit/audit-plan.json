@@ -42858,45 +42858,79 @@
             "severity": "low",
             "file": "tests/examples.test.mjs:43",
             "issue": "ex4 is marked `todo`, so the gate is green while the clause it asserts is false. A green recorded gate (runId 2026-12-18T17:34:58Z.32f59b) therefore says nothing about the 'self-map unchanged' requirement. Nothing fails if BUG-158-n05 stays open.",
-            "resolution": "Make BUG-158-n05 a fix task that must finish before phase sign-off, and un-todo ex4 in that task. The writer logged BUG-158-n05, BUG-159-n05 and BUG-160-n05 with no fix tasks yet, which findings.md does not accept as resolved."
+            "resolution": "Make BUG-158-n05 a fix task that must finish before phase sign-off, and un-todo ex4 in that task. The writer logged BUG-158-n05, BUG-159-n05 and BUG-160-n05 with no fix tasks yet, which findings.md does not accept as resolved.",
+            "fixTask": "P23.14-n05"
           },
           {
             "id": "P23-R13",
             "severity": "low",
             "file": "examples/bookshop (src/**, db/migrations/**)",
             "issue": "The writer's own claim says the app has not been type-checked and its SQL has not been run, and that nothing executes it. The readability and correctness of the demo are unverified by any command. I read services/orders.service.ts, payments.service.ts, handlers.ts, payment-provider.ts and 002_orders.sql. They are consistent with each other: `customerEmail` is selected at orders.repository.ts:48, foreign keys point at declared tables, and the OutOfStock rollback path is sound. I found no defect.",
-            "resolution": "Optional: one throwaway typecheck outside the repository before the demo ships. Not a blocker."
+            "resolution": "Optional: one throwaway typecheck outside the repository before the demo ships. Not a blocker.",
+            "fixTask": "P23.14-n05"
           },
           {
             "id": "P23-R14",
             "severity": "low",
             "file": "docs/audit/audit-plan.json (BUG-159-n05, BUG-160-n05)",
             "issue": "The writer reports that prescan extracts SQL tables only when the repository has Python files, and extracts `fetch` calls only when a frontend framework is detected. These affect the demo's ER and lineage view, the stated reason for this task. I did not verify either claim. Both are open with no fix task.",
-            "resolution": "Turn both into fix tasks before P23.6-n05, which builds the demo map. Otherwise the ER view depends on the explorer agents alone."
+            "resolution": "Turn both into fix tasks before P23.6-n05, which builds the demo map. Otherwise the ER view depends on the explorer agents alone.",
+            "fixTask": "P23.12-n05"
           },
           {
             "id": "P23-R15",
             "severity": "med",
             "file": "tests/examples.test.mjs:52-61",
             "issue": "contradicts task clause: \"prescan already skips examples/ as test data, so the self-map does not change; assert that.\" The premise is false. scripts/lib/prescan/inventory.mjs:73-77 skips `examples` only below a tests, test, __tests__ or fixtures directory (pc18 in tests/prescan-core.test.mjs:657 pins this), so examples/bookshop would be inventoried as product code. The diff therefore does not deliver the fourth tests.add entry, \"prescan's inventory of this repository skips examples/bookshop as test data\". The assertion sits in ex4 as a `todo`. I ran `node --test tests/examples.test.mjs`: pass 4, fail 0, todo 1, and ex4 fails on the 30 bookshop files in the inventory. A failing todo test does not fail `node --test`, so the recorded gate is green while the clause is unmet. The next `/archmap:build` will pull the example into the self-map. Only ex5's text check on the committed files would then turn red.",
-            "resolution": "Settle BUG-158-n05 with the owner, because it changes a released skip rule, adds a public option or moves the app. Then land the fix task. For a root-only skip that means `inventory.mjs` plus a check of pc18, and a changelog entry. Remove the `todo` marker from ex4 in the same task. Until then the task is not done, and a green gate must not be read as the clause delivered."
+            "resolution": "Settle BUG-158-n05 with the owner, because it changes a released skip rule, adds a public option or moves the app. Then land the fix task. For a root-only skip that means `inventory.mjs` plus a check of pc18, and a changelog entry. Remove the `todo` marker from ex4 in the same task. Until then the task is not done, and a green gate must not be read as the clause delivered.",
+            "fixTask": "P23.14-n05"
           },
           {
             "id": "P23-R16",
             "severity": "low",
             "file": "tests/examples.test.mjs:15-39",
             "issue": "The task's `testsAdded` entry carries no case id, so the drive cannot bind ex1 to ex5 to it. The tests also read files only, so ex1 to ex3 and ex5 check static properties and do not exercise prescan. ex5 is the only guard on the self-map and covers only the committed files. Nothing guards a rebuilt map while BUG-158-n05 is open.",
-            "resolution": "When BUG-158-n05 is fixed, file the case ids against the entries. ex4, without its todo, then covers the rebuilt-map outcome."
+            "resolution": "When BUG-158-n05 is fixed, file the case ids against the entries. ex4, without its todo, then covers the rebuilt-map outcome.",
+            "fixTask": "P23.14-n05"
           },
           {
             "id": "P23-R17",
             "severity": "low",
             "file": "examples/bookshop/src/clients/payment-provider.ts:15",
             "issue": "The demo's lineage and CRUD value depends on prescan extracting tables from `.sql` migrations and `fetch` calls. The writer logged both as open bugs, BUG-159-n05 and BUG-160-n05, with no fix task. If they stay open, the second demo map will show no database lineage, which was the reason the owner asked for this example.",
-            "resolution": "Give BUG-159-n05 and BUG-160-n05 fix tasks and drive them to done, before the phase relies on the bookshop map. P23-R13 (the app is not type-checked and its SQL is not run) stays an accepted low item."
+            "resolution": "Give BUG-159-n05 and BUG-160-n05 fix tasks and drive them to done, before the phase relies on the bookshop map. P23-R13 (the app is not type-checked and its SQL is not run) stays an accepted low item.",
+            "fixTask": "P23.12-n05"
+          },
+          {
+            "id": "P23-R18",
+            "severity": "low",
+            "file": "scripts/pipeline.mjs:1396",
+            "issue": "`const again = state.redispatch ? [] : redispatchable(...)` marks the build as re-dispatched as soon as the first finish prints the calls. If finish is run a second time with the same pairs before the explorers were sent again, for example after a transient error, it goes straight to the synthesizer. The re-dispatch is skipped without a message. `carryFirstPass`'s comment covers the same-pair re-run for the ledger only.",
+            "resolution": "Either state in `next:` that the re-dispatch happens once per finish, or key the guard on whether the usage pairs for the re-dispatched areas differ from the recorded first pass. This could go in the cosmetic or cleanup batch if the owner accepts the current behaviour."
+          },
+          {
+            "id": "P23-R19",
+            "severity": "low",
+            "file": "tests/pipeline.test.mjs:2101",
+            "issue": "The declared test has no bound case id (`casesAdded[0]` is absent). The drive names this gap itself. p62, p63 and p64 were added, but only p62 matches the declared title.",
+            "resolution": "Bind p62 as the case for the tests.add entry when filing."
+          },
+          {
+            "id": "P23-R20",
+            "severity": "med",
+            "file": "skills/architecture-map/SKILL.md:180-198",
+            "issue": "scripts/pipeline.mjs finish now returns explorer re-dispatch calls in `agents` and a re-dispatch `next:` for thin areas. SKILL.md step 3 still says exit 0 means `agents` holds the synthesizer call, and step 4 says to dispatch 'the one call in finish's `agents`'. commands/build.md and commands/update.md also describe 'one dispatch message after finish'. An orchestrator that follows SKILL.md would send an explorer call as if it were the synthesizer, or skip the re-dispatch. The task asks for the orchestrator to re-dispatch once, but the document the orchestrator reads does not say so.",
+            "resolution": "Update SKILL.md steps 3 and 4 and the two command docs: read `next:` and `agents`, dispatch explorer calls once per build, run finish again for those areas, and dispatch the synthesizer only when `agents` holds it. The executor filed this as BUG-165-n05 / fix task P23.19-n05, which is pending. It must land before this ships."
+          },
+          {
+            "id": "P23-R21",
+            "severity": "low",
+            "file": "scripts/pipeline.mjs:1342-1348",
+            "issue": "Once finish has written `state.redispatch`, any re-run of finish skips the re-dispatch check, and `again` is empty even if the pairs are the original first-pass ones. A re-run with the first pair after the redispatch state exists goes straight to the synthesizer, so the thin area is silently never sent again. The comment in carryFirstPass says a re-run with the same pair is the first pass, but the state check treats it as the second.",
+            "resolution": "Either decide a re-run with the unchanged pair re-prints the re-dispatch (compare against `state.redispatch.usage`), or document in the finish header that the second call, whatever its pairs, ends the once."
           }
         ],
-        "outcome": "[findings: 17 - 0 high, 2 med, 15 low; 0 with a recorded fix commit]"
+        "outcome": "[findings: 21 - 0 high, 3 med, 18 low; 0 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -44371,7 +44405,7 @@
         {
           "id": "P23.5-n05",
           "title": "Example app for the demo: a small bookshop service with a database under examples/",
-          "status": "in_progress",
+          "status": "done",
           "description": "Owner decision 2026-12-18 (P23.2 review, intent diverges): the presentation gets a second demo map, of a small realistic app with a database, because the self-map of archmap has no CRUD or lineage. Write a fictional, readable example app under examples/bookshop/ (about 20 to 30 files): a TypeScript HTTP API (routes, services, a repository layer), SQL migrations for 5 to 7 tables with foreign keys (books, authors, customers, orders, order_items, inventory, payments or similar), a background worker that consumes a queue (for example order-placed -> reserve stock, send email through an external mail provider), a payment provider called over HTTP, a small web client that calls the API, a docker-compose.yml (api, worker, postgres, a queue), and a GitHub Actions workflow. Its README says it is a fictional demo for archmap, never run, and that its package.json dependencies are never installed by this repository. No client material, no real company names. The code is never executed by tests. prescan already skips examples/ as test data, so the self-map does not change; assert that.",
           "files": [
             "examples/bookshop",
@@ -44397,14 +44431,16 @@
           ],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "bafcf060d299",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches examples/bookshop/.github/workflows/ci.yml, examples/bookshop/Dockerfile, examples/bookshop/README.md, examples/bookshop/db/migrations/001_catalog.sql, examples/bookshop/db/migrations/002_orders.sql, examples/bookshop/db/migrations/003_payments.sql, examples/bookshop/docker-compose.yml, examples/bookshop/package.json, examples/bookshop/src/api/input.ts, examples/bookshop/src/api/routes/books.ts, examples/bookshop/src/api/routes/orders.ts, examples/bookshop/src/api/server.ts, examples/bookshop/src/clients/mail-provider.ts, examples/bookshop/src/clients/payment-provider.ts, examples/bookshop/src/config.ts, examples/bookshop/src/db/pool.ts, examples/bookshop/src/errors.ts, examples/bookshop/src/queues/queues.ts, examples/bookshop/src/repositories/catalog.repository.ts, examples/bookshop/src/repositories/orders.repository.ts, examples/bookshop/src/repositories/payments.repository.ts, examples/bookshop/src/services/catalog.service.ts, examples/bookshop/src/services/orders.service.ts, examples/bookshop/src/services/payments.service.ts, examples/bookshop/src/worker/handlers.ts, examples/bookshop/src/worker/index.ts, examples/bookshop/tsconfig.json, examples/bookshop/web/api.js, examples/bookshop/web/index.html, examples/bookshop/web/main.js, tests/examples.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P23.5-n05 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-18T17:25:44Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-18T17:42:21Z",
+          "verifiedBy": [
+            "tests/examples.test.mjs: examples/bookshop exists with a README that says it is a fictional demo; its migrations declare at least five tables with at least four foreign keys; the root package.json has no dependencies; prescan's inventory of this repository skips examples/bookshop as test data"
+          ],
           "notes": [
             {
               "at": "2026-12-18T17:17:43Z",
@@ -44453,6 +44489,14 @@
             {
               "at": "2026-12-18T17:42:15Z",
               "text": "reviewer session 5c96218c-084a-46c1-8e5a-9f4b6a1b2c5d round 0: total_cost_usd=0.1176322 (from its own result; stream P23.5-n05.reviewer.20261218T174144Z.49118.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T17:42:22Z",
+              "text": "drive mark: reviewAsked for the start of 2026-12-18T17:25:44Z"
+            },
+            {
+              "at": "2026-12-18T17:44:49Z",
+              "text": "drive mark: reviewAsked for the start of 2026-12-18T17:25:44Z: false"
             }
           ],
           "timing": {
@@ -44536,17 +44580,17 @@
                 "ms": 28538,
                 "round": 2,
                 "startedAt": "2026-12-18T17:41:44Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit bafcf060d299",
+                "kind": "commit",
+                "ms": 800,
+                "startedAt": "2026-12-18T17:42:19Z"
               }
             ],
             "firstStartedAt": "2026-12-18T17:25:44Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-18T17:25:44Z",
-            "dirtyPaths": 2,
-            "record": "24150c98548af8e3fb9183638d8feb90"
-          },
           "sessions": [
             {
               "role": "writer",
@@ -44787,12 +44831,23 @@
                 "returnDigest": "sha256:3e134e00402220c8141c534998c2f8e94664c09cc1bf5312efa8b5be34e4af22"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "bafcf060d299",
+            "at": "2026-12-18T17:42:21Z"
+          },
+          "redFirst": {
+            "at": "2026-12-18T17:36:25Z",
+            "basis": "tests/examples.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+            "head": "a6b96ba564159d21b7ce16527704586c3048261e",
+            "status": "could-not-prove"
           }
         },
         {
           "id": "P23.6-n05",
           "title": "Demo map of the example app: its committed build, ER, CRUD and lineage shots from it, and a second demo on Pages",
-          "status": "pending",
+          "status": "blocked",
           "description": "The orchestrator runs a headless /archmap:build of examples/bookshop and leaves its output in examples/bookshop/docs/architecture/ (a task note gives the figures); never re-run a build or hand-edit the model. Then: (1) tools/capture-media.mjs takes er.png (fitted, every entity readable), data.png (the CRUD matrix tab) and a lineage shot from the bookshop map, and reports which branch each data shot took; tests/media.test.mjs asserts data.png came from the CRUD tab (P23-R8, P23-R9). (2) Retake the self-map shots so they sell: graph-light.png and graph-dark.png on the richest overview view, fitted; sequence.png fitted with the active step and its neighbours fully visible (P23-R6, P23-R10); er.png fitted (P23-R7). Keep each under 600 KB. (3) The Pages workflow also publishes the bookshop viewer at _site/demo/index.html, and the landing page links both: 'archmap mapping itself' and 'a sample app with a database'. tests/site.test.mjs covers the second demo.",
           "files": [
             "examples/bookshop/docs/architecture",
@@ -44807,7 +44862,10 @@
             "docs/media/data.png",
             "tests/media.test.mjs",
             "docs/media/er.png",
-            "docs/media/sequence.png"
+            "docs/media/sequence.png",
+            "examples/bookshop",
+            "tests/fixtures/repos/bookshop",
+            "tests/examples.test.mjs"
           ],
           "tests": {
             "mode": "tdd",
@@ -44829,14 +44887,14 @@
             "P23.5-n05",
             "P23.3"
           ],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-18T17:44:51Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -44863,6 +44921,10 @@
             {
               "at": "2026-12-18T17:17:53Z",
               "text": "no test runner in this task's gate for the test P23-R8, P23-R9, P23-R6, P23-R7, P23-R10 asks for: the gate is ['test'], derived as the phase's testGate, wide -- no sibling task in P23 declares a path-scoped gate entry and meta.phaseGate.derived.spelling records none, so there is no spelling of this project's to read; name the runner with `retarget --gate-set`, or the test will have nothing that runs it"
+            },
+            {
+              "at": "2026-12-18T17:44:53Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-18T17:44:51Z over scope 5da2f17726d7"
             }
           ],
           "bugId": "BUG-157-n05",
@@ -44872,12 +44934,24 @@
             "P23-R6",
             "P23-R7",
             "P23-R10"
-          ]
+          ],
+          "timing": {
+            "stages": [],
+            "firstStartedAt": "2026-12-18T17:44:51Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-18T17:44:51Z",
+            "dirtyPaths": 2,
+            "record": "488ec16d79fef0592e055a17a23e8227"
+          },
+          "blockedReason": "Waits for the demo app move (P23.14) and the merge and prescan fixes the first demo build exposed (BUG-159 to BUG-164: P23.12, P23.13, P23.15 to P23.18); the demo map is rebuilt after them."
         },
         {
           "id": "P23.7-n05",
           "title": "Fix BUG-153-n05: balanced explorers stop under the tool-call minimum and leave nodes without edges",
-          "status": "pending",
+          "status": "in_progress",
           "description": "The explorer brief and the finish step let a fragment through with fewer tool calls than the minimum and with isolated nodes, as warnings only. Make the explorer's own instructions require following each node's imports and callers before it writes (an isolated node must say in its desc why it has no edge), and have finish name the thin areas in its next: line so the orchestrator re-dispatches them once. Also P23-R1: the schema explorer left schema-files, schema-model and schema-theme without edges; the validator and render read them, so those edges must come out of the rule. No LLM run in tests: assert the brief text and the finish output on a fixture fragment.",
           "files": [
             "agents/archmap-explorer.md",
@@ -44903,14 +44977,14 @@
           "risk": "med",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-18T17:50:41Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -44929,12 +45003,402 @@
             {
               "at": "2026-12-18T17:18:22Z",
               "text": "scope: meta.sources matches no tracked file and is not written"
+            },
+            {
+              "at": "2026-12-18T17:50:16Z",
+              "text": "is the committed map, a snapshot of the code at its meta.commit; an edit to the source changes none of its bytes, and the staleness hook reports the drift until the next build",
+              "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-18T17:50:16Z",
+              "text": "is the committed map, a snapshot of the code at its meta.commit; an edit to the source changes none of its bytes, and the staleness hook reports the drift until the next build",
+              "waives": "docs/architecture/architecture.model.json"
+            },
+            {
+              "at": "2026-12-18T17:50:16Z",
+              "text": "reads the evals README's figures and method commands; this task changes no figure, profile or command the evals README quotes",
+              "waives": "tests/readme.test.mjs"
+            },
+            {
+              "at": "2026-12-18T17:50:16Z",
+              "text": "reads the committed model's skipped-input wording as a fixture of the diffmap test; this task does not rebuild the committed model",
+              "waives": "tests/diffmap.test.mjs"
+            },
+            {
+              "at": "2026-12-18T17:50:16Z",
+              "text": "its section names the committed model as a file; this task does not rebuild or rename it",
+              "waives": "docs/design.md"
+            },
+            {
+              "at": "2026-12-18T17:50:43Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-18T17:50:41Z over scope ae1c794ebc64"
+            },
+            {
+              "at": "2026-12-18T18:03:52Z",
+              "text": "writer session 69e514d1-21b8-417b-98de-21745f63fe9b round 0: total_cost_usd=2.0450697999999994 (from its own result; stream P23.7-n05.writer.20261218T175101Z.57760.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T18:09:13Z",
+              "text": "drive mark: measured for the start of 2026-12-18T17:50:41Z: \"2026-12-18T18:09:11Z.6c39b0:sha256-4b9963b711a7747d1d3d988f445daf74\""
+            },
+            {
+              "at": "2026-12-18T18:09:19Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-18T17:50:41Z over round {\"at\":\"2026-12-18T18:09:17Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-18T18:09:55Z",
+              "text": "reviewer session 2a48f519-c7e5-4b31-bb9d-f248bb9edbdf round 0: total_cost_usd=0.21014119999999997 (from its own result; stream P23.7-n05.reviewer.20261218T180921Z.19662.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T18:10:00Z",
+              "text": "drive mark: reviewSentBack for the start of 2026-12-18T17:50:41Z: {\"findings\":1,\"intent\":\"\",\"resumed\":\"69e514d1-21b8-417b-98de-21745f63fe9b\",\"said\":\"P23.7-n05's task review (med skills/architecture-map/SKILL.md:184-198) go to a resume of session 69e514d1-21b8-417b-98de-21745f63fe9b (session 69e514d1 was last active 6 min ago; the cache lives 60 min)\"}"
+            },
+            {
+              "at": "2026-12-18T18:12:24Z",
+              "text": "writer session 69e514d1-21b8-417b-98de-21745f63fe9b round 0: total_cost_usd=2.2814471999999992 (from its own result; stream P23.7-n05.writer.20261218T181001Z.20211.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T18:12:30Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-18T17:50:41Z over round {\"at\":\"2026-12-18T18:12:28Z\",\"round\":2}"
+            },
+            {
+              "at": "2026-12-18T18:13:03Z",
+              "text": "reviewer session c86f0cce-03a5-48d4-94e9-79226e6736d3 round 0: total_cost_usd=0.20427670000000003 (from its own result; stream P23.7-n05.reviewer.20261218T181231Z.50520.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
             }
           ],
           "bugId": "BUG-153-n05",
           "fixes": [
             "P23-R1"
-          ]
+          ],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.7-n05.20261218T175041Z.0.jsonl",
+                "kind": "wait",
+                "ms": 17000,
+                "startedAt": "2026-12-18T17:50:44Z"
+              },
+              {
+                "basis": "durationMs in session record P23.7-n05.20261218T175041Z.0.jsonl",
+                "kind": "writer",
+                "ms": 767752,
+                "round": 1,
+                "startedAt": "2026-12-18T17:51:01Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T18:03:53Z",
+                "ms": 393,
+                "basis": "selectionMs in run 2026-12-18T18:09:11Z.6c39b0's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T18:09:11Z.6c39b0"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T18:03:54Z",
+                "ms": 317066,
+                "basis": "durationMs in run 2026-12-18T18:09:11Z.6c39b0's record (run-test-gate --record)",
+                "runId": "2026-12-18T18:09:11Z.6c39b0"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.7-n05.20261218T175041Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-18T18:09:20Z"
+              },
+              {
+                "basis": "durationMs in session record P23.7-n05.20261218T175041Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 31286,
+                "round": 1,
+                "startedAt": "2026-12-18T18:09:21Z"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.7-n05.20261218T175041Z.1.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-18T18:10:00Z"
+              },
+              {
+                "basis": "durationMs in session record P23.7-n05.20261218T175041Z.1.jsonl",
+                "kind": "writer",
+                "ms": 140223,
+                "round": 1,
+                "startedAt": "2026-12-18T18:10:01Z"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.7-n05.20261218T175041Z.reviewer.1.jsonl",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T18:12:31Z"
+              },
+              {
+                "basis": "durationMs in session record P23.7-n05.20261218T175041Z.reviewer.1.jsonl",
+                "kind": "reviewer",
+                "ms": 29302,
+                "round": 2,
+                "startedAt": "2026-12-18T18:12:31Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-18T17:50:41Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-18T17:50:41Z",
+            "dirtyPaths": 2,
+            "record": "dd608cfe5a81105ffddc742d10a262a8"
+          },
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261218T175041Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "69e514d1-21b8-417b-98de-21745f63fe9b",
+              "record": ".claude/state/sessions/drive/P23.7-n05.20261218T175041Z.0.jsonl",
+              "model": "claude-opus-5-5",
+              "cost": 2.0450697999999994,
+              "stream": ".claude/state/sessions/P23.7-n05.writer.20261218T175101Z.57760.jsonl",
+              "head": "bafcf060d299638158f64c2315178db49ea6c96d",
+              "startedAt": "2026-12-18T17:51:01Z",
+              "ms": 767752
+            },
+            {
+              "role": "reviewer",
+              "start": "20261218T175041Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "2a48f519-c7e5-4b31-bb9d-f248bb9edbdf",
+              "record": ".claude/state/sessions/drive/P23.7-n05.20261218T175041Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.21014119999999997,
+              "stream": ".claude/state/sessions/P23.7-n05.reviewer.20261218T180921Z.19662.jsonl",
+              "head": "bafcf060d299638158f64c2315178db49ea6c96d",
+              "startedAt": "2026-12-18T18:09:21Z",
+              "ms": 31286
+            },
+            {
+              "role": "writer",
+              "start": "20261218T175041Z",
+              "seq": 1,
+              "round": 0,
+              "sessionId": "69e514d1-21b8-417b-98de-21745f63fe9b",
+              "record": ".claude/state/sessions/drive/P23.7-n05.20261218T175041Z.1.jsonl",
+              "model": "claude-opus-5-5",
+              "cost": 2.2814471999999992,
+              "stream": ".claude/state/sessions/P23.7-n05.writer.20261218T181001Z.20211.jsonl",
+              "head": "bafcf060d299638158f64c2315178db49ea6c96d",
+              "startedAt": "2026-12-18T18:10:01Z",
+              "ms": 140223
+            },
+            {
+              "role": "reviewer",
+              "start": "20261218T175041Z",
+              "seq": 1,
+              "round": 0,
+              "sessionId": "c86f0cce-03a5-48d4-94e9-79226e6736d3",
+              "record": ".claude/state/sessions/drive/P23.7-n05.20261218T175041Z.reviewer.1.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.20427670000000003,
+              "stream": ".claude/state/sessions/P23.7-n05.reviewer.20261218T181231Z.50520.jsonl",
+              "head": "bafcf060d299638158f64c2315178db49ea6c96d",
+              "startedAt": "2026-12-18T18:12:31Z",
+              "ms": 29302
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-18T18:09:11Z.6c39b0",
+            "status": "passed",
+            "durationMs": 317066,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+              "treeMutated": [],
+              "treeBasis": "git described the tree before and after",
+              "coverage": [
+                "scripts/pipeline.mjs"
+              ],
+              "coverageBasis": "the runner named 162 path(s); the work under test declares 6 file(s); 2 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 152 more; declared but not named by the run: agents/archmap-explorer.md, docs/architecture/architecture.model.json, skills/architecture-map/evals/README.md, tests/agents.test.mjs, tests/pipeline.test.mjs; breadth: the run named 16 suite path(s) and this task declares 6 file(s), and 16 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/bench/layout.bench.mjs, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json and 11 more) - this gate asks more than the task changed; that is reported, not refused"
+            },
+            "banners": [],
+            "recorderHeld": true,
+            "gateReach": {
+              "gaps": [
+                {
+                  "path": "agents/archmap-explorer.md",
+                  "why": "no suite reaches it by the affected-test derivation's reading - its recorded listing, its import graph and its walks",
+                  "suites": []
+                },
+                {
+                  "path": "scripts/pipeline.mjs",
+                  "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                  "suites": [
+                    "tests/fixtures/e2e/fragments/books.json",
+                    "tests/fixtures/e2e/fragments/express.json",
+                    "tests/fixtures/e2e/fragments/queues.json",
+                    "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                    "tests/fixtures/e2e/pipeline/fragments/root.json",
+                    "tests/fixtures/e2e/pipeline/fragments/src.json",
+                    "tests/fixtures/e2e/synth.json",
+                    "tests/fixtures/e2e/update/books.json"
+                  ]
+                },
+                {
+                  "path": "tests/pipeline.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/pipeline.test.mjs - no related listing answered for it, and it is not Pytho [truncated]"
+                },
+                {
+                  "path": "tests/agents.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/agents.test.mjs - no related listing answered for it, and it is not Python, [truncated]"
+                },
+                {
+                  "path": "skills/architecture-map/evals/README.md",
+                  "why": "no suite reaches it by the affected-test derivation's reading - its recorded listing, its import graph and its walks",
+                  "suites": []
+                },
+                {
+                  "path": "docs/architecture/architecture.model.json",
+                  "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                  "suites": [
+                    "tests/fixtures/e2e/fragments/books.json",
+                    "tests/fixtures/e2e/fragments/express.json",
+                    "tests/fixtures/e2e/fragments/queues.json",
+                    "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                    "tests/fixtures/e2e/pipeline/fragments/root.json",
+                    "tests/fixtures/e2e/pipeline/fragments/src.json",
+                    "tests/fixtures/e2e/synth.json",
+                    "tests/fixtures/e2e/update/books.json"
+                  ]
+                }
+              ]
+            },
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:6e320a8d634247795468cd34e5bd363a2b9fa8ef85f22f8a218db2eead5b3719",
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+            "startedAt": "2026-12-18T18:03:54Z",
+            "selectionMs": 393,
+            "at": "2026-12-18T18:09:11Z",
+            "testedState": {
+              "head": "bafcf06",
+              "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+              "scopeDigest": "sha256:9715c737c5e87a392222e002de91abf3fb9d0568e86502b416098b232d61e66f",
+              "scopeBasis": "6 declared file(s); 6 read, 0 missing",
+              "scopeListDigest": "sha256:c7b03b6e38259af3f8acad9d2f4fb3d2c7a77366d346744ed56635e0ee5015f4",
+              "dirtyDigest": "sha256:6d4c9617653f021965b448016777c5a6a53729aeaa30198fa6d45e6d688c3d77",
+              "dirtyBasis": "git described the tree before the run; 8 dirty path(s)"
+            },
+            "steps": [
+              {
+                "name": "test",
+                "exit": 0,
+                "ran": null,
+                "measured": "not-knowable",
+                "durationMs": 316970,
+                "suiteReader": "none",
+                "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+              }
+            ],
+            "machine": "this run had the machine to itself"
+          },
+          "testEvidence": {
+            "runId": "2026-12-18T18:09:11Z.6c39b0",
+            "status": "passed",
+            "at": "2026-12-18T18:09:11Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-18T17:50:41Z",
+            "round": 2,
+            "at": "2026-12-18T18:12:28Z",
+            "scopeDigest": "sha256:9715c737c5e87a392222e002de91abf3fb9d0568e86502b416098b232d61e66f",
+            "scope": [
+              "agents/archmap-explorer.md",
+              "scripts/pipeline.mjs",
+              "tests/pipeline.test.mjs",
+              "tests/agents.test.mjs",
+              "skills/architecture-map/evals/README.md",
+              "docs/architecture/architecture.model.json"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches agents/archmap-explorer.md, scripts/pipeline.mjs, skills/architecture-map/evals/README.md, tests/agents.test.mjs, tests/pipeline.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P23.7-n05 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [
+                "tests/pipeline.test.mjs: finish on a fragment with tool calls under the minimum and isolated nodes puts a re-dispatch of that area in next:, and a fragment at the minimum does not"
+              ],
+              "redFirst": {
+                "at": "2026-12-18T18:12:26Z",
+                "basis": "tests/pipeline.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+                "head": "bafcf060d299638158f64c2315178db49ea6c96d",
+                "status": "could-not-prove"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:74735f2a1b6c55dfe3fc66f7632de8cdfe9c8635d92e3e7cc3cf03a3ce41b498\",\"dirtyDigest\":\"sha256:219370e4cf1d00d4966f9d344e757a1cded75e0690ca82a9a24cd99180af3adf\",\"dirtyPaths\":{\"agents/archmap-explorer.md\":\"c67fe430c5e8a5fc\",\"scripts/pipeline.mjs\":\"5f988175dc0d7a86\",\"skills/architecture-map/evals/README.md\":\"8d8ef8ae64bda2e0\",\"tests/agents.test.mjs\":\"a44bfc28650c6cd3\",\"tests/pipeline.test.mjs\":\"4df432ed54d3ac31\"},\"head\":\"bafcf06\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"agents/archmap-explorer.md\",\"docs/architecture/architecture.model.json\",\"scripts/pipeline.mjs\",\"skills/architecture-map/evals/README.md\",\"tests/agents.test.mjs\",\"tests/pipeline.test.mjs\"],\"scopeDigest\":\"sha256:9715c737c5e87a392222e002de91abf3fb9d0568e86502b416098b232d61e66f\",\"v\":2}",
+              "writerClaim": "BUG-165-n05 now has a fix task, **P23.19-n05**, but `SKILL.md` and the changelog are still unchanged in this round. The plan gate keeps `SKILL.md` outside P23.7-n05's scope, so I followed the resolution the reviewer asked for and did not widen the scope myself.\n\n**P23.19-n05** (phase P23, medium risk, pending until P23.7-n05 is done):\n- **Files:** `skills/architecture-map/SKILL.md`, `CHANGELOG.md` and `tests/skill.test.mjs`.\n- **`SKILL.md` steps 3 and 4:**\n  - After `finish`, the orchestrator reads `next:` and `agents`.\n  - If thin areas are named, it dispatches their explorer calls in one message, once per build, and runs `finish` again for those areas only.\n  - It dispatches the synthesizer only when `agents` holds that call.\n- **Changelog:** a Fixed line for BUG-153-n05 and BUG-165-n05.\n- **Test:** written first, in `tests/skill.test.mjs`; it must fail on the current text.\n\n**Before it can start:** the audit tool warned that P23.19-n05 will not start until the files that read its declared files are each answered or waived. I have not done that.\n\n**Until it lands:** `SKILL.md` still says `finish` only prints the synthesizer call. An orchestrator has to go by the `next:` and `agents` output to do the re-dispatch, so P23.19-n05 should be done before this ships.\n\nNo code or test changed in this round; only the audit plan and its journal did. I re-ran the pipeline, agents, skill, evals, prescan and e2e suites: 164 pass, 0 fail. My earlier answers on the dependants still hold, except that the `CHANGELOG.md` gap now belongs to P23.19-n05. Everything is uncommitted.\n\n| Finding | Id | Status |\n|---|---|---|\n| Explorers stop early and leave nodes without edges | BUG-153-n05 | fixed here, waiting for the drive's gate and commit |\n| Schema nodes without edges | P23-R1 | rule fixed here; the edges appear at the next map build |\n| `SKILL.md` steps 3 and 4, and the changelog | BUG-165-n05 | fix task P23.19-n05, pending |\n\n{\"1\": {\"delivered\": true, \"file\": \"tests/pipeline.test.mjs\", \"line\": 2101}}",
+              "diffPaths": [
+                "agents/archmap-explorer.md",
+                "scripts/pipeline.mjs",
+                "skills/architecture-map/evals/README.md",
+                "tests/agents.test.mjs",
+                "tests/pipeline.test.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [
+                "tests/pipeline.test.mjs: finish on a fragment with tool calls under the minimum and isolated nodes puts a re-dispatch of that area in next:, and a fragment at the minimum does not - no case id bound (`casesAdded[0]` is absent or not an id)"
+              ],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-18T17:50:41Z",
+            "at": "2026-12-18T18:13:05Z",
+            "return": {
+              "findings": [
+                {
+                  "id": 1,
+                  "severity": "med",
+                  "file": "skills/architecture-map/SKILL.md:180-198",
+                  "issue": "scripts/pipeline.mjs finish now returns explorer re-dispatch calls in `agents` and a re-dispatch `next:` for thin areas. SKILL.md step 3 still says exit 0 means `agents` holds the synthesizer call, and step 4 says to dispatch 'the one call in finish's `agents`'. commands/build.md and commands/update.md also describe 'one dispatch message after finish'. An orchestrator that follows SKILL.md would send an explorer call as if it were the synthesizer, or skip the re-dispatch. The task asks for the orchestrator to re-dispatch once, but the document the orchestrator reads does not say so.",
+                  "resolution": "Update SKILL.md steps 3 and 4 and the two command docs: read `next:` and `agents`, dispatch explorer calls once per build, run finish again for those areas, and dispatch the synthesizer only when `agents` holds it. The executor filed this as BUG-165-n05 / fix task P23.19-n05, which is pending. It must land before this ships."
+                },
+                {
+                  "id": 2,
+                  "severity": "low",
+                  "file": "scripts/pipeline.mjs:1342-1348",
+                  "issue": "Once finish has written `state.redispatch`, any re-run of finish skips the re-dispatch check, and `again` is empty even if the pairs are the original first-pass ones. A re-run with the first pair after the redispatch state exists goes straight to the synthesizer, so the thin area is silently never sent again. The comment in carryFirstPass says a re-run with the same pair is the first pass, but the state check treats it as the second.",
+                  "resolution": "Either decide a re-run with the unchanged pair re-prints the re-dispatch (compare against `state.redispatch.usage`), or document in the finish header that the second call, whatever its pairs, ends the once."
+                }
+              ],
+              "preExisting": [],
+              "intent": {
+                "answer": "matches",
+                "note": "Task: 'make the explorer's own instructions require following each node's imports and callers before it writes' and 'have finish name the thin areas in its next: line so the orchestrator re-dispatches them once'. The diff adds step 6 to archmap-explorer.md ('Before you write, follow each node's imports and callers: Grep the whole repository...'), the same rule at step 3 of the briefs (explorerBrief, full and terse rung), and finish re-dispatch logic. `redispatchable` picks areas with a reported count under the minimum or an isolated node whose role lacks `No edge: <why>`. `agents` holds the explorer calls, `next:` names the areas, and the once is recorded in `state.redispatch`. The first pass is booked as '<area> (first pass)' in the ledger. P23-R1 is handled at rule level: explorers must emit `from: \"area:<id>\"` edges, and merge.mjs resolves `area:` refs at line 2299. The p62 test exercises the resolution of an incoming `from: area:src` edge. The committed model is not edited, which the README states, and the task says the edges must 'come out of the rule'. One wording difference: the task says an isolated node says why 'in its desc', but the diff puts it in `role` (`No edge: <why>`). The tests pin `role`. Node `role` is the contract's one-sentence field, so I treat this as a minor wording slip in the task and not a divergence. The executor's claim (a headless writer filed by the drive, red-first could-not-prove) matches the diff's file list. Its writerClaim admits SKILL.md and the changelog are unchanged, which is finding 1. The dependants (tests/pipeline.test.mjs, tests/agents.test.mjs, the evals README) are updated consistently. architecture.model.json is untouched, and its edges come with the next build.",
+                "missing": [],
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "The executor filed could-not-prove: 'tests/pipeline.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths'. That reason is stated, so I echo the word. I did not see the tests red. Reading them, p62 would fail on the old code because next: has no re-dispatch and agents holds the synthesizer, and a12 would fail on the old explorer.md. All of this is by reading, not a run. The tests use stubs (canned fragments, local step runner), with no network or other external side effect.",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project, so the question is not asked."
+              },
+              "verdict": "findings",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-18T17:50:41Z",
+                "round": 2,
+                "tag": "2026-12-18T17:50:41Z round 2 sha256:d81fbcb66c6ffe031272d7ab91dac4b3a23f080961270c9324f22ac9e71dc616",
+                "returnDigest": "sha256:c11cc276d0e327a5d5962f7f1bb5bdf8b25136982a985eecc066a63670ad7fa6"
+              }
+            }
+          }
         },
         {
           "id": "P23.8-n05",
@@ -44982,6 +45446,31 @@
             {
               "at": "2026-12-18T17:18:24Z",
               "text": "no suite: skills/architecture-map/evals/README.md - a document, so no test of it is inferred; the files that name it, the checks that read it, are tests/benchmark.test.mjs, tests/diffmap.test.mjs, tests/evals.test.mjs, tests/fileindex.test.mjs, tests/glob.test.mjs, tests/manifest.test.mjs and 7 more"
+            },
+            {
+              "at": "2026-12-18T17:50:17Z",
+              "text": "is the committed map, a snapshot of the code at its meta.commit; an edit to the source changes none of its bytes, and the staleness hook reports the drift until the next build",
+              "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-18T17:50:17Z",
+              "text": "is the committed map, a snapshot of the code at its meta.commit; an edit to the source changes none of its bytes, and the staleness hook reports the drift until the next build",
+              "waives": "docs/architecture/architecture.model.json"
+            },
+            {
+              "at": "2026-12-18T17:50:17Z",
+              "text": "reads the evals README's figures and method commands; this task changes no figure, profile or command the evals README quotes",
+              "waives": "tests/readme.test.mjs"
+            },
+            {
+              "at": "2026-12-18T17:50:17Z",
+              "text": "reads the committed model's skipped-input wording as a fixture of the diffmap test; this task does not rebuild the committed model",
+              "waives": "tests/diffmap.test.mjs"
+            },
+            {
+              "at": "2026-12-18T17:50:17Z",
+              "text": "its section names the committed model as a file; this task does not rebuild or rename it",
+              "waives": "docs/design.md"
             }
           ],
           "bugId": "BUG-155-n05",
@@ -45024,7 +45513,34 @@
           "startedAt": null,
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-156-n05"
+          "bugId": "BUG-156-n05",
+          "notes": [
+            {
+              "at": "2026-12-18T17:50:19Z",
+              "text": "is the committed map, a snapshot of the code at its meta.commit; an edit to the source changes none of its bytes, and the staleness hook reports the drift until the next build",
+              "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-18T17:50:19Z",
+              "text": "is the committed map, a snapshot of the code at its meta.commit; an edit to the source changes none of its bytes, and the staleness hook reports the drift until the next build",
+              "waives": "docs/architecture/architecture.model.json"
+            },
+            {
+              "at": "2026-12-18T17:50:19Z",
+              "text": "reads the evals README's figures and method commands; this task changes no figure, profile or command the evals README quotes",
+              "waives": "tests/readme.test.mjs"
+            },
+            {
+              "at": "2026-12-18T17:50:19Z",
+              "text": "reads the committed model's skipped-input wording as a fixture of the diffmap test; this task does not rebuild the committed model",
+              "waives": "tests/diffmap.test.mjs"
+            },
+            {
+              "at": "2026-12-18T17:50:19Z",
+              "text": "its section names the committed model as a file; this task does not rebuild or rename it",
+              "waives": "docs/design.md"
+            }
+          ]
         },
         {
           "id": "P23.10-n05",
@@ -45074,6 +45590,31 @@
             {
               "at": "2026-12-18T17:18:27Z",
               "text": "no test runner in this task's gate for the test P23-R3, P23-R4 asks for: the gate is ['test'], derived as the phase's testGate, wide -- no sibling task in P23 declares a path-scoped gate entry and meta.phaseGate.derived.spelling records none, so there is no spelling of this project's to read; name the runner with `retarget --gate-set`, or the test will have nothing that runs it"
+            },
+            {
+              "at": "2026-12-18T17:50:20Z",
+              "text": "is the committed map, a snapshot of the code at its meta.commit; an edit to the source changes none of its bytes, and the staleness hook reports the drift until the next build",
+              "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-18T17:50:20Z",
+              "text": "is the committed map, a snapshot of the code at its meta.commit; an edit to the source changes none of its bytes, and the staleness hook reports the drift until the next build",
+              "waives": "docs/architecture/architecture.model.json"
+            },
+            {
+              "at": "2026-12-18T17:50:20Z",
+              "text": "reads the evals README's figures and method commands; this task changes no figure, profile or command the evals README quotes",
+              "waives": "tests/readme.test.mjs"
+            },
+            {
+              "at": "2026-12-18T17:50:20Z",
+              "text": "reads the committed model's skipped-input wording as a fixture of the diffmap test; this task does not rebuild the committed model",
+              "waives": "tests/diffmap.test.mjs"
+            },
+            {
+              "at": "2026-12-18T17:50:20Z",
+              "text": "its section names the committed model as a file; this task does not rebuild or rename it",
+              "waives": "docs/design.md"
             }
           ],
           "fixes": [
@@ -45135,12 +45676,577 @@
             {
               "at": "2026-12-18T17:18:36Z",
               "text": "no suite: README.md - a document, so no test of it is inferred; the files that name it, the checks that read it, are tests/benchmark.test.mjs, tests/diffmap.test.mjs, tests/evals.test.mjs, tests/fileindex.test.mjs, tests/glob.test.mjs, tests/manifest.test.mjs and 7 more"
+            },
+            {
+              "at": "2026-12-18T17:50:22Z",
+              "text": "is the committed map, a snapshot of the code at its meta.commit; an edit to the source changes none of its bytes, and the staleness hook reports the drift until the next build",
+              "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-18T17:50:22Z",
+              "text": "is the committed map, a snapshot of the code at its meta.commit; an edit to the source changes none of its bytes, and the staleness hook reports the drift until the next build",
+              "waives": "docs/architecture/architecture.model.json"
+            },
+            {
+              "at": "2026-12-18T17:50:22Z",
+              "text": "reads the evals README's figures and method commands; this task changes no figure, profile or command the evals README quotes",
+              "waives": "tests/readme.test.mjs"
+            },
+            {
+              "at": "2026-12-18T17:50:22Z",
+              "text": "reads the committed model's skipped-input wording as a fixture of the diffmap test; this task does not rebuild the committed model",
+              "waives": "tests/diffmap.test.mjs"
+            },
+            {
+              "at": "2026-12-18T17:50:22Z",
+              "text": "its section names the committed model as a file; this task does not rebuild or rename it",
+              "waives": "docs/design.md"
             }
           ],
           "bugId": "BUG-152-1t1",
           "fixes": [
             "P23-R5"
           ]
+        },
+        {
+          "id": "P23.12-n05",
+          "title": "Fix BUG-159-n05: tables in .sql migrations are extracted in a repository without Python",
+          "status": "pending",
+          "description": "Plain SQL DDL (CREATE TABLE, columns, PRIMARY KEY, REFERENCES and FOREIGN KEY) in .sql files must be extracted whatever the repository's languages, not only when the python extractor is active. Factor the SQL DDL reading out of the python extractor into a language-neutral extractor that runs whenever a .sql file is inventoried, with the same output shape, so a TypeScript or Go service with SQL migrations gets tables, columns and foreign keys. Python repositories keep exactly their current extract (golden outputs unchanged). Use tests/fixtures/repos/bookshop as the TypeScript case once P23.6-n05 has moved it there.",
+          "files": [
+            "scripts/lib/prescan",
+            "scripts/prescan.mjs",
+            "tests/prescan-core.test.mjs",
+            "tests/prescan-sql.test.mjs",
+            "examples/bookshop/src/clients/payment-provider.ts"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/prescan-sql.test.mjs: a repository with only .ts and .sql files yields the tables, columns and foreign keys of its migrations, and the python fixture's extract is byte-identical to before"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "med",
+          "blockedBy": [],
+          "dependsOn": [
+            "P23.14-n05"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-18T17:45:28Z",
+              "text": "scope: examples/bookshop/src/clients/payment-provider.ts, every path the finding(s) P23-R14, P23-R17 name"
+            },
+            {
+              "at": "2026-12-18T17:45:28Z",
+              "text": "no suite: examples/bookshop/src/clients/payment-provider.ts - no test sits beside it and no test file names it; name the one that tests it with `scope --files`, none was guessed"
+            },
+            {
+              "at": "2026-12-18T17:45:28Z",
+              "text": "scope: dropped docs/audit/audit-plan.json, named by the finding(s) P23-R14, P23-R17 but a record this commit already carries beside the task's own files, not a task's own work"
+            },
+            {
+              "at": "2026-12-18T17:50:25Z",
+              "text": "is the committed map, a snapshot of the code at its meta.commit; an edit to the source changes none of its bytes, and the staleness hook reports the drift until the next build",
+              "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-18T17:50:25Z",
+              "text": "is the committed map, a snapshot of the code at its meta.commit; an edit to the source changes none of its bytes, and the staleness hook reports the drift until the next build",
+              "waives": "docs/architecture/architecture.model.json"
+            },
+            {
+              "at": "2026-12-18T17:50:25Z",
+              "text": "reads the evals README's figures and method commands; this task changes no figure, profile or command the evals README quotes",
+              "waives": "tests/readme.test.mjs"
+            },
+            {
+              "at": "2026-12-18T17:50:25Z",
+              "text": "reads the committed model's skipped-input wording as a fixture of the diffmap test; this task does not rebuild the committed model",
+              "waives": "tests/diffmap.test.mjs"
+            },
+            {
+              "at": "2026-12-18T17:50:25Z",
+              "text": "its section names the committed model as a file; this task does not rebuild or rename it",
+              "waives": "docs/design.md"
+            }
+          ],
+          "bugId": "BUG-159-n05",
+          "fixes": [
+            "P23-R14",
+            "P23-R17"
+          ]
+        },
+        {
+          "id": "P23.13-n05",
+          "title": "Fix BUG-160-n05: fetch calls of plain JavaScript and Node service code are extracted",
+          "status": "pending",
+          "description": "Outbound HTTP calls (fetch, and a client created with a base URL) in .ts and .js files are extracted when no frontend framework is detected: a browser client calling the API, and a Node service calling an external provider. They are recorded as outbound calls with their URL or path, and are matched to routes as the ts-frontend extractor's calls already are. Repositories with a detected frontend keep their current extract.",
+          "files": [
+            "scripts/lib/prescan",
+            "tests/prescan-core.test.mjs",
+            "tests/prescan-http.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/prescan-http.test.mjs: a Node service with fetch calls to an external host and a plain web/api.js calling /api routes yields outbound calls, and the ts-web fixture's extract is unchanged"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-160-n05",
+          "notes": [
+            {
+              "at": "2026-12-18T17:50:26Z",
+              "text": "is the committed map, a snapshot of the code at its meta.commit; an edit to the source changes none of its bytes, and the staleness hook reports the drift until the next build",
+              "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-18T17:50:26Z",
+              "text": "is the committed map, a snapshot of the code at its meta.commit; an edit to the source changes none of its bytes, and the staleness hook reports the drift until the next build",
+              "waives": "docs/architecture/architecture.model.json"
+            },
+            {
+              "at": "2026-12-18T17:50:26Z",
+              "text": "reads the evals README's figures and method commands; this task changes no figure, profile or command the evals README quotes",
+              "waives": "tests/readme.test.mjs"
+            },
+            {
+              "at": "2026-12-18T17:50:26Z",
+              "text": "reads the committed model's skipped-input wording as a fixture of the diffmap test; this task does not rebuild the committed model",
+              "waives": "tests/diffmap.test.mjs"
+            },
+            {
+              "at": "2026-12-18T17:50:26Z",
+              "text": "its section names the committed model as a file; this task does not rebuild or rename it",
+              "waives": "docs/design.md"
+            }
+          ]
+        },
+        {
+          "id": "P23.14-n05",
+          "title": "Move the bookshop demo app to tests/fixtures/repos/bookshop",
+          "status": "pending",
+          "description": "Owner decision 2026-12-18 ('Premestiti u fixtures (Preporuka)'): git mv examples/bookshop to tests/fixtures/repos/bookshop, which prescan skips as test data, so the self-map never takes it in. Remove the empty examples/ directory. Rework tests/examples.test.mjs: the todo ex4 becomes a real assertion that prescan's inventory of this repository lists tests/fixtures/repos/bookshop under skipped test data (P23-R12, P23-R15), and give the tests case ids the task's tests entry names (P23-R16). P23-R13: add a static check that every REFERENCES in the migrations names a table the migrations declare, and every column a foreign key names exists. Check no other test enumerates tests/fixtures/repos/* in a way the new directory breaks.",
+          "files": [
+            "examples/bookshop",
+            "tests/fixtures/repos/bookshop",
+            "tests/examples.test.mjs",
+            "tests/examples.test.mjs"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [
+              "tests/examples.test.mjs: ex1-ex5 hold for tests/fixtures/repos/bookshop, ex4 asserts prescan skips it as test data, ex6 asserts every foreign key of the migrations names a declared table and column"
+            ],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-18T17:49:11Z",
+              "text": "scope: tests/examples.test.mjs, every path the finding(s) P23-R15, P23-R12, P23-R16, P23-R13 name"
+            },
+            {
+              "at": "2026-12-18T17:49:11Z",
+              "text": "regression, not tdd: every file P23-R15, P23-R12, P23-R16, P23-R13 names is a test file (tests/examples.test.mjs), so the defect is in the test itself and a red-first run at HEAD would pass with the fixed test; the gate proves it by the suite running"
+            },
+            {
+              "at": "2026-12-18T17:49:11Z",
+              "text": "no test runner in this task's gate for the test P23-R15, P23-R12, P23-R16, P23-R13 asks for: the gate is ['test'], derived as the phase's testGate, wide -- no sibling task in P23 declares a path-scoped gate entry and meta.phaseGate.derived.spelling records none, so there is no spelling of this project's to read; name the runner with `retarget --gate-set`, or the test will have nothing that runs it"
+            },
+            {
+              "at": "2026-12-18T17:50:28Z",
+              "text": "is the committed map, a snapshot of the code at its meta.commit; an edit to the source changes none of its bytes, and the staleness hook reports the drift until the next build",
+              "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-18T17:50:28Z",
+              "text": "is the committed map, a snapshot of the code at its meta.commit; an edit to the source changes none of its bytes, and the staleness hook reports the drift until the next build",
+              "waives": "docs/architecture/architecture.model.json"
+            },
+            {
+              "at": "2026-12-18T17:50:28Z",
+              "text": "reads the evals README's figures and method commands; this task changes no figure, profile or command the evals README quotes",
+              "waives": "tests/readme.test.mjs"
+            },
+            {
+              "at": "2026-12-18T17:50:28Z",
+              "text": "reads the committed model's skipped-input wording as a fixture of the diffmap test; this task does not rebuild the committed model",
+              "waives": "tests/diffmap.test.mjs"
+            },
+            {
+              "at": "2026-12-18T17:50:28Z",
+              "text": "its section names the committed model as a file; this task does not rebuild or rename it",
+              "waives": "docs/design.md"
+            }
+          ],
+          "fixes": [
+            "P23-R15",
+            "P23-R12",
+            "P23-R16",
+            "P23-R13"
+          ]
+        },
+        {
+          "id": "P23.15-n05",
+          "title": "Fix BUG-161-n05: a queue named like a table is not mapped as access to that table",
+          "status": "pending",
+          "description": "Queue publish and consume lines (Queue/Worker constructors, .add, publish helpers) must only yield queue edges; the access derivation must never match a queue name to an entity of the same name. Repro on tests/fixtures/repos/bookshop: queue orders and table orders.",
+          "files": [
+            "scripts/merge.mjs",
+            "tests/merge.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/merge.test.mjs: a fixture with queue orders and table orders derives no access row from the queue lines and keeps the SQL-derived access rows"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "opus",
+          "skills": [],
+          "risk": "med",
+          "blockedBy": [],
+          "dependsOn": [
+            "P23.14-n05"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-161-n05",
+          "notes": [
+            {
+              "at": "2026-12-18T17:50:29Z",
+              "text": "is the committed map, a snapshot of the code at its meta.commit; an edit to the source changes none of its bytes, and the staleness hook reports the drift until the next build",
+              "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-18T17:50:29Z",
+              "text": "is the committed map, a snapshot of the code at its meta.commit; an edit to the source changes none of its bytes, and the staleness hook reports the drift until the next build",
+              "waives": "docs/architecture/architecture.model.json"
+            },
+            {
+              "at": "2026-12-18T17:50:29Z",
+              "text": "reads the evals README's figures and method commands; this task changes no figure, profile or command the evals README quotes",
+              "waives": "tests/readme.test.mjs"
+            },
+            {
+              "at": "2026-12-18T17:50:29Z",
+              "text": "reads the committed model's skipped-input wording as a fixture of the diffmap test; this task does not rebuild the committed model",
+              "waives": "tests/diffmap.test.mjs"
+            },
+            {
+              "at": "2026-12-18T17:50:29Z",
+              "text": "its section names the committed model as a file; this task does not rebuild or rename it",
+              "waives": "docs/design.md"
+            }
+          ]
+        },
+        {
+          "id": "P23.16-n05",
+          "title": "Fix BUG-162-n05: no edge between two queue declarations whose evidence ranges overlap",
+          "status": "pending",
+          "description": "A derived publish edge is attributed to the component that calls the publish, never to a queue node because its evidence range covers the line; overlapping ranges of two queue nodes must not produce a queue-to-queue edge. Repro on the bookshop fixture's src/queues/queues.ts.",
+          "files": [
+            "scripts/merge.mjs",
+            "scripts/lib/owner.mjs",
+            "tests/merge.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/merge.test.mjs: two queue nodes with overlapping evidence in one file produce no edge between them"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [
+            "P23.14-n05"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-162-n05",
+          "notes": [
+            {
+              "at": "2026-12-18T17:50:31Z",
+              "text": "is the committed map, a snapshot of the code at its meta.commit; an edit to the source changes none of its bytes, and the staleness hook reports the drift until the next build",
+              "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-18T17:50:31Z",
+              "text": "is the committed map, a snapshot of the code at its meta.commit; an edit to the source changes none of its bytes, and the staleness hook reports the drift until the next build",
+              "waives": "docs/architecture/architecture.model.json"
+            },
+            {
+              "at": "2026-12-18T17:50:31Z",
+              "text": "reads the evals README's figures and method commands; this task changes no figure, profile or command the evals README quotes",
+              "waives": "tests/readme.test.mjs"
+            },
+            {
+              "at": "2026-12-18T17:50:31Z",
+              "text": "reads the committed model's skipped-input wording as a fixture of the diffmap test; this task does not rebuild the committed model",
+              "waives": "tests/diffmap.test.mjs"
+            },
+            {
+              "at": "2026-12-18T17:50:31Z",
+              "text": "its section names the committed model as a file; this task does not rebuild or rename it",
+              "waives": "docs/design.md"
+            }
+          ]
+        },
+        {
+          "id": "P23.17-n05",
+          "title": "Fix BUG-163-n05: one database is one store node",
+          "status": "pending",
+          "description": "merge joins store nodes that stand for the same database: the compose service of an engine (postgres, mysql, ...), the code's connection to it (a pool or client whose connection string or env names that service or database) and the store that owns the migration tables. The joined node keeps every evidence, every edge is re-pointed, ids stay stable (prefer the node owning the tables), and an explorer's locked or noted node is never dropped. When two stores cannot be shown to be the same database they stay apart. Repro on the bookshop fixture.",
+          "files": [
+            "scripts/merge.mjs",
+            "tests/merge.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/merge.test.mjs: fragments with a compose postgres, a pg pool node and a migrations store yield one store node owning the tables with all three evidences, and two databases of different engines stay two nodes"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "opus",
+          "skills": [],
+          "risk": "med",
+          "blockedBy": [],
+          "dependsOn": [
+            "P23.14-n05"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-163-n05",
+          "notes": [
+            {
+              "at": "2026-12-18T17:50:32Z",
+              "text": "is the committed map, a snapshot of the code at its meta.commit; an edit to the source changes none of its bytes, and the staleness hook reports the drift until the next build",
+              "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-18T17:50:32Z",
+              "text": "is the committed map, a snapshot of the code at its meta.commit; an edit to the source changes none of its bytes, and the staleness hook reports the drift until the next build",
+              "waives": "docs/architecture/architecture.model.json"
+            },
+            {
+              "at": "2026-12-18T17:50:32Z",
+              "text": "reads the evals README's figures and method commands; this task changes no figure, profile or command the evals README quotes",
+              "waives": "tests/readme.test.mjs"
+            },
+            {
+              "at": "2026-12-18T17:50:32Z",
+              "text": "reads the committed model's skipped-input wording as a fixture of the diffmap test; this task does not rebuild the committed model",
+              "waives": "tests/diffmap.test.mjs"
+            },
+            {
+              "at": "2026-12-18T17:50:32Z",
+              "text": "its section names the committed model as a file; this task does not rebuild or rename it",
+              "waives": "docs/design.md"
+            }
+          ]
+        },
+        {
+          "id": "P23.18-n05",
+          "title": "Fix BUG-164-n05: a publish through a helper links the calling service to the queue",
+          "status": "pending",
+          "description": "When a component calls an exported helper whose body publishes to a queue (one hop, same repository), derive an edge from the calling component to the queue, cited at the call. The explorer instructions name this case too. Repro: bookshop orders.service.ts publishOrderPlaced -> queue orders.",
+          "files": [
+            "scripts/merge.mjs",
+            "agents/archmap-explorer.md",
+            "tests/merge.test.mjs",
+            "tests/agents.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/merge.test.mjs: a call to a publish helper derives an edge from the caller to the queue at the call line"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [
+            "P23.14-n05"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-164-n05",
+          "notes": [
+            {
+              "at": "2026-12-18T17:50:34Z",
+              "text": "is the committed map, a snapshot of the code at its meta.commit; an edit to the source changes none of its bytes, and the staleness hook reports the drift until the next build",
+              "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-18T17:50:34Z",
+              "text": "is the committed map, a snapshot of the code at its meta.commit; an edit to the source changes none of its bytes, and the staleness hook reports the drift until the next build",
+              "waives": "docs/architecture/architecture.model.json"
+            },
+            {
+              "at": "2026-12-18T17:50:34Z",
+              "text": "reads the evals README's figures and method commands; this task changes no figure, profile or command the evals README quotes",
+              "waives": "tests/readme.test.mjs"
+            },
+            {
+              "at": "2026-12-18T17:50:34Z",
+              "text": "reads the committed model's skipped-input wording as a fixture of the diffmap test; this task does not rebuild the committed model",
+              "waives": "tests/diffmap.test.mjs"
+            },
+            {
+              "at": "2026-12-18T17:50:34Z",
+              "text": "its section names the committed model as a file; this task does not rebuild or rename it",
+              "waives": "docs/design.md"
+            }
+          ]
+        },
+        {
+          "id": "P23.19-n05",
+          "title": "Fix BUG-165-n05: SKILL.md steps 3 and 4 and the changelog cover the one re-dispatch of thin areas",
+          "status": "pending",
+          "description": "Update SKILL.md steps 3 and 4 so the orchestrator reads next: and agents after finish. When next: asks for a re-dispatch of thin areas, agents holds their explorer calls (once per build): dispatch them in one message as in step 2, then run finish again with the --usage pairs of those areas only, as next: says, and dispatch the synthesizer only from the finish whose agents holds its call. Say that a thin area is sent again when its reported tool calls are under 6 or a node without an edge gives no reason (No edge: <why> in its role), and that an area with no reported count is only listed. Keep SKILL.md within the length limits its tests check. Add a Fixed line to the Unreleased section of CHANGELOG.md for BUG-153-n05 and BUG-165-n05. Repro: run finish on fragments with --usage <area>=9000#4 and compare agents and next with steps 3 and 4 of SKILL.md. Expected: step 3 says agents holds the synthesizer call or, once per build, the explorer calls of the thin areas next names; the changelog has a Fixed line. Actual: SKILL.md names only the synthesizer call; the changelog is silent.",
+          "files": [
+            "skills/architecture-map/SKILL.md",
+            "CHANGELOG.md",
+            "tests/skill.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/skill.test.mjs: steps 3 and 4 of SKILL.md tell the orchestrator to read next: and agents after finish, to dispatch the explorer calls of thin areas once, and to run finish again before the synthesizer; fails on the current text, which names only the synthesizer call"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "declared"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "med",
+          "blockedBy": [
+            "P23.7-n05"
+          ],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-165-n05"
         }
       ],
       "area": "release",
@@ -45148,9 +46254,9 @@
       "startedAt": "2026-12-18T13:10:39Z",
       "drive": {
         "stop": {
-          "at": "2026-12-18T17:03:31Z",
+          "at": "2026-12-18T17:42:23Z",
           "decision": "review-answer",
-          "subject": "P23.2",
+          "subject": "P23.5-n05",
           "basis": "intent diverges",
           "options": [
             "continue"
@@ -45158,12 +46264,13 @@
         },
         "answer": {
           "word": "continue",
-          "reason": "Demo aplikacija (Preporuka)",
-          "at": "2026-12-18T17:16:36Z"
+          "reason": "Premestiti u fixtures (Preporuka)",
+          "at": "2026-12-18T17:44:46Z"
         },
         "signOff": {
           "continued": [
-            "P23.2 intent diverges: Demo aplikacija (Preporuka)"
+            "P23.2 intent diverges: Demo aplikacija (Preporuka)",
+            "P23.5-n05 intent diverges: Premestiti u fixtures (Preporuka)"
           ]
         }
       }
@@ -45588,7 +46695,8 @@
       "BF7.4-2fl",
       "BF8.6",
       "BF8.9",
-      "BF8.14-v3w"
+      "BF8.14-v3w",
+      "P23.12-n05"
     ],
     "scripts/lib/prescan/inventory.mjs": [
       "P3.1",
@@ -45663,7 +46771,9 @@
       "BF8.14-v3w",
       "P19.1",
       "P20.18-ng0",
-      "P21.1"
+      "P21.1",
+      "P23.12-n05",
+      "P23.13-n05"
     ],
     "scripts/lib/prescan/python.mjs": [
       "P3.2",
@@ -46024,7 +47134,8 @@
       "P20.2",
       "P20.7",
       "P20.10-ng0",
-      "P23.8-n05"
+      "P23.8-n05",
+      "P23.19-n05"
     ],
     "tests/skill.test.mjs": [
       "P4.4",
@@ -46042,7 +47153,8 @@
       "P10.20-6rm",
       "P13.9",
       "P20.2",
-      "P20.7"
+      "P20.7",
+      "P23.19-n05"
     ],
     "agents/archmap-explorer.md": [
       "P4.5",
@@ -46064,7 +47176,8 @@
       "P20.8-ng0",
       "P20.10-ng0",
       "P20.18-ng0",
-      "P23.7-n05"
+      "P23.7-n05",
+      "P23.18-n05"
     ],
     "agents/archmap-synthesizer.md": [
       "P4.5",
@@ -46091,7 +47204,8 @@
       "P8.5",
       "BF4.30-p5e",
       "BF8.5",
-      "P23.7-n05"
+      "P23.7-n05",
+      "P23.18-n05"
     ],
     "scripts/merge.mjs": [
       "P5.1",
@@ -46143,7 +47257,11 @@
       "P20.9-ng0",
       "P20.10-ng0",
       "P20.16-ng0",
-      "P23.1"
+      "P23.1",
+      "P23.15-n05",
+      "P23.16-n05",
+      "P23.17-n05",
+      "P23.18-n05"
     ],
     "tests/merge.test.mjs": [
       "P5.1",
@@ -46195,7 +47313,11 @@
       "P20.9-ng0",
       "P20.10-ng0",
       "P20.16-ng0",
-      "P23.1"
+      "P23.1",
+      "P23.15-n05",
+      "P23.16-n05",
+      "P23.17-n05",
+      "P23.18-n05"
     ],
     "tests/fixtures/merge/": [
       "P5.1"
@@ -46416,7 +47538,8 @@
       "P21.1",
       "P20.7",
       "P20.44-ng0",
-      "P23.1"
+      "P23.1",
+      "P23.19-n05"
     ],
     "skills/architecture-map/evals/evals.json": [
       "P8.1",
@@ -46990,7 +48113,8 @@
       "BF4.18-p5e"
     ],
     "scripts/lib/owner.mjs": [
-      "BF8.1"
+      "BF8.1",
+      "P23.16-n05"
     ],
     "schema/archmap-files.schema.json": [
       "P20.1"
@@ -47127,10 +48251,14 @@
       "P23.1"
     ],
     "examples/bookshop": [
-      "P23.5-n05"
+      "P23.5-n05",
+      "P23.6-n05",
+      "P23.14-n05"
     ],
     "tests/examples.test.mjs": [
-      "P23.5-n05"
+      "P23.5-n05",
+      "P23.6-n05",
+      "P23.14-n05"
     ],
     "examples/bookshop/docs/architecture": [
       "P23.6-n05"
@@ -47143,6 +48271,23 @@
     ],
     "docs/media/sequence.png": [
       "P23.6-n05"
+    ],
+    "tests/fixtures/repos/bookshop": [
+      "P23.6-n05",
+      "P23.14-n05"
+    ],
+    "scripts/lib/prescan": [
+      "P23.12-n05",
+      "P23.13-n05"
+    ],
+    "tests/prescan-sql.test.mjs": [
+      "P23.12-n05"
+    ],
+    "examples/bookshop/src/clients/payment-provider.ts": [
+      "P23.12-n05"
+    ],
+    "tests/prescan-http.test.mjs": [
+      "P23.13-n05"
     ]
   },
   "bugs": [
@@ -50673,7 +51818,7 @@
     {
       "id": "BUG-158-n05",
       "title": "prescan inventories a top-level examples/ directory as the product, so the demo app enters the self-map",
-      "status": "open",
+      "status": "not_a_bug",
       "severity": "med",
       "reportedAt": "2026-12-18T17:30:25Z",
       "reportedBy": null,
@@ -50689,12 +51834,12 @@
       ],
       "taskId": null,
       "fixedIn": null,
-      "notes": null
+      "notes": "Investigated: prescan keeps a top-level examples/ on purpose, because examples and samples are product directories as often as test ones; pc18 pins that. The owner chose to move the demo app to tests/fixtures/repos/bookshop instead of changing the rule (2026-12-18: \"Premestiti u fixtures (Preporuka)\")."
     },
     {
       "id": "BUG-159-n05",
       "title": "Tables declared in .sql migrations are not extracted in a repository without Python files",
-      "status": "open",
+      "status": "in_progress",
       "severity": "med",
       "reportedAt": "2026-12-18T17:30:27Z",
       "reportedBy": null,
@@ -50707,14 +51852,14 @@
         "scripts/lib/prescan/python.mjs",
         "scripts/lib/prescan/generic.mjs"
       ],
-      "taskId": null,
+      "taskId": "P23.12-n05",
       "fixedIn": null,
       "notes": null
     },
     {
       "id": "BUG-160-n05",
       "title": "fetch calls of a plain JavaScript client and of a Node service are not extracted unless a frontend framework is detected",
-      "status": "open",
+      "status": "in_progress",
       "severity": "low",
       "reportedAt": "2026-12-18T17:30:36Z",
       "reportedBy": null,
@@ -50727,7 +51872,100 @@
         "scripts/lib/prescan/node-backend.mjs",
         "scripts/prescan.mjs"
       ],
-      "taskId": null,
+      "taskId": "P23.13-n05",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-161-n05",
+      "title": "A queue named like a table is mapped as access to that table",
+      "status": "in_progress",
+      "severity": "med",
+      "reportedAt": "2026-12-18T17:48:54Z",
+      "reportedBy": null,
+      "description": "In a service with a BullMQ queue named orders and an SQL table orders, the access derivation of merge.mjs records a create on the table orders by the queue node queue-emails, from the line ordersQueue.add(...), and a read of the table orders by the worker, from new Worker(\"orders\", ...). Neither line touches the database. Queue names and table names share one namespace in the derivation.",
+      "repro": "Build a map of a TypeScript service with migrations declaring a table orders and src/queues/queues.ts declaring new Queue(\"orders\") with a publish helper; read the access rows.",
+      "expected": "Queue publish and consume lines make queue edges only, never access rows on a table of the same name",
+      "actual": "Access rows queue-emails C orders and worker R orders, cited at the queue lines",
+      "files": [
+        "scripts/merge.mjs"
+      ],
+      "taskId": "P23.15-n05",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-162-n05",
+      "title": "An edge is drawn from one queue declaration to another when their evidence ranges overlap",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-18T17:48:56Z",
+      "reportedBy": null,
+      "description": "Two queue nodes cite overlapping line ranges of one file (14-25 and 14-21 of src/queues/queues.ts). The publish call ordersQueue.add on line 20 is resolved to the owner queue-emails, so the map shows an edge queue-emails -> queue-orders that the code does not have. The source of a derived edge should be the function or component that makes the call, and a queue declaration should not be the source of a publish.",
+      "repro": "Map a file that declares two queues and two publish helpers in one block; read the edges between the queue nodes.",
+      "expected": "No edge between two queue nodes; the publish is attributed to the caller of the helper",
+      "actual": "Edge queue-emails -> queue-orders, type queue, confidence verified",
+      "files": [
+        "scripts/merge.mjs",
+        "scripts/lib/owner.mjs"
+      ],
+      "taskId": "P23.16-n05",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-163-n05",
+      "title": "One database appears as several store nodes",
+      "status": "in_progress",
+      "severity": "med",
+      "reportedAt": "2026-12-18T17:48:57Z",
+      "reportedBy": null,
+      "description": "In a service with a postgres compose service, a pg pool in src/db/pool.ts and SQL migrations, the map holds three store nodes for one PostgreSQL database: postgres (from docker-compose.yml), postgres-src (from src/db/pool.ts) and bookshop-db (from the compose file and the migrations, owner of the seven tables). Their edges and tables are split across them. The synthesizer reported it as a conflict but merge did not join them.",
+      "repro": "Build a map of a service whose compose file declares postgres, whose code opens a pg pool and whose migrations declare tables; count the store nodes.",
+      "expected": "One store node for the database, carrying the compose, pool and migration evidence and owning every table",
+      "actual": "Three store nodes, the tables on one, the connections on the others",
+      "files": [
+        "scripts/merge.mjs"
+      ],
+      "taskId": "P23.17-n05",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-164-n05",
+      "title": "A publish through a helper function is not linked from the calling service to the queue",
+      "status": "in_progress",
+      "severity": "low",
+      "reportedAt": "2026-12-18T17:48:58Z",
+      "reportedBy": null,
+      "description": "orders.service.ts calls publishOrderPlaced(order.id), a helper in src/queues/queues.ts that adds to the orders queue, and the worker handler calls publishEmail. The map has no edge from orders-service to queue-orders nor from the order-placed job to queue-emails, although the sequences show both steps. One hop through a helper defeats both the derivation and the explorer.",
+      "repro": "Build a map of a service that publishes through an exported helper; look for the service-to-queue edge.",
+      "expected": "An edge from the calling component to the queue, cited at the call",
+      "actual": "No edge; only the sequence diagram shows the publish",
+      "files": [
+        "scripts/merge.mjs",
+        "agents/archmap-explorer.md"
+      ],
+      "taskId": "P23.18-n05",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-165-n05",
+      "title": "SKILL.md step 3 and 4 and the changelog do not mention the one re-dispatch of thin areas finish now asks for",
+      "status": "in_progress",
+      "severity": "med",
+      "reportedAt": "2026-12-18T18:03:33Z",
+      "reportedBy": null,
+      "description": "Since P23.7-n05 (BUG-153-n05), pipeline.mjs finish prints the explorer calls of thin areas in agents, once per build, and names them in next. skills/architecture-map/SKILL.md still says finish's agents holds the synthesizer call (step 3) and is the one call of step 4. The files were outside that task's scope, so the text was not changed. CHANGELOG.md has no line for the fix either.",
+      "repro": "Run finish on fragments with --usage <area>=9000#4 and compare agents and next with steps 3 and 4 of SKILL.md",
+      "expected": "Step 3 says agents holds the synthesizer call or, once per build, the explorer calls of the thin areas next names, to dispatch as in step 2 and then run finish again; the changelog has a Fixed line",
+      "actual": "SKILL.md names only the synthesizer call; the changelog is silent",
+      "files": [
+        "skills/architecture-map/SKILL.md",
+        "CHANGELOG.md"
+      ],
+      "taskId": "P23.19-n05",
       "fixedIn": null,
       "notes": null
     }

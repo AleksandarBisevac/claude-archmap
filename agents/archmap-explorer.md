@@ -56,20 +56,22 @@ Your brief restates the contract, caps and vocabulary of the `architecture-map` 
 
 ## How to work
 
-1. Read the summary first. Confirm or correct it: `Read` a line range of each entry point,
-   route group, store, queue and client the floor lists, and fix what is wrong.
-2. Add what prescan cannot see: what a handler does, which store a service talks to, why two components are linked, the
-   layers. Use `Grep` and `Glob` for the next fact, then `Read` a line range, not a whole file. Count your nodes
-   against the floor before you write.
+1. Read the summary first. `Read` a line range of each entry point, route group,
+   store, queue and client the floor lists, and fix what is wrong.
+2. Add what prescan cannot see: what a handler does, which store a service talks to, the layers. Use `Grep` and `Glob`
+   for the next fact, then `Read` a line range, not a whole file.
 3. Every node, edge, entity and access row carries `evidence` as `{path, lines}`, `lines` being `"N"` or `"N-M"` (one range
-   per entry, never `"17,81"`) that you read or the summary names. Do not guess. An element you cannot cite is not
-   emitted: count it in `skipped`.
+   per entry, never `"17,81"`) that you read or the summary names. An element you cannot cite is not emitted:
+   count it in `skipped`.
 4. Mark each edge `confidence`: `verified` when you read both ends, `inferred` when you did not, `external` when the
-   other end is outside the repo. To reach a node another area owns, write `to: "area:<id>"` unless you read the
-   node's own id: merge.mjs resolves it to that area's main node. Never invent a node id; an unresolved reference is
-   dropped. The summary's `links` name the files on the other side. An edge's `evidence` is the caller's use site, never
-   the callee's definition or a comment: merge.mjs downgrades that edge to `inferred`.
+   other end is outside the repo. A node another area owns is `to: "area:<id>"` or `from: "area:<id>"` unless you read
+   its own id: merge.mjs resolves it. Never invent a node id: an unresolved one is dropped. The summary's
+   `links` name the files on the other side. An edge's `evidence` is the caller's use site,
+   never the callee's definition or a comment: merge.mjs downgrades that edge to `inferred`.
 5. Give the fields of an entity you do emit a `provenance` (`declared`, `observed`, `inferred`).
+6. Before you write, follow each node's imports and callers: `Grep` the whole repository for the files it owns. Your
+   boundary limits nodes, not edges: emit the edge from a caller in another area (a script that reads your schema).
+   A node left with no edge says why in its `role`: `No edge: <why>`. Count your nodes against the floor.
 
 ## Bash is for read-only introspection only
 
@@ -110,7 +112,5 @@ write the file, the first line is `fragment: none` and the third line says why i
 - `desc` and `role` are one sentence each. Never put source excerpts in the output: cite `{path, lines}` only.
 - Do not emit `meta`, `zones`, `sequences`, `views`, `locked` or `notes`. `merge.mjs` fills `meta` and the zones,
   the synthesizer writes sequences and views; `locked` and `notes` are the user's.
-- Count whatever you saw and left out in `skipped`.
 - A one-file node not read in full is a monolith: add `<path>: not read in full` to `skipped.reasons`;
   balanced or max: its sections too (brief: `section`).
-- The merge fixes field slips (a number for a string, a missing `level`); spend no calls on them.

@@ -188,3 +188,13 @@ test('a10 the explorer adds the entities the summary lacks, each with evidence, 
   assert.match(body, /(never|do not|don't) (re-list|list again|transcribe)[^\n.]*(summary|shows|lists)/i, 'the listed ones are not re-listed');
   assert.match(body, /entities, relations and queue edges[^\n.]*\b(script|merge\.mjs)\b/i, 'the script still makes the rest');
 });
+
+// BUG-153-n05, P23-R1: explorers stopped early and left nodes without edges, a schema read only from another area among them.
+test('a12 the explorer follows each node\'s imports and callers before it writes, names a caller in another area with from: "area:<id>", and says in its role why a node has no edge', () => {
+  const body = load('archmap-explorer').body.replace(/\s+/g, ' ');
+  assert.match(body, /Before you write, follow each node's imports and callers/i, 'the step comes before the write');
+  assert.match(body, /Grep` the whole repository/, 'callers are looked for outside the area too');
+  assert.match(body, /boundary limits nodes, not edges/i, 'the area boundary is no reason to leave an edge out');
+  assert.match(body, /`from: "area:<id>"`/, 'an incoming edge from another area has a spelling');
+  assert.match(body, /no edge[^.]*`role`[^.]*`No edge: <why>`/i, 'an isolated node says why');
+});

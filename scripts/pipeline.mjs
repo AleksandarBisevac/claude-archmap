@@ -56,6 +56,11 @@
 // what finish checks against the brief's minimum. A fragment under it, or with a node no edge touches, is a thin
 // fragment: one meta.sources row (type thin-fragment) from merge.mjs, `thin` in the finish and render results, and a
 // "Thin fragments" line in the report. An area with no count is never reckoned under the minimum.
+// A thin area is re-dispatched once (BUG-153): finish names it in `next` and prints its explorer call in `agents` in
+// place of the synthesizer's, when its reported count is under the minimum or when it has an isolated node whose role
+// does not say `No edge: <why>`. The round is kept in <work>/pipeline.json with the figures of the first pass, so the
+// finish after it takes the new pairs only, books both passes and goes on to the synthesizer whatever is still thin.
+// An area whose count was not reported is listed as thin but not sent again.
 // meta.generatedAt is the one clock reading: the time plan ran (the run's timestamp, as `date -u` gave the old flow),
 // kept in <work>/pipeline.json for finish and render; --generated-at fixes it, which byte-identical reruns need.
 //
@@ -542,11 +547,15 @@ export function explorerBrief({ area, summary, fragment, profile, previous, stac
     '## Work',
     '',
     ...(terse
-      ? [`1. Read the summary; at least ${EXPLORER_MIN_TOOL_CALLS} and at most ${EXPLORER_TOOL_CALLS} tool calls in all, the Write included: Grep, then a line-range Read; never a whole tree.`,        '2. A node per frontend feature directory, backend router, handler or listed module, store, queue, job and external client.']
+      ? [`1. Read the summary; at least ${EXPLORER_MIN_TOOL_CALLS} and at most ${EXPLORER_TOOL_CALLS} tool calls in all, the Write included: Grep, then a line-range Read; never a whole tree.`,
+        '2. A node per feature directory, router, handler or listed module, store, queue, job and external client.',
+        '3. Before the Write, Grep each node\'s imports and callers, other areas\' too; none: `No edge: <why>` in `role`.']
       : [`1. Read the summary, then make at least ${EXPLORER_MIN_TOOL_CALLS} and at most ${EXPLORER_TOOL_CALLS} tool calls in all, the Write included.`,        '   Grep for the next fact, then a line-range Read; never read a whole tree or walk it file by file.',
         '2. One node per feature directory of a frontend, per router, handler or listed module of a backend, plus every',
-        '   store, queue, job and external client; then what prescan cannot see: what a handler does, which store it uses.']),
-    '3. Never run the project\'s code; Bash only for read-only DB introspection; Write only the fragment.',
+        '   store, queue, job and external client; then what prescan cannot see: what a handler does, which store it uses.',
+        '3. Before the Write, Grep for each node\'s imports and callers, other areas included.',
+        '   A node with no edge says `No edge: <why>` in its `role`.']),
+    '4. Never run the project\'s code; Bash only for read-only DB introspection; Write only the fragment.',
     '',
     '## Fragment contract',
     '',
@@ -554,13 +563,13 @@ export function explorerBrief({ area, summary, fragment, profile, previous, stac
     '',
     '- node: `id`, `zone`, `kind`, `title`, `paths` (globs it owns), `level` (1 system, 2 container, 3 component), `evidence`; `role` one sentence. kind: app, module, route-group, service, store, queue, job, external. zone: browser, edge, service, data, external, platform, delivery.',
     sectionLine(profile),
-    '- edge: `id`, `from`, `to`, `type`, `desc` one sentence, `confidence`, `evidence`; `async` optional. type: api, static, auth, pull, sql, cache, persist, call, link, deploy, event, queue. confidence: verified (both ends read), inferred, external (third party). For another area\'s node write `to: "area:<id>"` unless you read its id (merge resolves it to that area\'s main node); never invent an id.',
-    '- entity: add entities for tables, datasets or collections the summary does not list: `id`, `store` (node id), `name`, `kind` (table, view, collection, dataset), `fields` [{`name`, `type`, `provenance`: declared|observed|inferred}], `evidence`. Tables the summary lists are made by script: never list tables or their fields.',
+    '- edge: `id`, `from`, `to`, `type`, `desc` one sentence, `confidence`, `evidence`; `async` optional. type: api, static, auth, pull, sql, cache, persist, call, link, deploy, event, queue. confidence: verified (both ends read), inferred, external (third party). A `from` or `to` in another area is `area:<id>` unless you read the node\'s id (merge resolves it); never invent an id.',
+    '- entity: add entities for tables, datasets or collections the summary does not list: `id`, `store` (node id), `name`, `kind` (table, view, collection, dataset), `fields` [{`name`, `type`, `provenance`: declared|observed|inferred}], `evidence`. Tables the summary lists are made by script: never list tables.',
     '- access: `node`, `entity`, `ops` (CRUD letters in order, e.g. CR), `evidence`.',
-    '- evidence: [{"path":"<repo-relative>","lines":"12-30"}], the lines you read or the summary names; none citable, no element (count it in `skipped`). Cite, never quote.',
+    '- evidence: [{"path":"<repo-relative>","lines":"12-30"}], the lines you read or the summary names; none citable, no element (count it in `skipped`).',
     '- coverage: globs you read; a subtree is `dir/**` (a bare directory matches itself only).',
-    `- Caps: ${CAPS.nodes} nodes, ${CAPS.edges} edges, ${CAPS.entities} entities, ${CAPS.access} access rows; merge keeps the first (most structural first), fixes field slips.`,
-    '- Entities, relations and queue edges, cross-area edges, zones and SQL access rows are made by merge.mjs. Never emit meta, zones, sequences, views, locked or notes.',
+    `- Caps: ${CAPS.nodes} nodes, ${CAPS.edges} edges, ${CAPS.entities} entities, ${CAPS.access} access rows; merge keeps the first (most structural first).`,
+    '- Entities, relations and queue edges, zones and SQL access rows are made by merge.mjs. Never emit meta, zones, sequences, views, locked or notes.',
     '',
     '## Reply',
     '',
@@ -737,6 +746,12 @@ const agentCall = (subagentType, description, prompt, model) => ({
   prompt,
   ...(model ? { model } : {}),
 });
+/** One explorer's Agent call; `again` is why its first pass was thin, on the one re-dispatch finish asks for. */
+const explorerCall = (area, brief, model, again = null) => agentCall('archmap-explorer', `archmap explorer: ${area}`.slice(0, 60),
+  again === null
+    ? `Your brief is ${brief}. Read it first and follow it: it names your summary and the one fragment file you write. Reply with the three lines it specifies.`
+    : `Your brief is ${brief}. Read it first and follow it. The fragment it names holds a first pass that is thin (${again}): read that fragment, keep what is right, follow the imports and callers of its nodes in the code, then write the whole fragment again. Reply with the three lines the brief specifies.`,
+  model);
 const overrideFor = (profile, role) => (profile === 'balanced' ? undefined : PROFILE_MODELS[profile][role]);
 
 // ---------------------------------------------------------------------------
@@ -914,9 +929,7 @@ function plan(o, ctx) {
     if (fitted.note) trimmed.push(fitted.note);
     writeBrief(brief, fitted.text);
     planned.push({ id: a.id, title: a.title, files: a.files, brief });
-    agents.push(agentCall('archmap-explorer', `archmap explorer: ${a.id}`.slice(0, 60),
-      `Your brief is ${brief}. Read it first and follow it: it names your summary and the one fragment file you write. Reply with the three lines it specifies.`,
-      overrideFor(profile, 'explorer')));
+    agents.push(explorerCall(a.id, brief, overrideFor(profile, 'explorer')));
   }
 
   const state = {
@@ -1242,6 +1255,38 @@ function thinRows(model) {
   return list(model?.meta?.sources).filter((s) => isObj(s) && s.type === 'thin-fragment').sort((a, b) => cmp(String(a.area), String(b.area)));
 }
 
+/** The reason of a thin-fragment row without its leading area name. */
+const thinReason = (row) => String(row.note ?? '').replace(/^area [^:]*: /, '');
+
+/**
+ * The thin rows worth a second explorer pass (BUG-153): a reported tool-call count under the minimum, or an isolated
+ * node whose role does not say why it has no edge. Only planned areas (the introspection fragment has no explorer), and
+ * only where a count was reported: without one nothing says how far the explorer got.
+ */
+function redispatchable(model, areas) {
+  const roles = new Map(list(model.nodes).map((n) => [n.id, String(n.role ?? '')]));
+  return thinRows(model).filter((t) => areas.includes(t.area) && t.toolCalls !== undefined
+    && (t.toolCalls < t.minimum || list(t.isolated).some((id) => !/\bno edge:/i.test(roles.get(id) ?? ''))));
+}
+
+/**
+ * The figures of the finish before a re-dispatch, put under this one's: an area that was not sent again keeps its row;
+ * one that was takes this call's pair, and its first pass is returned as a ledger row of its own. The same pair given
+ * again is the first pass itself (finish re-run), not a second one.
+ */
+function carryFirstPass(prior, usage) {
+  const rows = [];
+  for (const [area, row] of Object.entries(prior?.usage ?? {})) {
+    const now = usage.get(area);
+    if (!prior.areas.includes(area)) {
+      if (!now) usage.set(area, row);
+    } else if (!now || ['tokens', 'durationMs', 'toolCalls'].some((k) => now[k] !== row[k])) {
+      rows.push({ ...row, label: `${area} (first pass)` });
+    }
+  }
+  return rows;
+}
+
 // the {sequences, views} counts merge.mjs reports of what a previous model brought in that this run did not write
 function seqViewCounts(c) {
   const n = (v) => (Number.isInteger(v) && v >= 0 ? v : 0);
@@ -1277,6 +1322,7 @@ function finish(o, ctx) {
   ctx.aliases = aliasesFor(state);
   const matched = matchUsage(o.usage, state.areas);
   const usage = matched.byArea;
+  const firstPass = carryFirstPass(state.redispatch, usage);
   ctx.warnings = matched.warnings;
   if (state.update?.nothing) {
     return { counts: null, agents: [], next: `nothing is affected: run pipeline.mjs render --work ${work}` };
@@ -1311,7 +1357,7 @@ function finish(o, ctx) {
   const done = { areas: mergedAreas, notMapped: missing, introspection, conflicts: report.conflicts, carried: report.carried, dropped: report.dropped };
   const ledger = () => writeLedger(work, 'finish', [
     ...state.areas.map((a) => agentRow('explorer', a, 'archmap-explorer', PROFILE_MODELS[state.profile].explorer, usage)),
-    ...matched.extras.map((x) => agentRow('explorer', x.label, 'archmap-explorer', PROFILE_MODELS[state.profile].explorer, new Map([[x.label, x]]))),
+    ...[...firstPass, ...matched.extras].map((x) => agentRow('explorer', x.label, 'archmap-explorer', PROFILE_MODELS[state.profile].explorer, new Map([[x.label, x]]))),
     ...ctx.ledger,
   ]);
   if (m.exit !== 0) {
@@ -1343,9 +1389,23 @@ function finish(o, ctx) {
   const synthPath = join(work, 'synth.json');
   const brief = join(work, 'briefs', 'synthesizer.md');
   writeBrief(brief, synthBrief({ digest, synth: synthPath, profile: state.profile, touched: state.update?.touched ?? null }));
-  return {
+  const result = {
     counts, ...done, thin: thinRows(mj),
     validate: { command: v.command, exit: v.exit, evidenceChecked: v.evidence === 'checked' },
+  };
+  const again = state.redispatch ? [] : redispatchable(mj, state.areas);
+  if (again.length) {
+    // plan writes the state anew, so the once is per build
+    writeJson(statePath(work), { ...state, redispatch: { areas: again.map((t) => t.area), usage: Object.fromEntries(usage) } });
+    return {
+      ...result,
+      agents: again.map((t) => explorerCall(t.area, join(work, 'briefs', `${t.area}.md`), overrideFor(state.profile, 'explorer'), thinReason(t))),
+      next: `re-dispatch the thin area(s) once: ${again.map((t) => `${t.area} (${thinReason(t)})`).join(', ')}. Send the ${again.length} Agent call(s) in ONE message, wait for all, then run ` +
+        `pipeline.mjs finish --work ${work} ${again.map((t) => `--usage ${t.area}=<tokens>@<duration>#<tool calls>`).join(' ')} (it keeps the other areas' figures and prints the call that follows)`,
+    };
+  }
+  return {
+    ...result,
     agents: [agentCall('archmap-synthesizer', 'archmap synthesizer',
       `Your brief is ${brief}. Read it first and follow it: it names the digest you read and the one synth file you write. Reply with the three lines it specifies.`,
       overrideFor(state.profile, 'synthesizer'))],
@@ -1485,7 +1545,7 @@ function reportSkeleton({ state, files, fileIndex, v, counts, carried, dropped, 
     `Validate: ${v.command} -> exit ${v.exit} (evidence ${v.evidence === 'checked' ? 'checked at meta.commit' : v.evidence})`,
     `Elements: ${counts.nodes} nodes, ${counts.edges} edges, ${counts.entities} entities, ${counts.sequences} sequences, ${counts.views} views`,
     `Previous sequences and views: ${carried.sequences} sequences and ${carried.views} views kept from the previous model; ${dropped.sequences} sequences and ${dropped.views} views dropped (a build keeps only locked, noted or pinned ones the synthesis did not write)`,
-    `Thin fragments: ${thin.length ? thin.map((t) => `${t.area} (${String(t.note).replace(/^area [^:]*: /, '')})`).join('; ') : 'none'}`,
+    `Thin fragments: ${thin.length ? thin.map((t) => `${t.area} (${thinReason(t)})`).join('; ') : 'none'}`,
     `Not mapped: ${notMapped.length ? notMapped.join(', ') : 'none'}`,
     `Skipped or not checked: ${skipped.length ? skipped.join('; ') : 'none recorded'}`,
     `Conflicts: ${conflicts.length ? conflicts.map((c) => `${list(c.ids).join(', ')}: ${c.reason}`).join('; ') : 'none'}`,

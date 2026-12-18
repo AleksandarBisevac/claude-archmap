@@ -2096,6 +2096,104 @@ test('p60 finish flags a fragment below the explorer tool-call minimum or with i
   }
 });
 
+// BUG-153-n05: a thin fragment was a warning only. finish now has the orchestrator re-dispatch its explorer, once: the
+// calls are in `agents`, the areas in next:, and the synthesizer call comes from the finish after it.
+test('p62 finish on a fragment with tool calls under the minimum and isolated nodes puts a re-dispatch of that area in next: once, and a fragment at the minimum does not', () => {
+  const w = join(tmp, 'work-redispatch');
+  assert.equal(planInto(w).status, 0);
+  cannedInto(w);
+  const first = step(['finish', '--work', w, '--usage', 'src=34.5k@62s#14', '--usage', 'prisma=12000@30s#4', '--usage', 'root=8100#8']);
+  assert.equal(first.status, 0, first.stdout);
+  assert.match(first.json.next, /re-dispatch[^\n]*\bprisma \(4 tool calls, the minimum is 6; no edge at orders-db\)/, first.json.next);
+  assert.doesNotMatch(first.json.next, /\bsrc\b|\broot\b|synthesizer Agent call/, 'only the thin area, and no synthesizer yet');
+  assert.match(first.json.next, /finish --work [^\n]*--usage prisma=<tokens>@<duration>#<tool calls>/, 'it names the finish to run after');
+  assert.equal(first.json.agents.length, 1);
+  const call = first.json.agents[0];
+  assert.equal(call.subagent_type, 'archmap-explorer');
+  assert.ok(call.prompt.includes(join(w, 'briefs', 'prisma.md')), 'the call names the brief of the thin area');
+  assert.match(call.prompt, /no edge at orders-db/, 'and says what was thin');
+
+  // the second pass follows the callers: one of them is in another area, named by `from: "area:<id>"` and resolved by
+  // merge to the node that owns the cited file (P23-R1: the schema files are read by scripts of another area)
+  const fp = join(w, 'fragments', 'prisma.json');
+  const frag = readJson(fp);
+  frag.edges.push({
+    id: 'caller-reads-orders-db', from: 'area:src', to: 'orders-db', type: 'sql', desc: 'a caller of another area',
+    evidence: [{ path: 'src/books/books.controller.ts', lines: '3-4' }], confidence: 'inferred',
+  });
+  writeFileSync(fp, JSON.stringify(frag));
+  const second = step(['finish', '--work', w, '--usage', 'prisma=9000@20s#6']);
+  assert.equal(second.status, 0, second.stdout);
+  assert.deepEqual(second.json.thin, [], 'six calls is the minimum, and the other areas keep the counts of the first finish');
+  assert.doesNotMatch(second.json.next, /re-dispatch/);
+  assert.deepEqual(second.json.agents.map((a) => a.subagent_type), ['archmap-synthesizer']);
+  const edge = readJson(join(w, 'model.json')).edges.find((e) => e.to === 'orders-db');
+  assert.equal(edge?.from, 'books-api', 'the incoming edge starts at the node that owns the cited file');
+  // both passes were paid for: the ledger has both, and the figures of the areas that were not sent again
+  const explorers = ledgerRows(w).filter((x) => x.phase === 'explorer').map((x) => [x.label, x.tokens, x.durationMs]);
+  assert.deepEqual(explorers, [
+    ['prisma', 9000, 20000], ['root', 8100, undefined], ['src', 34500, 62000], ['prisma (first pass)', 12000, 30000],
+  ]);
+});
+
+test('p63 finish re-dispatches a thin area only once, never for an isolated node whose role says why it has no edge, and never on a tool-call count nobody reported', () => {
+  const w = join(tmp, 'work-redispatch-once');
+  assert.equal(planInto(w).status, 0);
+  cannedInto(w);
+  // enough calls, but a node left without an edge and without a reason: sent again
+  const pairs = ['--usage', 'src=9k#14', '--usage', 'prisma=9k#9', '--usage', 'root=9k#8'];
+  const first = step(['finish', '--work', w, ...pairs]);
+  assert.match(first.json.next, /re-dispatch[^\n]*\bprisma \(no edge at orders-db\)/, first.json.next);
+  // still thin after the second pass: it stays listed, and the build goes on
+  const again = step(['finish', '--work', w, '--usage', 'prisma=8k#3']);
+  assert.equal(again.status, 0, again.stdout);
+  assert.deepEqual(again.json.thin.map((t) => [t.area, t.toolCalls]), [['prisma', 3]]);
+  assert.doesNotMatch(again.json.next, /re-dispatch/);
+  assert.deepEqual(again.json.agents.map((a) => a.subagent_type), ['archmap-synthesizer']);
+
+  // a new plan in the same work dir is a new build: the once starts over
+  assert.equal(planInto(w).status, 0);
+  cannedInto(w);
+  assert.match(step(['finish', '--work', w, ...pairs]).json.next, /re-dispatch/);
+
+  // the reason is in the role: nothing to look for again
+  const w2 = join(tmp, 'work-redispatch-reason');
+  assert.equal(planInto(w2).status, 0);
+  cannedInto(w2);
+  const fp = join(w2, 'fragments', 'prisma.json');
+  const frag = readJson(fp);
+  frag.nodes[0].role = 'Prisma schema of the orders tables. No edge: nothing in the repository imports it.';
+  writeFileSync(fp, JSON.stringify(frag));
+  const told = step(['finish', '--work', w2, '--usage', 'prisma=9k#6']);
+  assert.deepEqual(told.json.thin.map((t) => t.area), ['prisma'], 'the report still lists it');
+  assert.doesNotMatch(told.json.next, /re-dispatch/);
+  // but too few calls is thin whatever the role says
+  assert.match(step(['finish', '--work', w2, '--usage', 'prisma=9k#5']).json.next, /re-dispatch[^\n]*\bprisma\b/);
+
+  // no count reported: the isolated node is listed, no agent is spent on a guess
+  const w3 = join(tmp, 'work-redispatch-unknown');
+  assert.equal(planInto(w3).status, 0);
+  cannedInto(w3);
+  const unknown = step(['finish', '--work', w3, '--usage', 'prisma=9k']);
+  assert.deepEqual(unknown.json.thin.map((t) => t.area), ['prisma']);
+  assert.doesNotMatch(unknown.json.next, /re-dispatch/);
+});
+
+test('p64 every explorer brief, trimmed to the last rung or not, asks to follow each node\'s imports and callers before the Write, other areas included, and a node without an edge to say why in its role', async () => {
+  const { BRIEF_TRIMS, coverageFloor, explorerBrief } = await import('../scripts/pipeline.mjs');
+  const input = {
+    area: { id: 'schema', title: 'schema', files: 4, stacks: [], globs: ['schema/**'] }, coverage: coverageFloor({}), profile: 'balanced',
+    summary: '/w/extracts/schema.summary.json', fragment: '/w/fragments/schema.json', stackRef: '',
+  };
+  for (const opts of [{}, ...BRIEF_TRIMS.map((t) => t.opts)]) {
+    const brief = explorerBrief({ ...input, ...opts }).replace(/\s+/g, ' ');
+    assert.match(brief, /Before the Write[^.]*each node's imports and callers[^.]*other areas/i);
+    assert.match(brief, /`No edge: <why>`[^.]*`role`/);
+    assert.match(brief, /`from` or `to`[^.]*`area:<id>`/, 'an incoming edge from another area has a spelling');
+    assert.doesNotMatch(brief, /cross-area edges[^.]*made by merge/, 'it no longer says the script makes the cross-area edges');
+  }
+});
+
 // P20.16 (P20-R2): a partition-changed update briefs every area but still tells the synthesizer to write only what it
 // touched, and merges without --areas. That is an update, not a build: the unlocked sequences and views it did not
 // rewrite stay. A plain build over the same model still drops them (p59).
