@@ -1555,3 +1555,72 @@ test('l46 scripts/layout/ holds the leaf modules of the layout, each importing o
   const mod = await lazy();
   for (const name of ENTRY_EXPORTS) assert.notEqual(mod[name], undefined, `scripts/layout.mjs exports ${name}`);
 });
+
+// the lines a top-level declaration of a source spans, by name: its first line, the indented lines after it and the closing line
+// (a function nested in it is shorter than it, so the longest declaration bounds every function)
+const declSpans = (src) => {
+  const lines = src.split('\n'), spans = [];
+  lines.forEach((line, i) => {
+    const m = /^(?:export )?(?:default )?(?:async )?(?:function\*?|const|let|class) *([\w$]*)/.exec(line);
+    if (!m) return;
+    let end = i;
+    for (let j = i + 1; j < lines.length && /^(\s|$)/.test(lines[j]); j++) if (lines[j].trim()) end = j;
+    while (end + 1 < lines.length && !lines[end + 1].trim()) end++;
+    if (/^[})\]]/.test(lines[end + 1] ?? '')) end++;
+    while (!lines[end].trim()) end--;
+    spans.push([m[1], end - i + 1]);
+  });
+  return spans;
+};
+const FUNCTION_MAX = 250;
+
+test('l47 a group state is built by exported stage functions over an explicit state object, no function in scripts/layout/ is longer than 250 lines, and docs/design.md names each module and the order of the stages', async () => {
+  const load = (f) => import(new URL(`../scripts/layout/${f}.mjs`, import.meta.url));
+  const { newGroupState, layoutGroups } = await load('group-state');
+  const { packState } = await load('packing');
+  const { routeState, settleRoutes, residuePass } = await load('routing');
+  const { badgeState } = await load('badges');
+  const { chooseDrawing } = await load('choice');
+  for (const [fn, args] of [[packState, 2], [routeState, 2], [settleRoutes, 2], [badgeState, 2], [residuePass, 2], [chooseDrawing, 1]]) {
+    assert.equal(typeof fn, 'function');
+    assert.equal(fn.length, args, `${fn.name} takes the state${args > 1 ? ' and what it works on' : ''}`);
+  }
+  assert.equal(typeof layoutGroups, 'function');
+
+  // the stages run by hand, every state of the spoke fixture a stage at a time, so anything kept outside the state objects would show
+  const m = spokeModel(), sub = viewProjection(m, m.views[0]), g = folderGroups(sub.nodes);
+  const runs = [null, ...g.list.map((x) => x.id)].map((open) => ({ open, state: newGroupState(sub, g, open) }));
+  for (const r of runs) r.drawing = packState(r.state, new Map());
+  for (const stage of [routeState, settleRoutes, badgeState, residuePass]) for (const r of runs) stage(r.state, r.drawing);
+  for (const { open, state, drawing } of runs) {
+    const stats = { exhaustive: true }; // (passOut: the finished drawing of each pass)
+    const st = await layoutGroupState(sub, g, open, { stats });
+    assert.equal(JSON.stringify(drawing.out), JSON.stringify(stats.passOut[0]), `${open}: the stages by hand draw the first pass`);
+    const { out } = chooseDrawing(state);
+    for (const part of ['nodes', 'zones', 'edges']) assert.deepEqual(out[part], st[part], `${open}: chooseDrawing keeps the ${part} of the state`);
+  }
+
+  // the length of the functions (and the check itself, on a function one line too long)
+  const long = ['export function long() {', ...Array(FUNCTION_MAX - 1).fill('  f();'), '}'].join('\n');
+  assert.deepEqual(declSpans(long), [['long', FUNCTION_MAX + 1]], 'the check counts a function from its first line to its last');
+  for (const [file, src] of layoutSources()) {
+    const spans = declSpans(src);
+    assert.ok(spans.length, `${file} declares something`);
+    for (const [name, n] of spans) assert.ok(n <= FUNCTION_MAX, `${file}: ${name} is ${n} lines long`);
+  }
+
+  // the modules that import one another load whichever comes first (each in a process of its own)
+  for (const f of ['routing', 'lanes', 'badges', 'packing']) {
+    const url = new URL(`../scripts/layout/${f}.mjs`, import.meta.url).href;
+    const r = spawnSync(process.execPath, ['--input-type=module', '-e', `await import(${JSON.stringify(url)})`], { encoding: 'utf8' });
+    assert.equal(r.status, 0, `${f}.mjs loads first: ${r.stderr}`);
+  }
+
+  const design = readFileSync(fileURLToPath(new URL('../docs/design.md', import.meta.url)), 'utf8');
+  const note = design.split('### Layout modules')[1]?.split('\n## ')[0] ?? '';
+  for (const f of moduleFiles()) assert.match(note, new RegExp('^- `' + f.replace('.', '\\.') + '`: \\S.{20,}', 'm'), `design.md gives the job of ${f}`);
+  const tree = design.split('## 4. Repository layout')[1].split('### Layout modules')[0];
+  for (const f of moduleFiles()) assert.ok(tree.includes(f), `section 4 lists ${f}`);
+  const order = note.slice(note.indexOf('in this order')), at = ['packState', 'routeState', 'settleRoutes', 'badgeState', 'residuePass'].map((s) => order.indexOf(s));
+  assert.ok(at.every((v, i) => v > (i ? at[i - 1] : 0)), `design.md gives the stages in order (${at.join(', ')})`);
+});

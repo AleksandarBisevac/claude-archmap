@@ -86,6 +86,9 @@ scripts/                   Node ≥ 18, ESM, zero npm deps (only the vendored el
   pipeline.mjs (the build driver)
   prescan.mjs  validate.mjs  merge.mjs  diffmap.mjs  layout.mjs  render.mjs
   export.mjs   issues.mjs    staleness.mjs  usage.mjs  cost-profile.mjs  fileindex.mjs
+  layout/                  the modules of layout.mjs (see "Layout modules" below)
+    group-state.mjs  choice.mjs  packing.mjs  routing.mjs  lanes.mjs  badges.mjs  crowding.mjs
+    seeded.mjs  er.mjs  elk.mjs  grouping.mjs  geometry.mjs
 schema/  archmap-model.schema.json  archmap-issues.schema.json  archmap-theme.schema.json  archmap-files.schema.json
 assets/viewer/  template.html  viewer.js  viewer.css  elk.bundled.js (+ EPL-2.0 notice)
 tests/   node:test suites per script + fixtures (incl. the golden model)
@@ -96,6 +99,36 @@ Conventions borrowed from the audit plugin: commands call scripts as
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/x.mjs" $ARGUMENTS`; command frontmatter uses `description`, `argument-hint`,
 `allowed-tools` (and `disable-model-invocation: true` for script-only commands); agent frontmatter uses `name`,
 `description`, `tools`, `model`, `effort`; hooks always exit 0 and stay silent unless they have something to say.
+
+### Layout modules
+`scripts/layout.mjs` is the entry: `layoutModel`, `unroutedNotes`, the CLI and the re-exported public names. The work is in
+`scripts/layout/`, and no module there imports the entry:
+- `geometry.mjs`: rectangles, segments, curves, the sides and ports of a box, and the tracks two lines share.
+- `elk.mjs`: the vendored ELK bundle and the fresh layered layout of a graph.
+- `seeded.mjs`: the graph and the model views, laid out fresh or seeded from a previous layout (parking, re-routed edges).
+- `er.mjs`: the ER layout, with its ports and the search for a wrap near 16:9.
+- `grouping.mjs`: which views are grouped, and the folder (else zone) groups of their nodes.
+- `group-state.mjs`: the group states of a view. `newGroupState` builds the state object, `layoutGroupState` lays one state out (the runs
+  kept, the growth caps tried) and `layoutGroups` all of them.
+- `packing.mjs`: the boxes in balanced rows per container, and the widening of the gaps short of lanes.
+- `routing.mjs`: the detour search, and the routing stages from the first routes to the residue pass.
+- `lanes.mjs`: detours that share a channel, set apart in lanes.
+- `badges.mjs`: where the count badges sit, and the lines moved to give a badge a clear point.
+- `crowding.mjs`: the one definition of a crowding, for the choice of a drawing and for the tests.
+- `choice.mjs`: the widening passes, the prune and the choice of the least crowded drawing.
+
+A group state is built by stage functions over two explicit objects and no shared closure: `state` (the options, the containers, the lines
+to draw and the memos, the same for every pass) and `drawing` (one pass: its boxes, routes and badges; `packState` returns it and
+each later stage adds to it). `chooseDrawing(state)` runs the stages in this order:
+1. `packState` (packing), then 2. `routeState` (routing): one pass. While a channel is short of its lanes, `widen` grows the gaps and
+   both run again.
+3. `settleRoutes` (routing): lanes settled, rebow and late detours, nudge, track repair, detours written out.
+4. `badgeState` (badges): badges placed, lines moved off the crowded ones. The prune then drops a drawing too far behind the best.
+5. `residuePass` (routing): what still crowds, line by line.
+
+Stages 3 to 5 finish a drawing: the last pass first, and the others only while the best one holds a crowding. The order is part of the output:
+a stage reads what the ones before it drew, and the layout is byte-identical only while the stages, the order each goes through its lines
+and the floating-point operations stay as they are (the snapshots in `tests/fixtures/layout/` check it).
 
 ## 5. The model (`docs/architecture/architecture.model.json`)
 - `meta`: `schemaVersion`, `project`, `commit`, `generatedAt`, `repoUrl` (for evidence links), `profile`,

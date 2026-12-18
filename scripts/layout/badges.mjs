@@ -1,7 +1,10 @@
-// layout/badges.mjs - the count badges of a group state and the points they take on their lines.
-// Part of scripts/layout.mjs (the entry: the group states, layoutModel and the CLI); it never imports the entry.
+// layout/badges.mjs - the count badges of a group state and the points they take on their lines, and the badge stage
+// (badgeState), which moves a line a badge has no clear point on.
+// Part of scripts/layout.mjs (the entry: layoutModel and the CLI); it never imports the entry.
 
-import { r2, polyEnters, curvePoints, PEER_GAP, bboxOf } from './geometry.mjs';
+import { r2, polyEnters, curvePoints, PEER_GAP, hitsOf, bboxOf, tracksOf } from './geometry.mjs';
+import { cornersOf, moveStretch } from './lanes.mjs';
+import { NUDGE_SHARE, pt, keepOff, detourBends } from './routing.mjs';
 
 // BUG-69-v3w: the count badges of a group state. The viewer draws a count in a pill (BADGE_H tall, 10px plus BADGE_CHAR a digit wide)
 // on every line that is not one relation between two shown nodes; at the middle of each line the pills near a hub piled on each
@@ -140,4 +143,74 @@ export function placeBadges(edges, typeN, groupIds, obstacles) {
   }
   // (BUG-84-ng0) the pills as placed, and how many other lines and boxes each sits on (BUG-81), for the badge pass of the drawing
   return placed.map(({ w, c }) => ({ key: w.key, type: w.type, off: w.off, w: badgeWidth(w.count), r: c.r, lines: c.lines + c.boxes }));
+}
+
+// BUG-84-ng0: how far a stretch under a count badge (or carrying one) is moved to clear the badge, the nearest first: every whole px
+// from 2 to 48 (4, 6, 8, 12, ... left some tracks of the crowded channels out)
+const BADGE_NUDGES = Array.from({ length: 47 }, (_, i) => i + 2);
+const spreadOf = ({ typeN }, k) => (PEER_GAP * (typeN.get(k).size - 1)) / 2;
+
+// the section that draws the line k clear of the crowded badges, or null: a stretch of it moved, else a route of its own
+function badgeMove(state, drawing, k, crowded) {
+  const { route } = state, { out, boxes, labels, lineOf, pills } = drawing;
+  const l = lineOf.get(k), sec = out.edges[k].sections[0], p = sec.startPoint, q = sec.endPoint, mySpread = spreadOf(state, k);
+  const keys = Object.keys(out.edges).filter((o) => o !== k).sort(), others = keys.map((o) => routeDrawn(out.edges[o]));
+  const theirs = pills.filter((b) => b.key !== k), mine = pills.filter((b) => b.key === k);
+  const cur = routeDrawn(out.edges[k]), curTracks = tracksOf(cur, others, NUDGE_SHARE);
+  // a free point for the badge b along pts: clear of the other badges and of the other lines (counted with their spread)
+  const freeAlong = (pts, lens, b) => {
+    for (let i = 1; i * BADGE_STEP < 1 - 1e-9; i++) {
+      const a = alongPoly(pts, i * BADGE_STEP, lens), x = a.x + a.nx * b.off, y = a.y + a.ny * b.off;
+      const r = { x: x - b.w / 2, y: y - BADGE_H / 2, w: b.w, h: BADGE_H };
+      if (!theirs.some((o) => pillOverlap(r, o.r, BADGE_GAP) > 0) && !keys.some((o, j) => polyEnters(others[j], r, spreadOf(state, o)))) return true;
+    }
+    return false;
+  };
+  const fits = (pts) => {
+    if (hitsOf(pts, keepOff(state, drawing, l)) || tracksOf(pts, others, NUDGE_SHARE) > curTracks) return false;
+    const bb = bboxOf(pts), lens = stretchLens(pts);
+    return !theirs.some((b) => polyEnters(pts, b.r, mySpread, bb)) && mine.every((b) => freeAlong(pts, lens, b));
+  };
+  const c = (sec.bendPoints ?? []).length > 1 ? cornersOf(cur) : null;
+  if (c && c.length >= 4) {
+    const under = [];
+    for (let i = 1; i + 2 < c.length; i++) if (crowded.some((b) => polyEnters([c[i], c[i + 1]], b.r, mySpread))) under.push(i);
+    for (const step of BADGE_NUDGES) {
+      for (const i of under) {
+        for (const d of [-step, step]) {
+          const t = moveStretch(c, i, d);
+          if (t && fits(t)) return { startPoint: p, endPoint: q, bendPoints: t.slice(1, -1) };
+        }
+      }
+    }
+  }
+  const d = route([{ p, side: l.s[0] }], [{ p: q, side: l.s[1] }], boxes, labels, new Map(), others);
+  if (!d) return null;
+  const s = { startPoint: p, endPoint: q, bendPoints: detourBends(p, q, d.pts.map(pt).slice(1, -1)) };
+  return fits(routeDrawn({ sections: [s] })) ? s : null;
+}
+
+/** Stage 4, badges: the count badges placed on the settled routes (`drawing.pills`), and the lines moved that leave one no clear point. */
+export function badgeState(state, drawing) {
+  const { typeN, groupIds } = state, { out, obstacles } = drawing;
+  drawing.pills = placeBadges(out.edges, typeN, groupIds, obstacles);
+  // BUG-84-ng0: the badge pass. A count badge placeBadges could only put over another line (every point along its own line is on
+  // one) is cleared by moving a line: its own, or one that runs under it. Each such line (in key order) tries a stretch moved
+  // across itself by BADGE_NUDGES (a detour's stretches that run under a crowded badge), then a route of its own around the
+  // others; the first that keeps it off every box, on no more tracks (held to NUDGE_SHARE), under no other line's badge and
+  // with a point clear of the other lines and badges for each of its own badges is drawn. The badges are then placed again.
+  const crowded = drawing.pills.filter((b) => b.lines);
+  if (!crowded.length) return;
+  const movers = new Set(crowded.map((b) => b.key));
+  for (const k of Object.keys(out.edges)) if (crowded.some((b) => b.key !== k && polyEnters(routeDrawn(out.edges[k]), b.r, spreadOf(state, k)))) movers.add(k);
+  let moved = 0;
+  for (const k of [...movers].sort()) {
+    const pick = badgeMove(state, drawing, k, crowded);
+    if (!pick) continue;
+    out.edges[k] = { sections: [pick] };
+    moved++;
+  }
+  if (!moved) return;
+  for (const r of Object.values(out.edges)) delete r.badges;
+  drawing.pills = placeBadges(out.edges, typeN, groupIds, obstacles);
 }
