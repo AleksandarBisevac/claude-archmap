@@ -42800,16 +42800,51 @@
             "file": "README.md:137-139",
             "issue": "Cosmetic: the self-map paragraph has uneven line wrapping, one line far longer than the others. No behaviour or assertion is affected.",
             "resolution": "Join the phase's cosmetic cleanup task."
+          },
+          {
+            "id": "P23-R6",
+            "severity": "low",
+            "file": "tools/capture-media.mjs:41,54-61 (docs/media/sequence.png)",
+            "issue": "The sequence shot is a weak piece of README proof. The 'Build, part 1' sequence is stepped to step 2 of 9 on a 1600x900 viewport. The graph shows at 72% and its bottom is cut off. Every node except one is faded, so the PLATFORM and BROWSER boxes are clipped. FIT does not bring the whole drawing into the frame.",
+            "resolution": "Hide or shrink the step panel, or take a taller or clipped region, so the highlighted path and its neighbours are fully in frame. Alternatively step to a frame with more lit nodes. Cosmetic, so it can join the phase cleanup task."
+          },
+          {
+            "id": "P23-R7",
+            "severity": "low",
+            "file": "docs/media/er.png",
+            "issue": "The ER shot is at 100%, not fitted, and shows one full entity ('benchmark summary cell') plus the top of a second. No relation and no crow's-foot link is visible, so it does not show the ER view's value. The FIT step does not appear to take effect on the #er page.",
+            "resolution": "Fit the ER figure, or use a taller viewport, so that several entities and the relation between them are visible."
+          },
+          {
+            "id": "P23-R8",
+            "severity": "med",
+            "file": "tools/capture-media.mjs:30-33,54; docs/media/data.png",
+            "issue": "contradicts task clause: the task asks for \"data.png (CRUD or lineage)\". The committed data.png is neither. The self-map has no data access rows (`access: 0` at docs/architecture/architecture.model.json:12, and the viewer nav shows only Graph, ER, Sequences, Deployment and Trust). PICK_DATA therefore falls back to clicking the 'map-artifacts' store on the graph. The picture is a store detail panel under the architecture graph. It is not a CRUD matrix or a lineage view, and the README's \"what you get\" section would be showing the wrong thing. The CRUD branch of the script never runs against the committed model. The executor logged this as BUG-157-n05 and says it is open. Their claim that `data.png` is \"a real CRUD shot whenever the model has access rows\" is only true for models other than this one.",
+            "resolution": "Do not close BUG-157-n05 as accepted. Either give the self-map access rows so the CRUD tab appears, and regenerate data.png and the model through the normal build, or rework the shot into a real lineage view. If neither is feasible, the owner decides whether to narrow the task wording. Giving the self-map access rows changes model content, so ask the owner with AskUserQuestion. Also assert in tests/media.test.mjs that data.png was taken from the CRUD tab, or that the store fallback was chosen deliberately, so the gap cannot pass silently."
+          },
+          {
+            "id": "P23-R9",
+            "severity": "low",
+            "file": "tests/media.test.mjs:50; tools/capture-media.mjs:54",
+            "issue": "m1 only checks that the data shot has `prepare: 'data'`, and m2 only checks size and byte limits. Nothing in the tests would fail if data.png showed neither CRUD nor lineage, which is its current state. PICK_DATA returns 'crud' or 'store' but captureViewer discards that value.",
+            "resolution": "Have captureViewer or captureAll report which branch was taken, for example the PICK_DATA return value in `written`. Then have m3 assert the branch against whether the model has access rows."
+          },
+          {
+            "id": "P23-R10",
+            "severity": "low",
+            "file": "docs/media/sequence.png",
+            "issue": "The shot is cut off at the bottom: the played graph is at 72%, and the PLATFORM and BROWSER zones and the lower nodes are clipped. The non-active nodes are faded. This is a cosmetic matter for the README and changes no assertion.",
+            "resolution": "Batch it into the phase's cosmetic cleanup task. Optionally take the shot at a taller viewport, or scroll or fit so the active step and its neighbours are fully visible."
           }
         ],
-        "outcome": "[findings: 5 - 0 high, 0 med, 5 low; 0 with a recorded fix commit]"
+        "outcome": "[findings: 10 - 0 high, 1 med, 9 low; 0 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
         {
           "id": "P23.1",
           "title": "Fix BUG-147-1t1: refresh the self-map at HEAD as archmap, with evidence linked to GitHub",
-          "status": "in_progress",
+          "status": "done",
           "description": "BUG-147-1t1 (with BUG-145-1t1 and BUG-146-1t1): the committed self-map in docs/architecture/ was built at 549c3c3 (v1.1.0~4), names its project repo (the checkout folder) and has no meta.repoUrl, so as a public live demo it would show a stale architecture titled repo, with evidence not linked to the source. Expected: the map describes the code at the current HEAD (scripts/layout/ modules, scripts/fileindex.mjs, the Explorer), meta.project is archmap, meta.repoUrl is https://github.com/AleksandarBisevac/claude-archmap so every file:line opens the cited lines on GitHub, and the viewer, layout and file index are regenerated from it. Actual: the 549c3c3 map. Refresh it the way the plugin does (an incremental /archmap:update from the git diff, or the manual pipeline in the README section Running without /plugin install), never by hand-editing the model; keep every claim backed by file:line evidence; no issues overlay in the committed viewer; the repo stays free of client material. Run the whole gate: readme r13, fileindex fi11 and the pipeline tests read these files. Close BUG-145-1t1 and BUG-146-1t1 with the same commit.",
           "files": [
             "docs/architecture/architecture.model.json",
@@ -42845,14 +42880,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "c88e9f981b55",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches CHANGELOG.md, README.md, docs/architecture/architecture.files.json, docs/architecture/architecture.layout.json, docs/architecture/architecture.model.json, docs/architecture/archmap.html, scripts/merge.mjs, skills/architecture-map/evals/README.md, skills/architecture-map/evals/evidence/iteration-3/self-with-skill-6.json, skills/architecture-map/evals/evidence/iteration-3/self-with-skill-7.json, tests/evals.test.mjs, tests/manifest.test.mjs, tests/merge.test.mjs, tests/readme.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P23.1 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-18T13:10:39Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-18T16:48:06Z",
+          "verifiedBy": [
+            "tests/readme.test.mjs: the committed self-map has meta.project archmap, meta.repoUrl https://github.com/AleksandarBisevac/claude-archmap and a meta.commit that is an ancestor of HEAD and not older than the v1.4.0 tag; its committed viewer carries no issues overlay; layout and file index stay fixed points of the committed model (r13, fi11)"
+          ],
           "bugId": "BUG-147-1t1",
           "notes": [
             {
@@ -43047,17 +43084,30 @@
                 "ms": 37907,
                 "round": 2,
                 "startedAt": "2026-12-18T16:47:20Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit c88e9f981b55",
+                "kind": "commit",
+                "ms": 793,
+                "startedAt": "2026-12-18T16:48:05Z"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> start of run 2026-12-18T16:24:21Z.4f4b68",
+                "kind": "wait",
+                "ms": 11000,
+                "startedAt": "2026-12-18T16:20:12Z"
+              },
+              {
+                "basis": "durationMs in run 2026-12-18T16:24:21Z.4f4b68",
+                "kind": "base",
+                "ms": 238452,
+                "runId": "2026-12-18T16:24:21Z.4f4b68",
+                "startedAt": "2026-12-18T16:20:23Z"
               }
             ],
             "firstStartedAt": "2026-12-18T13:10:39Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-18T13:10:39Z",
-            "dirtyPaths": 2,
-            "record": "01702a2a346f473b4138c04abbc4a41b"
-          },
           "sessions": [
             {
               "role": "writer",
@@ -43428,12 +43478,23 @@
                 "returnDigest": "sha256:4ec1303c467c906b65abf0c8b444403ca2c0184d3384be4964a6fc098c3d08da"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "c88e9f981b55",
+            "at": "2026-12-18T16:48:06Z"
+          },
+          "redFirst": {
+            "at": "2026-12-18T16:43:13Z",
+            "basis": "tests/readme.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+            "head": "8b605106ccfc0964e8ee04ef107639b990a8f204",
+            "status": "could-not-prove"
           }
         },
         {
           "id": "P23.2",
           "title": "Media: screenshots of the viewer, light and dark, and a social card",
-          "status": "pending",
+          "status": "in_progress",
           "description": "The README and the Pages landing need visual proof; the repo has no image today. Add tools/capture-media.mjs (Node 18, zero npm dependencies, on tests/helpers/cdp.mjs openPage with its media option for prefers-color-scheme) that opens the committed docs/architecture/archmap.html of the refreshed self-map through its deep links and writes docs/media/graph-light.png, graph-dark.png, er.png, sequence.png, data.png (CRUD or lineage), explorer.png and social-card.png (1280x640: name, one-line pitch and a crop of the graph, drawn as an HTML page and captured, no external fonts or network). Shots are deterministic in size and content for one model, small (under 600 KB each, social card under 1 MB) and show only this repository own map, never client material. No animated clip (no ffmpeg; a GIF or MP4 encoder would be a dependency). Usage line in the script header: node tools/capture-media.mjs [--chrome <path>].",
           "files": [
             "tools/capture-media.mjs",
@@ -43458,16 +43519,389 @@
           "dependsOn": [
             "P23.1"
           ],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-18T16:48:08Z",
           "completedAt": null,
-          "verifiedBy": []
+          "verifiedBy": [],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.2.20261218T164808Z.0.jsonl",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T16:48:11Z"
+              },
+              {
+                "basis": "durationMs in session record P23.2.20261218T164808Z.0.jsonl",
+                "kind": "writer",
+                "ms": 291137,
+                "round": 1,
+                "startedAt": "2026-12-18T16:48:11Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T16:53:06Z",
+                "ms": 377,
+                "basis": "selectionMs in run 2026-12-18T16:57:07Z.f96996's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T16:57:07Z.f96996"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T16:53:07Z",
+                "ms": 240148,
+                "basis": "durationMs in run 2026-12-18T16:57:07Z.f96996's record (run-test-gate --record)",
+                "runId": "2026-12-18T16:57:07Z.f96996"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.2.20261218T164808Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-18T16:57:14Z"
+              },
+              {
+                "basis": "durationMs in session record P23.2.20261218T164808Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 31593,
+                "round": 1,
+                "startedAt": "2026-12-18T16:57:15Z"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.2.20261218T164808Z.1.jsonl",
+                "kind": "wait",
+                "ms": 2000,
+                "startedAt": "2026-12-18T16:57:53Z"
+              },
+              {
+                "basis": "durationMs in session record P23.2.20261218T164808Z.1.jsonl",
+                "kind": "writer",
+                "ms": 41824,
+                "round": 1,
+                "startedAt": "2026-12-18T16:57:55Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T16:58:43Z",
+                "ms": 385,
+                "basis": "selectionMs in run 2026-12-18T17:02:44Z.0a359d's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T17:02:44Z.0a359d"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T16:58:44Z",
+                "ms": 240307,
+                "basis": "durationMs in run 2026-12-18T17:02:44Z.0a359d's record (run-test-gate --record)",
+                "runId": "2026-12-18T17:02:44Z.0a359d"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.2.20261218T164808Z.reviewer.1.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-18T17:02:50Z"
+              },
+              {
+                "basis": "durationMs in session record P23.2.20261218T164808Z.reviewer.1.jsonl",
+                "kind": "reviewer",
+                "ms": 29125,
+                "round": 2,
+                "startedAt": "2026-12-18T17:02:51Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-18T16:48:08Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-18T16:48:08Z",
+            "dirtyPaths": 2,
+            "record": "63b345444d3da32bbbcad02c9a637057"
+          },
+          "notes": [
+            {
+              "at": "2026-12-18T16:48:10Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-18T16:48:08Z over scope 2fcbfcfe6193"
+            },
+            {
+              "at": "2026-12-18T16:53:05Z",
+              "text": "writer session 12daa159-e599-4c6c-92b2-c05dcf81dd6e round 0: total_cost_usd=0.7871373 (from its own result; stream P23.2.writer.20261218T164811Z.30779.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T16:57:09Z",
+              "text": "drive mark: measured for the start of 2026-12-18T16:48:08Z: \"2026-12-18T16:57:07Z.f96996:sha256-1b39f618dc9aa6ac47ab883f47469fd9\""
+            },
+            {
+              "at": "2026-12-18T16:57:13Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-18T16:48:08Z over round {\"at\":\"2026-12-18T16:57:11Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-18T16:57:49Z",
+              "text": "reviewer session b417aecd-96cd-47aa-9ca8-c69e5c904c72 round 0: total_cost_usd=0.15240739999999997 (from its own result; stream P23.2.reviewer.20261218T165715Z.78104.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T16:57:54Z",
+              "text": "drive mark: reviewSentBack for the start of 2026-12-18T16:48:08Z: {\"findings\":1,\"intent\":\"intent diverges\",\"resumed\":\"12daa159-e599-4c6c-92b2-c05dcf81dd6e\",\"said\":\"P23.2's task review (med tools/capture-media.mjs:30-32,41; intent diverges) go to a resume of session 12daa159-e599-4c6c-92b2-c05dcf81dd6e (session 12daa159 was last active 4 min ago; the cache lives 60 min)\"}"
+            },
+            {
+              "at": "2026-12-18T16:58:39Z",
+              "text": "writer session 12daa159-e599-4c6c-92b2-c05dcf81dd6e round 0: total_cost_usd=0.9040017999999999 (from its own result; stream P23.2.writer.20261218T165755Z.78641.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T16:58:42Z",
+              "text": "drive mark: spent for the start of 2026-12-18T16:48:08Z: \"2026-12-18T16:57:07Z.f96996\""
+            },
+            {
+              "at": "2026-12-18T17:02:45Z",
+              "text": "drive mark: measured for the start of 2026-12-18T16:48:08Z: \"2026-12-18T17:02:44Z.0a359d:sha256-3a5b7cd18db3785de109d9109340440e\""
+            },
+            {
+              "at": "2026-12-18T17:02:49Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-18T16:48:08Z over round {\"at\":\"2026-12-18T17:02:47Z\",\"round\":2}"
+            },
+            {
+              "at": "2026-12-18T17:03:23Z",
+              "text": "reviewer session ed1a7fba-28cb-4473-93bd-0a80d86a8661 round 0: total_cost_usd=0.1284448 (from its own result; stream P23.2.reviewer.20261218T170251Z.18450.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            }
+          ],
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261218T164808Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "12daa159-e599-4c6c-92b2-c05dcf81dd6e",
+              "record": ".claude/state/sessions/drive/P23.2.20261218T164808Z.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.7871373,
+              "stream": ".claude/state/sessions/P23.2.writer.20261218T164811Z.30779.jsonl",
+              "head": "c88e9f981b55bf9e2a9ea114fa920272f37aec7c",
+              "startedAt": "2026-12-18T16:48:11Z",
+              "ms": 291137
+            },
+            {
+              "role": "reviewer",
+              "start": "20261218T164808Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "b417aecd-96cd-47aa-9ca8-c69e5c904c72",
+              "record": ".claude/state/sessions/drive/P23.2.20261218T164808Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.15240739999999997,
+              "stream": ".claude/state/sessions/P23.2.reviewer.20261218T165715Z.78104.jsonl",
+              "head": "c88e9f981b55bf9e2a9ea114fa920272f37aec7c",
+              "startedAt": "2026-12-18T16:57:15Z",
+              "ms": 31593
+            },
+            {
+              "role": "writer",
+              "start": "20261218T164808Z",
+              "seq": 1,
+              "round": 0,
+              "sessionId": "12daa159-e599-4c6c-92b2-c05dcf81dd6e",
+              "record": ".claude/state/sessions/drive/P23.2.20261218T164808Z.1.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.9040017999999999,
+              "stream": ".claude/state/sessions/P23.2.writer.20261218T165755Z.78641.jsonl",
+              "head": "c88e9f981b55bf9e2a9ea114fa920272f37aec7c",
+              "startedAt": "2026-12-18T16:57:55Z",
+              "ms": 41824
+            },
+            {
+              "role": "reviewer",
+              "start": "20261218T164808Z",
+              "seq": 1,
+              "round": 0,
+              "sessionId": "ed1a7fba-28cb-4473-93bd-0a80d86a8661",
+              "record": ".claude/state/sessions/drive/P23.2.20261218T164808Z.reviewer.1.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.1284448,
+              "stream": ".claude/state/sessions/P23.2.reviewer.20261218T170251Z.18450.jsonl",
+              "head": "c88e9f981b55bf9e2a9ea114fa920272f37aec7c",
+              "startedAt": "2026-12-18T17:02:51Z",
+              "ms": 29125
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-18T17:02:44Z.0a359d",
+            "status": "passed",
+            "durationMs": 240307,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+              "treeMutated": [],
+              "treeBasis": "git described the tree before and after",
+              "coverage": [
+                "docs/media",
+                "tools/capture-media.mjs"
+              ],
+              "coverageBasis": "the runner named 158 path(s); the work under test declares 3 file(s); 2 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 148 more; declared but not named by the run: tests/media.test.mjs; breadth: the run named 16 suite path(s) and this task declares 3 file(s), and 16 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/bench/layout.bench.mjs, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json and 11 more) - this gate asks more than the task changed; that is reported, not refused"
+            },
+            "banners": [],
+            "recorderHeld": true,
+            "gateReach": {
+              "gaps": [
+                {
+                  "path": "tools/capture-media.mjs",
+                  "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                  "suites": [
+                    "tests/fixtures/e2e/fragments/books.json",
+                    "tests/fixtures/e2e/fragments/express.json",
+                    "tests/fixtures/e2e/fragments/queues.json",
+                    "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                    "tests/fixtures/e2e/pipeline/fragments/root.json",
+                    "tests/fixtures/e2e/pipeline/fragments/src.json",
+                    "tests/fixtures/e2e/synth.json",
+                    "tests/fixtures/e2e/update/books.json"
+                  ]
+                },
+                {
+                  "path": "docs/media",
+                  "why": "not asked: the affected-test derivation gave no answer for it, so nothing says a suite the gate runs reaches it",
+                  "suites": []
+                },
+                {
+                  "path": "tests/media.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/media.test.mjs - no related listing answered for it, and it is not Python,  [truncated]"
+                }
+              ]
+            },
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:e5f8b2342c4b8048449fae444c8ec53f4160ebd9da4d9187140b06b6114ec6c1",
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+            "startedAt": "2026-12-18T16:58:44Z",
+            "selectionMs": 385,
+            "at": "2026-12-18T17:02:44Z",
+            "testedState": {
+              "head": "c88e9f9",
+              "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+              "scopeDigest": "sha256:28608c8137f09ec2d406e8f331f98105c415e9889c6bc234c28f821e1349a113",
+              "scopeBasis": "9 declared file(s); 9 read, 0 missing",
+              "scopeListDigest": "sha256:ed9ac41db0bfb97164aea4be12c30226d526e8d07072df09ca132bb65b5f1ca7",
+              "dirtyDigest": "sha256:ed7a803a09bc23ad12115b4e640038ee2934fb4d55f8f65ad32a0cbb05b90753",
+              "dirtyBasis": "git described the tree before the run; 12 dirty path(s)"
+            },
+            "steps": [
+              {
+                "name": "test",
+                "exit": 0,
+                "ran": null,
+                "measured": "not-knowable",
+                "durationMs": 240249,
+                "suiteReader": "none",
+                "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+              }
+            ],
+            "machine": "this run had the machine to itself"
+          },
+          "testEvidence": {
+            "runId": "2026-12-18T17:02:44Z.0a359d",
+            "status": "passed",
+            "at": "2026-12-18T17:02:44Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-18T16:48:08Z",
+            "round": 2,
+            "at": "2026-12-18T17:02:47Z",
+            "scopeDigest": "sha256:28608c8137f09ec2d406e8f331f98105c415e9889c6bc234c28f821e1349a113",
+            "scope": [
+              "tools/capture-media.mjs",
+              "docs/media",
+              "tests/media.test.mjs"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches docs/media/data.png, docs/media/er.png, docs/media/explorer.png, docs/media/graph-dark.png, docs/media/graph-light.png, docs/media/sequence.png, docs/media/social-card.png, tests/media.test.mjs, tools/capture-media.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P23.2 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [
+                "tests/media.test.mjs: m1 tools/capture-media.mjs exports the list of shots (graph light and dark, ER, sequence playing on the graph, CRUD or lineage, Explorer, social card) with the viewer deep link and size of each, and every committed file under docs/media is one of them; m2 every committed PNG is a valid PNG of the declared size, under 600 KB, and the social card is 1280x640 and under 1 MB; m3 the capture step itself runs only when a Chrome binary is found (skipped with a reason otherwise), like the existing visual tests"
+              ],
+              "redFirst": {
+                "at": "2026-12-18T16:58:41Z",
+                "basis": "tests/media.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+                "head": "c88e9f981b55bf9e2a9ea114fa920272f37aec7c",
+                "status": "could-not-prove"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:257121e42647ec7ce532a21eb752b3cd2bf672f60be670a115c8ce8cb3d1d8cb\",\"dirtyDigest\":\"sha256:4a2320f18660735791383fad4a2cc234bf42cfb65cc3a0bb991468dc394051bf\",\"dirtyPaths\":{\"docs/media/data.png\":\"6092e9754babc0cf\",\"docs/media/er.png\":\"df096c4d6c328b9c\",\"docs/media/explorer.png\":\"f1e78bccf242894a\",\"docs/media/graph-dark.png\":\"7f281e2a24645522\",\"docs/media/graph-light.png\":\"0c0eeafb4bf21f2e\",\"docs/media/sequence.png\":\"629034ae7a1d3fbe\",\"docs/media/social-card.png\":\"d163a393d30b1103\",\"tests/media.test.mjs\":\"cfd89821966ba881\",\"tools/capture-media.mjs\":\"71c56de9abdb1130\"},\"head\":\"c88e9f9\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"docs/media\",\"tests/media.test.mjs\",\"tools/capture-media.mjs\"],\"scopeDigest\":\"sha256:28608c8137f09ec2d406e8f331f98105c415e9889c6bc234c28f821e1349a113\",\"v\":2}",
+              "writerClaim": "I filed the data.png deviation as `BUG-157-n05` (med) in `docs/audit/audit-plan.json`, and `tools/capture-media.mjs` now takes a real CRUD shot whenever the model has access rows. `tests/media.test.mjs` still passes, and nothing is committed.\n\n- **What the script does now:** if the viewer shows the CRUD tab, `data.png` is the CRUD matrix. If it doesn't, the shot falls back to the \"Map output files\" store selected on the graph.\n- **This self-map:** it has no access rows, so `data.png` is still the store detail. The CRUD branch is not exercised by the committed model.\n- **Test change:** m1 now also asserts that the data shot uses the `data` prepare step.\n- **Why no CRUD shot exists yet:** the gap is in the model, not the script. I did not touch the committed self-map, because giving it access rows is a change to the model schema content and needs your call.\n\n| Finding | Status |\n|---|---|\n| `BUG-157-n05`: `data.png` is a store detail, not CRUD or lineage | Logged and open. The script half is fixed, but the bug is not marked `fixed` because no commit exists yet. A real CRUD or lineage picture needs the self-map to gain access rows. |\n\nThe open question is whether to accept \"store detail\" for this self-map and close `BUG-157-n05` once the drive commits this, or add a task that gives the self-map access rows. I recommend accepting it for now: the script already switches to CRUD on its own once the model has rows.\n\n```json\n{\"1\": {\"delivered\": true, \"file\": \"tests/media.test.mjs\", \"line\": 40}, \"2\": {\"delivered\": true, \"file\": \"tests/media.test.mjs\", \"line\": 66}, \"3\": {\"delivered\": true, \"file\": \"tests/media.test.mjs\", \"line\": 91}}\n```",
+              "diffPaths": [
+                "docs/media/data.png",
+                "docs/media/er.png",
+                "docs/media/explorer.png",
+                "docs/media/graph-dark.png",
+                "docs/media/graph-light.png",
+                "docs/media/sequence.png",
+                "docs/media/social-card.png",
+                "tests/media.test.mjs",
+                "tools/capture-media.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [
+                "tests/media.test.mjs: m1 tools/capture-media.mjs exports the list of shots (graph light and dark, ER, sequence playing on the graph, CRUD or lineage, Explorer, social card) with the viewer deep link and size of each, and every committed file under docs/media is one of them; m2 every committed PNG is a valid PNG of the declared size, under 600 KB, and the social card is 1280x640 and under 1 MB; m3 the capture step itself runs only when a Chrome binary is found (skipped with a reason otherwise), like the existing visual tests - no case id bound (`casesAdded[0]` is absent or not an id)"
+              ],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-18T16:48:08Z",
+            "at": "2026-12-18T17:03:24Z",
+            "return": {
+              "findings": [
+                {
+                  "id": 1,
+                  "severity": "med",
+                  "file": "tools/capture-media.mjs:30-33,54; docs/media/data.png",
+                  "issue": "contradicts task clause: the task asks for \"data.png (CRUD or lineage)\". The committed data.png is neither. The self-map has no data access rows (`access: 0` at docs/architecture/architecture.model.json:12, and the viewer nav shows only Graph, ER, Sequences, Deployment and Trust). PICK_DATA therefore falls back to clicking the 'map-artifacts' store on the graph. The picture is a store detail panel under the architecture graph. It is not a CRUD matrix or a lineage view, and the README's \"what you get\" section would be showing the wrong thing. The CRUD branch of the script never runs against the committed model. The executor logged this as BUG-157-n05 and says it is open. Their claim that `data.png` is \"a real CRUD shot whenever the model has access rows\" is only true for models other than this one.",
+                  "resolution": "Do not close BUG-157-n05 as accepted. Either give the self-map access rows so the CRUD tab appears, and regenerate data.png and the model through the normal build, or rework the shot into a real lineage view. If neither is feasible, the owner decides whether to narrow the task wording. Giving the self-map access rows changes model content, so ask the owner with AskUserQuestion. Also assert in tests/media.test.mjs that data.png was taken from the CRUD tab, or that the store fallback was chosen deliberately, so the gap cannot pass silently."
+                },
+                {
+                  "id": 2,
+                  "severity": "low",
+                  "file": "tests/media.test.mjs:50; tools/capture-media.mjs:54",
+                  "issue": "m1 only checks that the data shot has `prepare: 'data'`, and m2 only checks size and byte limits. Nothing in the tests would fail if data.png showed neither CRUD nor lineage, which is its current state. PICK_DATA returns 'crud' or 'store' but captureViewer discards that value.",
+                  "resolution": "Have captureViewer or captureAll report which branch was taken, for example the PICK_DATA return value in `written`. Then have m3 assert the branch against whether the model has access rows."
+                },
+                {
+                  "id": 3,
+                  "severity": "low",
+                  "file": "docs/media/sequence.png",
+                  "issue": "The shot is cut off at the bottom: the played graph is at 72%, and the PLATFORM and BROWSER zones and the lower nodes are clipped. The non-active nodes are faded. This is a cosmetic matter for the README and changes no assertion.",
+                  "resolution": "Batch it into the phase's cosmetic cleanup task. Optionally take the shot at a taller viewport, or scroll or fit so the active step and its neighbours are fully visible."
+                }
+              ],
+              "preExisting": [],
+              "intent": {
+                "answer": "diverges",
+                "note": "The task asks for \"docs/media/graph-light.png, graph-dark.png, er.png, sequence.png, data.png (CRUD or lineage), explorer.png and social-card.png (1280x640 ...)\", a script on openPage's media option with zero npm dependencies and a usage line in the header. The diff does most of this. The script header has the exact Usage line. It imports only node: modules, ../scripts/export.mjs and ../tests/helpers/cdp.mjs. It makes no network call: the social card is an HTML page with a data: URI image and system fonts. SHOTS lists seven files. All seven are under 600 KB, the largest being 169 KB. The social card is 66 KB at 1280x640. Animations are switched off and the player is stepped, not timed. The pictures show only this repository's own map, and I checked data.png, social-card.png and sequence.png by eye. The divergence is data.png: the task says \"(CRUD or lineage)\" and the file is a store-detail panel, because the self-map has no access rows (`access: 0` in architecture.model.json). The writer's claim states this honestly (BUG-157-n05, open), but the narrowed scope is still a divergence from the clause. The filed `outcome` is a generic drive-filled string that lists the right nine paths and says red-first was `could-not-prove`. It matches the diff. The writerClaim says \"nothing is committed\", which matches the untracked state. Dependants: tools/capture-media.mjs and tests/media.test.mjs are not imported by any other file. The docs/media basename hits in viewer.css, archmap.html, cdp.mjs and the other listed files are the CSS media word, not the directory, so they are unaffected. cdp.mjs openPage already has the `media` option (line 92, `Emulation.setEmulatedMedia` at line 103), and the script uses it without changing cdp.mjs. test m3 writes to a temp directory, not to docs/media. It is skipped when findChromium() finds nothing. It makes no network call and loads only file: URLs.",
+                "missing": [],
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "The executor's basis, verbatim: \"tests/media.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths\". No red run was shown. I did not infer `proved` from how the tests look. The recorded gate run (runId 2026-12-18T17:02:44Z.0a359d) only passed green.",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project's tests with no path filter. The inherited-tests question is therefore not asked, and I did not read the suite for it."
+              },
+              "verdict": "findings",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-18T16:48:08Z",
+                "round": 2,
+                "tag": "2026-12-18T16:48:08Z round 2 sha256:6e4665dcdb62e15d134731b884e17853a1bd7b6b8e92ad4bcb25e977e79a66a2",
+                "returnDigest": "sha256:2eb4bf9080e03708584abd5a717168ef12ccdefe9566b93dfc46814f0ee94df9"
+              }
+            }
+          }
         },
         {
           "id": "P23.3",
@@ -48831,7 +49265,7 @@
     {
       "id": "BUG-147-1t1",
       "title": "The committed self-map is built at the 1.1.0 head and is behind the current release",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "med",
       "reportedAt": "2026-12-18T09:58:07Z",
       "reportedBy": null,
@@ -48846,7 +49280,7 @@
         "docs/architecture/architecture.files.json"
       ],
       "taskId": "P23.1",
-      "fixedIn": null,
+      "fixedIn": "c88e9f981b55",
       "notes": null
     },
     {
@@ -49009,6 +49443,25 @@
       "actual": "All eight areas are briefed and render refuses to run before finish",
       "files": [
         "scripts/pipeline.mjs"
+      ],
+      "taskId": null,
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-157-n05",
+      "title": "Media: data.png is a data-store detail, not a CRUD or lineage view",
+      "status": "open",
+      "severity": "med",
+      "reportedAt": "2026-12-18T16:58:11Z",
+      "reportedBy": null,
+      "description": "The media task asks for a data picture showing CRUD or lineage. The committed self-map has no data access rows, so the viewer hides its CRUD tab and offers no lineage, and the data shot shows the graph with one data store selected instead.",
+      "repro": "Open docs/architecture/archmap.html: the CRUD tab is hidden. Run node tools/capture-media.mjs and view docs/media/data.png.",
+      "expected": "data.png shows a CRUD matrix or a lineage highlight whenever the model carries data access rows; the gap in the model is recorded.",
+      "actual": "data.png always shows the store detail on the graph; the script has no CRUD path and the model has no access rows.",
+      "files": [
+        "tools/capture-media.mjs",
+        "docs/media/data.png"
       ],
       "taskId": null,
       "fixedIn": null,
