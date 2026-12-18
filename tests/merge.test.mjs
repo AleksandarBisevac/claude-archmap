@@ -3790,3 +3790,34 @@ test('m57k two areas\' deploy edges between the same nodes collapse to one carry
   assert.deepEqual(row.merged, ['b-deployed-by-a']);
   assert.ok(model.edges.some((e) => e.id === 'a-calls-b'), 'an edge of another type stays');
 });
+
+// BUG-172-n05: a queue is linked to the broker service its connection names
+const brokerEdges = (model) => model.edges.filter((e) => e.from.endsWith('-queue') && e.to === 'queue').sort((a, b) => a.from.localeCompare(b.from));
+
+test('m57l a queue file opening its queues on the host QUEUE_HOST names gets an edge from each queue node to the compose broker service node', async () => {
+  const repo = await shopRepo();
+  const { model } = shopMerge(repo);
+  const broker = model.nodes.find((n) => n.id === 'queue');
+  assert.ok(broker && broker.kind === 'store', 'the compose redis service is a node');
+  const edges = brokerEdges(model);
+  assert.deepEqual(edges.map((e) => `${e.from} > ${e.to} ${e.type}`), ['emails-queue > queue depends', 'orders-queue > queue depends']);
+  for (const e of edges) {
+    assert.equal(e.confidence, 'verified');
+    assert.ok(e.evidence.some((x) => x.path === 'src/queues/queues.ts' && /^1[67]$/.test(x.lines)), `cited at the connection: ${JSON.stringify(e.evidence)}`);
+  }
+  const again = merge({ fragments: shopFrags().reverse(), extracts: repo.slices.slice().reverse(), repo: repo.dir, meta: { ...META, commit: repo.sha } });
+  assert.equal(JSON.stringify(again.model), JSON.stringify(model), 'the same bytes in any input order');
+  // without a repository to read the connection is not read, and nothing is guessed
+  assert.deepEqual(brokerEdges(merge({ fragments: shopFrags(), extracts: repo.slices, meta: META }).model), []);
+  rmSync(repo.dir, { recursive: true, force: true });
+});
+
+test('m57m a queue connection naming a host that is no compose broker, or two brokers, gets no broker edge', async () => {
+  const elsewhere = await shopRepo(({ change }) => change('docker-compose.yml', 'QUEUE_HOST: queue', 'QUEUE_HOST: cache.internal'));
+  assert.deepEqual(brokerEdges(shopMerge(elsewhere).model), [], 'a host that names no service');
+  // the api names the broker and the worker names a host elsewhere: the connection is not shown to be the broker's
+  const split = await shopRepo(({ change }) => change('docker-compose.yml', 'QUEUE_HOST: queue\n      MAIL', 'QUEUE_HOST: cache.internal\n      MAIL'));
+  assert.deepEqual(brokerEdges(shopMerge(split).model), [], 'one value names the broker and another does not');
+  rmSync(elsewhere.dir, { recursive: true, force: true });
+  rmSync(split.dir, { recursive: true, force: true });
+});

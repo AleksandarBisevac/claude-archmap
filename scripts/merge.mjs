@@ -1046,7 +1046,69 @@ function makePlatformNodes({ nodes, slices, zoneId }) {
     const to = dbtNode.get(`${l.scope}\0model\0${l.to}`) ?? null;
     link(from, to, 'lineage', l, l.via ?? 'ref', `Model ${l.to} reads ${l.from} (${l.via ?? 'ref'}()): the data flows from the upstream into it.`);
   }
-  return { made, links, skipped };
+  return { made, links, skipped, serviceNode };
+}
+
+// ---------------------------------------------------------------------------
+// BUG-172: a queue runs on a broker. The queue file opens its queues on a connection (a URL, a host constant, an env key
+// the compose file sets), and when that connection names one compose service whose image is a broker or a store, the
+// queue's node depends on that service's node, cited at the line of the queue that opens the connection.
+
+const BROKER_URL = /\b(?:rediss?|amqps?|nats|kafka|mqtt|stomp)(?:\+\w+)*:\/\/(?:[^\s"'`@/]*@)?([^\s"'`/?:,#]+)/gi;
+const BROKER_HOST = /\bhost(?:name)?["']?\s*[:=]\s*["']([\w.-]+)["']/gi;
+
+/**
+ * The edges from the queue nodes to the compose broker service nodes their connection names: {links, skipped}, the links
+ * in the shape makePlatformNodes gives. A connection is read from the statement that declares the queue, followed
+ * through the constants and imports it uses (composeReader), at meta.commit; without a reader nothing is read. A connection
+ * that names no broker service, or two (or one value naming one and another naming something else), draws no edge.
+ */
+function queueBrokers({ queues, slices, reader, serviceNode }) {
+  const links = [];
+  const skipped = [];
+  if (reader === null || queues.length === 0) return { links, skipped };
+  const { services, statementAt, envKeysIn, envValues, follow } = composeReader({ slices, reader });
+  const brokers = [...services.values()].filter((s) => serviceNode.has(`${s.dir}\0${s.name}`) && (STORE_IMAGE.test(String(s.image ?? '')) || QUEUE_IMAGE.test(String(s.image ?? ''))));
+  if (brokers.length === 0) return { links, skipped };
+  /** The brokers a host names, as `<dir>\0<name>` (the env value's compose directory, when it has one); [null] when it names none. */
+  const named = (host, dir) => {
+    const hits = brokers.filter((s) => s.name === host && (dir === null || s.dir === dir)).map((s) => `${s.dir}\0${s.name}`);
+    return hits.length ? [...new Set(hits)] : [null];
+  };
+  for (const q of queues) {
+    const at = q.decl;
+    const line = at === null ? NaN : Number(at.lines);
+    if (!Number.isInteger(line)) continue;
+    const region = statementAt(at.path, line);
+    if (region === null) continue;
+    const found = new Set();
+    follow(at.path, region, (file, text) => {
+      for (const m of text.matchAll(BROKER_URL)) named(m[1], null).forEach((k) => found.add(k));
+      for (const m of text.matchAll(BROKER_HOST)) named(m[1], null).forEach((k) => found.add(k));
+      for (const key of envKeysIn(text)) {
+        for (const { dir, value } of envValues(key, file)) {
+          for (const m of value.matchAll(BROKER_URL)) named(m[1], dir).forEach((k) => found.add(k));
+          if (/HOST(?:NAME)?$/.test(key)) named(value, dir).forEach((k) => found.add(k));
+        }
+      }
+    });
+    if (found.size === 0) continue;
+    if (found.size > 1) {
+      skipped.push(`queue ${q.name} at ${at.path}:${at.lines}: its connection names ${found.has(null) ? 'a broker and something else' : 'more than one broker'}, so no broker is linked`);
+      continue;
+    }
+    const [key] = found;
+    if (key === null) continue;
+    const to = serviceNode.get(key) ?? null;
+    if (to === null) continue;
+    const name = key.split('\0')[1];
+    const type = 'depends';
+    links.push({
+      from: q.id, to, type, evidence: [{ path: at.path, lines: at.lines }], via: 'connection',
+      text: `Queue ${q.name} runs on the broker ${name}: the connection its declaration opens names that compose service.`,
+    });
+  }
+  return { links, skipped };
 }
 
 /**
@@ -1057,7 +1119,7 @@ function makePlatformNodes({ nodes, slices, zoneId }) {
  * explorer's queue node of the same name is the queue's node. Returns the queues, for deriveLayer to draw the
  * producer and consumer edges, and the counts.
  */
-function generateFromExtracts({ nodes, entities, slices, placed, zoneId, carried = { nodes: new Set(), entities: new Set() } }) {
+function generateFromExtracts({ nodes, entities, slices, placed, zoneId, reader = null, carried = { nodes: new Set(), entities: new Set() } }) {
   const made = { entities: 0, merged: 0, inferred: 0, stores: 0, queues: 0 };
   const owner = nodeResolver(nodes);
   const storeOwner = nodeResolver(new Map([...nodes].filter(([, n]) => STORE_KINDS.has(kindOf(n)))));
@@ -1212,12 +1274,15 @@ function generateFromExtracts({ nodes, entities, slices, placed, zoneId, carried
       });
       made.queues++;
     }
-    specs.push({ id, name, producers: g.producers, consumers: g.consumers });
+    specs.push({ id, name, decl: g.decl, producers: g.producers, consumers: g.consumers });
   }
 
   // --- containers, pipelines, infrastructure and data platform projects
   const platform = makePlatformNodes({ nodes, slices, zoneId });
   made.platform = Object.values(platform.made).reduce((a, b) => a + b, 0);
+  const brokered = queueBrokers({ queues: specs, slices, reader, serviceNode: platform.serviceNode });
+  platform.links.push(...brokered.links);
+  platform.skipped.push(...brokered.skipped);
   return { queues: specs, made, platform, standIns };
 }
 
@@ -1253,19 +1318,12 @@ const engineOf = (word) => {
 const isAuthored = (n) => n.locked === true || (typeof n.notes === 'string' && n.notes.trim() !== '');
 
 /**
- * The store nodes that are shown to be one database: {groups: string[][] (ids, two or more each), unread}. A node is the
- * database of a compose service when it cites the service's block, when the service mounts the node's migrations as its
- * init scripts, or when the connection its file opens (a URL, or an env key the compose file sets, followed through
- * the file's own constants and its imports) names that service and database. A node that points at two services, or
- * anywhere else as well, is no service's. The owner of tables is joined to the connection that the files querying those
- * tables import, when that is one connection. Nothing is guessed: two stores of one engine are not one database for
- * that. Files are read at meta.commit, as text; without a reader `unread` says the connections were not looked at.
+ * The compose services the slices declare, with the values their env keys are given (only compared, never written), and
+ * what it takes to follow a connection from the code to them: the region of a file that opens it, the constants it
+ * uses, one import at a time. Files are read at meta.commit, as text; without a reader nothing is read.
+ * `follow(file, region, visit)` calls `visit(file, text)` for the region and for every declaration its names lead to.
  */
-function sameDatabase({ nodes, entities, slices, zones, reader }) {
-  const inBrowser = (n) => (zones.get(n.zone)?.kind ?? n.zone) === 'browser';
-  const stores = [...nodes.values()].filter((n) => SQL_TARGETS.has(kindOf(n)) && !isSection(n) && !inBrowser(n)).sort(byId);
-  if (stores.length < 2) return { groups: [], unread: false };
-  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function composeReader({ slices, reader }) {
   const textOf = (path) => (reader === null ? null : reader.text(path));
 
   // --- the compose services, the values they give their env keys (only compared, never written) and the databases
@@ -1276,29 +1334,13 @@ function sameDatabase({ nodes, entities, slices, zones, reader }) {
     const block = (textOf(s.file) ?? '').split('\n').slice(Number(from) - 1, Number(to));
     const env = new Map();
     for (const key of list(s.envKeys).filter((k) => typeof k === 'string')) {
-      const re = new RegExp(`^\\s*(?:-\\s*)?["']?${esc(key)}["']?\\s*[:=]\\s*(.+)$`);
+      const re = new RegExp(`^\\s*(?:-\\s*)?["']?${escRe(key)}["']?\\s*[:=]\\s*(.+)$`);
       const value = block.map((l) => re.exec(l)?.[1]).find((v) => v !== undefined);
       if (value !== undefined) env.set(key, value.replace(/\s+#.*$/, '').trim().replace(/^["']|["']$/g, '').replace(/\$\{\w+:?-([^}]*)\}/g, '$1'));
     }
-    const image = DB_IMAGE.exec(String(s.image ?? ''));
-    const engine = image === null ? null : engineOf(image[1]);
-    const db = list(DB_NAME_KEYS[engine]).map((k) => env.get(k)).find(Boolean) ?? null;
-    services.set(`${s.file}\0${s.name}`, { key: `${s.file}\0${s.name}`, ...s, from: Number(from), to: Number(to), env, engine, db, dir: posix.dirname(s.file) });
+    services.set(`${s.file}\0${s.name}`, { key: `${s.file}\0${s.name}`, ...s, from: Number(from), to: Number(to), env, dir: posix.dirname(s.file) });
   }
-  const databases = [...services.values()].filter((s) => s.engine !== null);
-  const urlsIn = (text) => [...String(text).matchAll(DB_URL)].map((m) => ({ engine: engineOf(m[1]), host: m[2], db: m[3] || null }));
-  // a service that names no database itself: the one its clients name; several, and only a client naming none fits
-  for (const s of databases.filter((x) => x.db === null)) {
-    const named = new Set([...services.values()].filter((x) => x.dir === s.dir).flatMap((x) => [...x.env.values()].flatMap(urlsIn)).filter((u) => u.host === s.name && u.db).map((u) => u.db));
-    if (named.size) s.db = named.size === 1 ? [...named][0] : undefined;
-  }
-  /** The database service an endpoint names, as keys; [null] when it names none of them (a host elsewhere). */
-  const servicesAt = ({ engine, host, db }, dir = null) => {
-    const hits = databases.filter((s) => (dir === null || s.dir === dir) && (engine === null || engine === s.engine) &&
-      (host === s.name ? db === null || s.db === null || db === s.db : LOCAL_HOSTS.has(host) && db !== null && db === s.db));
-    return hits.length ? hits.map((s) => s.key) : [null];
-  };
-  const envKeys = [...new Set([...services.values()].flatMap((s) => [...s.env.keys()]))].sort(cmp).map((key) => [key, new RegExp(`\\b${esc(key)}\\b`)]);
+  const envKeys = [...new Set([...services.values()].flatMap((s) => [...s.env.keys()]))].sort(cmp).map((key) => [key, new RegExp(`\\b${escRe(key)}\\b`)]);
   const covers = (s, file) => isObj(s.build) && typeof s.build.context === 'string' && (s.build.context === '.' || file.startsWith(`${s.build.context.replace(/\/+$/, '')}/`));
 
   // --- reading a connection: the region of a file that opens it, the constants it uses, one import at a time
@@ -1338,10 +1380,7 @@ function sameDatabase({ nodes, entities, slices, zones, reader }) {
     importCache.set(file, out);
     return out;
   };
-  const declaration = (file, name) => { // the statement that gives `name` its value: to the line its brackets close on
-    const lines = (textOf(file) ?? '').split('\n');
-    const at = lines.findIndex((l) => new RegExp(`^\\s*(?:export\\s+)?(?:const|let|var|(?:async\\s+)?function|def)\\s+${esc(name)}(?![\\w$])|^${esc(name)}\\s*(?::[^=]+)?=`).test(l));
-    if (at === -1) return null;
+  const through = (lines, at) => {
     let depth = 0;
     let end = at;
     for (; end < lines.length && end < at + 60; end++) {
@@ -1350,32 +1389,81 @@ function sameDatabase({ nodes, entities, slices, zones, reader }) {
     }
     return lines.slice(at, end + 1).join('\n');
   };
-  const connections = (file, region, found, seen = new Set(), hops = 3) => {
-    for (const u of urlsIn(region)) servicesAt(u).forEach((k) => found.add(k));
-    const keys = envKeys.filter(([, re]) => re.test(region)).map(([k]) => k);
-    const values = (key) => {
-      const set = [...services.values()].filter((s) => s.env.has(key));
-      const own = set.filter((s) => covers(s, file));
-      return (own.length ? own : set).map((s) => ({ dir: s.dir, value: s.env.get(key) }));
-    };
-    const dbKey = keys.find((k) => /(?:DB|DATABASE)(?:_?NAME)?$/.test(k) && values(k).every((v) => /^[\w-]+$/.test(v.value)));
-    const names = dbKey === undefined ? [] : [...new Set(values(dbKey).map((v) => v.value))];
-    for (const key of keys) {
-      for (const { dir, value } of values(key)) {
-        for (const u of urlsIn(value)) servicesAt(u, dir).forEach((k) => found.add(k));
-        if (!/HOST(?:NAME)?$/.test(key)) continue;
-        for (const k of servicesAt({ engine: null, host: value, db: names[0] ?? null }, dir)) if (k !== null || DB_KEY.test(key)) found.add(names.length > 1 ? null : k);
-      }
-    }
+  const declaration = (file, name) => { // the statement that gives `name` its value: to the line its brackets close on
+    const lines = (textOf(file) ?? '').split('\n');
+    const at = lines.findIndex((l) => new RegExp(`^\\s*(?:export\\s+)?(?:const|let|var|(?:async\\s+)?function|def)\\s+${escRe(name)}(?![\\w$])|^${escRe(name)}\\s*(?::[^=]+)?=`).test(l));
+    return at === -1 ? null : through(lines, at);
+  };
+  const statementAt = (file, line) => { // the statement that starts on `line` (1-based), to the line its brackets close on
+    const lines = (textOf(file) ?? '').split('\n');
+    return line >= 1 && line <= lines.length ? through(lines, line - 1) : null;
+  };
+  const envKeysIn = (region) => envKeys.filter(([, re]) => re.test(region)).map(([k]) => k);
+  const envValues = (key, file) => {
+    const set = [...services.values()].filter((s) => s.env.has(key));
+    const own = set.filter((s) => covers(s, file));
+    return (own.length ? own : set).map((s) => ({ dir: s.dir, value: s.env.get(key) }));
+  };
+  const follow = (file, region, visit, seen = new Set(), hops = 3) => {
+    visit(file, region);
     if (hops === 0) return;
     for (const name of new Set(region.match(/[A-Za-z_$][\w$]*/g) ?? [])) {
       if (seen.has(`${file}\0${name}`)) continue;
       seen.add(`${file}\0${name}`);
       const from = importsOf(file).names.get(name) ?? { file, name };
       const text = declaration(from.file, from.name);
-      if (text !== null && text !== region) connections(from.file, text, found, seen, hops - 1);
+      if (text !== null && text !== region) follow(from.file, text, visit, seen, hops - 1);
     }
   };
+  return { services, textOf, importsOf, statementAt, envKeysIn, envValues, follow };
+}
+
+/**
+ * The store nodes that are shown to be one database: {groups: string[][] (ids, two or more each), unread}. A node is the
+ * database of a compose service when it cites the service's block, when the service mounts the node's migrations as its
+ * init scripts, or when the connection its file opens (a URL, or an env key the compose file sets, followed through
+ * the file's own constants and its imports) names that service and database. A node that points at two services, or
+ * anywhere else as well, is no service's. The owner of tables is joined to the connection that the files querying those
+ * tables import, when that is one connection. Nothing is guessed: two stores of one engine are not one database for
+ * that. Files are read at meta.commit, as text; without a reader `unread` says the connections were not looked at.
+ */
+function sameDatabase({ nodes, entities, slices, zones, reader }) {
+  const inBrowser = (n) => (zones.get(n.zone)?.kind ?? n.zone) === 'browser';
+  const stores = [...nodes.values()].filter((n) => SQL_TARGETS.has(kindOf(n)) && !isSection(n) && !inBrowser(n)).sort(byId);
+  if (stores.length < 2) return { groups: [], unread: false };
+  const { services, textOf, importsOf, envKeysIn, envValues, follow } = composeReader({ slices, reader });
+  for (const s of services.values()) {
+    const image = DB_IMAGE.exec(String(s.image ?? ''));
+    s.engine = image === null ? null : engineOf(image[1]);
+    s.db = list(DB_NAME_KEYS[s.engine]).map((k) => s.env.get(k)).find(Boolean) ?? null;
+  }
+  const databases = [...services.values()].filter((s) => s.engine !== null);
+  const urlsIn = (text) => [...String(text).matchAll(DB_URL)].map((m) => ({ engine: engineOf(m[1]), host: m[2], db: m[3] || null }));
+  // a service that names no database itself: the one its clients name; several, and only a client naming none fits
+  for (const s of databases.filter((x) => x.db === null)) {
+    const named = new Set([...services.values()].filter((x) => x.dir === s.dir).flatMap((x) => [...x.env.values()].flatMap(urlsIn)).filter((u) => u.host === s.name && u.db).map((u) => u.db));
+    if (named.size) s.db = named.size === 1 ? [...named][0] : undefined;
+  }
+  /** The database service an endpoint names, as keys; [null] when it names none of them (a host elsewhere). */
+  const servicesAt = ({ engine, host, db }, dir = null) => {
+    const hits = databases.filter((s) => (dir === null || s.dir === dir) && (engine === null || engine === s.engine) &&
+      (host === s.name ? db === null || s.db === null || db === s.db : LOCAL_HOSTS.has(host) && db !== null && db === s.db));
+    return hits.length ? hits.map((s) => s.key) : [null];
+  };
+  // --- reading a connection: one import at a time, through the constants it uses
+  const connections = (file, region, found, seen = new Set(), hops = 3) => follow(file, region, (at, text) => {
+    for (const u of urlsIn(text)) servicesAt(u).forEach((k) => found.add(k));
+    const keys = envKeysIn(text);
+    const dbKey = keys.find((k) => /(?:DB|DATABASE)(?:_?NAME)?$/.test(k) && envValues(k, at).every((v) => /^[\w-]+$/.test(v.value)));
+    const names = dbKey === undefined ? [] : [...new Set(envValues(dbKey, at).map((v) => v.value))];
+    for (const key of keys) {
+      for (const { dir, value } of envValues(key, at)) {
+        for (const u of urlsIn(value)) servicesAt(u, dir).forEach((k) => found.add(k));
+        if (!/HOST(?:NAME)?$/.test(key)) continue;
+        for (const k of servicesAt({ engine: null, host: value, db: names[0] ?? null }, dir)) if (k !== null || DB_KEY.test(key)) found.add(names.length > 1 ? null : k);
+      }
+    }
+  }, seen, hops);
 
   // --- what each store is shown to be
   const tableFiles = new Map(stores.map((n) => [n.id, []]));
@@ -2908,7 +2996,7 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
   // --- entities, stores and queues the extracts declare (in update mode, those of the affected areas), then the
   // cross-area layer, computed from the prescan slices and the declared keys
   const gen = generateFromExtracts({
-    nodes, entities, placed, zoneId: resolveZone, carried,
+    nodes, entities, placed, zoneId: resolveZone, carried, reader,
     slices: updateMode ? slices.filter((s) => replaced.has(s.area)) : slices,
   });
   gen.made.apps = appsMade;

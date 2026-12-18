@@ -52194,7 +52194,7 @@
         {
           "id": "P23.25-n05",
           "title": "Fix BUG-171-n05: one edge per from, to and type across areas",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "scripts/merge.mjs",
@@ -52218,14 +52218,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "299f44821886",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches scripts/merge.mjs, tests/merge.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P23.25-n05 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-18T21:39:33Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-18T21:49:23Z",
+          "verifiedBy": [
+            "tests/merge.test.mjs: two areas' deploy edges a -> b collapse to one carrying both evidences with a normalisation row, and two edges of one area stay"
+          ],
           "bugId": "BUG-171-n05",
           "notes": [
             {
@@ -52329,17 +52331,17 @@
                 "ms": 27743,
                 "round": 1,
                 "startedAt": "2026-12-18T21:48:47Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit 299f44821886",
+                "kind": "commit",
+                "ms": 789,
+                "startedAt": "2026-12-18T21:49:21Z"
               }
             ],
             "firstStartedAt": "2026-12-18T21:39:33Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-18T21:39:33Z",
-            "dirtyPaths": 2,
-            "record": "7c0b0a21e3b279be82e990cf13244364"
-          },
           "sessions": [
             {
               "role": "writer",
@@ -52555,12 +52557,23 @@
                 "returnDigest": "sha256:652a3883d25f73a44172ad44e5f0d3ee7addef2e9bbba453acd92a90f24a06de"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "299f44821886",
+            "at": "2026-12-18T21:49:23Z"
+          },
+          "redFirst": {
+            "at": "2026-12-18T21:48:42Z",
+            "basis": "tests/merge.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+            "head": "4786f0271728d8e09c18a1ab489b387880aef24d",
+            "status": "could-not-prove"
           }
         },
         {
           "id": "P23.26-n05",
           "title": "Fix BUG-172-n05: queues are linked to the broker service their connection names",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "scripts/merge.mjs",
@@ -52582,14 +52595,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-18T21:49:25Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-172-n05",
@@ -52622,8 +52635,304 @@
             {
               "at": "2026-12-18T21:21:33Z",
               "text": "Found in the third demo build of tests/fixtures/repos/bookshop (headless /archmap:build --profile max at 6b9b27c). Repro from the fixture's files: root explorer made compose services api (docker-compose.yml 3-17), worker (19-34), postgres (36-49) and queue (51-57, redis); src explorer made apps api and worker (renamed api-src, worker-src) and edges area:root -> worker citing docker-compose.yml 21; the .github explorer made ci-check (ci.yml 4-34) beside the merge-made bookshop-check (13-34)."
+            },
+            {
+              "at": "2026-12-18T21:49:27Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-18T21:49:25Z over scope c240cabb8865"
+            },
+            {
+              "at": "2026-12-18T21:57:05Z",
+              "text": "writer session 438961cd-1a6c-40b9-9444-f58be6813c60 round 0: total_cost_usd=0.9284894000000002 (from its own result; stream P23.26-n05.writer.20261218T214928Z.70930.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T22:01:12Z",
+              "text": "drive mark: measured for the start of 2026-12-18T21:49:25Z: \"2026-12-18T22:01:10Z.5f1ffb:sha256-66f42e53257323e8b5827d9f91cb8e31\""
+            },
+            {
+              "at": "2026-12-18T22:01:15Z",
+              "text": "drive mark: measured for the start of 2026-12-18T21:49:25Z: \"2026-12-18T22:01:14Z.013e9e:sha256-f8f64ae850706c807513c55605d3a95f\""
+            },
+            {
+              "at": "2026-12-18T22:01:21Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-18T21:49:25Z over round {\"at\":\"2026-12-18T22:01:18Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-18T22:01:58Z",
+              "text": "reviewer session b88fb8a0-120b-4e61-972b-2a8b6bad5bae round 0: total_cost_usd=0.15463829999999998 (from its own result; stream P23.26-n05.reviewer.20261218T220122Z.98162.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
             }
-          ]
+          ],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.26-n05.20261218T214925Z.0.jsonl",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T21:49:28Z"
+              },
+              {
+                "basis": "durationMs in session record P23.26-n05.20261218T214925Z.0.jsonl",
+                "kind": "writer",
+                "ms": 453926,
+                "round": 1,
+                "startedAt": "2026-12-18T21:49:28Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T21:57:07Z",
+                "ms": 429,
+                "basis": "selectionMs in run 2026-12-18T22:01:10Z.5f1ffb's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T22:01:10Z.5f1ffb"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T21:57:08Z",
+                "ms": 241990,
+                "basis": "durationMs in run 2026-12-18T22:01:10Z.5f1ffb's record (run-test-gate --record)",
+                "runId": "2026-12-18T22:01:10Z.5f1ffb"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> start of run 2026-12-18T22:01:10Z.5f1ffb",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T21:57:07Z"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.26-n05.20261218T214925Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T22:01:22Z"
+              },
+              {
+                "basis": "durationMs in session record P23.26-n05.20261218T214925Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 32545,
+                "round": 1,
+                "startedAt": "2026-12-18T22:01:22Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-18T21:49:25Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-18T21:49:25Z",
+            "dirtyPaths": 2,
+            "record": "05702e81e6782f6bc6fbdf35e501ae55"
+          },
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261218T214925Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "438961cd-1a6c-40b9-9444-f58be6813c60",
+              "record": ".claude/state/sessions/drive/P23.26-n05.20261218T214925Z.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.9284894000000002,
+              "stream": ".claude/state/sessions/P23.26-n05.writer.20261218T214928Z.70930.jsonl",
+              "head": "299f4482188626e61dbae4c38fd43659d72b3230",
+              "startedAt": "2026-12-18T21:49:28Z",
+              "ms": 453926
+            },
+            {
+              "role": "reviewer",
+              "start": "20261218T214925Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "b88fb8a0-120b-4e61-972b-2a8b6bad5bae",
+              "record": ".claude/state/sessions/drive/P23.26-n05.20261218T214925Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.15463829999999998,
+              "stream": ".claude/state/sessions/P23.26-n05.reviewer.20261218T220122Z.98162.jsonl",
+              "head": "299f4482188626e61dbae4c38fd43659d72b3230",
+              "startedAt": "2026-12-18T22:01:22Z",
+              "ms": 32545
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-18T22:01:14Z.013e9e",
+            "status": "passed",
+            "durationMs": 145,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no command ran, so nothing here counted a check",
+              "treeMutated": null,
+              "treeBasis": "no command ran, so the tree was not bracketed",
+              "coverage": null,
+              "coverageBasis": "no command ran, so no runner named a path here; the run named above is where that question was asked"
+            },
+            "banners": [],
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:fa907553ec01fbddb998eca8a7ffac62e4551f190a50630d86a5867fa4907a06",
+            "verdictSource": "reused",
+            "reusedFrom": {
+              "runId": "2026-12-18T22:01:10Z.5f1ffb",
+              "ts": "2026-12-18T22:01:10Z",
+              "status": "passed"
+            },
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+            "selectionMs": 0,
+            "at": "2026-12-18T22:01:14Z",
+            "machine": "this run had the machine to itself",
+            "repeatedRun": {
+              "runId": "2026-12-18T22:01:10Z.5f1ffb",
+              "startedAt": "2026-12-18T21:57:08Z",
+              "durationMs": 241990,
+              "selectionMs": 429,
+              "status": "passed",
+              "failed": [],
+              "reuseKey": "1:sha256:fa907553ec01fbddb998eca8a7ffac62e4551f190a50630d86a5867fa4907a06",
+              "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+              "gateSource": "task",
+              "banners": [],
+              "machine": "this run had the machine to itself",
+              "launch": "2026-12-18T21:57:07Z-0dfbd548",
+              "gateReach": {
+                "gaps": [
+                  {
+                    "path": "scripts/merge.mjs",
+                    "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                    "suites": [
+                      "tests/fixtures/e2e/fragments/books.json",
+                      "tests/fixtures/e2e/fragments/express.json",
+                      "tests/fixtures/e2e/fragments/queues.json",
+                      "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                      "tests/fixtures/e2e/pipeline/fragments/root.json",
+                      "tests/fixtures/e2e/pipeline/fragments/src.json",
+                      "tests/fixtures/e2e/synth.json",
+                      "tests/fixtures/e2e/update/books.json"
+                    ]
+                  },
+                  {
+                    "path": "tests/merge.test.mjs",
+                    "why": "the affected-test derivation cannot say which suite reaches it",
+                    "suites": [],
+                    "cause": "unrecognised: no arm reads tests/merge.test.mjs - no related listing answered for it, and it is not Python,  [truncated]"
+                  }
+                ]
+              },
+              "observations": {
+                "ranTotal": null,
+                "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+                "treeMutated": [],
+                "treeBasis": "git described the tree before and after",
+                "coverage": [
+                  "scripts/merge.mjs"
+                ],
+                "coverageBasis": "the runner named 167 path(s); the work under test declares 2 file(s); 2 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 157 more; declared but not named by the run: tests/merge.test.mjs; breadth: the run named 17 suite path(s) and this task declares 2 file(s), and 17 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/bench/layout.bench.mjs, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json and 12 more) - this gate asks more than the task changed; that is reported, not refused"
+              },
+              "recorderHeld": true,
+              "via": "cli",
+              "attempt": 1,
+              "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+              "at": "2026-12-18T22:01:10Z",
+              "testedState": {
+                "head": "299f448",
+                "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+                "scopeDigest": "sha256:9228fe52f50b1cc2aa97ba68285d511acc534834015cf328a4f5313a427dc477",
+                "scopeBasis": "2 declared file(s); 2 read, 0 missing",
+                "scopeListDigest": "sha256:9ee576f00dd39c9609f88f9b98e51d663ce5cee261ca3d25710860e6cb2237ac",
+                "dirtyDigest": "sha256:989ec9ffb1365323cc9c5123c417c4af750376cf7ac022376cbabf94ac13f78d",
+                "dirtyBasis": "git described the tree before the run; 4 dirty path(s)"
+              },
+              "steps": [
+                {
+                  "name": "test",
+                  "exit": 0,
+                  "ran": null,
+                  "measured": "not-knowable",
+                  "durationMs": 241930,
+                  "suiteReader": "none",
+                  "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+                }
+              ]
+            },
+            "sharedWithRepeated": [
+              "gateReach",
+              "steps"
+            ],
+            "replacedLaunches": [
+              {
+                "runId": "2026-12-18T22:01:10Z.5f1ffb",
+                "launch": "2026-12-18T21:57:07Z-0dfbd548",
+                "status": "passed",
+                "at": "2026-12-18T22:01:10Z"
+              }
+            ]
+          },
+          "testEvidence": {
+            "runId": "2026-12-18T22:01:14Z.013e9e",
+            "status": "passed",
+            "at": "2026-12-18T22:01:14Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-18T21:49:25Z",
+            "round": 1,
+            "at": "2026-12-18T22:01:18Z",
+            "scopeDigest": "sha256:9228fe52f50b1cc2aa97ba68285d511acc534834015cf328a4f5313a427dc477",
+            "scope": [
+              "scripts/merge.mjs",
+              "tests/merge.test.mjs"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches scripts/merge.mjs, tests/merge.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P23.26-n05 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [
+                "tests/merge.test.mjs: a queue file opening its queues on the host QUEUE_HOST names gets an edge from each queue node to the compose broker service node"
+              ],
+              "redFirst": {
+                "at": "2026-12-18T22:01:17Z",
+                "basis": "tests/merge.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+                "head": "299f4482188626e61dbae4c38fd43659d72b3230",
+                "status": "could-not-prove"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:da73f9f2cec5da68ee43e15f550dfd708b2a174fcbbe091d86fc423970b9363f\",\"dirtyDigest\":\"sha256:70208cf363119b5566bf0158ec30f787d47538faac470404c13d325b8fffebdf\",\"dirtyPaths\":{\"scripts/merge.mjs\":\"6a957d4ca7a5e1cd\",\"tests/merge.test.mjs\":\"31c30078a43b4159\"},\"head\":\"299f448\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/merge.mjs\",\"tests/merge.test.mjs\"],\"scopeDigest\":\"sha256:9228fe52f50b1cc2aa97ba68285d511acc534834015cf328a4f5313a427dc477\",\"v\":2}",
+              "writerClaim": "That background run is the e2e and examples run I'd already read: 16 pass, 0 fail. Nothing in my last message changes.\n\n{\"1\": {\"delivered\": true, \"file\": \"tests/merge.test.mjs\", \"line\": 3797}}",
+              "diffPaths": [
+                "scripts/merge.mjs",
+                "tests/merge.test.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [
+                "tests/merge.test.mjs: a queue file opening its queues on the host QUEUE_HOST names gets an edge from each queue node to the compose broker service node - no case id bound (`casesAdded[0]` is absent or not an id)"
+              ],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-18T21:49:25Z",
+            "at": "2026-12-18T22:01:59Z",
+            "return": {
+              "findings": [],
+              "preExisting": [],
+              "intent": {
+                "answer": "matches",
+                "note": "Task clause: 'Each queue node has an edge to the broker node it runs on, evidence at the connection'. The diff adds queueBrokers in scripts/merge.mjs. For each queue it reads the statement at the queue's declaration (q.decl), follows constants and imports through composeReader.follow, and matches broker URLs, quoted host literals and compose env keys such as QUEUE_HOST. When exactly one compose broker service node (a store or queue image) is named, it emits a 'depends' link from the queue node to that service node. The evidence is the queue declaration's path and lines. In bookshop that is src/queues/queues.ts lines 16 and 17, where `{ connection: queueConnection }` opens the connection. A connection naming no broker, or a broker plus anything else (two brokers, or one broker plus a host elsewhere), draws no edge and is recorded in `skipped`. With no reader (no repo) nothing is read. The refactor lifts the compose and connection reading out of sameDatabase into composeReader. I checked that sameDatabase keeps its behaviour: engine and db are assigned after the services are built, `connections` is now a `follow` visitor with the same per-file env lookup, and nothing the function still uses went missing. `node --check` passes. generateFromExtracts now takes `reader` and the call site passes it. Specs carry `decl`. The new links are pushed into platform.links before the joined-store re-pointing at merge.mjs:3093, so they follow store joins. The executor's outcome is only a generic drive-filed statement ('written by a headless writer session', 'red-first could-not-prove'). It describes the diff paths correctly (scripts/merge.mjs, tests/merge.test.mjs) and claims nothing more. Dependants: pipeline.mjs, golden.test.mjs and the other tests import merge. Its public shape is unchanged and only new queue to broker edges are added. tests/golden.test.mjs and tests/e2e.test.mjs may pin model output that now gains these edges. The recorded gate passed, which the brief says includes them.",
+                "missing": [],
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "Executor's basis, verbatim: 'tests/merge.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths'. It was never seen red. By reading, test m57l asserts two new edges (emails-queue > queue, orders-queue > queue) that the unfixed code could not produce, since nothing linked queues to brokers. Reading is not a red run.",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project's tests, so the question does not reach a bounded set of tests."
+              },
+              "verdict": "clean",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-18T21:49:25Z",
+                "round": 1,
+                "tag": "2026-12-18T21:49:25Z round 1 sha256:3bc55105a131cd530b9882adbf34061fff546bb04d6763d33fd99dfd33862cef",
+                "returnDigest": "sha256:abb3902a120c1a622d3154fe212de53bfb1cbb852559971277981f59aa5f6ac6"
+              }
+            }
+          }
         }
       ],
       "area": "release",
@@ -58464,7 +58773,7 @@
     {
       "id": "BUG-171-n05",
       "title": "Edges two explorers both report between the same nodes are kept twice",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-18T21:21:02Z",
       "reportedBy": null,
@@ -58477,7 +58786,7 @@
         "tests/merge.test.mjs"
       ],
       "taskId": "P23.25-n05",
-      "fixedIn": null,
+      "fixedIn": "299f44821886",
       "notes": null
     },
     {
