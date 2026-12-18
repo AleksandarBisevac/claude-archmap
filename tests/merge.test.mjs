@@ -3614,3 +3614,39 @@ test('m57g without a repository to read, a join needs the extracts alone to show
   assert.equal(model.meta.sources.filter((s) => s.area === 'merge' && /connections not read: no --repo\/commit/.test(s.note)).length, 1);
   rmSync(repo.dir, { recursive: true, force: true });
 });
+
+// BUG-166-n05: the joined database is titled and described as the database, not as one table group
+const groupFrags = (withCompose) => [
+  frag('root', { coverage: ['*'], nodes: [
+    node('api', { paths: ['src/api/**'], evidence: ev('docker-compose.yml', '3-17') }),
+    ...(withCompose ? [shopStore('postgres', 'PostgreSQL', [], [COMPOSE_PG], { role: 'The PostgreSQL service of the compose file.' })] : []),
+  ] }),
+  frag('db', { nodes: [
+    shopStore('catalog-schema', 'Catalog schema', ['db/migrations/001_catalog.sql'], ev('db/migrations/001_catalog.sql', '2-5'), { role: 'The catalog tables.' }),
+    shopStore('orders-schema', 'Orders schema', ['db/migrations/002_orders.sql'], ev('db/migrations/002_orders.sql', '2-5'), { role: 'The orders tables.' }),
+    shopStore('payments-schema', 'Payments schema', ['db/migrations/003_payments.sql'], ev('db/migrations/003_payments.sql', '2-5'), { role: 'The payments tables.' }),
+  ] }),
+];
+
+test('m57i three migration-table store nodes and a compose PostgreSQL store join into one node titled and described as the database, not as one table group', async () => {
+  const repo = await shopRepo();
+  const { model } = shopMerge(repo, { fragments: groupFrags(true) });
+  const [id] = databases(model);
+  assert.equal(databases(model).length, 1);
+  assert.deepEqual(tablesOf(model, id), TABLES);
+  const db = model.nodes.find((n) => n.id === id);
+  assert.equal(db.title, 'PostgreSQL', 'the compose service\'s node names the database');
+  assert.equal(db.role, 'The PostgreSQL service of the compose file.');
+  assert.ok(!/catalog|orders|payments/i.test(`${db.title} ${db.role}`), 'neither title nor role is one table group');
+  // no compose service at all: the connection's node joins the table owners and the role names every table group
+  const code = await shopRepo(({ dir }) => rmSync(join(dir, 'docker-compose.yml')));
+  const frags = groupFrags(false);
+  frags.push(frag('src', { nodes: [shopStore('pg-pool', 'PostgreSQL pool', ['src/db/**'], [POOL])] }));
+  const bare = shopMerge(code, { fragments: frags }).model;
+  assert.equal(databases(bare).length, 1, databases(bare).join());
+  const one = bare.nodes.find((n) => n.id === databases(bare)[0]);
+  assert.notEqual(one.title, 'Catalog schema');
+  for (const g of ['Catalog schema', 'Orders schema', 'Payments schema']) assert.ok(one.role.includes(g), `the role names ${g}: ${one.role}`);
+  rmSync(code.dir, { recursive: true, force: true });
+  rmSync(repo.dir, { recursive: true, force: true });
+});

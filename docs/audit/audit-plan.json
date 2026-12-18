@@ -43067,9 +43067,16 @@
             "file": "scripts/merge.mjs:39",
             "issue": "The header comment line added for the helper-call edge is one very long line that runs on into the existing 'A table that SQL statements...' sentence. This is a comment-only readability problem.",
             "resolution": "Cosmetic. Re-wrap the header sentence in the cleanup task."
+          },
+          {
+            "id": "P23-R39",
+            "severity": "low",
+            "file": "scripts/merge.mjs:1377,2895",
+            "issue": "The 'compose service node' is any joined store node that cites a compose database block. `cited` counts any overlap of a node's evidence with a block's lines. `members.find` then takes the first such node, and the survivor is first in `members`. A table-group node that cites the compose block (for example the mounted init-scripts lines) would be picked as the service. The survivor would then keep its own table-group title and role, which is the bug this task fixes. The diff has no case for it, and m57i's compose node owns no tables. The `cited` expression also copies the `block` test at lines 1337-1342 inline.",
+            "resolution": "Prefer a compose-citing node that owns no tables (`!(owned.get(n.id) > 0)`). Fall back to the generic 'Database' title and role when every compose-citing node owns tables. Reuse the existing `block` predicate instead of repeating it, and add a case where a table owner cites the compose block."
           }
         ],
-        "outcome": "[findings: 38 - 0 high, 3 med, 35 low; 10 with a recorded fix commit]"
+        "outcome": "[findings: 39 - 0 high, 3 med, 36 low; 10 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -49747,7 +49754,7 @@
         {
           "id": "P23.19-n05",
           "title": "Fix BUG-165-n05: SKILL.md steps 3 and 4 and the changelog cover the one re-dispatch of thin areas",
-          "status": "in_progress",
+          "status": "done",
           "description": "Update SKILL.md steps 3 and 4 so the orchestrator reads next: and agents after finish. When next: asks for a re-dispatch of thin areas, agents holds their explorer calls (once per build): dispatch them in one message as in step 2, then run finish again with the --usage pairs of those areas only, as next: says, and dispatch the synthesizer only from the finish whose agents holds its call. Say that a thin area is sent again when its reported tool calls are under 6 or a node without an edge gives no reason (No edge: <why> in its role), and that an area with no reported count is only listed. Keep SKILL.md within the length limits its tests check. Add a Fixed line to the Unreleased section of CHANGELOG.md for BUG-153-n05 and BUG-165-n05. Repro: run finish on fragments with --usage <area>=9000#4 and compare agents and next with steps 3 and 4 of SKILL.md. Expected: step 3 says agents holds the synthesizer call or, once per build, the explorer calls of the thin areas next names; the changelog has a Fixed line. Actual: SKILL.md names only the synthesizer call; the changelog is silent.",
           "files": [
             "skills/architecture-map/SKILL.md",
@@ -49774,14 +49781,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "794ee9bc1083",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches CHANGELOG.md, skills/architecture-map/SKILL.md, tests/skill.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P23.19-n05 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-18T20:39:40Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-18T20:45:59Z",
+          "verifiedBy": [
+            "tests/skill.test.mjs: steps 3 and 4 of SKILL.md tell the orchestrator to read next: and agents after finish, to dispatch the explorer calls of thin areas once, and to run finish again before the synthesizer; fails on the current text, which names only the synthesizer call"
+          ],
           "bugId": "BUG-165-n05",
           "notes": [
             {
@@ -49871,17 +49880,17 @@
                 "ms": 23959,
                 "round": 1,
                 "startedAt": "2026-12-18T20:45:27Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit 794ee9bc1083",
+                "kind": "commit",
+                "ms": 787,
+                "startedAt": "2026-12-18T20:45:57Z"
               }
             ],
             "firstStartedAt": "2026-12-18T20:39:40Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-18T20:39:40Z",
-            "dirtyPaths": 2,
-            "record": "9c99356e87eea489a1a1407faab6ab9e"
-          },
           "sessions": [
             {
               "role": "writer",
@@ -50093,7 +50102,526 @@
                 "returnDigest": "sha256:e8b434f5ae7f11c8530ebff52f8c40ac46469ab5d334e0cfbcb02d62364560cd"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "794ee9bc1083",
+            "at": "2026-12-18T20:45:59Z"
+          },
+          "redFirst": {
+            "at": "2026-12-18T20:45:22Z",
+            "basis": "tests/skill.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+            "head": "095bcd6606bd68eff06d58dfd653402dffa69de4",
+            "status": "could-not-prove"
           }
+        },
+        {
+          "id": "P23.20-n05",
+          "title": "Fix BUG-166-n05: a joined database node is titled and described as the database",
+          "status": "in_progress",
+          "description": "",
+          "files": [
+            "scripts/merge.mjs",
+            "tests/merge.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/merge.test.mjs: three migration-table store nodes and a compose PostgreSQL store join into one node titled and described as the database, not as one table group"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 1,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": "2026-12-18T20:51:13Z",
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-166-n05",
+          "notes": [
+            {
+              "at": "2026-12-18T20:51:01Z",
+              "text": "is the committed map, a snapshot of the code at its meta.commit; an edit to the source changes none of its bytes, and the staleness hook reports the drift until the next build",
+              "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-18T20:51:01Z",
+              "text": "is the committed map, a snapshot of the code at its meta.commit; an edit to the source changes none of its bytes, and the staleness hook reports the drift until the next build",
+              "waives": "docs/architecture/architecture.model.json"
+            },
+            {
+              "at": "2026-12-18T20:51:01Z",
+              "text": "reads the evals README's figures and method commands; this task changes no figure, profile or command the evals README quotes",
+              "waives": "tests/readme.test.mjs"
+            },
+            {
+              "at": "2026-12-18T20:51:01Z",
+              "text": "reads the committed model's skipped-input wording as a fixture of the diffmap test; this task does not rebuild the committed model",
+              "waives": "tests/diffmap.test.mjs"
+            },
+            {
+              "at": "2026-12-18T20:51:01Z",
+              "text": "its section names the committed model as a file; this task does not rebuild or rename it",
+              "waives": "docs/design.md"
+            },
+            {
+              "at": "2026-12-18T20:51:02Z",
+              "text": "Found in the rebuilt demo map of tests/fixtures/repos/bookshop (headless /archmap:build --profile max at 794ee9b): the db explorer made catalog-schema, orders-schema and payments-schema stores, the root explorer a postgres store; merge joined them into catalog-schema (title 'Catalog schema'), left 8 deploy edges compose-stack -> catalog-schema and 2 sql edges per repository, and made a compose service node 'api' beside the src explorer's app 'api-server'. The repro can be built from the fixture's files."
+            },
+            {
+              "at": "2026-12-18T20:51:15Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-18T20:51:13Z over scope 48b59f8c7dc4"
+            },
+            {
+              "at": "2026-12-18T20:54:59Z",
+              "text": "writer session d3a64bea-4a77-4b10-86f5-4d50fb1f98df round 0: total_cost_usd=0.3373379999999999 (from its own result; stream P23.20-n05.writer.20261218T205117Z.5836.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T20:59:06Z",
+              "text": "drive mark: measured for the start of 2026-12-18T20:51:13Z: \"2026-12-18T20:59:04Z.7fc414:sha256-9fb85f0c157eb0915083a17cf3d431f1\""
+            },
+            {
+              "at": "2026-12-18T20:59:09Z",
+              "text": "drive mark: measured for the start of 2026-12-18T20:51:13Z: \"2026-12-18T20:59:07Z.e54ac9:sha256-6451ac3c986f7255d4e526e786a8badf\""
+            },
+            {
+              "at": "2026-12-18T20:59:14Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-18T20:51:13Z over round {\"at\":\"2026-12-18T20:59:12Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-18T20:59:43Z",
+              "text": "reviewer session 1e2d2069-9e91-48d2-be14-edf077e38e82 round 0: total_cost_usd=0.2019244 (from its own result; stream P23.20-n05.reviewer.20261218T205916Z.58282.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            }
+          ],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.20-n05.20261218T205113Z.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-18T20:51:16Z"
+              },
+              {
+                "basis": "durationMs in session record P23.20-n05.20261218T205113Z.0.jsonl",
+                "kind": "writer",
+                "ms": 219266,
+                "round": 1,
+                "startedAt": "2026-12-18T20:51:17Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T20:55:00Z",
+                "ms": 413,
+                "basis": "selectionMs in run 2026-12-18T20:59:04Z.7fc414's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T20:59:04Z.7fc414"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T20:55:01Z",
+                "ms": 242174,
+                "basis": "durationMs in run 2026-12-18T20:59:04Z.7fc414's record (run-test-gate --record)",
+                "runId": "2026-12-18T20:59:04Z.7fc414"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> start of run 2026-12-18T20:59:04Z.7fc414; under a second: the start fell in the hand-out's own second",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T20:55:01Z"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.20-n05.20261218T205113Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-18T20:59:15Z"
+              },
+              {
+                "basis": "durationMs in session record P23.20-n05.20261218T205113Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 24298,
+                "round": 1,
+                "startedAt": "2026-12-18T20:59:16Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-18T20:51:13Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-18T20:51:13Z",
+            "dirtyPaths": 2,
+            "record": "70af24ed99652cdbcf3321a68b07ed15"
+          },
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261218T205113Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "d3a64bea-4a77-4b10-86f5-4d50fb1f98df",
+              "record": ".claude/state/sessions/drive/P23.20-n05.20261218T205113Z.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.3373379999999999,
+              "stream": ".claude/state/sessions/P23.20-n05.writer.20261218T205117Z.5836.jsonl",
+              "head": "794ee9bc1083286665e7cb781d551ad064bfdbce",
+              "startedAt": "2026-12-18T20:51:17Z",
+              "ms": 219266
+            },
+            {
+              "role": "reviewer",
+              "start": "20261218T205113Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "1e2d2069-9e91-48d2-be14-edf077e38e82",
+              "record": ".claude/state/sessions/drive/P23.20-n05.20261218T205113Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.2019244,
+              "stream": ".claude/state/sessions/P23.20-n05.reviewer.20261218T205916Z.58282.jsonl",
+              "head": "794ee9bc1083286665e7cb781d551ad064bfdbce",
+              "startedAt": "2026-12-18T20:59:16Z",
+              "ms": 24298
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-18T20:59:07Z.e54ac9",
+            "status": "passed",
+            "durationMs": 136,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no command ran, so nothing here counted a check",
+              "treeMutated": null,
+              "treeBasis": "no command ran, so the tree was not bracketed",
+              "coverage": null,
+              "coverageBasis": "no command ran, so no runner named a path here; the run named above is where that question was asked"
+            },
+            "banners": [],
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:f4334efd82b9e42ea03670bda5b46b1307892eab2a946ac7eac329df1a84fbc9",
+            "verdictSource": "reused",
+            "reusedFrom": {
+              "runId": "2026-12-18T20:59:04Z.7fc414",
+              "ts": "2026-12-18T20:59:04Z",
+              "status": "passed"
+            },
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+            "selectionMs": 0,
+            "at": "2026-12-18T20:59:07Z",
+            "machine": "this run had the machine to itself",
+            "repeatedRun": {
+              "runId": "2026-12-18T20:59:04Z.7fc414",
+              "startedAt": "2026-12-18T20:55:01Z",
+              "durationMs": 242174,
+              "selectionMs": 413,
+              "status": "passed",
+              "failed": [],
+              "reuseKey": "1:sha256:f4334efd82b9e42ea03670bda5b46b1307892eab2a946ac7eac329df1a84fbc9",
+              "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+              "gateSource": "task",
+              "banners": [],
+              "machine": "this run had the machine to itself",
+              "launch": "2026-12-18T20:55:01Z-cb3c6c0d",
+              "gateReach": {
+                "gaps": [
+                  {
+                    "path": "scripts/merge.mjs",
+                    "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                    "suites": [
+                      "tests/fixtures/e2e/fragments/books.json",
+                      "tests/fixtures/e2e/fragments/express.json",
+                      "tests/fixtures/e2e/fragments/queues.json",
+                      "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                      "tests/fixtures/e2e/pipeline/fragments/root.json",
+                      "tests/fixtures/e2e/pipeline/fragments/src.json",
+                      "tests/fixtures/e2e/synth.json",
+                      "tests/fixtures/e2e/update/books.json"
+                    ]
+                  },
+                  {
+                    "path": "tests/merge.test.mjs",
+                    "why": "the affected-test derivation cannot say which suite reaches it",
+                    "suites": [],
+                    "cause": "unrecognised: no arm reads tests/merge.test.mjs - no related listing answered for it, and it is not Python,  [truncated]"
+                  }
+                ]
+              },
+              "observations": {
+                "ranTotal": null,
+                "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+                "treeMutated": [],
+                "treeBasis": "git described the tree before and after",
+                "coverage": [
+                  "scripts/merge.mjs"
+                ],
+                "coverageBasis": "the runner named 166 path(s); the work under test declares 2 file(s); 2 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 156 more; declared but not named by the run: tests/merge.test.mjs; breadth: the run named 17 suite path(s) and this task declares 2 file(s), and 17 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/bench/layout.bench.mjs, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json and 12 more) - this gate asks more than the task changed; that is reported, not refused"
+              },
+              "recorderHeld": true,
+              "via": "cli",
+              "attempt": 1,
+              "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+              "at": "2026-12-18T20:59:04Z",
+              "testedState": {
+                "head": "794ee9b",
+                "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+                "scopeDigest": "sha256:c2dc2043eeaaa36e20f45c63d1f79b86b1e04f1500671197bb8cd28f40693033",
+                "scopeBasis": "2 declared file(s); 2 read, 0 missing",
+                "scopeListDigest": "sha256:9ee576f00dd39c9609f88f9b98e51d663ce5cee261ca3d25710860e6cb2237ac",
+                "dirtyDigest": "sha256:989ec9ffb1365323cc9c5123c417c4af750376cf7ac022376cbabf94ac13f78d",
+                "dirtyBasis": "git described the tree before the run; 4 dirty path(s)"
+              },
+              "steps": [
+                {
+                  "name": "test",
+                  "exit": 0,
+                  "ran": null,
+                  "measured": "not-knowable",
+                  "durationMs": 242115,
+                  "suiteReader": "none",
+                  "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+                }
+              ]
+            },
+            "sharedWithRepeated": [
+              "gateReach",
+              "steps"
+            ],
+            "replacedLaunches": [
+              {
+                "runId": "2026-12-18T20:59:04Z.7fc414",
+                "launch": "2026-12-18T20:55:01Z-cb3c6c0d",
+                "status": "passed",
+                "at": "2026-12-18T20:59:04Z"
+              }
+            ]
+          },
+          "testEvidence": {
+            "runId": "2026-12-18T20:59:07Z.e54ac9",
+            "status": "passed",
+            "at": "2026-12-18T20:59:07Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-18T20:51:13Z",
+            "round": 1,
+            "at": "2026-12-18T20:59:12Z",
+            "scopeDigest": "sha256:c2dc2043eeaaa36e20f45c63d1f79b86b1e04f1500671197bb8cd28f40693033",
+            "scope": [
+              "scripts/merge.mjs",
+              "tests/merge.test.mjs"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches scripts/merge.mjs, tests/merge.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P23.20-n05 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [
+                "tests/merge.test.mjs: three migration-table store nodes and a compose PostgreSQL store join into one node titled and described as the database, not as one table group"
+              ],
+              "redFirst": {
+                "at": "2026-12-18T20:59:10Z",
+                "basis": "tests/merge.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+                "head": "794ee9bc1083286665e7cb781d551ad064bfdbce",
+                "status": "could-not-prove"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:f7482bdbaeb256082f7a96b206079c0c7671f08f94480ff6d55dd56a999d145e\",\"dirtyDigest\":\"sha256:70208cf363119b5566bf0158ec30f787d47538faac470404c13d325b8fffebdf\",\"dirtyPaths\":{\"scripts/merge.mjs\":\"ec79847e1c447a6b\",\"tests/merge.test.mjs\":\"9c8c48bc8c6cc45f\"},\"head\":\"794ee9b\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/merge.mjs\",\"tests/merge.test.mjs\"],\"scopeDigest\":\"sha256:c2dc2043eeaaa36e20f45c63d1f79b86b1e04f1500671197bb8cd28f40693033\",\"v\":2}",
+              "writerClaim": "A joined database node is now titled and described as the database, not as one table group. `tests/merge.test.mjs`, `tests/golden.test.mjs` and `tests/pipeline.test.mjs` all pass (210 tests). I did not run the phase-gate command, as instructed.\n\n**The fix** is in the BUG-163 join step in `scripts/merge.mjs`. When more than one of the joined nodes owns tables, the survivor keeps its id but gets new words:\n- **Group has a compose service node:** the survivor takes that node's title and role. A node counts as a compose service node when it cites a compose database block. The merge's own compose-made node qualifies, so this holds even when the explorer supplied none.\n- **No compose service node:** the title becomes `Database` and the role names every table group (for example \"Catalog schema, Orders schema, Payments schema\").\n- **Authored survivor:** a locked or noted node keeps its own words.\n\nA group where only one node owns tables is unchanged, so the existing \"Bookshop database\" case still keeps its title.\n\n**The test** is `m57i` in `tests/merge.test.mjs`. It joins three migration-table nodes with a compose PostgreSQL node, and checks that the result is one node titled `PostgreSQL` with no table group in its title or role. It then builds the same group without any compose file, joined through the pool connection, and checks that the title is not \"Catalog schema\" and the role names all three groups.\n\n**Findings:** none raised beyond BUG-166-n05 itself, so there is nothing else to log.\n\n**Dependants:**\n- `scripts/pipeline.mjs` (import): still correct. It only calls `merge`, whose signature and return shape are unchanged.\n- `tests/golden.test.mjs` (import): still correct. It passed unchanged.\n- `tests/merge.test.mjs` (import): changed. It gains the `m57i` test and nothing else.\n- `docs/architecture/architecture.model.json` (path): still correct. I did not regenerate it. A rebuild changes only a joined database node whose group had several table owners.\n- `docs/architecture/archmap.html` (path): still correct, for the same reason.\n- `tests/pipeline.test.mjs` (path): still correct. It passed unchanged.\n- `skills/architecture-map/evals/README.md` (path): still correct. It is documentation only, and merge's interface did not change.\n- `assets/viewer/viewer.js` (basename): still correct. It reads the model's `title` and `role` as before. Only their values change for a joined database.\n- `docs/architecture/architecture.model.json` (path, for `tests/merge.test.mjs`): still correct, as above.\n- `docs/architecture/archmap.html` (path, for `tests/merge.test.mjs`): still correct, as above.\n- `docs/roadmap.md` (path): still correct. It is a doc and the fix does not touch it.\n- `docs/architecture/architecture.files.json` (basename): still correct. No file was added or removed.\n- `tests/e2e.test.mjs` (basename): still correct. I did not run it, and nothing in its inputs changed.\n\n{\"1\": {\"delivered\": true, \"file\": \"tests/merge.test.mjs\", \"line\": 3631}}",
+              "diffPaths": [
+                "scripts/merge.mjs",
+                "tests/merge.test.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [
+                "tests/merge.test.mjs: three migration-table store nodes and a compose PostgreSQL store join into one node titled and described as the database, not as one table group - no case id bound (`casesAdded[0]` is absent or not an id)"
+              ],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-18T20:51:13Z",
+            "at": "2026-12-18T20:59:44Z",
+            "return": {
+              "findings": [
+                {
+                  "id": 1,
+                  "severity": "low",
+                  "file": "scripts/merge.mjs:1377,2895",
+                  "issue": "The 'compose service node' is any joined store node that cites a compose database block. `cited` counts any overlap of a node's evidence with a block's lines. `members.find` then takes the first such node, and the survivor is first in `members`. A table-group node that cites the compose block (for example the mounted init-scripts lines) would be picked as the service. The survivor would then keep its own table-group title and role, which is the bug this task fixes. The diff has no case for it, and m57i's compose node owns no tables. The `cited` expression also copies the `block` test at lines 1337-1342 inline.",
+                  "resolution": "Prefer a compose-citing node that owns no tables (`!(owned.get(n.id) > 0)`). Fall back to the generic 'Database' title and role when every compose-citing node owns tables. Reuse the existing `block` predicate instead of repeating it, and add a case where a table owner cites the compose block."
+                }
+              ],
+              "preExisting": [],
+              "intent": {
+                "answer": "matches",
+                "note": "Task clause: 'One store node titled and described as the database (the compose service's node when the group has one, else a role naming every table group)'. The diff does this when more than one joined node owns tables and the survivor is not authored. With a compose-citing node, the survivor takes that node's title and role, or a role naming the table groups if that node has no role. With none, the survivor is titled 'Database' and its role names every table group. The compose-citing node is found through the new `composeNodes` return value from `sameDatabase`. Groups where only one node owns tables are unchanged. The executor's claim matches the diff: only merge.mjs and the test changed, and the `merge` signature and return shape are unchanged. I opened tests/merge.test.mjs and ran m57i once; it passes. By reading, the first assertion (title 'PostgreSQL') fails on the old code, which kept 'Catalog schema'. Each dependant answer holds: scripts/pipeline.mjs only calls `merge`, and the viewer reads `title` and `role` as before. The self-map model and HTML were not regenerated, which is acceptable for this task. The only gap is that no case id is bound to the tests.add entry, which the drive already lists.",
+                "missing": [],
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "The executor filed could-not-prove: 'tests/merge.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths'. No red run is recorded, so I did not grade it proved. The test asserts db.title === 'PostgreSQL' and a role that names no table group. The pre-fix survivor kept 'Catalog schema', so by reading it would fail.",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project, so the question is not asked."
+              },
+              "verdict": "findings",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-18T20:51:13Z",
+                "round": 1,
+                "tag": "2026-12-18T20:51:13Z round 1 sha256:081bee4b66c743242a733c5c897adeb8ea55a739ea1abdeee08827a57a425d1e",
+                "returnDigest": "sha256:edfb90c2757508b7ed6eb25a901f4ba64d0cc0a14c27c087e09812b23710e082"
+              }
+            }
+          }
+        },
+        {
+          "id": "P23.21-n05",
+          "title": "Fix BUG-167-n05: one edge per from, to and type after a store join",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "scripts/merge.mjs",
+            "tests/merge.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/merge.test.mjs: deploy edges to three joined stores collapse to one edge carrying their evidence, with a normalisation row"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-167-n05",
+          "notes": [
+            {
+              "at": "2026-12-18T20:51:04Z",
+              "text": "is the committed map, a snapshot of the code at its meta.commit; an edit to the source changes none of its bytes, and the staleness hook reports the drift until the next build",
+              "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-18T20:51:04Z",
+              "text": "is the committed map, a snapshot of the code at its meta.commit; an edit to the source changes none of its bytes, and the staleness hook reports the drift until the next build",
+              "waives": "docs/architecture/architecture.model.json"
+            },
+            {
+              "at": "2026-12-18T20:51:04Z",
+              "text": "reads the evals README's figures and method commands; this task changes no figure, profile or command the evals README quotes",
+              "waives": "tests/readme.test.mjs"
+            },
+            {
+              "at": "2026-12-18T20:51:04Z",
+              "text": "reads the committed model's skipped-input wording as a fixture of the diffmap test; this task does not rebuild the committed model",
+              "waives": "tests/diffmap.test.mjs"
+            },
+            {
+              "at": "2026-12-18T20:51:04Z",
+              "text": "its section names the committed model as a file; this task does not rebuild or rename it",
+              "waives": "docs/design.md"
+            },
+            {
+              "at": "2026-12-18T20:51:05Z",
+              "text": "Found in the rebuilt demo map of tests/fixtures/repos/bookshop (headless /archmap:build --profile max at 794ee9b): the db explorer made catalog-schema, orders-schema and payments-schema stores, the root explorer a postgres store; merge joined them into catalog-schema (title 'Catalog schema'), left 8 deploy edges compose-stack -> catalog-schema and 2 sql edges per repository, and made a compose service node 'api' beside the src explorer's app 'api-server'. The repro can be built from the fixture's files."
+            }
+          ]
+        },
+        {
+          "id": "P23.22-n05",
+          "title": "Fix BUG-168-n05: a compose service is matched to the app node it runs",
+          "status": "pending",
+          "description": "",
+          "files": [
+            "scripts/merge.mjs",
+            "tests/merge.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/merge.test.mjs: a compose service built from a Dockerfile that runs an explorer's app entry point makes no second node"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-168-n05",
+          "notes": [
+            {
+              "at": "2026-12-18T20:51:07Z",
+              "text": "is the committed map, a snapshot of the code at its meta.commit; an edit to the source changes none of its bytes, and the staleness hook reports the drift until the next build",
+              "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-18T20:51:07Z",
+              "text": "is the committed map, a snapshot of the code at its meta.commit; an edit to the source changes none of its bytes, and the staleness hook reports the drift until the next build",
+              "waives": "docs/architecture/architecture.model.json"
+            },
+            {
+              "at": "2026-12-18T20:51:07Z",
+              "text": "reads the evals README's figures and method commands; this task changes no figure, profile or command the evals README quotes",
+              "waives": "tests/readme.test.mjs"
+            },
+            {
+              "at": "2026-12-18T20:51:07Z",
+              "text": "reads the committed model's skipped-input wording as a fixture of the diffmap test; this task does not rebuild the committed model",
+              "waives": "tests/diffmap.test.mjs"
+            },
+            {
+              "at": "2026-12-18T20:51:07Z",
+              "text": "its section names the committed model as a file; this task does not rebuild or rename it",
+              "waives": "docs/design.md"
+            },
+            {
+              "at": "2026-12-18T20:51:08Z",
+              "text": "Found in the rebuilt demo map of tests/fixtures/repos/bookshop (headless /archmap:build --profile max at 794ee9b): the db explorer made catalog-schema, orders-schema and payments-schema stores, the root explorer a postgres store; merge joined them into catalog-schema (title 'Catalog schema'), left 8 deploy edges compose-stack -> catalog-schema and 2 sql edges per repository, and made a compose service node 'api' beside the src explorer's app 'api-server'. The repro can be built from the fixture's files."
+            }
+          ]
         }
       ],
       "area": "release",
@@ -51111,7 +51639,10 @@
       "P23.15-n05",
       "P23.16-n05",
       "P23.17-n05",
-      "P23.18-n05"
+      "P23.18-n05",
+      "P23.20-n05",
+      "P23.21-n05",
+      "P23.22-n05"
     ],
     "tests/merge.test.mjs": [
       "P5.1",
@@ -51167,7 +51698,10 @@
       "P23.15-n05",
       "P23.16-n05",
       "P23.17-n05",
-      "P23.18-n05"
+      "P23.18-n05",
+      "P23.20-n05",
+      "P23.21-n05",
+      "P23.22-n05"
     ],
     "tests/fixtures/merge/": [
       "P5.1"
@@ -55806,7 +56340,7 @@
     {
       "id": "BUG-165-n05",
       "title": "SKILL.md step 3 and 4 and the changelog do not mention the one re-dispatch of thin areas finish now asks for",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "med",
       "reportedAt": "2026-12-18T18:03:33Z",
       "reportedBy": null,
@@ -55819,6 +56353,63 @@
         "CHANGELOG.md"
       ],
       "taskId": "P23.19-n05",
+      "fixedIn": "794ee9bc1083",
+      "notes": null
+    },
+    {
+      "id": "BUG-166-n05",
+      "title": "A joined database node keeps the title and role of one table group",
+      "status": "in_progress",
+      "severity": "med",
+      "reportedAt": "2026-12-18T20:50:30Z",
+      "reportedBy": null,
+      "description": "When merge joins the store nodes shown to be one database (a compose service, a connection and several migration-table owners), the surviving node is one of the table owners and keeps its title and role, so the whole database reads as one schema of it while its entities and incoming edges cover every table.",
+      "repro": "Fragments with three store nodes, one per migration file (catalog, orders, payments), plus a compose PostgreSQL store; run merge",
+      "expected": "One store node titled and described as the database (the compose service's node when the group has one, else a role naming every table group)",
+      "actual": "One node titled 'Catalog schema' whose role names only the catalog tables, holding the entities and edges of orders and payments too",
+      "files": [
+        "scripts/merge.mjs",
+        "tests/merge.test.mjs"
+      ],
+      "taskId": "P23.20-n05",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-167-n05",
+      "title": "Joining store nodes leaves parallel duplicate edges",
+      "status": "in_progress",
+      "severity": "med",
+      "reportedAt": "2026-12-18T20:50:32Z",
+      "reportedBy": null,
+      "description": "After merge re-points the edges of joined store nodes to the survivor, edges that now share from, to and type are all kept, so the viewer draws a bundle of identical arrows.",
+      "repro": "Fragments where one node has a deploy edge to each of three schema stores that merge joins into one",
+      "expected": "One edge per from, to and type after the join, carrying the evidence of the others, with a normalisation row",
+      "actual": "Eight deploy edges from the compose module to the joined store and two sql edges from each repository",
+      "files": [
+        "scripts/merge.mjs",
+        "tests/merge.test.mjs"
+      ],
+      "taskId": "P23.21-n05",
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-168-n05",
+      "title": "A compose service made by merge duplicates the app node it builds",
+      "status": "in_progress",
+      "severity": "med",
+      "reportedAt": "2026-12-18T20:50:33Z",
+      "reportedBy": null,
+      "description": "Merge makes a service node for a compose service from the prescan extract when no explorer node is matched to it, matching by name only. A service whose build context and command run an app an explorer already mapped under another id gets a second node, so the map shows the API twice.",
+      "repro": "A compose service 'api' built from the root Dockerfile that runs src/api/server.ts, and an explorer app node 'api-server' whose evidence is src/api/server.ts; run merge",
+      "expected": "The compose service is matched to the app node it runs (its Dockerfile or command entry point), and no second node is made",
+      "actual": "A service node 'api' made from the extract beside the app node 'api-server'",
+      "files": [
+        "scripts/merge.mjs",
+        "tests/merge.test.mjs"
+      ],
+      "taskId": "P23.22-n05",
       "fixedIn": null,
       "notes": null
     }

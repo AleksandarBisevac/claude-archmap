@@ -1374,7 +1374,7 @@ function sameDatabase({ nodes, entities, slices, zones, reader }) {
       ?? one(code.flatMap((e) => urlsIn(textOf(e.path)).map((u) => u.engine)))
       ?? one(code.flatMap((e) => DB_DRIVERS.filter(([, re]) => re.test(textOf(e.path))).map(([k]) => k)))
       ?? one((`${n.id} ${n.title}`.match(DB_WORDS) ?? []).map(engineOf));
-    about.set(n.id, { service, engine, elsewhere: found.has(null) });
+    about.set(n.id, { service, engine, elsewhere: found.has(null), cited: databases.some((d) => cites.some((e) => { const [, a, b = a] = LINES.exec(e.lines); return e.path === d.file && Number(a) <= d.to && Number(b) >= d.from; })) });
   }
 
   // --- the groups: the nodes of one service, then the owner of tables with the connection its queries go through
@@ -1416,7 +1416,8 @@ function sameDatabase({ nodes, entities, slices, zones, reader }) {
   }
   const groups = [...new Set(stores.map((n) => root(n.id)))].map(groupOf).filter((g) => g.length > 1).sort((a, b) => cmp(a[0], b[0]));
   const unread = reader === null && databases.length > 0 && stores.some((n) => about.get(n.id).service === null && groupOf(n.id).length === 1 && list(n.evidence).some((e) => !isCompose.has(e?.path)));
-  return { groups, unread };
+  const composeNodes = new Set(stores.filter((n) => about.get(n.id).cited).map((n) => n.id)); // the nodes that cite a compose database's block
+  return { groups, unread, composeNodes };
 }
 
 /**
@@ -2872,7 +2873,7 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
     const before = new Set(list(prev?.nodes).map((n) => n.id));
     const kept = new Set(nodePart.kept.map((n) => n.id));
     const explored = new Set([...placed.values()].flat());
-    const { groups, unread } = sameDatabase({ nodes, entities, slices, zones, reader });
+    const { groups, unread, composeNodes } = sameDatabase({ nodes, entities, slices, zones, reader });
     const rank = (id) => [isAuthored(nodes.get(id)) ? 0 : 1, gen.standIns.has(id) ? 0 : -(owned.get(id) ?? 0), gen.standIns.has(id) ? 1 : 0, before.has(id) ? 0 : 1, explored.has(id) ? 0 : 1];
     for (const group of groups) {
       const order = [...group].sort((a, b) => { const [x, y] = [rank(a), rank(b)]; return x[0] - y[0] || x[1] - y[1] || x[2] - y[2] || x[3] - y[3] || x[4] - y[4] || cmp(a, b); });
@@ -2885,6 +2886,22 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
       if (!gone.length) continue;
       const node = nodes.get(id);
       const members = [id, ...gone].map((x) => nodes.get(x));
+      // BUG-166: the survivor owning one table group does not make the whole database that schema: when several of the
+      // joined nodes own tables, the database's node is titled and described as the database - the compose service's
+      // node when the group has one, else a role naming every table group. An authored node keeps its own words.
+      const holders = members.filter((n) => (owned.get(n.id) ?? 0) > 0);
+      if (holders.length > 1 && !isAuthored(node)) {
+        const groupsNamed = holders.map((n) => n.title ?? n.id).sort(cmp).join(', '); // before the survivor's own title goes
+        const service = members.find((n) => composeNodes.has(n.id) && typeof n.title === 'string' && n.title.trim() !== '');
+        if (service) {
+          node.title = service.title;
+          if (typeof service.role === 'string' && service.role.trim() !== '') node.role = service.role;
+          else node.role = `The database; holds the tables of ${groupsNamed}.`;
+        } else {
+          node.title = 'Database';
+          node.role = `The one database holding the tables of ${groupsNamed}; made by merge.mjs from the stores shown to be one database.`;
+        }
+      }
       // a file the change touched and a new node cites again: the old lines kept from --previous go
       const fresh = members.filter((n) => !kept.has(n.id)).flatMap((n) => list(n.evidence));
       const moved = (n, e) => updateMode && kept.has(n.id) && n.locked !== true && (changedFiles === null ? isOwned({ evidence: [e] }) : changedFiles.has(e?.path)) &&
