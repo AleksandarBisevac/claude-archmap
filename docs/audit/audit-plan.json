@@ -38984,31 +38984,49 @@
             "severity": "low",
             "file": "tests/layout.test.mjs:1571-1589,1200-1217,1218-1238",
             "issue": "The 'path is exercised' guards go beyond the task's 'failing only if no fixture exercises the path at all'. They require a particular result: l45 needs `better > 0` (an extra pass leaves less crowding), l29 needs `split > 0`, and l44 needs `told`, `notFirst` and `notLast` > 0. A correct routing change that leaves no such state would fail them even though the property holds. They are meta-guards that keep the test able to fail, so this is a mild over-pin.",
-            "resolution": "Keep them if the owner wants the discrimination. Otherwise assert only that some state reaches the path and state the discrimination as a separate check. Log this and decide it in the cleanup or fix task."
+            "resolution": "Keep them if the owner wants the discrimination. Otherwise assert only that some state reaches the path and state the discrimination as a separate check. Log this and decide it in the cleanup or fix task.",
+            "fixTask": "P22.8-1t1"
           },
           {
             "id": "P22-R2",
             "severity": "low",
             "file": "tests/layout.test.mjs:372-1597 (writer's claim)",
             "issue": "The writer reports the layout test file taking about 157 s (l28 43 s, l27 20 s) and says it has no baseline from before the change. This is a cost of running every state of six fixtures through the exhaustive runs. It is not logged, which the findings rule requires.",
-            "resolution": "Log it in the audit manifest. P22.3 or the gate timing should confirm that the runtime is acceptable and that the cache keys (shippedOf, exhaustiveOf, cappedOf) are effective."
+            "resolution": "Log it in the audit manifest. P22.3 or the gate timing should confirm that the runtime is acceptable and that the cache keys (shippedOf, exhaustiveOf, cappedOf) are effective.",
+            "fixTask": "P22.8-1t1"
           },
           {
             "id": "P22-R3",
             "severity": "med",
             "file": "tests/layout.test.mjs:1135-1160 (l27c), 1055-1069 (l27), 1573-1600 (l45)",
             "issue": "The gate's layout file now takes about 198s, up from about 157s (the writer's own note). Most of the rise comes from running l27c over every state of every fixture, which takes about 58s alone. The writer says the rise has no bug id. The per-fixture loops give the property coverage the task asked for, but they cost wall-clock time. No other part of the diff bounds that cost.",
-            "resolution": "Log the run-time rise as a bug with an id. Then either cut the l27c, l27 and l45 loops to the states that exercise the path, or hand the cost to P22.3 as part of the benchmark split. This is not cosmetic: it changes the gate's bound."
+            "resolution": "Log the run-time rise as a bug with an id. Then either cut the l27c, l27 and l45 loops to the states that exercise the path, or hand the cost to P22.3 as part of the benchmark split. This is not cosmetic: it changes the gate's bound.",
+            "fixTask": "P22.8-1t1"
           },
           {
             "id": "P22-R4",
             "severity": "low",
             "file": "tests/layout.test.mjs:1573-1600 (l45)",
             "issue": "l45 ends with `assert.ok(better > 0, ...)`, which requires some state to end with less crowding after an extra pass. The task says the test should fail only if no fixture exercises the path at all. This assertion also fails when extra passes are taken but none of them improves the drawing. A correct routing change could break it, which is the fragility BUG-138-ng0 set out to remove.",
-            "resolution": "Assert the improvement only if it follows from the code (the chosen drawing is the least crowded pass, which the test already checks). Otherwise drop the `better > 0` requirement and keep the `found.length > 0` guard."
+            "resolution": "Assert the improvement only if it follows from the code (the chosen drawing is the least crowded pass, which the test already checks). Otherwise drop the `better > 0` requirement and keep the `found.length > 0` guard.",
+            "fixTask": "P22.8-1t1"
+          },
+          {
+            "id": "P22-R5",
+            "severity": "low",
+            "file": "tests/layout.test.mjs:808-814",
+            "issue": "l31 now asserts only the loop that l31Scan defines inside the test file. The layout code never changes the probed count or the stop point, because the loop breaks on its own `kept`. The case would still pass if the layout's pruning behaviour were deleted, as long as the scan found nothing. So it checks nothing about scripts/layout.mjs. The old bound `probed.length <= L31_PROBE_MAX` was the only layout-sensitive part, and it moved to the benchmark.",
+            "resolution": "Fold this into a fix task. Either drop the case, or assert something the layout controls, such as that the found state's stats record has `keptOverLegacy` true. The benchmark's `L31_PROBE_MAX` keeps the work bound."
+          },
+          {
+            "id": "P22-R6",
+            "severity": "low",
+            "file": "tests/bench/layout.bench.mjs:149-151",
+            "issue": "The task asks for a 'deterministic table'. The default table prints a CPU ms block, and that block differs on every run. The work counts are in a separate block. The executor's writerClaim says this, but the table as a whole is not byte-stable.",
+            "resolution": "Cosmetic: put the CPU block behind a flag, or note in the header that only the first block is deterministic. This is a batched cleanup item."
           }
         ],
-        "outcome": "[findings: 4 - 0 high, 1 med, 3 low; 0 with a recorded fix commit]"
+        "outcome": "[findings: 6 - 0 high, 1 med, 5 low; 0 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -39417,7 +39435,7 @@
         {
           "id": "P22.2",
           "title": "Fix BUG-138-ng0: layout tests assert invariants over several fixtures",
-          "status": "in_progress",
+          "status": "done",
           "description": "BUG-138-ng0 (P20-R64): l31 and other layout tests pin exact counts, group ids (src/core, src/shared), state names (administration, core) and per-fixture maxima (HUB_OPEN_*_MAX = 0, HUB_STATE_H_MAX, STATE_H_MAX, SINGLES, L44_STATES) of the one hub fixture, so a correct routing change breaks them. Expected: the gate asserts properties that hold for any grouped input, over all fixtures of tests/helpers/layout-fixtures.mjs; exact bytes are pinned once, by the P22.1 snapshots. Actual: properties are checked only where one fixture happens to show them. Where a test needs a state that exercises a path (pruned-and-kept, extra widening passes), find it by searching the fixtures with the layout own stats and assert the property for every state found, failing only if no fixture exercises the path at all. Keep l43 (searchErWrap on synthetic aspect functions) as is: it specifies the search. Do not touch the CPU and work budgets here (l22, l25, l26, CPU parts of l27/l27b/d/e, l31 probe count): P22.3 moves them. A constant a test now copies may be exported from scripts/layout.mjs (add it to files with the scope verb if needed), with no behaviour change.",
           "files": [
             "tests/layout.test.mjs",
@@ -39444,14 +39462,16 @@
           ],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "e8f77007925c",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches scripts/layout.mjs, tests/helpers/layout-fixtures.mjs, tests/layout.test.mjs; red-first not-attempted. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P22.2 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-18T09:46:36Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-18T10:16:28Z",
+          "verifiedBy": [
+            "tests/layout.test.mjs: the grouped-view tests (l11, l20, l21, l23, l24, l27, l27f, l28, l29, l31, l38, l44, l45) run over every grouped fixture of tests/helpers/layout-fixtures.mjs and assert properties - no aggregated line crosses a box that is not its end, no count badge over a box or another badge, each state deterministic and within PACK_W wide, a tighter growth cap never makes a state taller, the drawing chosen has the least crowding of the passes tried, stats.repairs is the kept drawing repairs, heights bounded relative to the overview - instead of exact counts, named group ids or state names of the hub fixture; layout constants (BADGE_H, PEER_GAP, BADGE_GAP, label char width, regular passes) are imported from scripts/layout.mjs, not copied"
+          ],
           "bugId": "BUG-138-ng0",
           "notes": [
             {
@@ -39584,17 +39604,17 @@
                 "ms": 34381,
                 "round": 2,
                 "startedAt": "2026-12-18T10:15:43Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit e8f77007925c",
+                "kind": "commit",
+                "ms": 717,
+                "startedAt": "2026-12-18T10:16:26Z"
               }
             ],
             "firstStartedAt": "2026-12-18T09:46:36Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-18T09:46:36Z",
-            "dirtyPaths": 2,
-            "record": "004414d7684a94fbd68e993036d4b3a3"
-          },
           "sessions": [
             {
               "role": "writer",
@@ -39816,12 +39836,23 @@
                 "returnDigest": "sha256:2c1093590a0f5547c8e682a2887ea5fe14b110e87745a5b0c3cbcd11ffe60d31"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "e8f77007925c",
+            "at": "2026-12-18T10:16:28Z"
+          },
+          "redFirst": {
+            "at": "2026-12-18T10:00:57Z",
+            "basis": "tests.mode regression: only a tdd task owes a red-first proof",
+            "head": "db614f98b1c63e84a862a0dab0d36e8e597e6891",
+            "status": "not-attempted"
           }
         },
         {
           "id": "P22.3",
           "title": "Layout benchmark: CPU and work budgets leave the test gate",
-          "status": "pending",
+          "status": "in_progress",
           "description": "CPU time and work counts are machine and tuning dependent, so as gate bounds they fail correct changes (BUG-141 made the CPU ones report-only on CI with cpuBound). Move them out of the gate: tests/bench/layout.bench.mjs (not matched by the node --test default patterns) lays out every grouped fixture of tests/helpers/layout-fixtures.mjs and the ER fixtures, records per fixture passes, routings, searches, repairs, ER passes and CPU ms, prints a deterministic table plus JSON (--json), and with --assert compares against tests/bench/layout-budgets.json (the current l22 HUB_PASS_BUDGET 62, HUB_ROUTE_BUDGET 3294, STATE_PASSES_MAX 6, l26 HUB_SEARCH_MAX 760000, l25 SPOKE_REPAIRS_MAX 2, l27 HUB_CAP_CPU_MAX_MS 10000, l27b/d/e HUB_CAP_ALL_CPU_MAX_MS 14000, l31 L31_PROBE_MAX 10) and exits 1 naming each budget exceeded. Remove those bounds, cpuBound and CPU_BUDGETS_ASSERTED from tests/layout.test.mjs; keep every behaviour property those tests also assert (stats change nothing in the output, the cap monotonicity, l35 the ER search stopping early, l42 no fresh ELK run on a dense seeded layout). Add a short paragraph to docs/design.md section 10 (Verification) on how and when to run the benchmark. Zero npm dependencies, Node 18, no change to scripts/.",
           "files": [
             "tests/layout.test.mjs",
@@ -39848,16 +39879,298 @@
           "dependsOn": [
             "P22.2"
           ],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-18T10:23:56Z",
           "completedAt": null,
-          "verifiedBy": []
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-18T10:17:02Z",
+              "text": "the committed viewer is a snapshot of the self-map at its meta.commit 549c3c3 and is only rewritten by a map build, so an edit to this doc cannot reach it",
+              "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-18T10:23:58Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-18T10:23:56Z over scope a29995084b7d"
+            },
+            {
+              "at": "2026-12-18T10:30:41Z",
+              "text": "writer session a2e8f305-8c34-407c-a57e-c619135610c0 round 0: total_cost_usd=0.7316032000000002 (from its own result; stream P22.3.writer.20261218T102402Z.6200.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T10:34:47Z",
+              "text": "drive mark: measured for the start of 2026-12-18T10:23:56Z: \"2026-12-18T10:34:46Z.9596bf:sha256-06f9e5f7cc5f1c5d5f4752434d168114\""
+            },
+            {
+              "at": "2026-12-18T10:34:52Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-18T10:23:56Z over round {\"at\":\"2026-12-18T10:34:50Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-18T10:35:28Z",
+              "text": "reviewer session dd94330d-4000-4338-bf3c-6665beb5a53e round 0: total_cost_usd=0.18724860000000002 (from its own result; stream P22.3.reviewer.20261218T103453Z.45474.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            }
+          ],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P22.3.20261218T102356Z.0.jsonl",
+                "kind": "wait",
+                "ms": 3000,
+                "startedAt": "2026-12-18T10:23:59Z"
+              },
+              {
+                "basis": "durationMs in session record P22.3.20261218T102356Z.0.jsonl",
+                "kind": "writer",
+                "ms": 390808,
+                "round": 1,
+                "startedAt": "2026-12-18T10:24:02Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T10:30:42Z",
+                "ms": 350,
+                "basis": "selectionMs in run 2026-12-18T10:34:46Z.9596bf's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T10:34:46Z.9596bf"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T10:30:43Z",
+                "ms": 243099,
+                "basis": "durationMs in run 2026-12-18T10:34:46Z.9596bf's record (run-test-gate --record)",
+                "runId": "2026-12-18T10:34:46Z.9596bf"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P22.3.20261218T102356Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T10:34:53Z"
+              },
+              {
+                "basis": "durationMs in session record P22.3.20261218T102356Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 26905,
+                "round": 1,
+                "startedAt": "2026-12-18T10:34:53Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-18T10:23:56Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-18T10:23:56Z",
+            "dirtyPaths": 2,
+            "record": "2d8e7b2a01fbcc58da65d337154d76c4"
+          },
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261218T102356Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "a2e8f305-8c34-407c-a57e-c619135610c0",
+              "record": ".claude/state/sessions/drive/P22.3.20261218T102356Z.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.7316032000000002,
+              "stream": ".claude/state/sessions/P22.3.writer.20261218T102402Z.6200.jsonl",
+              "head": "e8f77007925c4b55377231d2b9849072010b03f2",
+              "startedAt": "2026-12-18T10:24:02Z",
+              "ms": 390808
+            },
+            {
+              "role": "reviewer",
+              "start": "20261218T102356Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "dd94330d-4000-4338-bf3c-6665beb5a53e",
+              "record": ".claude/state/sessions/drive/P22.3.20261218T102356Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.18724860000000002,
+              "stream": ".claude/state/sessions/P22.3.reviewer.20261218T103453Z.45474.jsonl",
+              "head": "e8f77007925c4b55377231d2b9849072010b03f2",
+              "startedAt": "2026-12-18T10:34:53Z",
+              "ms": 26905
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-18T10:34:46Z.9596bf",
+            "status": "passed",
+            "durationMs": 243099,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+              "treeMutated": [],
+              "treeBasis": "git described the tree before and after",
+              "coverage": [
+                "docs/design.md",
+                "tests/bench/layout.bench.mjs",
+                "tests/layout.test.mjs"
+              ],
+              "coverageBasis": "the runner named 155 path(s); the work under test declares 5 file(s); 2 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 145 more; declared but not named by the run: tests/bench.test.mjs, tests/bench/layout-budgets.json; breadth: the run named 16 suite path(s) and this task declares 5 file(s), and 14 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json, tests/fixtures/layout/corridor.layout.json and 9 more) - this gate asks more than the task changed; that is reported, not refused"
+            },
+            "banners": [],
+            "recorderHeld": true,
+            "gateReach": {
+              "gaps": [
+                {
+                  "path": "tests/layout.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/layout.test.mjs - no related listing answered for it, and it is not Python, [truncated]"
+                },
+                {
+                  "path": "tests/bench/layout.bench.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/bench/layout.bench.mjs - no related listing answered for it, and it is not  [truncated]"
+                },
+                {
+                  "path": "tests/bench/layout-budgets.json",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/bench/layout-budgets.json - no related listing answered for it, and it is n [truncated]"
+                },
+                {
+                  "path": "tests/bench.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/bench.test.mjs - no related listing answered for it, and it is not Python,  [truncated]"
+                },
+                {
+                  "path": "docs/design.md",
+                  "why": "no suite reaches it by the affected-test derivation's reading - its recorded listing, its import graph and its walks",
+                  "suites": []
+                }
+              ]
+            },
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:fe63b06a19c491a20264c86c7a22bb4f4892728e43ec7b72dced149bc7536977",
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+            "startedAt": "2026-12-18T10:30:43Z",
+            "selectionMs": 350,
+            "at": "2026-12-18T10:34:46Z",
+            "testedState": {
+              "head": "e8f7700",
+              "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+              "scopeDigest": "sha256:a9202e7f4997b040a38eaefb9022df59bfb532e53d97be515fd6b86d39ebcdab",
+              "scopeBasis": "5 declared file(s); 5 read, 0 missing",
+              "scopeListDigest": "sha256:be678937d351d568e6963daae25b63a35e4b926f757bc71818a7436e2df14f5b",
+              "dirtyDigest": "sha256:eb9f5791412228cb2a58fdc1d5d8a3b056214a2b9fabad3ebc3cd72bdcc32d31",
+              "dirtyBasis": "git described the tree before the run; 7 dirty path(s)"
+            },
+            "steps": [
+              {
+                "name": "test",
+                "exit": 0,
+                "ran": null,
+                "measured": "not-knowable",
+                "durationMs": 243034,
+                "suiteReader": "none",
+                "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+              }
+            ],
+            "machine": "this run had the machine to itself"
+          },
+          "testEvidence": {
+            "runId": "2026-12-18T10:34:46Z.9596bf",
+            "status": "passed",
+            "at": "2026-12-18T10:34:46Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-18T10:23:56Z",
+            "round": 1,
+            "at": "2026-12-18T10:34:50Z",
+            "scopeDigest": "sha256:a9202e7f4997b040a38eaefb9022df59bfb532e53d97be515fd6b86d39ebcdab",
+            "scope": [
+              "tests/layout.test.mjs",
+              "tests/bench/layout.bench.mjs",
+              "tests/bench/layout-budgets.json",
+              "tests/bench.test.mjs",
+              "docs/design.md"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches docs/design.md, tests/bench.test.mjs, tests/bench/layout-budgets.json, tests/bench/layout.bench.mjs, tests/layout.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P22.3 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [
+                "tests/bench.test.mjs: b1 the benchmark module measures the spoke fixture and its passes, routings, searches and repairs equal the layout stats of the same run, and measuring changes nothing in the output; b2 node tests/bench/layout.bench.mjs --assert exits 1 with a named line when a budget in a temporary budgets file is lowered below the measure and 0 when it holds; b3 tests/layout.test.mjs no longer holds cpuBound, CPU_BUDGETS_ASSERTED, process.cpuUsage or any HUB_*_BUDGET, HUB_SEARCH_MAX or SPOKE_REPAIRS_MAX bound"
+              ],
+              "redFirst": {
+                "at": "2026-12-18T10:34:48Z",
+                "basis": "tests/bench.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+                "head": "e8f77007925c4b55377231d2b9849072010b03f2",
+                "status": "could-not-prove"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:1bf33dcfa47f18c976a442dbad12c3c05aa8bef12896e294c305102337a337a9\",\"dirtyDigest\":\"sha256:ef1fc58e9b7f5a83c5d9da9880ef263a6b11056eee98792584b14582c604f563\",\"dirtyPaths\":{\"docs/design.md\":\"c514d49c58d8479f\",\"tests/bench.test.mjs\":\"8abf86e44b8b458c\",\"tests/bench/layout-budgets.json\":\"c3fff312a22fd4f0\",\"tests/bench/layout.bench.mjs\":\"b395256125280782\",\"tests/layout.test.mjs\":\"b737cf89258a872d\"},\"head\":\"e8f7700\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"docs/design.md\",\"tests/bench.test.mjs\",\"tests/bench/layout-budgets.json\",\"tests/bench/layout.bench.mjs\",\"tests/layout.test.mjs\"],\"scopeDigest\":\"sha256:a9202e7f4997b040a38eaefb9022df59bfb532e53d97be515fd6b86d39ebcdab\",\"v\":2}",
+              "writerClaim": "The CPU and work budgets now live in a benchmark, and `tests/layout.test.mjs` no longer asserts them. I ran `tests/layout.test.mjs` (51 pass) and `tests/bench.test.mjs` (3 pass). I also ran the denylist, readme and schema tests (32 pass). I did not run the full suite, since the drive does that.\n\n- **Benchmark:** `tests/bench/layout.bench.mjs` measures the six grouped fixtures and five ER fixtures. It also measures the growth-cap checks (`hub-caps` and three `hub-caps-all-*` runs) and the l31 scan.\n- **Output:** the table has two blocks. The work counts are exact on every machine. The CPU ms block varies with the machine, so I kept it separate to keep the counts block deterministic. `--json` prints the same measures as JSON.\n- **`--assert`:** it compares against `tests/bench/layout-budgets.json`, prints `over budget - NAME: measured X, over the budget of Y` per exceeded budget to stderr, and exits 1.\n- **My additions:** `--budgets <file>` and `--only a,b`. Budgets for targets not run are skipped, which lets b2 run the spoke fixture alone.\n- **Current measures:** the hub passes (62), routings (3294) and searches (757276) equal the old budgets exactly. A full `--assert` run took about 30s and exited 0.\n- **Cap-check CPU:** the CPU budgets cover layouts only. The old tests also counted crowding inside the timed region. The old 70% headroom on the three `hub-caps-all-*` checks is gone, so the budget is the full 14000.\n- **`tests/layout.test.mjs`:** I removed `cpuBound`, `CPU_BUDGETS_ASSERTED`, every `process.cpuUsage` call and all the listed bounds, including the l27 CPU-only test. The behaviour checks stay: stats change nothing in the output, the cap monotonicity, l35 and l42. I also kept the \"packs again only after lane demand\" check in l22 and the crowding check in l26. l31 keeps a check that the scan stops at the state it found.\n- **`docs/design.md` §10:** one bullet says how and when to run the benchmark.\n\nNo findings came up during this work.\n\nDependants:\n- `tests/layout.test.mjs` → `tests/helpers/layout-fixtures.mjs` (path): still correct. The test still imports the same fixture builders, and the helper file is unchanged.\n- `tests/layout.test.mjs` → `docs/architecture/architecture.files.json` (basename): still correct. The file still exists under the same name. Only its line and byte counts changed, and I did not touch the files index.\n- `tests/layout.test.mjs` → `docs/architecture/archmap.html` (basename): still correct. The rendered map names the file only by basename, and the name is unchanged.\n- `tests/bench/layout.bench.mjs`: still correct. It is a new file with no dependants beyond `tests/bench.test.mjs`, which now imports it by path.\n- `tests/bench/layout-budgets.json`: still correct. It is a new file read only by the benchmark and `tests/bench.test.mjs`.\n- `tests/bench.test.mjs`: still correct. It is a new file and nothing imports it.\n- `docs/design.md` → `.claude/skills/archmap-review/scripts/scan.mjs`, `docs/architecture/architecture.model.json`, `docs/architecture/archmap.html`, `scripts/diffmap.mjs`, `scripts/issues.mjs`, `scripts/lib/glob.mjs`, `scripts/pipeline.mjs` and `scripts/staleness.mjs` (all by path): still correct. I only added one bullet to §10 and changed no section they read.\n\n{\"1\": {\"delivered\": true, \"file\": \"tests/bench.test.mjs\", \"line\": 22}, \"2\": {\"delivered\": true, \"file\": \"tests/bench.test.mjs\", \"line\": 44}, \"3\": {\"delivered\": true, \"file\": \"tests/bench.test.mjs\", \"line\": 62}}",
+              "diffPaths": [
+                "docs/design.md",
+                "tests/bench.test.mjs",
+                "tests/bench/layout-budgets.json",
+                "tests/bench/layout.bench.mjs",
+                "tests/layout.test.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [
+                "tests/bench.test.mjs: b1 the benchmark module measures the spoke fixture and its passes, routings, searches and repairs equal the layout stats of the same run, and measuring changes nothing in the output; b2 node tests/bench/layout.bench.mjs --assert exits 1 with a named line when a budget in a temporary budgets file is lowered below the measure and 0 when it holds; b3 tests/layout.test.mjs no longer holds cpuBound, CPU_BUDGETS_ASSERTED, process.cpuUsage or any HUB_*_BUDGET, HUB_SEARCH_MAX or SPOKE_REPAIRS_MAX bound - no case id bound (`casesAdded[0]` is absent or not an id)"
+              ],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-18T10:23:56Z",
+            "at": "2026-12-18T10:35:29Z",
+            "return": {
+              "findings": [
+                {
+                  "id": 1,
+                  "severity": "low",
+                  "file": "tests/layout.test.mjs:808-814",
+                  "issue": "l31 now asserts only the loop that l31Scan defines inside the test file. The layout code never changes the probed count or the stop point, because the loop breaks on its own `kept`. The case would still pass if the layout's pruning behaviour were deleted, as long as the scan found nothing. So it checks nothing about scripts/layout.mjs. The old bound `probed.length <= L31_PROBE_MAX` was the only layout-sensitive part, and it moved to the benchmark.",
+                  "resolution": "Fold this into a fix task. Either drop the case, or assert something the layout controls, such as that the found state's stats record has `keptOverLegacy` true. The benchmark's `L31_PROBE_MAX` keeps the work bound."
+                },
+                {
+                  "id": 2,
+                  "severity": "low",
+                  "file": "tests/bench/layout.bench.mjs:149-151",
+                  "issue": "The task asks for a 'deterministic table'. The default table prints a CPU ms block, and that block differs on every run. The work counts are in a separate block. The executor's writerClaim says this, but the table as a whole is not byte-stable.",
+                  "resolution": "Cosmetic: put the CPU block behind a flag, or note in the header that only the first block is deterministic. This is a batched cleanup item."
+                }
+              ],
+              "preExisting": [],
+              "intent": {
+                "answer": "matches",
+                "note": "Task clause 'tests/bench/layout.bench.mjs ... lays out every grouped fixture ... and the ER fixtures, records per fixture passes, routings, searches, repairs, ER passes and CPU ms': the bench spreads GROUPED_FIXTURES into its targets and adds five ER targets (clusters, hub, three chains). It also adds hub-caps, three hub-caps-all-* targets and the l31 scan. Clause '--json, --assert vs layout-budgets.json, exits 1 naming each budget exceeded': main() prints `over budget - NAME: measured X, over the budget of Y` to stderr and returns 1. Clause 'budgets (62, 3294, 6, 760000, 2, 10000, 14000, 10)': layout-budgets.json holds exactly these. Clause 'remove those bounds, cpuBound and CPU_BUDGETS_ASSERTED from tests/layout.test.mjs, keep the behaviour properties': the diff removes them. l22 keeps 'a pass follows only a pass that left demand' and 'stats change nothing'. l25 keeps the repairs-count and no-output-change check. l26 keeps the crowding and `missing` checks. l27, l27b, l27d and l27e keep the cap monotonicity. l35 and l42 are untouched. Clause 'docs/design.md section 10 paragraph': one bullet was added. Clause 'zero dependencies, Node 18, no change to scripts/': the diff matches this; `git status` shows nothing under scripts/. The executor's claim describes the diff. The one stretch is the CPU budgets: the bench times layouts only and leaves out the crowding counts that the old timed region included. The executor discloses this, and it also dropped the old 70% headroom on the three hub-caps-all-* budgets, so the budget is the full 14000. I ran tests/bench.test.mjs once: 3 pass. Dependants: tests/helpers/layout-fixtures.mjs is unchanged and still exports what both files import (GROUPED_FIXTURES, erClusters, erHub, erChain, spokeModel, hubModel). The docs/design.md dependants are untouched; only one bullet was added to section 10.",
+                "missing": [],
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "The filed basis is verbatim: 'tests/bench.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths'. No red run was seen. b3 fails on the pre-change layout.test.mjs by reading the file, and b1 and b2 fail on a missing bench module (an import error), but none of that was run red.",
+                "inheritedTests": "flagged",
+                "inheritedTestsBasis": "The gate command is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs every *.test.mjs file, so the question covers tests/layout.test.mjs. l31 at 808-814 would still pass if the layout's pruning were deleted. Its loop is local code in the test file and it only asserts the shape of its own scan (finding 1). l35 keeps a bound of 5 ER passes. That is a work bound, but the task explicitly says to keep it. The other reworked cases (l22, l25, l26, l27*) keep layout-dependent assertions: lane demand, `missing` routes, crowding, and monotonic height."
+              },
+              "verdict": "findings",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-18T10:23:56Z",
+                "round": 1,
+                "tag": "2026-12-18T10:23:56Z round 1 sha256:895e7796e5fb96639262d7f7d617e3a14d5c08b3c7a63117ed8251273b266ee8",
+                "returnDigest": "sha256:11e5ef5f8dbd9c3d0003c7d09cb32c501c1e63c0048a6d8feff27e1d298c503b"
+              }
+            }
+          }
         },
         {
           "id": "P22.4",
@@ -39894,7 +40207,8 @@
           "risk": "med",
           "blockedBy": [],
           "dependsOn": [
-            "P22.3"
+            "P22.3",
+            "P22.8-1t1"
           ],
           "attempts": 0,
           "maxAttempts": 3,
@@ -39949,7 +40263,14 @@
           },
           "startedAt": null,
           "completedAt": null,
-          "verifiedBy": []
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-18T10:17:03Z",
+              "text": "the committed viewer is a snapshot of the self-map at its meta.commit 549c3c3 and is only rewritten by a map build, so an edit to this doc cannot reach it",
+              "waives": "docs/architecture/archmap.html"
+            }
+          ]
         },
         {
           "id": "P22.6",
@@ -39982,7 +40303,19 @@
           },
           "startedAt": null,
           "completedAt": null,
-          "verifiedBy": []
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-18T10:17:04Z",
+              "text": "the committed viewer is a snapshot of the self-map at its meta.commit 549c3c3 and is only rewritten by a map build, so an edit to this doc cannot reach it",
+              "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-18T10:17:04Z",
+              "text": "r6 reads docs/roadmap.md only for the v1.1 heading, the benchmark heading and named words; this task rewords the Explorer heading and its first line, which r6 does not read",
+              "waives": "tests/readme.test.mjs"
+            }
+          ]
         },
         {
           "id": "P22.7-1t1",
@@ -40024,6 +40357,62 @@
               "at": "2026-12-18T10:11:21Z",
               "text": "regression, not tdd: every file BUG-151-1t1 names is a test file (tests/layout.test.mjs), so the defect is in the test itself and a red-first run at HEAD would pass with the fixed test; the gate proves it by the suite running"
             }
+          ]
+        },
+        {
+          "id": "P22.8-1t1",
+          "title": "Fix P22-R1..R4: layout invariants stay cheap and guard only that a path is reached",
+          "status": "pending",
+          "description": "Phase review findings P22-R1..R4 of P22.2. R1/R4 (low): the reachability guards of l45 (better > 0), l29 (split > 0) and l44 (told, notFirst, notLast > 0) require a particular outcome, so a correct routing change that leaves no such state fails them - the fragility BUG-138-ng0 removed. Keep a guard that the path is reached; drop the outcome requirement unless it follows from the code. R2/R3 (med): tests/layout.test.mjs wall time rose from 156 s on main at 52dec83 to 197 s after P22.2 (node --test tests/layout.test.mjs, same machine, 2026-12-18), mostly l27c (about 58 s) running every state of every fixture. Bring the file back to or under the pre-P22 time on the same machine by iterating only the states that exercise each path and by reusing the cached runs (shippedOf, exhaustiveOf, cappedOf), without losing a fixture. For l27c (BUG-151-1t1, P22.7-1t1 asks every state) keep every state whose layouts differ between the caps tried - the only states where a leaking run cache could show - plus at least one state per grouped fixture, and say so in the test title; this narrowing is the owner-side decision for R3. Report the measured before and after times in the outcome; do not assert wall or CPU time in a test (P22.3 moved those to the benchmark). No change to scripts/.",
+          "files": [
+            "tests/layout.test.mjs",
+            "tests/helpers/layout-fixtures.mjs",
+            "tests/layout.test.mjs"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [
+              "tests/layout.test.mjs: l45, l29 and l44 fail only when no state of any grouped fixture reaches the path they check (found.length > 0 and the like), not when no state shows a particular result (better > 0, split > 0, told/notFirst/notLast > 0); the improvement of an extra pass is asserted per state only where it follows from the choice rule (the kept drawing has the least crowding of the passes tried); l27c, l27 and l45 iterate the states that exercise their path (found once through the cached exhaustive/capped runs) instead of every state of every fixture, keeping at least one state per grouped fixture"
+            ],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "opus",
+          "skills": [],
+          "risk": "med",
+          "blockedBy": [],
+          "dependsOn": [
+            "P22.3",
+            "P22.7-1t1"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-18T10:23:21Z",
+              "text": "scope: tests/layout.test.mjs, every path the finding(s) P22-R1, P22-R2, P22-R3, P22-R4 name"
+            },
+            {
+              "at": "2026-12-18T10:23:21Z",
+              "text": "no test runner in this task's gate for the test P22-R1, P22-R2, P22-R3, P22-R4 asks for: the gate is ['test'], derived as the phase's testGate, wide -- no sibling task in P22 declares a path-scoped gate entry and meta.phaseGate.derived.spelling records none, so there is no spelling of this project's to read; name the runner with `retarget --gate-set`, or the test will have nothing that runs it"
+            }
+          ],
+          "fixes": [
+            "P22-R1",
+            "P22-R2",
+            "P22-R3",
+            "P22-R4"
           ]
         }
       ],
@@ -40226,7 +40615,8 @@
       "P22.3",
       "P22.4",
       "P22.5",
-      "P22.7-1t1"
+      "P22.7-1t1",
+      "P22.8-1t1"
     ],
     "assets/viewer/template.html": [
       "P2.3",
@@ -41849,7 +42239,8 @@
     ],
     "tests/helpers/layout-fixtures.mjs": [
       "P22.1",
-      "P22.2"
+      "P22.2",
+      "P22.8-1t1"
     ],
     "tests/layout-golden.test.mjs": [
       "P22.1"
@@ -45068,7 +45459,7 @@
     {
       "id": "BUG-138-ng0",
       "title": "Layout tests pin exact output of one hub fixture",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "med",
       "reportedAt": "2026-12-17T16:56:55Z",
       "reportedBy": null,
@@ -45080,7 +45471,7 @@
         "tests/layout.test.mjs"
       ],
       "taskId": "P22.2",
-      "fixedIn": null,
+      "fixedIn": "e8f77007925c",
       "notes": null
     },
     {
@@ -45174,7 +45565,7 @@
     {
       "id": "BUG-144-1t1",
       "title": "Golden snapshots of two layout fixtures pin no grouped code",
-      "status": "open",
+      "status": "fixed",
       "severity": "med",
       "reportedAt": "2026-12-18T09:41:06Z",
       "reportedBy": null,
@@ -45187,8 +45578,8 @@
         "tests/layout-golden.test.mjs"
       ],
       "taskId": null,
-      "fixedIn": null,
-      "notes": null
+      "fixedIn": "db614f9",
+      "notes": "Fixed in the second round of P22.1 (db614f9): tests/fixtures/layout/spoke.states.json and corridor.states.json pin the overview and every open group of both fixtures through layoutGroupState, and lg1 of tests/layout-golden.test.mjs compares them byte for byte; the P22.1 task review accepted it."
     },
     {
       "id": "BUG-145-1t1",

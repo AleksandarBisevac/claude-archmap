@@ -783,8 +783,7 @@ test('l30 the layout chooses drawings with the same crowding measure the tests a
 // a pruned-and-kept state: some prune weighed a drawing the old count would have dropped (it reads over the slack) that crowdingOf kept
 const keptOverLegacy = (stats) => (stats.prunes ?? []).some((p) => p.legacy > p.beat + p.slack && p.crowd <= p.beat + p.slack);
 let l31Found = null;
-const L31_PROBE_MAX = 10; // 8 of the fixture's 15 groups probed when measured; the old scan took all 15, twice, before any check
-// the probe count is the bound (no wall-clock bound: it flakes under load)
+// (the scan's probe count is a work budget: it is measured by tests/bench/layout.bench.mjs, not asserted here)
 const l31Scan = async () => {
   if (l31Found) return l31Found;
   const { viewProjection, folderGroups, layoutGroupState } = await lazy();
@@ -806,10 +805,12 @@ const l31Scan = async () => {
   return (l31Found = { m, sub, g, groups: g.list.length, probed, kept });
 };
 
-test('l31 the scan for a pruned-and-kept state stops at the first one, within its bound of probes', async () => {
+test('l31 the scan for a pruned-and-kept state stops at the first one it finds', async () => {
   const { groups, probed, kept } = await l31Scan();
-  // the scan cost: groups probed (two layouts each at most), bounded well above what the scan takes now; with no state to stop at it probes every group
-  assert.ok(!kept || probed.length <= L31_PROBE_MAX, `the scan probed ${probed.length} groups, over the bound of ${L31_PROBE_MAX} of ${groups}`);
+  // it stops at the state it found, so the groups after it are not probed (with no state to stop at it probes every group)
+  assert.ok(probed.length >= 1 && probed.length <= groups, `${probed.length} groups probed of ${groups}`);
+  if (kept) assert.equal(probed[probed.length - 1].id, kept.id, 'the scan went on past the state it found');
+  else assert.equal(probed.length, groups, 'the scan stopped with no state found');
 });
 
 test('l31 the prune of a drawing before its residue pass counts it with crowdingOf: every pruned-and-kept state of the fixtures ends with the crowding of its best pass, where the old count would have dropped a drawing', async () => {
@@ -840,17 +841,11 @@ test('l31 the prune of a drawing before its residue pass counts it with crowding
 });
 
 // P20-R6: P20.14 widened the channels in a loop of up to 1 + WIDEN_PASSES pack-and-route passes for every group state, so a real
-// 72-node map took 12.3s to lay out instead of 2.3s, and nothing bounded it. The budget is counted in work, not in seconds, so it does
-// not flake on a loaded machine: a group state packs again only after a pass that left lane demand, never more than 1 + WIDEN_PASSES
-// times, and the hub fixture's 16 states stay within HUB_PASS_BUDGET passes and HUB_ROUTE_BUDGET routings (P20.20 measured 61 and
-// 4382; the in-process CPU time of layoutModel on the fixture went from about 4.4s to 3.2s with the same output). Stopping once the
-// demand stopped shrinking was tried and dropped: it saved 4 passes and put crowdings back into l20. The stats record is a parameter
-// of one call and changes nothing in what the call draws.
-const STATE_PASSES_MAX = 6; // 1 + WIDEN_PASSES + WIDEN_EXTRA (BUG-112-ng0: a state whose chosen drawing holds a crowding takes up to two passes more)
-const HUB_PASS_BUDGET = 62; // BUG-113-ng0: 62 measured (no state still holds a crowding after its four passes, so none takes the extra ones); BUG-112-ng0: 65 measured (the shared and user-onboarding states take 2 and 3 passes more, the extra passes of a state that still holds a crowding); merge of release 1.3.3: 62 measured (61 before; BUG-79/BUG-90-7q7's wider zone and frame labels and BUG-81's frame title repack the states)
-const HUB_ROUTE_BUDGET = 3294; // BUG-113-ng0: 3294 measured, the budget set to it (a line keeps the sides an earlier packing found for it, so the search over all sixteen pairs of sides is not run again in each pass; 4896 before); BUG-112-ng0: 4896 measured, the budget set to it (the extra passes of the two states that held a crowding; 4602 before); P20-R7: 4424 measured with the row-gap cap (4382 before: the passes stay within 61, a capped state routes on); BUG-80-ng0: 4415; BUG-81-ng0: 4415, the budget set to it; BUG-87-ng0: 4302; merge of release 1.3.3 (its BUG-79/BUG-90-7q7 label widths, BUG-81 frame title and badges clear of boxes): 4602, the budget set to it
-
-test('l22 laying out the hub fixture stays within a recorded budget of passes and routings: a group state packs again only while lane demand remains, and the stats record changes nothing in the output', async () => {
+// 72-node map took 12.3s to lay out instead of 2.3s. The cost is counted in work (passes, routings, searches), not in seconds, and the
+// bounds on those counts are the benchmark's (tests/bench/layout.bench.mjs, tests/bench/layout-budgets.json), not the gate's: they
+// depend on the layout's tuning. What holds of any input is asserted here: a group state packs again only after a pass that left lane
+// demand, and the stats record is a parameter of one call that changes nothing in what the call draws.
+test('l22 laying out the hub fixture packs a group state again only while lane demand remains, and the stats record changes nothing in the output', async () => {
   const { viewProjection, folderGroups, layoutGroupState, layoutModel } = await lazy();
   const m = hubModel();
   const sub = viewProjection(m, m.views[0]);
@@ -859,7 +854,6 @@ test('l22 laying out the hub fixture stays within a recorded budget of passes an
   assert.ok(m.nodes.length >= 70 && ids.length >= 14, `the hub fixture is a real-sized grouped map (${m.nodes.length} nodes, ${ids.length} states)`);
   const lay = await layoutModel(hubModel());
   const groups = lay.views.system.groups;
-  let total = 0, routes = 0;
   const bad = [];
   for (const id of ids) {
     const name = id ? `open ${id}` : 'overview';
@@ -868,9 +862,6 @@ test('l22 laying out the hub fixture stays within a recorded budget of passes an
     assert.ok(Number.isInteger(stats.passes) && stats.passes >= 1, `${name}: the stats record counts the passes (${JSON.stringify(stats)})`);
     assert.ok(Array.isArray(stats.demand) && stats.demand.length === stats.passes, `${name}: one lane demand per pass (${JSON.stringify(stats)})`);
     assert.ok(Number.isInteger(stats.routes) && stats.routes > 0, `${name}: the stats record counts the routings (${JSON.stringify(stats)})`);
-    total += stats.passes;
-    routes += stats.routes;
-    if (stats.passes > STATE_PASSES_MAX) bad.push(`${name}: ${stats.passes} passes, over ${STATE_PASSES_MAX}`);
     // a pass follows only one that left lane demand
     for (let i = 0; i + 1 < stats.passes; i++) if (!(stats.demand[i] > 0)) bad.push(`${name}: pass ${i + 2} packs again after pass ${i + 1} left no lane demand`);
     // the record is an observer: the state is the one drawn without it, and the one layoutModel wrote
@@ -879,8 +870,6 @@ test('l22 laying out the hub fixture stays within a recorded budget of passes an
     assert.equal(JSON.stringify(st), JSON.stringify(id ? groups.open[id] : groups.collapsed), `${name}: layoutModel wrote another state`);
   }
   assert.deepEqual(bad, [], `${bad.length} passes packed again with nothing to gain`);
-  assert.ok(total <= HUB_PASS_BUDGET, `${total} pack-and-route passes over ${ids.length} states, over the budget of ${HUB_PASS_BUDGET}`);
-  assert.ok(routes <= HUB_ROUTE_BUDGET, `${routes} routings over ${ids.length} states, over the budget of ${HUB_ROUTE_BUDGET}`);
 });
 
 // P20-R7: on a real 72-node map the open-group states grew to about 1.9x their height before P20.14 widened the row gaps, and the viewer
@@ -942,68 +931,49 @@ test('l24 a bowed direct line arriving at a shallow angle keeps clear of its own
 // (one lane, as they never ran side by side) came to overlap by a lane width and share a track. P20.19 added a track-repair pass in
 // finish() that re-routes a line still sharing a track; that mends the drawing, not the cause. The final drawing now settles the lanes
 // on the extents their corners moved to, and turns a direct line the lanes moved a track under into a detour the lanes set out with
-// the rest. The stats record (a parameter of one call, as in l22) counts the lines the repair still re-routes, kept as a safety net.
+// the rest. The stats record (a parameter of one call, as in l22) counts the lines the repair still re-routes, kept as a safety net;
+// how many it re-routes on the spoke fixture is a budget of the benchmark (tests/bench), not a bound of the gate.
 // Measured on the spoke fixture: 5 re-routed lines over 2 states before (alpha 4, hub 1), 2 after, all in the alpha state, and both
 // of another cause: the ports on the hub's west side lie 3.5 to 7px apart while their lanes lie DETOUR_LANE (12px) apart, and
 // one line's lane falls on another line's port, so the jogs from the ports to the lanes overlap on the one column DETOUR_JOG off the
 // side. A staircase of the jogs was tried and dropped: no order clears them, as each one either runs a stub along a lane or runs two stubs
 // closer than TRACK_GAP for more than TRACK_SHARE, and it put a crowding into l20. Getting to 0 needs ports placed with their lanes.
-const SPOKE_REPAIRS_MAX = 2;
-test('l25 on the spoke fixture the lanes keep aggregated lines apart before the track repair: over the overview and every open-group state the repair re-routes at most SPOKE_REPAIRS_MAX lines, and counting it changes nothing in the output', async () => {
+test('l25 on the spoke fixture the track repair counts the lines it re-routes in every state, and counting it changes nothing in the output', async () => {
   const { viewProjection, folderGroups, layoutGroupState } = await lazy();
   const m = spokeModel();
   const sub = viewProjection(m, m.views[0]);
   const g = folderGroups(sub.nodes);
-  const repaired = [];
-  let total = 0;
   for (const id of [null, ...g.list.map((x) => x.id)]) {
     const name = id ? `open ${id}` : 'overview';
     const stats = {};
     const st = await layoutGroupState(sub, g, id, { stats });
     assert.ok(Number.isInteger(stats.repairs) && stats.repairs >= 0, `${name}: the stats record counts the lines the track repair re-routed (${JSON.stringify(stats)})`);
-    if (stats.repairs > 0) repaired.push(`${name}: ${stats.repairs} lines re-routed by the track repair`);
-    total += stats.repairs;
     assert.equal(JSON.stringify(st), JSON.stringify(await layoutGroupState(sub, folderGroups(sub.nodes), id)), `${name}: the stats record changes the output`);
   }
-  assert.ok(total <= SPOKE_REPAIRS_MAX, `${total} lines re-routed by the track repair, over ${SPOKE_REPAIRS_MAX}: ${repaired.join('; ')}`);
 });
 
-// BUG-81-ng0: the group states of the hub fixture cost about 3x their CPU time before P20.14 (3.4s against 1.2s, process.cpuUsage, runs
-// interleaved), and most of it was the detour router: a Dijkstra search for each of the 4415 routings, which settled every state
-// cheaper than the route it found. The router is now an A* search (the Manhattan distance to the nearest goal as the least cost
-// left), which settles a quarter of the states for the same routes, and the grid, the bounding boxes and the badge counts are
-// worked out once instead of once a test; the hub states cost about 1.9x their time before P20.14 (2.2s), with the same drawing.
-// The cost is held in work, not seconds, as in l22: the routings (as many as before: the widening passes route every line again,
-// and a memo of routes never hit, a widening moving the boxes) and the states their searches settle stay within a budget. And the
-// work bought nothing back in crowding: the hub fixture's open-group states draw no more crowdings (shared segments, badges over
-// another line) than the 120 they drew before (1236 before P20.14); BUG-84-ng0 brought them to 11 and BUG-87-ng0 to zero, as l20 holds the
-// spoke fixture (see l28).
-const HUB_SEARCH_MAX = 760000; // states settled over the 16 states (757276 measured with BUG-113-ng0, the budget set to it: a line keeps the sides an earlier packing found for it; 1232094 with BUG-112-ng0: the extra widening passes of the two states that held a crowding; 921920 measured; 3887384 with the Dijkstra search; 859217 with BUG-84-ng0; 862174 with BUG-87-ng0; 1155268 with release 1.3.3's BUG-81: the frame title's grid columns and the re-routes that clear a badge off a box)
+// BUG-81-ng0: the group states of the hub fixture cost about 3x their CPU time before P20.14, most of it the detour router, which is now an
+// A* search. The cost (routings, and the states the searches settle) is counted by the stats record and bounded by the benchmark
+// (tests/bench/layout.bench.mjs), not by the gate. What the gate holds: every line and badge has a route, and the work bought nothing
+// back in crowding: the hub fixture's open-group states draw no more crowdings (shared segments, badges over another line) than before
+// (120 before BUG-81-ng0, 1236 before P20.14; BUG-84-ng0 brought them to 11 and BUG-87-ng0 to zero, as l20 holds the spoke fixture, see l28).
 const HUB_OPEN_CROWD_MAX = 0; // crowdings over the hub fixture's open-group states (120 measured, before and after BUG-81-ng0; 12 after BUG-84-ng0; 0 after BUG-87-ng0; 2 with release 1.3.3's BUG-81 badges clear of boxes, two badges with no point clear of both a box and another line; 0 after BUG-112-ng0's extra widening passes)
-test('l26 the hub fixture lays out within a budget of routings and of states their searches settle (the work counter), with no more open-group crowding than before', async () => {
+test('l26 the hub fixture draws every line and badge a route, counts the work of its searches, and has no more open-group crowding than before', async () => {
   const { viewProjection, folderGroups, layoutGroupState } = await lazy();
   const m = hubModel();
   const sub = viewProjection(m, m.views[0]);
   const g = folderGroups(sub.nodes);
-  let routes = 0, searched = 0;
   const crowded = [];
   for (const id of [null, ...g.list.map((x) => x.id)]) {
     const name = id ? `open ${id}` : 'overview';
     const stats = {};
     const st = await layoutGroupState(sub, g, id, { stats });
     assert.ok(Number.isInteger(stats.routes) && stats.routes > 0, `${name}: the stats record counts the routings (${JSON.stringify(stats)})`);
-    routes += stats.routes;
-    searched += stats.searched;
+    assert.ok(Number.isInteger(stats.searched) && stats.searched > 0, `${name}: the stats record counts the states the searches settled (${JSON.stringify(stats)})`);
     const { missing, shared, under } = crowding(m, g, st, id);
     assert.deepEqual(missing, [], `${name}: lines or badges without a route`);
     if (id) crowded.push(...shared.map((s) => `${name}: shared ${s}`), ...under.map((u) => `${name}: badge ${u}`));
   }
-  // BUG-113-ng0: the merge with release 1.3.3 raised the budgets to 4602 routings and 1155268 states settled, BUG-112-ng0 to 4896 and
-  // 1232094; they are held at or under the P20 figures (4415 routings, 930000 states settled), not raised again
-  assert.ok(HUB_ROUTE_BUDGET <= 4415, `the routing budget ${HUB_ROUTE_BUDGET} is over the P20 figure of 4415`);
-  assert.ok(HUB_SEARCH_MAX <= 930000, `the search budget ${HUB_SEARCH_MAX} is over the P20 figure of 930000`);
-  assert.ok(routes <= HUB_ROUTE_BUDGET, `${routes} routings over the hub fixture's states, over ${HUB_ROUTE_BUDGET}`);
-  assert.ok(Number.isInteger(searched) && searched <= HUB_SEARCH_MAX, `${searched} states settled by the router's searches over the hub fixture's states, over ${HUB_SEARCH_MAX}`);
   assert.ok(crowded.length <= HUB_OPEN_CROWD_MAX, `${crowded.length} crowded lines or badges over the hub fixture's open-group states, over ${HUB_OPEN_CROWD_MAX}: ${crowded.slice(0, 8).join('; ')}`);
 });
 
@@ -1035,23 +1005,12 @@ const tallerUnder = async (caps) => {
 // `core`, whose width-driven row break was BUG-82-ng0 (a container a few px wider no longer fits beside its neighbour: 848px at a cap of
 // 0.3, 1136px at 0.29 before the fix), and `administration`, whose height steps down with each tighter cap (947px at 0.35, 886px at
 // 0.25). The other states are held by BUG-91-ng0's height-only pass of l27b, l27d and l27e below (no crowding counted, over the four caps of HUB_CAP_ALL_CAPS); the crowding under the shipped cap is
-// held for all of them by l26 and l28. The check is held to HUB_CAP_CPU_MAX_MS of CPU time (not wall time, so a busy machine does not fail it).
-// BUG-141: CPU time depends on the machine. On a CI runner (CI set) a CPU bound is reported, not asserted: a shared runner measured
-// l27e at 10.9 s against its 9.8 s bound while the same tree passes locally. The correctness assertions and the work counters still
-// hold everywhere; ARCHMAP_CPU_BUDGETS=1 asserts the CPU bounds on CI too. Moving the bounds into a benchmark is the quality phase's work.
-const CPU_BUDGETS_ASSERTED = !process.env.CI || process.env.ARCHMAP_CPU_BUDGETS === '1';
-const cpuBound = (ok, message) => {
-  if (CPU_BUDGETS_ASSERTED) assert.ok(ok, message);
-  else if (!ok) console.log(`# cpu budget (reported, not asserted on CI): ${message}`);
-};
-const HUB_CAP_STATES = ['grp:zb-web:src/core', 'grp:zb-web:src/administration'];
+// held for all of them by l26 and l28. The CPU time of the cap checks is the benchmark's (tests/bench/layout.bench.mjs: it depends on the
+// machine, so it is not a bound of the gate, BUG-141).
 // BUG-91-ng0, BUG-102-ng0, BUG-125-ng0: the four caps the height-only pass lays out over every open state, loosest (0.5) to tightest (0.25),
 // with the shipped cap WIDEN_GROWTH (0.35) and a middle one between. The pass is split over l27b (0.5 and 0.35), l27d and l27e (0.35, 0.3
-// and 0.25, over half of the states each) because the four-cap pass over every state does not fit beside l27's five-cap pass under one CPU bound.
+// and 0.25, over half of the states each), so that no one test runs for long.
 const HUB_CAP_ALL_CAPS = [0.5, 0.35, 0.3, 0.25];
-// CPU bound of l27 (the two states the cap binds in, at five caps), in CPU time and not wall time. It was under 10000 before BUG-87-ng0, and
-// BUG-91-ng0's height-only pass over the other 13 states moved to l27b, l27d and l27e, which share the bound HUB_CAP_ALL_CPU_MAX_MS below.
-const HUB_CAP_CPU_MAX_MS = 10000;
 test('l27 in every state of every grouped fixture a tighter growth cap never makes the state taller nor leaves a line without a route (five caps from 0.5 down to 0.25), and the cap is honoured', async () => {
   // loosest first: each one is tighter than the one before (0.3 and 0.29 are the pair BUG-82-ng0's state flipped between)
   const caps = [0.5, 0.35, 0.3, 0.29, 0.25];
@@ -1066,29 +1025,11 @@ test('l27 in every state of every grouped fixture a tighter growth cap never mak
   assert.ok(binds > 0, 'the growth cap of a call changes no state of any fixture');
 });
 
-// (the work measured is the layouts of two states and the crowding count of each, as it was when the bound was set)
-test('l27 the growth-cap check of two heavy open states of the hub fixture, at five caps, takes under HUB_CAP_CPU_MAX_MS', async () => {
-  const cpu0 = process.cpuUsage();
-  const m = hubModel();
-  const sub = viewProjection(m, m.views[0]);
-  const g = folderGroups(sub.nodes);
-  for (const growth of [0.5, 0.35, 0.3, 0.29, 0.25]) for (const id of HUB_CAP_STATES) crowding(m, g, await layoutGroupState(sub, g, id, { growth }), id);
-  const used = process.cpuUsage(cpu0), ms = (used.user + used.system) / 1000;
-  cpuBound(ms < HUB_CAP_CPU_MAX_MS, `the growth-cap check took ${Math.round(ms)}ms of CPU time, over ${HUB_CAP_CPU_MAX_MS}ms`);
-});
-
 // BUG-91-ng0, BUG-102-ng0: height monotonicity holds of every open state, not the two the crowding is counted on: a height-only pass (no
-// crowding) over every hub open state at every cap of HUB_CAP_ALL_CAPS, a tighter cap never drawing a taller one. It is three tests, each
-// with a CPU bound of its own (the five-cap pass of l27 and the four-cap pass over every state did not fit under one): l27b runs two caps
-// (0.5 and 0.35) over every state, l27d and l27e run three caps (0.35, 0.3 and 0.25) each over half of the states, even and odd (the
-// tightest cap lays out the rungs 0.3 and 0.35 itself, which the rest of its pass then reuses).
-// BUG-117-ng0, BUG-125-ng0: the single four-cap l27b measured 10.1s alone and 12.7s in a full run of this file against 14000ms, 10%
-// headroom. The three now measure 2.4s to 6.2s (l27e, the odd half, holds the heaviest states), and each is held to HUB_CAP_ALL_HEADROOM
-// of the bound so the headroom is kept: a test that grows past it fails here before it fails the bound.
-const HUB_CAP_ALL_CPU_MAX_MS = 14000;
-const HUB_CAP_ALL_HEADROOM = 0.7;
+// crowding) over every hub open state at every cap of HUB_CAP_ALL_CAPS, a tighter cap never drawing a taller one. It is three tests, so each
+// runs for a few seconds: l27b runs two caps (0.5 and 0.35) over every state, l27d and l27e run three caps (0.35, 0.3 and 0.25) each over
+// half of the states, even and odd (the tightest cap lays out the rungs 0.3 and 0.35 itself, which the rest of its pass then reuses).
 const hubAllStatesTaller = async (caps, half = null) => { // half: 0 or 1, the states of even or odd place only (null: every state)
-  const cpu0 = process.cpuUsage();
   const { viewProjection, folderGroups, layoutGroupState } = await lazy();
   const m = hubModel();
   const sub = viewProjection(m, m.views[0]);
@@ -1111,16 +1052,14 @@ const hubAllStatesTaller = async (caps, half = null) => { // half: 0 or 1, the s
     }
   }
   assert.deepEqual(taller, [], `${taller.length} states taller under a tighter cap (of ${states.length} open states)`);
-  const used = process.cpuUsage(cpu0), ms = (used.user + used.system) / 1000;
-  cpuBound(ms < HUB_CAP_ALL_CPU_MAX_MS * HUB_CAP_ALL_HEADROOM, `the all-states growth-cap check took ${Math.round(ms)}ms of CPU time, over ${HUB_CAP_ALL_HEADROOM * 100}% of HUB_CAP_ALL_CPU_MAX_MS (${HUB_CAP_ALL_CPU_MAX_MS}ms)`);
   return states.length;
 };
-test('l27b on the hub fixture a tighter growth cap never makes any open-group state taller (every open state from 0.5 down, at caps 0.5 and 0.35), and the check takes at most 70% of HUB_CAP_ALL_CPU_MAX_MS of CPU time', async () => {
+test('l27b on the hub fixture a tighter growth cap never makes any open-group state taller (every open state from 0.5 down, at caps 0.5 and 0.35)', async () => {
   assert.deepEqual(HUB_CAP_ALL_CAPS.slice(0, 2), [0.5, 0.35]);
   assert.ok((await hubAllStatesTaller(HUB_CAP_ALL_CAPS.slice(0, 2))) > 2, 'the check runs over every open state');
 });
 for (const half of [0, 1]) {
-  test(`l27${'de'[half]} on the hub fixture a tighter growth cap never makes any open-group state taller (the ${['even', 'odd'][half]} half of the open states, at caps 0.35, 0.3 and the tightest 0.25), and the check takes at most 70% of HUB_CAP_ALL_CPU_MAX_MS of CPU time`, async () => {
+  test(`l27${'de'[half]} on the hub fixture a tighter growth cap never makes any open-group state taller (the ${['even', 'odd'][half]} half of the open states, at caps 0.35, 0.3 and the tightest 0.25)`, async () => {
     assert.deepEqual(HUB_CAP_ALL_CAPS.slice(1), [0.35, 0.3, 0.25]);
     assert.ok((await hubAllStatesTaller(HUB_CAP_ALL_CAPS.slice(1), half)) > 2, 'the check runs over half of the open states');
   });
