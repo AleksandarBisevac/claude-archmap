@@ -42811,8 +42811,10 @@
             "severity": "low",
             "file": "README.md:137-139",
             "issue": "Cosmetic: the self-map paragraph has uneven line wrapping, one line far longer than the others. No behaviour or assertion is affected.",
-            "resolution": "Join the phase's cosmetic cleanup task.",
-            "fixTask": "P23.11-n05"
+            "resolution": "fixed in P23.11-n05 (71d27310c979): Join the phase's cosmetic cleanup task.",
+            "fixTask": "P23.11-n05",
+            "commit": "71d27310c979",
+            "status": "fixed"
           },
           {
             "id": "P23-R6",
@@ -43182,9 +43184,38 @@
             "file": "skills/architecture-map/evals/README.md:340-362; README.md:126-130; tests/readme.test.mjs (r21)",
             "issue": "The always-on figures (972 tokens in total, with per-component rows) are attributed to `claude --plugin-dir <clone> plugin details archmap` run on 2026-12-18 with Claude Code 2.1.352. Nothing in the repo or the test can verify that. r21 only checks that the README matches the recorded total, that the rows add up, and that the rows match the components on disk. The README's \"about 970 tokens\" therefore rests on a transcription I could not check.",
             "resolution": "Keep the claim, but state in the record that it is a manual measurement. Re-measure it when the plugin version changes."
+          },
+          {
+            "id": "P23-R54",
+            "severity": "low",
+            "file": "scripts/merge.mjs:473-476",
+            "issue": "isCatalogTable drops every table whose schema part is sys, information_schema, pg_catalog or performance_schema. A project table in a schema named sys or performance_schema is dropped from entities and access rows with no skipped reason. m23c asserts that nothing of the catalogue is left, so the silent drop is pinned as intended.",
+            "resolution": "Keep the schema list, but record the count of dropped catalogue rows in the derivation row's skipped block so the drop is visible. Alternatively limit the bare 'sys' schema to names that SQL Server's catalogue actually has."
+          },
+          {
+            "id": "P23-R55",
+            "severity": "low",
+            "file": "docs/media/graph-light.png",
+            "issue": "The hero shot, which is the README and landing-page picture (graph-dark.png has the same capture path), shows the view-tab strip clipped at its left edge ('uild driver and the scripts it runs'). The drawing is fitted at 65%, so labels are small. Only the shot's size and PNG validity are asserted (media.test m2), not its content, so nothing would catch this.",
+            "resolution": "Scroll the tab strip to its start before capture, or crop it out. Add a capture-time check that the active tab strip is not scrolled. This is a cosmetic image retake, so batch it into the phase cleanup task."
+          },
+          {
+            "id": "P23-R56",
+            "severity": "med",
+            "file": "scripts/pipeline.mjs:921-931",
+            "issue": "P23.9-n05 changes plan --update so a changed partition no longer briefs every area. It also removes `partitionChanged` and `goneAreas` from plan's output, and finish and render now pass --areas. skills/architecture-map/SKILL.md:317 still tells the orchestrator that plan briefs every area, says so under `partitionChanged`, and that finish and render merge without `--areas`. SKILL.md:379 still says an update re-explores every area once when the partition changed. Both statements are now false, and the orchestrator reads that file. The tests check neither sentence.",
+            "resolution": "Rewrite the SKILL.md:317 sentence and the SKILL.md:379 bullet to match the new behaviour. With no changed file, the previous areas are carried over and the update goes to finish and render. With changed files, only the areas that own them are briefed, under their previous names. Add a skill.test.mjs assertion that `partitionChanged` is absent from SKILL.md.",
+            "fixTask": "P23.29-n05"
+          },
+          {
+            "id": "P23-R57",
+            "severity": "low",
+            "file": "skills/architecture-map/references/model-schema.md:158",
+            "issue": "P23.15-n05 deletes the access rows derived from queue producers (C) and consumers (R) where an entity models the queue (scripts/merge.mjs, the `queueSides` block). The model-schema reference still lists \"from the queue producers (C) and consumers (R) where an entity models the queue\" as a source of access rows. Line 36 of the same file also lists only the older normalisation row shapes. P23.17 and P23.21 add rows keyed by `node` (with `joined`), `edge` (with `merged`) and `check: same-database` (status skipped). Those rows are undocumented.",
+            "resolution": "Drop the queue clause at model-schema.md:158. Add the three new normalisation row shapes to the `sources` description at line 36. This is a doc-only fix, so it can join the phase's cosmetic cleanup task."
           }
         ],
-        "outcome": "[findings: 53 - 0 high, 3 med, 50 low; 15 with a recorded fix commit]"
+        "outcome": "[findings: 57 - 0 high, 4 med, 53 low; 16 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -47724,7 +47755,7 @@
         {
           "id": "P23.11-n05",
           "title": "Cleanup: cosmetic findings of P23",
-          "status": "in_progress",
+          "status": "done",
           "description": "Cosmetic only, no behaviour or assertion change. BUG-152-1t1: the headers of seven scripts/layout modules still say the entry holds the group states; they live in scripts/layout/group-state.mjs. P23-R5: the README self-map paragraph has uneven wrapping (check whether the P23.4 rewrite already removed it).",
           "files": [
             "scripts/layout/crowding.mjs",
@@ -47759,13 +47790,13 @@
           ],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "71d27310c979",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches README.md, scripts/layout/crowding.mjs, scripts/layout/elk.mjs, scripts/layout/er.mjs, scripts/layout/geometry.mjs, scripts/layout/grouping.mjs, scripts/layout/lanes.mjs, scripts/layout/seeded.mjs; red-first not-attempted. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P23.11-n05 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-18T22:54:23Z",
-          "completedAt": null,
+          "completedAt": "2026-12-18T23:08:37Z",
           "verifiedBy": [],
           "notes": [
             {
@@ -47920,17 +47951,30 @@
                 "ms": 14269,
                 "round": 1,
                 "startedAt": "2026-12-18T23:08:14Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit 71d27310c979",
+                "kind": "commit",
+                "ms": 846,
+                "startedAt": "2026-12-18T23:08:35Z"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> start of run 2026-12-18T23:03:13Z.7514d7",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-18T22:59:06Z"
+              },
+              {
+                "basis": "durationMs in run 2026-12-18T23:03:13Z.7514d7",
+                "kind": "base",
+                "ms": 245673,
+                "runId": "2026-12-18T23:03:13Z.7514d7",
+                "startedAt": "2026-12-18T22:59:07Z"
               }
             ],
             "firstStartedAt": "2026-12-18T22:54:23Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-18T22:54:23Z",
-            "dirtyPaths": 2,
-            "record": "fda6f74fffb978b16721eb3b348d148a"
-          },
           "sessions": [
             {
               "role": "writer",
@@ -48256,6 +48300,18 @@
                 "returnDigest": "sha256:4242f1e50a66eb52be267a08b052fe0bfe6563b7cb1a779375f47b3f9737afff"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "71d27310c979",
+            "at": "2026-12-18T23:08:37Z",
+            "basis": "a fix task for P23-R5, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "at": "2026-12-18T22:54:54Z",
+            "basis": "tests.mode gate-only: only a tdd task owes a red-first proof",
+            "head": "5a0be25108318e7757c5fdb23cfbf1005fa9f5e3",
+            "status": "not-attempted"
           }
         },
         {
@@ -55154,6 +55210,460 @@
             "head": "7b799d8eef697380e64d2e35ffaa87ab3bfe3f77",
             "status": "could-not-prove"
           }
+        },
+        {
+          "id": "P23.29-n05",
+          "title": "Fix P23-R56: SKILL.md describes the update of a changed partition as P23.9 left it",
+          "status": "in_progress",
+          "description": "Checked by hand at 71d2731: skills/architecture-map/SKILL.md:317 still says that with another partition plan briefs every area, says so under partitionChanged, and finish and render merge without --areas; SKILL.md:380 still says every area is briefed once when the partition changed. scripts/pipeline.mjs:921-931 since P23.9 briefs nothing for a changed partition alone: with no changed file the previous areas are carried over and the update goes to finish and render; with changed files only the areas owning them are briefed, mapped through the previous model's coverage. Rewrite both places to match and pin it in tests/skill.test.mjs.",
+          "files": [
+            "skills/architecture-map/SKILL.md",
+            "tests/skill.test.mjs",
+            "scripts/pipeline.mjs",
+            "tests/skill.test.mjs",
+            "tests/pipeline.test.mjs"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [
+              "tests/skill.test.mjs: SKILL.md does not name partitionChanged and does not say an update briefs every area when the partition changed"
+            ],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 1,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": "2026-12-18T23:15:59Z",
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-18T23:15:14Z",
+              "text": "scope: scripts/pipeline.mjs, tests/skill.test.mjs, every path the finding(s) P23-R56 name"
+            },
+            {
+              "at": "2026-12-18T23:15:14Z",
+              "text": "scope: tests/pipeline.test.mjs, the suite that tests scripts/pipeline.mjs (the test file that names pipeline.mjs)"
+            },
+            {
+              "at": "2026-12-18T23:15:14Z",
+              "text": "no test runner in this task's gate for the test P23-R56 asks for: the gate is ['test'], derived as the phase's testGate, wide -- no sibling task in P23 declares a path-scoped gate entry and meta.phaseGate.derived.spelling records none, so there is no spelling of this project's to read; name the runner with `retarget --gate-set`, or the test will have nothing that runs it"
+            },
+            {
+              "at": "2026-12-18T23:15:16Z",
+              "text": "a committed snapshot of the self-map built at an earlier commit; it is regenerated by a build, not by an edit to SKILL.md, and the task does not touch the text it quotes",
+              "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-18T23:15:54Z",
+              "text": "is the committed map, a snapshot of the code at its meta.commit; this task edits only SKILL.md wording and a skill test, and changes none of its bytes",
+              "waives": "docs/architecture/architecture.model.json"
+            },
+            {
+              "at": "2026-12-18T23:16:02Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-18T23:15:59Z over scope 7b5c24c94f1c"
+            },
+            {
+              "at": "2026-12-18T23:16:26Z",
+              "text": "writer session 4f2f8a3d-c9b4-4861-81bf-713f30fd6578 round 0: total_cost_usd=0.1407041 (from its own result; stream P23.29-n05.writer.20261218T231603Z.67571.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T23:20:37Z",
+              "text": "drive mark: measured for the start of 2026-12-18T23:15:59Z: \"2026-12-18T23:20:35Z.27f897:sha256-aa802c36823b80553610761dadccb452\""
+            },
+            {
+              "at": "2026-12-18T23:20:40Z",
+              "text": "drive mark: measured for the start of 2026-12-18T23:15:59Z: \"2026-12-18T23:20:39Z.abc3de:sha256-7feac0abca5e5773066a5352716817cd\""
+            },
+            {
+              "at": "2026-12-18T23:20:46Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-18T23:15:59Z over round {\"at\":\"2026-12-18T23:20:43Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-18T23:21:11Z",
+              "text": "reviewer session da5c4ff9-d5d3-4df0-82be-5f37b294ca18 round 0: total_cost_usd=0.09574579999999999 (from its own result; stream P23.29-n05.reviewer.20261218T232048Z.64338.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            }
+          ],
+          "fixes": [
+            "P23-R56"
+          ],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.29-n05.20261218T231559Z.0.jsonl",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T23:16:03Z"
+              },
+              {
+                "basis": "durationMs in session record P23.29-n05.20261218T231559Z.0.jsonl",
+                "kind": "writer",
+                "ms": 20277,
+                "round": 1,
+                "startedAt": "2026-12-18T23:16:03Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T23:16:28Z",
+                "ms": 454,
+                "basis": "selectionMs in run 2026-12-18T23:20:35Z.27f897's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T23:20:35Z.27f897"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T23:16:29Z",
+                "ms": 245740,
+                "basis": "durationMs in run 2026-12-18T23:20:35Z.27f897's record (run-test-gate --record)",
+                "runId": "2026-12-18T23:20:35Z.27f897"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> start of run 2026-12-18T23:20:35Z.27f897",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T23:16:28Z"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.29-n05.20261218T231559Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-18T23:20:47Z"
+              },
+              {
+                "basis": "durationMs in session record P23.29-n05.20261218T231559Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 20074,
+                "round": 1,
+                "startedAt": "2026-12-18T23:20:48Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-18T23:15:59Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-18T23:15:59Z",
+            "dirtyPaths": 2,
+            "record": "91c14f15af4450b6e7fa04123e9a91c8"
+          },
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261218T231559Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "4f2f8a3d-c9b4-4861-81bf-713f30fd6578",
+              "record": ".claude/state/sessions/drive/P23.29-n05.20261218T231559Z.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.1407041,
+              "stream": ".claude/state/sessions/P23.29-n05.writer.20261218T231603Z.67571.jsonl",
+              "head": "71d27310c979b36549e2debe5625330dff5f4f81",
+              "startedAt": "2026-12-18T23:16:03Z",
+              "ms": 20277
+            },
+            {
+              "role": "reviewer",
+              "start": "20261218T231559Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "da5c4ff9-d5d3-4df0-82be-5f37b294ca18",
+              "record": ".claude/state/sessions/drive/P23.29-n05.20261218T231559Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.09574579999999999,
+              "stream": ".claude/state/sessions/P23.29-n05.reviewer.20261218T232048Z.64338.jsonl",
+              "head": "71d27310c979b36549e2debe5625330dff5f4f81",
+              "startedAt": "2026-12-18T23:20:48Z",
+              "ms": 20074
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-18T23:20:39Z.abc3de",
+            "status": "passed",
+            "durationMs": 156,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no command ran, so nothing here counted a check",
+              "treeMutated": null,
+              "treeBasis": "no command ran, so the tree was not bracketed",
+              "coverage": null,
+              "coverageBasis": "no command ran, so no runner named a path here; the run named above is where that question was asked"
+            },
+            "banners": [],
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:19e587a49603e584d48fe50d120e5c162223a47636483753f94874eb208ccd3f",
+            "verdictSource": "reused",
+            "reusedFrom": {
+              "runId": "2026-12-18T23:20:35Z.27f897",
+              "ts": "2026-12-18T23:20:35Z",
+              "status": "passed"
+            },
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+            "selectionMs": 0,
+            "at": "2026-12-18T23:20:39Z",
+            "machine": "this run had the machine to itself",
+            "repeatedRun": {
+              "runId": "2026-12-18T23:20:35Z.27f897",
+              "startedAt": "2026-12-18T23:16:29Z",
+              "durationMs": 245740,
+              "selectionMs": 454,
+              "status": "passed",
+              "failed": [],
+              "reuseKey": "1:sha256:19e587a49603e584d48fe50d120e5c162223a47636483753f94874eb208ccd3f",
+              "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+              "gateSource": "task",
+              "banners": [],
+              "machine": "this run had the machine to itself",
+              "launch": "2026-12-18T23:16:28Z-247bbcd9",
+              "gateReach": {
+                "gaps": [
+                  {
+                    "path": "skills/architecture-map/SKILL.md",
+                    "why": "no suite reaches it by the affected-test derivation's reading - its recorded listing, its import graph and its walks",
+                    "suites": []
+                  },
+                  {
+                    "path": "tests/skill.test.mjs",
+                    "why": "the affected-test derivation cannot say which suite reaches it",
+                    "suites": [],
+                    "cause": "unrecognised: no arm reads tests/skill.test.mjs - no related listing answered for it, and it is not Python,  [truncated]"
+                  },
+                  {
+                    "path": "scripts/pipeline.mjs",
+                    "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                    "suites": [
+                      "tests/fixtures/e2e/fragments/books.json",
+                      "tests/fixtures/e2e/fragments/express.json",
+                      "tests/fixtures/e2e/fragments/queues.json",
+                      "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                      "tests/fixtures/e2e/pipeline/fragments/root.json",
+                      "tests/fixtures/e2e/pipeline/fragments/src.json",
+                      "tests/fixtures/e2e/synth.json",
+                      "tests/fixtures/e2e/update/books.json"
+                    ]
+                  },
+                  {
+                    "path": "tests/pipeline.test.mjs",
+                    "why": "the affected-test derivation cannot say which suite reaches it",
+                    "suites": [],
+                    "cause": "unrecognised: no arm reads tests/pipeline.test.mjs - no related listing answered for it, and it is not Pytho [truncated]"
+                  }
+                ]
+              },
+              "observations": {
+                "ranTotal": null,
+                "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+                "treeMutated": [],
+                "treeBasis": "git described the tree before and after",
+                "coverage": [
+                  "scripts/pipeline.mjs",
+                  "skills/architecture-map/SKILL.md"
+                ],
+                "coverageBasis": "the runner named 167 path(s); the work under test declares 5 file(s); 2 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 157 more; declared but not named by the run: tests/pipeline.test.mjs, tests/skill.test.mjs; breadth: the run named 17 suite path(s) and this task declares 5 file(s), and 17 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/bench/layout.bench.mjs, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json and 12 more) - this gate asks more than the task changed; that is reported, not refused"
+              },
+              "recorderHeld": true,
+              "via": "cli",
+              "attempt": 1,
+              "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+              "at": "2026-12-18T23:20:35Z",
+              "testedState": {
+                "head": "71d2731",
+                "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+                "scopeDigest": "sha256:da12c7d154a9e56be097ed0478756a08d3b8430307623a846c858a0e5fbadb8a",
+                "scopeBasis": "4 declared file(s); 4 read, 0 missing",
+                "scopeListDigest": "sha256:08f93cfcb6373a0ff2a2be05bce61deb511c971b0cecbe2a431edec5250cd38a",
+                "dirtyDigest": "sha256:db98c4e5f9e024f3b02eebddb1ad78ecffeae851a683a4accd79e3f957ff1f8b",
+                "dirtyBasis": "git described the tree before the run; 4 dirty path(s)"
+              },
+              "steps": [
+                {
+                  "name": "test",
+                  "exit": 0,
+                  "ran": null,
+                  "measured": "not-knowable",
+                  "durationMs": 245680,
+                  "suiteReader": "none",
+                  "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+                }
+              ]
+            },
+            "sharedWithRepeated": [
+              "gateReach",
+              "steps"
+            ],
+            "replacedLaunches": [
+              {
+                "runId": "2026-12-18T23:20:35Z.27f897",
+                "launch": "2026-12-18T23:16:28Z-247bbcd9",
+                "status": "passed",
+                "at": "2026-12-18T23:20:35Z"
+              }
+            ]
+          },
+          "testEvidence": {
+            "runId": "2026-12-18T23:20:39Z.abc3de",
+            "status": "passed",
+            "at": "2026-12-18T23:20:39Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-18T23:15:59Z",
+            "round": 1,
+            "at": "2026-12-18T23:20:43Z",
+            "scopeDigest": "sha256:da12c7d154a9e56be097ed0478756a08d3b8430307623a846c858a0e5fbadb8a",
+            "scope": [
+              "skills/architecture-map/SKILL.md",
+              "tests/skill.test.mjs",
+              "scripts/pipeline.mjs",
+              "tests/skill.test.mjs",
+              "tests/pipeline.test.mjs"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches skills/architecture-map/SKILL.md, tests/skill.test.mjs; red-first not-attempted. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P23.29-n05 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [
+                "tests/skill.test.mjs: SKILL.md does not name partitionChanged and does not say an update briefs every area when the partition changed"
+              ],
+              "redFirst": {
+                "at": "2026-12-18T23:16:27Z",
+                "basis": "tests.mode regression: only a tdd task owes a red-first proof",
+                "head": "71d27310c979b36549e2debe5625330dff5f4f81",
+                "status": "not-attempted"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:4b996a1273a45f4c6661998cba2b1a11eeae7b3b588486f108bacdd44e13c5e9\",\"dirtyDigest\":\"sha256:17798fd5881201120e72416ea7e525bc94eb8e9e69b8aa7279f27b04f38fa7dc\",\"dirtyPaths\":{\"skills/architecture-map/SKILL.md\":\"d4d1a7948f450726\",\"tests/skill.test.mjs\":\"c9049dfeef1c2b48\"},\"head\":\"71d2731\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/pipeline.mjs\",\"skills/architecture-map/SKILL.md\",\"tests/pipeline.test.mjs\",\"tests/skill.test.mjs\"],\"scopeDigest\":\"sha256:da12c7d154a9e56be097ed0478756a08d3b8430307623a846c858a0e5fbadb8a\",\"v\":2}",
+              "writerClaim": "SKILL.md now describes a changed-partition update the way `scripts/pipeline.mjs:921-931` behaves, and a new test pins it. `node --test tests/skill.test.mjs` passes (19 of 19); I didn't run the full drive gate.\n\n- **`skills/architecture-map/SKILL.md:317`:** a changed partition alone briefs nothing, and plan says so in its findings. With no changed file the previous areas are carried over and the update goes straight to finish and render. With changed files only the areas owning them are briefed, mapped through the previous model's coverage when the area names differ. The text no longer names `partitionChanged`.\n- **`skills/architecture-map/SKILL.md:379`:** the \"every area is briefed once\" exception is gone. It now says a changed partition alone briefs nothing and only the areas owning a changed file are briefed.\n- **`tests/skill.test.mjs`:** I added `s18`. It fails if SKILL.md names `partitionChanged` or says a changed partition briefs every area. It also checks that the two current rules are stated.\n\n`CHANGELOG.md:111` still says `plan --update` on an old partition \"briefs every area once\" and reports `partitionChanged`. It's a historical release note and not in this task's files, so I left it. I haven't logged it as a finding.\n\nDependants:\n- `docs/architecture/architecture.model.json`, `docs/architecture/archmap.html`, `docs/architecture/architecture.files.json`: still correct. I didn't touch them, and they don't read SKILL.md prose.\n- `tests/commands.test.mjs`, `tests/evals.test.mjs`: still correct. SKILL.md still has the same sections, and the edit only rewrote two prose passages.\n- `tests/pipeline.test.mjs`: still correct. It already asserts `partitionChanged` is undefined (`:1753`, `:1778`), which the new wording matches.\n- `scripts/pipeline.mjs`, `scripts/usage.mjs`, `site/index.html`, `tests/merge.test.mjs`: still correct. I changed no code.\n- `CHANGELOG.md`: still correct as a record, but line 111 describes the pre-P23.9 behaviour (see above).\n- `.agents/skills/node/tile.json`: still correct. It's a different skill.\n- `tests/skill.test.mjs`: changed. It has one new test, `s18`.\n\n```json\n{\"1\": {\"delivered\": true, \"file\": \"tests/skill.test.mjs\", \"line\": 372}}\n```",
+              "diffPaths": [
+                "skills/architecture-map/SKILL.md",
+                "tests/skill.test.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [
+                "tests/skill.test.mjs: SKILL.md does not name partitionChanged and does not say an update briefs every area when the partition changed - no case id bound (`casesAdded[0]` is absent or not an id)"
+              ],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-18T23:15:59Z",
+            "at": "2026-12-18T23:21:12Z",
+            "return": {
+              "findings": [],
+              "preExisting": [
+                {
+                  "id": 1,
+                  "severity": "low",
+                  "file": "CHANGELOG.md:111",
+                  "issue": "The release note still says `plan --update` on an old partition 'briefs every area once' and reports `partitionChanged`. P23.9 changed that behaviour. It is a dated release note, so it is accurate as history, but a reader could take it for current behaviour.",
+                  "resolution": "Leave it as a historical record, or add a pointer to the P23.9 behaviour. Nothing reads it."
+                }
+              ],
+              "intent": {
+                "answer": "matches",
+                "note": "Task clause 1: 'skills/architecture-map/SKILL.md:317 still says ... plan briefs every area, says so under partitionChanged, and finish and render merge without --areas'. The diff rewrites that line to say a changed partition alone briefs nothing. With no changed file, the previous areas are carried over and the update goes straight to finish and render. With changed files, only the areas owning them are briefed, mapped through the previous model's coverage. The text no longer names partitionChanged. This matches scripts/pipeline.mjs:921-945: `nothing` gives empty `targets`; otherwise only the `affected` areas are briefed, with the previous `meta.coverage` globs used for gone areas; the `gone` finding reads 'the partition differs'. tests/pipeline.test.mjs p49 and p49b assert the same (`partitionChanged` undefined, render with no merge, and merge with `--areas old-src`). Task clause 2: 'SKILL.md:380 still says every area is briefed once when the partition changed'. The diff replaces the 'every area is briefed once' exception with 'a changed partition alone briefs nothing ... only the areas owning a changed file are briefed'. Task clause 3: 'pin it in tests/skill.test.mjs'. New test s18 asserts that SKILL.md has no `partitionChanged`, has no 'briefs every area' or 'briefed once' wording, and does state the carried-over/finish-and-render rule and the owning-areas rule. I ran `node --test tests/skill.test.mjs` once: 19 of 19 pass. The executor's claim matches the diff. It says it changed two SKILL.md passages and added s18, with no code change, and the diff shows exactly that. It correctly notes that CHANGELOG.md:111 is untouched. Dependants: the model, html, files.json, commands, evals, merge and usage files do not read this prose, and no remaining SKILL.md text conflicts with pipeline.mjs. The one remaining declared gap, 'no case id bound', is a drive-bookkeeping gap and not a code defect.",
+                "missing": [],
+                "redFirst": "not-attempted",
+                "redFirstBasis": "The executor's filed basis is 'tests.mode regression: only a tdd task owes a red-first proof'. No red run was filed. I did not infer one. By reading, s18 would fail on the old text: it contained 'every area is briefed once' and named `partitionChanged`.",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project test directory, so the question is not asked."
+              },
+              "verdict": "clean",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-18T23:15:59Z",
+                "round": 1,
+                "tag": "2026-12-18T23:15:59Z round 1 sha256:e9d60d957e32f102423ea45275fa2139699b556322d21bc9aa1cda0c6301ac11",
+                "returnDigest": "sha256:44bd2d7a6047abcb67ee8f98c69724f739eb1c9a0fbc1f4dc97adc80cec0569f"
+              }
+            }
+          }
+        },
+        {
+          "id": "P23.30-n05",
+          "title": "Cleanup: cosmetic findings of P23, second batch",
+          "status": "pending",
+          "description": "Cosmetic findings found after the first cleanup (P23.11) closed. BUG-175-n05: the lineage banner joins label and note with no full stop and says 'their' for one component (assets/viewer/viewer.js:2666 and pinInGraph at 2534); expected 'Lineage of orders: 1 accessing component, with its callers upstream. 1 of 6 components are not part of the view ...'. BUG-176-n05: in docs/media/graph-light.png and graph-dark.png the view tab strip is scrolled so the first tab reads 'uild driver and the scripts it runs'; recapture with tools/capture-media.mjs so no tab is cut at the strip's left edge, and recapture lineage.png after the banner fix. Check the PNGs by eye.",
+          "files": [
+            "assets/viewer/viewer.js",
+            "tools/capture-media.mjs",
+            "docs/media/graph-light.png",
+            "docs/media/graph-dark.png",
+            "docs/media/lineage.png",
+            "tests/viewer.test.mjs"
+          ],
+          "tests": {
+            "mode": "gate-only",
+            "add": [],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-18T23:15:32Z",
+              "text": "Covers BUG-175-n05 (cosmetic, batched per the findings rule)."
+            },
+            {
+              "at": "2026-12-18T23:15:33Z",
+              "text": "Covers BUG-176-n05 (cosmetic, batched per the findings rule)."
+            },
+            {
+              "at": "2026-12-18T23:15:34Z",
+              "text": "a committed snapshot rendered with the viewer at an earlier commit; an edit to viewer.js changes none of its bytes until the next render",
+              "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-18T23:15:34Z",
+              "text": "a committed snapshot rendered with the viewer at an earlier commit; an edit to viewer.js changes none of its bytes until the next render",
+              "waives": "tests/fixtures/repos/bookshop/docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-18T23:15:57Z",
+              "text": "it reads the 'Play on graph' label of viewer.js, which this task keeps; the task changes only the lineage banner wording",
+              "waives": "tests/readme.test.mjs"
+            },
+            {
+              "at": "2026-12-18T23:15:57Z",
+              "reader": "tests/viewer.test.mjs",
+              "reads": "assets/viewer/viewer.js",
+              "text": "declared to answer a reading: tests/viewer.test.mjs reads assets/viewer/viewer.js - its own suite"
+            }
+          ]
         }
       ],
       "area": "release",
@@ -55181,9 +55691,410 @@
           "continued": [
             "P23.2 intent diverges: Demo aplikacija (Preporuka)",
             "P23.5-n05 intent diverges: Premestiti u fixtures (Preporuka)"
-          ]
+          ],
+          "reviewHead": "71d27310c979b36549e2debe5625330dff5f4f81",
+          "findingsAt": "71d27310c979b36549e2debe5625330dff5f4f81"
         }
-      }
+      },
+      "reviewerRecords": [
+        {
+          "head": "71d27310c979b36549e2debe5625330dff5f4f81",
+          "at": "2026-12-18T23:14:10Z",
+          "return": {
+            "findings": [
+              {
+                "file": "scripts/merge.mjs:473-476",
+                "id": 1,
+                "issue": "isCatalogTable drops every table whose schema part is sys, information_schema, pg_catalog or performance_schema. A project table in a schema named sys or performance_schema is dropped from entities and access rows with no skipped reason. m23c asserts that nothing of the catalogue is left, so the silent drop is pinned as intended.",
+                "resolution": "Keep the schema list, but record the count of dropped catalogue rows in the derivation row's skipped block so the drop is visible. Alternatively limit the bare 'sys' schema to names that SQL Server's catalogue actually has.",
+                "severity": "low"
+              },
+              {
+                "file": "docs/media/graph-light.png",
+                "id": 2,
+                "issue": "The hero shot, which is the README and landing-page picture (graph-dark.png has the same capture path), shows the view-tab strip clipped at its left edge ('uild driver and the scripts it runs'). The drawing is fitted at 65%, so labels are small. Only the shot's size and PNG validity are asserted (media.test m2), not its content, so nothing would catch this.",
+                "resolution": "Scroll the tab strip to its start before capture, or crop it out. Add a capture-time check that the active tab strip is not scrolled. This is a cosmetic image retake, so batch it into the phase cleanup task.",
+                "severity": "low"
+              },
+              {
+                "file": "scripts/pipeline.mjs:921-931",
+                "id": 3,
+                "issue": "P23.9-n05 changes plan --update so a changed partition no longer briefs every area. It also removes `partitionChanged` and `goneAreas` from plan's output, and finish and render now pass --areas. skills/architecture-map/SKILL.md:317 still tells the orchestrator that plan briefs every area, says so under `partitionChanged`, and that finish and render merge without `--areas`. SKILL.md:379 still says an update re-explores every area once when the partition changed. Both statements are now false, and the orchestrator reads that file. The tests check neither sentence.",
+                "resolution": "Rewrite the SKILL.md:317 sentence and the SKILL.md:379 bullet to match the new behaviour. With no changed file, the previous areas are carried over and the update goes to finish and render. With changed files, only the areas that own them are briefed, under their previous names. Add a skill.test.mjs assertion that `partitionChanged` is absent from SKILL.md.",
+                "severity": "med"
+              },
+              {
+                "file": "skills/architecture-map/references/model-schema.md:158",
+                "id": 4,
+                "issue": "P23.15-n05 deletes the access rows derived from queue producers (C) and consumers (R) where an entity models the queue (scripts/merge.mjs, the `queueSides` block). The model-schema reference still lists \"from the queue producers (C) and consumers (R) where an entity models the queue\" as a source of access rows. Line 36 of the same file also lists only the older normalisation row shapes. P23.17 and P23.21 add rows keyed by `node` (with `joined`), `edge` (with `merged`) and `check: same-database` (status skipped). Those rows are undocumented.",
+                "resolution": "Drop the queue clause at model-schema.md:158. Add the three new normalisation row shapes to the `sources` description at line 36. This is a doc-only fix, so it can join the phase's cosmetic cleanup task.",
+                "severity": "low"
+              }
+            ],
+            "intent": {
+              "answer": "matches",
+              "inheritedTests": "not-asked",
+              "inheritedTestsBasis": "Each task's gate is `node --test --test-reporter=./tests/audit-reporter.mjs`. It names no path, so it runs the whole project and the question is not asked.",
+              "missing": [],
+              "note": "slice 1: Judged at head 71d2731. The self-map names archmap, carries repoUrl and has the false sqlite_master entity removed. The README follows the task's order of sections, with the live-demo link, light and dark picture, install lines, comparison, cost summary, privacy section and collapsed manual pipeline. A Pages workflow publishes both viewers behind a no-network check. The retaken media come from the self-map and the bookshop map (ER, CRUD, lineage). At their own commits three tasks diverged (see the tasks entries); P23.6 and the move of the app to tests/fixtures/repos/bookshop repair all three. P23.6-n05 is a fix task with no answers owed, and it also changes no `redFirst` answer. | slice 2: Slice 2 covers 14 owed tasks (P23.9, P23.13, P23.15 to P23.26). Each diff does what its description asked, and the recorded gate runs are green. P23.9 briefs nothing when no file changed and otherwise briefs only the owning areas. P23.13 extracts outbound calls in a callsOnly mode when no frontend is detected. P23.15 stops deriving access rows from queue lines. P23.16 attributes publish edges to components, not queue nodes. P23.17 joins stores that are one database. P23.18 adds the helper-publish edge. P23.19 updates SKILL.md steps 3 and 4 and the CHANGELOG. P23.20 titles the joined node as the database. P23.21 and P23.25 dedupe edges. P23.22 matches a compose service to its app node. P23.23 resolves an area reference by cited range. P23.24 matches a job node by its covering range. P23.26 links queues to their broker. The executors' claims are drive-filed `writerClaim` text and do not misdescribe the diffs. Two documentation gaps remain: finding 1 (SKILL.md contradicts the P23.9 behaviour) and finding 2 (model-schema.md is stale). The archmap-review scan gave 4 leads, all false positives: repo URL building from meta.repoUrl in pipeline.mjs, and an `express` string in a test fixture. I opened scripts/prescan.mjs, scripts/validate.mjs, scripts/pipeline.mjs, SKILL.md, model-schema.md and CHANGELOG.md at the head tree. | slice 3: Slice 3/3 holds P23.27-n05 and P23.28-n05. P23.27-n05 stops merge making a pipeline node that would hold no job when explorer job nodes took every job of its file, as the description's \"the pipeline node is not made when it would hold nothing\" allows. P23.28-n05 makes --usage take every value up to the next flag, as its Expected line asks. Both writer claims describe their diffs accurately. Neither task chose something the request left open.",
+              "redFirst": "could-not-prove",
+              "redFirstBasis": "Every task filed could-not-prove with the basis 'no command to run it is given - no declared command names it, and none is a single command known to take suite paths'. That is a valid refusal, and no red run was handed to me."
+            },
+            "verdict": "findings",
+            "tasks": [
+              {
+                "answer": "matches",
+                "commit": "c88e9f981b55",
+                "id": "P23.1",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate `node --test --test-reporter=./tests/audit-reporter.mjs` runs the whole project.",
+                "missing": [],
+                "note": "Clause: 'meta.project is archmap, meta.repoUrl is https://github.com/AleksandarBisevac/claude-archmap ... no issues overlay in the committed viewer'. The diff's r14 asserts all three (readme.test.mjs:869-877), and r15 asserts the commit is an ancestor of HEAD and not older than v1.4.0. The writer's claim matches the diff. It adds the BUG-154-n05 merge fix (isCatalogTable) and widens scope to scripts/merge.mjs, tests/merge.test.mjs, CHANGELOG.md and tests/manifest.test.mjs. The map was refreshed from run 7's saved agent output through finish and render, with no hand edit. The map is at 8b60510, not at the later phase head, and the phase's later script changes leave it behind that head. See finding 1.",
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "'tests/readme.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths'. The writer says m23c failed before the fix, but that is prose with no command or exit code."
+              },
+              {
+                "answer": "diverges",
+                "commit": "56c06be811e5",
+                "id": "P23.2",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate runs the whole project.",
+                "missing": [],
+                "note": "Clause: 'data.png (CRUD or lineage)'. The diff's data.png is a store detail of the self-map (capture-media.mjs DATA_NODE 'map-artifacts'), because the self-map has no access rows. The writer says so (BUG-157-n05, delivered true for clause 2 only). The rest of the clause is met: Node 18 and no npm packages (m2b), sizes under 600 KB and 1 MB, the usage line in the header, no animation. m1 and m2 test the shot list and PNG validity, not the content. P23.6 later retakes data.png from the bookshop CRUD tab and adds lineage.png.",
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "'tests/media.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths'."
+              },
+              {
+                "answer": "diverges",
+                "commit": "a6b96ba56415",
+                "id": "P23.3",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate runs the whole project.",
+                "missing": [],
+                "note": "Clause: 'deep links into the viewer (architecture, ER, sequences, CRUD and lineage, deployment, a file in the Explorer)'. The page offered map/#crud ('CRUD and lineage'), but the self-map has 0 access rows, so the viewer hides that tab. s2 checked only that the template carries aria-controls=\"crud\", which is present whether or not the tab is shown. So s2 could not fail on a dead route. The workflow, no-npm, no-script and least-permission clauses are met, and s3 runs the inline check on five bad variants. The writer disclosed its other departures. It did not disclose the dead CRUD link. At head the link is moved to demo/#crud and s2 checks model.access.",
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "'tests/site.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths'."
+              },
+              {
+                "answer": "matches",
+                "commit": "5a0be2510831",
+                "id": "P23.4",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate runs the whole project.",
+                "missing": [],
+                "note": "The README follows the clause order: hero, quickstart, what you get, a dated comparison, what it adds with the always-on tokens, the cost summary, privacy for local, model, --db and --publish, and the collapsed pipeline and ELK bundle. The pitch is the task's verbatim text. I checked the cost summary ranges against the full table (1.16 to 1.65 USD, 2.40 to 2.61 USD, 0.80 to 1.16 USD) and the always-on total (310+350+310 = 970 against the recorded 972). Tests r16 to r21 pin the hero, the comparison cells against design section 14.1 and BENCHMARK.md, and the privacy claims, with a check that no script uses the network. The writer's claim matches the diff.",
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "'tests/readme.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths'."
+              },
+              {
+                "answer": "diverges",
+                "commit": "bafcf060d299",
+                "id": "P23.5-n05",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate runs the whole project.",
+                "missing": [],
+                "note": "Clause: 'prescan already skips examples/ as test data, so the self-map does not change; assert that.' That premise is false. Prescan skips an examples directory only below tests or fixtures. ex4 asserts the skip but is marked `todo` (BUG-158-n05), so the gate passes without it holding. The writer says delivered false for that clause and the claim matches the diff. The app, its README (fictional, never run, dependencies never installed), the seven tables with foreign keys, the queue, worker and providers are as asked. ex5 guards the committed self-map. At head the app sits under tests/fixtures/repos/bookshop and ex4 is a real test, which repairs the divergence.",
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "'tests/examples.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths'."
+              },
+              {
+                "answer": "matches",
+                "commit": "ffb7f957e00f",
+                "id": "P23.9-n05",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate `node --test --test-reporter=./tests/audit-reporter.mjs` runs the whole project.",
+                "missing": [],
+                "note": "Task: \"it carries the previous areas over and goes straight to finish and render\". In the diff, `nothing` no longer depends on `gone`, targets are empty when nothing changed, and `--areas` is always passed in update mode. Tests p49 and p49b cover the no-change and changed-file cases. The executor's claim matches the diff. SKILL.md:317 and :379 are stale (finding 1).",
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "Filed could-not-prove: no command to run tests/pipeline.test.mjs is given."
+              },
+              {
+                "answer": "matches",
+                "commit": "fa08a957cca6",
+                "id": "P23.13-n05",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate runs the whole project.",
+                "missing": [],
+                "note": "Task: outbound calls extracted \"when no frontend framework is detected\"; \"Repositories with a detected frontend keep their current extract\". The plugin gains `scans` and a callsOnly extract mode. ph1 covers the Node service and web/api.js cases. ph3 covers an unchanged ts-web extract. The prescan.mjs `ran()` path honours `scans`, as node-backend and sql do.",
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "Filed could-not-prove: no command to run tests/prescan-http.test.mjs is given."
+              },
+              {
+                "answer": "matches",
+                "commit": "2f74e13715f4",
+                "id": "P23.15-n05",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate runs the whole project.",
+                "missing": [],
+                "note": "Task: \"the access derivation must never match a queue name to an entity of the same name\". The queueSides access pass is removed, and m56 pins the access rows and the queue edges. The merge.mjs header comments are updated, but model-schema.md:158 is stale (finding 2).",
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "Filed could-not-prove: no command to run tests/merge.test.mjs is given."
+              },
+              {
+                "answer": "matches",
+                "commit": "23309f142ef2",
+                "id": "P23.16-n05",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate runs the whole project.",
+                "missing": [],
+                "note": "Task: publish edges go to the calling component, and overlapping queue ranges produce no queue-to-queue edge. The diff adds `componentOwner` and a `kindOf(...) !== 'queue'` guard. m21e covers it, and m33d checks that imports are unaffected.",
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "Filed could-not-prove: no command to run tests/merge.test.mjs is given."
+              },
+              {
+                "answer": "matches",
+                "commit": "f6b9e44d614b",
+                "id": "P23.17-n05",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate runs the whole project.",
+                "missing": [],
+                "note": "Task: join the compose service, the code's connection and the owner of the migration tables. Authored nodes are never dropped, ids stay stable, and stores that cannot be shown to be the same stay apart. The diff adds sameDatabase and the join with edge, entity, access, view and sequence re-pointing. Tests m57 to m57h cover the join cases, the ambiguity cases and an update. The `git ls-tree` call goes through git's argument array, and files are read at meta.commit.",
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "Filed could-not-prove: no command to run tests/merge.test.mjs is given."
+              },
+              {
+                "answer": "matches",
+                "commit": "095bcd6606bd",
+                "id": "P23.18-n05",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate runs the whole project.",
+                "missing": [],
+                "note": "Task: one-hop helper publish gives an edge from the caller, cited at the call, and the explorer instructions name the case. helperCalls and an explorer.md edit are added. m57 and the a8 agents assertion cover them.",
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "Filed could-not-prove: no command to run tests/merge.test.mjs is given."
+              },
+              {
+                "answer": "matches",
+                "commit": "794ee9bc1083",
+                "id": "P23.19-n05",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate runs the whole project.",
+                "missing": [],
+                "note": "Task: SKILL.md steps 3 and 4 say to read `next:` and `agents`, dispatch the thin-area explorer calls once, and re-run finish with those areas' --usage pairs. The Fixed line names BUG-153-n05 and BUG-165-n05, and the file stays within 500 lines. The diff matches each clause, and s15b asserts it.",
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "Filed could-not-prove: no command to run tests/skill.test.mjs is given."
+              },
+              {
+                "answer": "matches",
+                "commit": "61cd5bb9f440",
+                "id": "P23.20-n05",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate runs the whole project.",
+                "missing": [],
+                "note": "Bug expected: the compose service's node when the group has one, else a role naming every table group. The diff adds a `cited` flag and retitles the survivor, and authored nodes keep their own words. m57i covers both branches.",
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "Filed could-not-prove: no command to run tests/merge.test.mjs is given."
+              },
+              {
+                "answer": "matches",
+                "commit": "338dffe55d8f",
+                "id": "P23.21-n05",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate runs the whole project.",
+                "missing": [],
+                "note": "Expected: one edge per from, to and type after the join, with the others' evidence and a normalisation row. The fold runs only for edges re-pointed by the join, and the first id is kept. m57j covers it.",
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "Filed could-not-prove: no command to run tests/merge.test.mjs is given."
+              },
+              {
+                "answer": "matches",
+                "commit": "6b9b27c48f68",
+                "id": "P23.22-n05",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate runs the whole project.",
+                "missing": [],
+                "note": "Expected: the compose service matches the app node it runs and no second node is made. The diff adds a runsApp entry-point match that applies only when the Dockerfile has one builder and exactly one node matches. m35d covers the match, the two-service case and the non-match.",
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "Filed could-not-prove: no command to run tests/merge.test.mjs is given."
+              },
+              {
+                "answer": "matches",
+                "commit": "8df13092dac0",
+                "id": "P23.23-n05",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate runs the whole project.",
+                "missing": [],
+                "note": "Expected: the edge starts at the node whose cited range holds the edge's lines. The new `holder` helper is tried first, then path ownership. m31b covers line 21 resolving to worker and lines 44-45 to postgres. It also covers input-order independence. A cosmetic spacing slip, `namedOwner =(`, is not a finding.",
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "Filed could-not-prove: no command to run tests/merge.test.mjs is given."
+              },
+              {
+                "answer": "matches",
+                "commit": "4786f0271728",
+                "id": "P23.24-n05",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate runs the whole project.",
+                "missing": [],
+                "note": "Expected: the extract's job is matched to the explorer's job node whose range covers the block, with no second node made. The covering-range match counts only job nodes and skips ambiguous holders and a node covering several jobs. m35e and m35f cover it.",
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "Filed could-not-prove: no command to run tests/merge.test.mjs is given."
+              },
+              {
+                "answer": "matches",
+                "commit": "299f44821886",
+                "id": "P23.25-n05",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate runs the whole project.",
+                "missing": [],
+                "note": "Expected: one edge per from, to and type across areas, with a normalisation row. Only fragment-origin edges are folded across areas, and an area's own further edges stay. m57k covers it. Issue anchors on an edge id are resolved after merge, so a folded edge id does not strand an anchor.",
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "Filed could-not-prove: no command to run tests/merge.test.mjs is given."
+              },
+              {
+                "answer": "matches",
+                "commit": "bb6684591444",
+                "id": "P23.26-n05",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate runs the whole project.",
+                "missing": [],
+                "note": "Expected: each queue node has an edge to the broker node it runs on, cited at the connection. The diff factors composeReader out of sameDatabase and adds queueBrokers, which reads at meta.commit. With no reader, or with an ambiguous connection, it draws no edge. m57l and m57m cover it.",
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "Filed could-not-prove: no command to run tests/merge.test.mjs is given."
+              },
+              {
+                "answer": "matches",
+                "commit": "7b799d8eef69",
+                "id": "P23.27-n05",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no path, so the gate runs the whole project.",
+                "missing": [],
+                "note": "Clause: \"No isolated pipeline node: either the pipeline node is not made when it would hold nothing, or it is linked to the jobs it runs.\" The diff tallies matched and wanted jobs per workflow file (scripts/merge.mjs:938-960). After the job loop it deletes a merge-made pipeline node when matched > 0 and wanted === 0, and decrements made.pipelines (merge.mjs:961-967). Explorer-made pipeline nodes and pipeline nodes that still hold a made job are untouched. The deletion runs before the needs and artifact edges, which resolve through jobNode, so they are unaffected. The claim matches the diff. Test m35g (tests/merge.test.mjs ~2250) covers both the full-match and partial-match cases.",
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "Filed redFirst.status could-not-prove: \"no command to run it is given - no declared command names it, and none is a single command known to take suite paths\". Read alone, the `deepEqual(..., [])` pipeline-node assertion would fail on the unfixed code."
+              },
+              {
+                "answer": "matches",
+                "commit": "5c466acbe6b2",
+                "id": "P23.28-n05",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no path, so the gate runs the whole project.",
+                "missing": [],
+                "note": "Clause: \"Every value after --usage up to the next flag is taken as one area's usage, the same as repeating the flag.\" parseArgs (scripts/pipeline.mjs:168-178) pushes the first value, then keeps taking values until the next `--` token. A bare --usage is still refused, and no step with --usage takes a positional argument, so nothing is swallowed wrongly. The claim matches the diff. The new p14 test compares the run form with the repeated-flag form and checks tokens and durations per area. On the unfixed code `b=...` became a positional argument and `finish` exited non-zero, so the test would fail.",
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "Filed redFirst.status could-not-prove: \"no command to run it is given - no declared command names it, and none is a single command known to take suite paths\". Read alone, the exit-0 assertion would fail on the unfixed code."
+              }
+            ],
+            "preExisting": [],
+            "skillsInvoked": [
+              "archmap-review"
+            ],
+            "shown": [
+              {
+                "id": "P23.1",
+                "commit": "c88e9f981b55"
+              },
+              {
+                "id": "P23.2",
+                "commit": "56c06be811e5"
+              },
+              {
+                "id": "P23.3",
+                "commit": "a6b96ba56415"
+              },
+              {
+                "id": "P23.4",
+                "commit": "5a0be2510831"
+              },
+              {
+                "id": "P23.5-n05",
+                "commit": "bafcf060d299"
+              },
+              {
+                "id": "P23.6-n05",
+                "commit": "d6ff43236e86"
+              },
+              {
+                "id": "P23.7-n05",
+                "commit": "e171ba06f9a9"
+              },
+              {
+                "id": "P23.8-n05",
+                "commit": "909c4183b8c5"
+              },
+              {
+                "id": "P23.9-n05",
+                "commit": "ffb7f957e00f"
+              },
+              {
+                "id": "P23.10-n05",
+                "commit": "e8e05ebedd24"
+              },
+              {
+                "id": "P23.11-n05",
+                "commit": "71d27310c979"
+              },
+              {
+                "id": "P23.12-n05",
+                "commit": "06ecaa358342"
+              },
+              {
+                "id": "P23.13-n05",
+                "commit": "fa08a957cca6"
+              },
+              {
+                "id": "P23.14-n05",
+                "commit": "6632b01ac901"
+              },
+              {
+                "id": "P23.15-n05",
+                "commit": "2f74e13715f4"
+              },
+              {
+                "id": "P23.16-n05",
+                "commit": "23309f142ef2"
+              },
+              {
+                "id": "P23.17-n05",
+                "commit": "f6b9e44d614b"
+              },
+              {
+                "id": "P23.18-n05",
+                "commit": "095bcd6606bd"
+              },
+              {
+                "id": "P23.19-n05",
+                "commit": "794ee9bc1083"
+              },
+              {
+                "id": "P23.20-n05",
+                "commit": "61cd5bb9f440"
+              },
+              {
+                "id": "P23.21-n05",
+                "commit": "338dffe55d8f"
+              },
+              {
+                "id": "P23.22-n05",
+                "commit": "6b9b27c48f68"
+              },
+              {
+                "id": "P23.23-n05",
+                "commit": "8df13092dac0"
+              },
+              {
+                "id": "P23.24-n05",
+                "commit": "4786f0271728"
+              },
+              {
+                "id": "P23.25-n05",
+                "commit": "299f44821886"
+              },
+              {
+                "id": "P23.26-n05",
+                "commit": "bb6684591444"
+              },
+              {
+                "id": "P23.27-n05",
+                "commit": "7b799d8eef69"
+              },
+              {
+                "id": "P23.28-n05",
+                "commit": "5c466acbe6b2"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "fileIndex": {
@@ -55483,7 +56394,8 @@
       "P20.44-ng0",
       "P20.49-ng0",
       "P20.53-ng0",
-      "P20.57-ng0"
+      "P20.57-ng0",
+      "P23.30-n05"
     ],
     "scripts/render.mjs": [
       "P2.3",
@@ -55567,7 +56479,8 @@
       "P20.58-ng0",
       "P20.62-ng0",
       "P20.63-ng0",
-      "P20.65-ng0"
+      "P20.65-ng0",
+      "P23.30-n05"
     ],
     "tests/visual/screenshots.py": [
       "P2.5",
@@ -56045,7 +56958,8 @@
       "P20.7",
       "P20.10-ng0",
       "P23.8-n05",
-      "P23.19-n05"
+      "P23.19-n05",
+      "P23.29-n05"
     ],
     "tests/skill.test.mjs": [
       "P4.4",
@@ -56064,7 +56978,8 @@
       "P13.9",
       "P20.2",
       "P20.7",
-      "P23.19-n05"
+      "P23.19-n05",
+      "P23.29-n05"
     ],
     "agents/archmap-explorer.md": [
       "P4.5",
@@ -56607,7 +57522,8 @@
       "P23.7-n05",
       "P23.8-n05",
       "P23.9-n05",
-      "P23.28-n05"
+      "P23.28-n05",
+      "P23.29-n05"
     ],
     "tests/pipeline.test.mjs": [
       "P10.4-2xj",
@@ -56652,7 +57568,8 @@
       "P23.7-n05",
       "P23.8-n05",
       "P23.9-n05",
-      "P23.28-n05"
+      "P23.28-n05",
+      "P23.29-n05"
     ],
     "tests/fixtures/e2e": [
       "P10.4-2xj"
@@ -57149,7 +58066,8 @@
     ],
     "tools/capture-media.mjs": [
       "P23.2",
-      "P23.6-n05"
+      "P23.6-n05",
+      "P23.30-n05"
     ],
     "docs/media": [
       "P23.2",
@@ -57219,6 +58137,15 @@
     ],
     "tests/prescan-http.test.mjs": [
       "P23.13-n05"
+    ],
+    "docs/media/graph-light.png": [
+      "P23.30-n05"
+    ],
+    "docs/media/graph-dark.png": [
+      "P23.30-n05"
+    ],
+    "docs/media/lineage.png": [
+      "P23.30-n05"
     ]
   },
   "bugs": [
@@ -60633,7 +61560,7 @@
     {
       "id": "BUG-152-1t1",
       "title": "Header comments under scripts/layout/ still say the entry holds the group states",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-18T11:46:48Z",
       "reportedBy": null,
@@ -60651,7 +61578,7 @@
         "scripts/layout/grouping.mjs"
       ],
       "taskId": "P23.11-n05",
-      "fixedIn": null,
+      "fixedIn": "71d27310c979",
       "notes": null
     },
     {

@@ -314,7 +314,7 @@ in the build flow: `merge.mjs` runs with `--previous` and `--areas` listing exac
 wrote a fragment), so every other area keeps its elements and ids, and the synthesizer brief lists the touched ids so
 only those sequences and views are rewritten. `locked`, `notes` and layout `pinned` survive; a locked node keeps its
 authored content and a `conflict` is reported, not resolved silently. Uncommitted edits to tracked files are not seen:
-say so. When the previous model was built with another partition (its `meta.coverage` names an area the prescan no longer produces; area ids changed in the release that split a dominant `src/` into its feature directories), plan briefs every area, says so under `partitionChanged` and in its findings, and finish and render merge without `--areas`, so no node is dropped and user fields are kept. Issues, only with `--issues`: the reviewer brief lists the touched ids, so it re-reviews those anchors only, and the issues step merges into the existing overlay.
+say so. When the previous model was built with another partition (its `meta.coverage` names an area the prescan no longer produces; area ids changed in the release that split a dominant `src/` into its feature directories), that alone briefs nothing and plan says so in its findings: with no changed file the previous areas are carried over and the update goes straight to finish and render; with changed files only the areas owning them are briefed, mapped through the previous model's coverage when the area names differ, so merge replaces what those areas owned and no node is dropped and user fields are kept. Issues, only with `--issues`: the reviewer brief lists the touched ids, so it re-reviews those anchors only, and the issues step merges into the existing overlay.
 
 ## What the driver runs
 
@@ -376,8 +376,8 @@ A run without `--repo` does not check evidence; the driver always passes it.
   sequences, so the agent confirms flows and writes views within 12 targeted reads.
 - **The reviewer** receives the model and its brief, makes each catalogue pattern's targeted reads the brief lists,
   then at most 12 more reads only to confirm a specific claim.
-- **Update touches only affected areas**; it never re-explores the whole repo, except when the partition changed since
-  the previous model (then every area is briefed once).
+- **Update touches only affected areas**; it never re-explores the whole repo, and a changed partition alone briefs
+  nothing: the previous areas are carried over, and only the areas owning a changed file are briefed.
 - **The ledger is the driver's.** Explorer, synthesizer and reviewer tokens reach it as `--usage` pairs; you never
   record a row yourself. It shows what the completion lines reported, not your own context, which
   `scripts/cost-profile.mjs` measures from the session transcript.

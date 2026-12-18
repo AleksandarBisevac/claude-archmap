@@ -375,3 +375,13 @@ test('s17 the 12-turn and 80 K targets read the orchestrator turns and max conte
   const over = [...RECORDED_ORCHESTRATOR['eval 1 (build)'], [2, 16, 61444, 100], [2, 16, 61544, 100]];
   assert.deepEqual(within(profileOf(over)), { turns: 13, maxContext: 62902, ok: false });
 });
+
+// P23.9 changed the update of a changed partition: it briefs nothing by itself. SKILL.md must not keep the old rule.
+test('s18 SKILL.md does not name partitionChanged and does not say an update briefs every area when the partition changed', () => {
+  const flat = skill.replace(/\s+/g, ' ');
+  assert.ok(!flat.includes('partitionChanged'), 'plan no longer reports partitionChanged');
+  assert.doesNotMatch(flat, /(partition[^.]*briefs every area|briefs every area[^.]*partition|every area is briefed once)/i, 'a changed partition does not brief every area');
+  // the current rule: nothing changed -> previous areas carried over; changed files -> only their owning areas
+  assert.match(flat, /previous areas are carried over[^.]*finish and render/, 'with no changed file the update goes to finish and render');
+  assert.match(flat, /only the areas owning (them|a changed file) are briefed/, 'only the areas owning changed files are briefed');
+});
