@@ -1,5 +1,5 @@
 // layout/elk.mjs - the vendored elkjs (assets/viewer/elk.bundled.js), its options and the fresh layered layout of a graph.
-// Part of scripts/layout.mjs (the entry: the group states, layoutModel and the CLI); it never imports the entry.
+// Part of scripts/layout.mjs (the entry: layoutModel and the CLI; the group states are in group-state.mjs); it never imports the entry.
 
 import { createRequire } from 'node:module';
 import { byId, ZONE_PAD, section } from './geometry.mjs';

@@ -1,5 +1,5 @@
 // layout/er.mjs - the ER view: relation keys, port sides, the wide-ER wrap search over ELK, and the seeded entity layout.
-// Part of scripts/layout.mjs (the entry: the group states, layoutModel and the CLI); it never imports the entry.
+// Part of scripts/layout.mjs (the entry: layoutModel and the CLI; the group states are in group-state.mjs); it never imports the entry.
 
 import {
   isObj, byId, r2, NODE_GAP, GRID, entitySize, portY, overlaps, growAll, union, centre, near, seedRect,

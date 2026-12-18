@@ -1,6 +1,6 @@
 // layout/geometry.mjs - shared helpers, the sizes of nodes and entities, rectangles, the seed record, and the geometry of direct lines
 // (the sides and ports they join, what they enter, the tracks they share, the bow that keeps one clear).
-// Part of scripts/layout.mjs (the entry: the group states, layoutModel and the CLI); it never imports the entry.
+// Part of scripts/layout.mjs (the entry: layoutModel and the CLI; the group states are in group-state.mjs); it never imports the entry.
 
 export const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 export const byId = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);

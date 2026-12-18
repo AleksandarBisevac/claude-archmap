@@ -1,5 +1,5 @@
 // layout/lanes.mjs - detours that share a channel, set apart in lanes.
-// Part of scripts/layout.mjs (the entry: the group states, layoutModel and the CLI); it never imports the entry.
+// Part of scripts/layout.mjs (the entry: layoutModel and the CLI; the group states are in group-state.mjs); it never imports the entry.
 
 import { r2, LINE_CLEAR, PEER_GAP, hitsOf, TRACK_SHARE } from './geometry.mjs';
 import { DETOUR_STUB, DETOUR_LANE, CHANNEL_MARGIN, DETOUR_JOG, SHIFT_MAX, LANE_ROUNDS } from './routing.mjs';

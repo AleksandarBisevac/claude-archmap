@@ -248,13 +248,13 @@ notes and pinned positions. A SessionStart staleness hook prints one line when t
 otherwise), and `/archmap:check` gives the same answer as an exit code for CI.
 
 This repository carries its own map, built by its own skill (max profile, without `--issues`): it was
-built with `/archmap:build` at commit `8b60510`, after the 1.4.0 release; its agents' output was then merged once more, by script, with the fix of BUG-154-n05, which
-removed one false entity. Its evidence links to the cited lines on GitHub. Open
-[docs/architecture/archmap.html](docs/architecture/archmap.html) for the viewer, beside its model and layout in
-`docs/architecture/`. The model has these counts, as its build report lists
-them; it passed `validate.mjs --repo`. The figures are those of the committed-map row of the self-build table in
-[the evals README](skills/architecture-map/evals/README.md). From that commit on, the SessionStart staleness hook
-reports in this repository whenever the map falls behind HEAD, which is the hook working as designed.
+built with `/archmap:build` at commit `8b60510`, after the 1.4.0 release; its agents' output was then merged once more,
+by script, with the fix of BUG-154-n05, which removed one false entity. Its evidence links to the cited lines on GitHub.
+Open [docs/architecture/archmap.html](docs/architecture/archmap.html) for the viewer, beside its model and layout in
+`docs/architecture/`. The model has these counts, as its build report lists them; it passed `validate.mjs --repo`. The
+figures are those of the committed-map row of the self-build table in
+[the evals README](skills/architecture-map/evals/README.md). From that commit on, the SessionStart staleness hook reports
+in this repository whenever the map falls behind HEAD, which is the hook working as designed.
 
 | Nodes | Edges | Entities | Sequences | Views |
 | --- | --- | --- | --- | --- |

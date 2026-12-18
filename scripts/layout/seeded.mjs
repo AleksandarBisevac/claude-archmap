@@ -1,6 +1,6 @@
 // layout/seeded.mjs - the graph layout, fresh or seeded from a previous one: parking in free space, the zones' growth, the
 // orthogonal routes of moved edges, and the per-view layouts over a view's projection.
-// Part of scripts/layout.mjs (the entry: the group states, layoutModel and the CLI); it never imports the entry.
+// Part of scripts/layout.mjs (the entry: layoutModel and the CLI; the group states are in group-state.mjs); it never imports the entry.
 
 import {
   isObj, byId, r2, ZONE_PAD, NODE_GAP, GRID, nodeSize, overlaps, contains, growAll, growZone, union, centre, onBorder, section,

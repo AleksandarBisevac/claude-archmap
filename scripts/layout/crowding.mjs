@@ -1,5 +1,5 @@
 // layout/crowding.mjs - the one definition of a crowding: aggregated lines that share a track, and lines that run under a box.
-// Part of scripts/layout.mjs (the entry: the group states, layoutModel and the CLI); it never imports the entry.
+// Part of scripts/layout.mjs (the entry: layoutModel and the CLI; the group states are in group-state.mjs); it never imports the entry.
 
 import { bboxOf, bboxNear } from './geometry.mjs';
 import { BADGE_H, badgeWidth } from './badges.mjs';
