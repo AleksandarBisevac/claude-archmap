@@ -2923,13 +2923,34 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
   }
   const joined = (id) => joinedInto.get(id) ?? id;
   if (joinedInto.size) {
+    const repointed = new Set(); // ids of the edges that ran to or from a store joined away
     for (const [id, e] of [...edges].sort((a, b) => cmp(a[0], b[0]))) {
       const loop = joined(e.from) === joined(e.to);
+      if (joined(e.from) !== e.from || joined(e.to) !== e.to) repointed.add(id);
       e.from = joined(e.from);
       e.to = joined(e.to);
       if (!loop) continue;
       edges.delete(id);
+      repointed.delete(id);
       skipReason(areaOf(origin.edges, id), `self-loop after resolution: edge ${id} ran between two nodes of one database, "${e.from}"`);
+    }
+    // BUG-167: edges that now share from, to and type are one edge: the first id keeps its own fields and takes the
+    // evidence of the others (and async when any is), and one normalisation row names the edges folded into it.
+    const same = new Map();
+    for (const [id, e] of [...edges].sort((a, b) => cmp(a[0], b[0]))) {
+      const k = `${e.from}\u0000${e.type}\u0000${e.to}`;
+      if (!same.has(k)) same.set(k, []);
+      same.get(k).push(id);
+    }
+    for (const ids of [...same.values()].sort((a, b) => cmp(a[0], b[0]))) {
+      if (ids.length < 2 || !ids.some((id) => repointed.has(id))) continue;
+      const [keep, ...folded] = ids;
+      const edge = edges.get(keep);
+      edge.evidence = ids.map((id) => list(edges.get(id).evidence)).reduce(unionEvidence, []);
+      if (ids.some((id) => edges.get(id).async === true)) edge.async = true;
+      for (const id of folded) edges.delete(id);
+      for (let i = sources.length - 1; i >= 0; i--) if (isObj(sources[i]) && sources[i].area === 'merge' && sources[i].type === 'normalisation' && sources[i].edge === keep) sources.splice(i, 1);
+      sources.push({ area: 'merge', type: 'normalisation', edge: keep, merged: folded, note: `edges ${folded.join(', ')} folded into ${keep}: one edge per from, to and type after the stores were joined` });
     }
     for (const l of gen.platform.links) { l.from = joined(l.from); l.to = joined(l.to); }
     gen.platform.links = gen.platform.links.filter((l) => l.from !== l.to);

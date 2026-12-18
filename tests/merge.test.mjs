@@ -3650,3 +3650,28 @@ test('m57i three migration-table store nodes and a compose PostgreSQL store join
   rmSync(code.dir, { recursive: true, force: true });
   rmSync(repo.dir, { recursive: true, force: true });
 });
+
+// BUG-167-n05: edges that share from, to and type after a store join are one edge
+test('m57j deploy edges to three joined stores collapse to one edge carrying their evidence, with a normalisation row', async () => {
+  const repo = await shopRepo();
+  const frags = groupFrags(true);
+  const deploy = (id, to, lines) => ({ id, from: 'api', to, type: 'deploy', desc: `api deploys ${to}`, confidence: 'verified', evidence: ev('docker-compose.yml', lines) });
+  frags[0].edges = [
+    deploy('api-deploy-catalog', 'catalog-schema', '3-5'),
+    deploy('api-deploy-orders', 'orders-schema', '6-8'),
+    deploy('api-deploy-payments', 'payments-schema', '9-11'),
+  ];
+  const { model } = shopMerge(repo, { fragments: frags });
+  const [db] = databases(model);
+  assert.equal(databases(model).length, 1);
+  const deploys = model.edges.filter((e) => e.from === 'api' && e.to === db && e.type === 'deploy');
+  assert.equal(deploys.length, 1, deploys.map((e) => e.id).join());
+  assert.equal(model.edges.filter((e) => e.type === 'deploy').length, 1);
+  for (const lines of ['3-5', '6-8', '9-11']) assert.ok(deploys[0].evidence.some((x) => x.path === 'docker-compose.yml' && x.lines === lines), `keeps docker-compose.yml:${lines}`);
+  const row = model.meta.sources.find((s) => s.area === 'merge' && s.type === 'normalisation' && s.edge === deploys[0].id);
+  assert.ok(row, 'a normalisation row names the surviving edge');
+  assert.equal(row.merged.length, 2);
+  const keys = model.edges.map((e) => `${e.from}\u0000${e.type}\u0000${e.to}`);
+  assert.equal(new Set(keys).size, keys.length, 'one edge per from, to and type');
+  rmSync(repo.dir, { recursive: true, force: true });
+});

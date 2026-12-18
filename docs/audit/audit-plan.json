@@ -43074,9 +43074,23 @@
             "file": "scripts/merge.mjs:1377,2895",
             "issue": "The 'compose service node' is any joined store node that cites a compose database block. `cited` counts any overlap of a node's evidence with a block's lines. `members.find` then takes the first such node, and the survivor is first in `members`. A table-group node that cites the compose block (for example the mounted init-scripts lines) would be picked as the service. The survivor would then keep its own table-group title and role, which is the bug this task fixes. The diff has no case for it, and m57i's compose node owns no tables. The `cited` expression also copies the `block` test at lines 1337-1342 inline.",
             "resolution": "Prefer a compose-citing node that owns no tables (`!(owned.get(n.id) > 0)`). Fall back to the generic 'Database' title and role when every compose-citing node owns tables. Reuse the existing `block` predicate instead of repeating it, and add a case where a table owner cites the compose block."
+          },
+          {
+            "id": "P23-R40",
+            "severity": "low",
+            "file": "scripts/merge.mjs:2178-2190",
+            "issue": "The fold keeps the lowest-id edge's own fields and unions only `evidence` and `async`. `confidence` is not reconciled. If the lowest-id edge is `inferred` and a folded edge was `verified`, the survivor stays `inferred` while holding the verified edge's evidence. The reverse also happens: a `verified` survivor can absorb evidence from an `inferred` edge. No test covers mixed confidence. The task only asks for the evidence of the others, so this is a gap and not a contradiction.",
+            "resolution": "Decide the rule and pin it with a case. For example, the survivor takes the strongest confidence among the folded edges, or the folded edge's confidence is named in the normalisation note."
+          },
+          {
+            "id": "P23-R41",
+            "severity": "low",
+            "file": "tests/merge.test.mjs:3654-3677",
+            "issue": "m57j covers only explicit fragment `deploy` edges that all start from `api`. The bug's Actual also reports two `sql` edges from each repository. The fold runs before `deriveLayer`, and the test does not exercise sql edges or edges coming from several `from` nodes. Whether derived edges can still re-duplicate after the join is therefore not asserted. The test file has no test for edges that were already identical before the join and must stay untouched (the `repointed` guard).",
+            "resolution": "Add a case with sql edges from two repositories to the joined store. Add one with a pre-existing identical pair that has no re-pointed member, so the guard is pinned."
           }
         ],
-        "outcome": "[findings: 39 - 0 high, 3 med, 36 low; 10 with a recorded fix commit]"
+        "outcome": "[findings: 41 - 0 high, 3 med, 38 low; 10 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -50118,7 +50132,7 @@
         {
           "id": "P23.20-n05",
           "title": "Fix BUG-166-n05: a joined database node is titled and described as the database",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "scripts/merge.mjs",
@@ -50142,14 +50156,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "61cd5bb9f440",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches scripts/merge.mjs, tests/merge.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P23.20-n05 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-18T20:51:13Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-18T20:59:49Z",
+          "verifiedBy": [
+            "tests/merge.test.mjs: three migration-table store nodes and a compose PostgreSQL store join into one node titled and described as the database, not as one table group"
+          ],
           "bugId": "BUG-166-n05",
           "notes": [
             {
@@ -50253,17 +50269,17 @@
                 "ms": 24298,
                 "round": 1,
                 "startedAt": "2026-12-18T20:59:16Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit 61cd5bb9f440",
+                "kind": "commit",
+                "ms": 782,
+                "startedAt": "2026-12-18T20:59:47Z"
               }
             ],
             "firstStartedAt": "2026-12-18T20:51:13Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-18T20:51:13Z",
-            "dirtyPaths": 2,
-            "record": "70af24ed99652cdbcf3321a68b07ed15"
-          },
           "sessions": [
             {
               "role": "writer",
@@ -50485,12 +50501,23 @@
                 "returnDigest": "sha256:edfb90c2757508b7ed6eb25a901f4ba64d0cc0a14c27c087e09812b23710e082"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "61cd5bb9f440",
+            "at": "2026-12-18T20:59:49Z"
+          },
+          "redFirst": {
+            "at": "2026-12-18T20:59:10Z",
+            "basis": "tests/merge.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+            "head": "794ee9bc1083286665e7cb781d551ad064bfdbce",
+            "status": "could-not-prove"
           }
         },
         {
           "id": "P23.21-n05",
           "title": "Fix BUG-167-n05: one edge per from, to and type after a store join",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "scripts/merge.mjs",
@@ -50512,14 +50539,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-18T20:59:51Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-167-n05",
@@ -50552,8 +50579,321 @@
             {
               "at": "2026-12-18T20:51:05Z",
               "text": "Found in the rebuilt demo map of tests/fixtures/repos/bookshop (headless /archmap:build --profile max at 794ee9b): the db explorer made catalog-schema, orders-schema and payments-schema stores, the root explorer a postgres store; merge joined them into catalog-schema (title 'Catalog schema'), left 8 deploy edges compose-stack -> catalog-schema and 2 sql edges per repository, and made a compose service node 'api' beside the src explorer's app 'api-server'. The repro can be built from the fixture's files."
+            },
+            {
+              "at": "2026-12-18T20:59:53Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-18T20:59:51Z over scope a376c0d71472"
+            },
+            {
+              "at": "2026-12-18T21:03:04Z",
+              "text": "writer session 05589d42-8555-49ec-8b31-da38e4dafa5e round 0: total_cost_usd=0.28834479999999996 (from its own result; stream P23.21-n05.writer.20261218T205954Z.59751.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T21:07:11Z",
+              "text": "drive mark: measured for the start of 2026-12-18T20:59:51Z: \"2026-12-18T21:07:09Z.d9e3fa:sha256-4d55b7b19b301dc71a6404af2580a0aa\""
+            },
+            {
+              "at": "2026-12-18T21:07:14Z",
+              "text": "drive mark: measured for the start of 2026-12-18T20:59:51Z: \"2026-12-18T21:07:12Z.e23d9b:sha256-1d9e22533a9f104786dec704144da37d\""
+            },
+            {
+              "at": "2026-12-18T21:07:19Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-18T20:59:51Z over round {\"at\":\"2026-12-18T21:07:17Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-18T21:07:52Z",
+              "text": "reviewer session e1c1ca8d-69f8-4302-b9b6-dc70f4c9d8b9 round 0: total_cost_usd=0.20883150000000003 (from its own result; stream P23.21-n05.reviewer.20261218T210721Z.81247.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
             }
-          ]
+          ],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.21-n05.20261218T205951Z.0.jsonl",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T20:59:54Z"
+              },
+              {
+                "basis": "durationMs in session record P23.21-n05.20261218T205951Z.0.jsonl",
+                "kind": "writer",
+                "ms": 186965,
+                "round": 1,
+                "startedAt": "2026-12-18T20:59:54Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T21:03:06Z",
+                "ms": 421,
+                "basis": "selectionMs in run 2026-12-18T21:07:09Z.d9e3fa's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T21:07:09Z.d9e3fa"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T21:03:07Z",
+                "ms": 241947,
+                "basis": "durationMs in run 2026-12-18T21:07:09Z.d9e3fa's record (run-test-gate --record)",
+                "runId": "2026-12-18T21:07:09Z.d9e3fa"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> start of run 2026-12-18T21:07:09Z.d9e3fa",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T21:03:06Z"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.21-n05.20261218T205951Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-18T21:07:20Z"
+              },
+              {
+                "basis": "durationMs in session record P23.21-n05.20261218T205951Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 28729,
+                "round": 1,
+                "startedAt": "2026-12-18T21:07:21Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-18T20:59:51Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-18T20:59:51Z",
+            "dirtyPaths": 2,
+            "record": "5fab15737ed396f1f47bc3007d5d1c71"
+          },
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261218T205951Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "05589d42-8555-49ec-8b31-da38e4dafa5e",
+              "record": ".claude/state/sessions/drive/P23.21-n05.20261218T205951Z.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.28834479999999996,
+              "stream": ".claude/state/sessions/P23.21-n05.writer.20261218T205954Z.59751.jsonl",
+              "head": "61cd5bb9f440b64f87083926a5f740e37a30ef83",
+              "startedAt": "2026-12-18T20:59:54Z",
+              "ms": 186965
+            },
+            {
+              "role": "reviewer",
+              "start": "20261218T205951Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "e1c1ca8d-69f8-4302-b9b6-dc70f4c9d8b9",
+              "record": ".claude/state/sessions/drive/P23.21-n05.20261218T205951Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.20883150000000003,
+              "stream": ".claude/state/sessions/P23.21-n05.reviewer.20261218T210721Z.81247.jsonl",
+              "head": "61cd5bb9f440b64f87083926a5f740e37a30ef83",
+              "startedAt": "2026-12-18T21:07:21Z",
+              "ms": 28729
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-18T21:07:12Z.e23d9b",
+            "status": "passed",
+            "durationMs": 137,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no command ran, so nothing here counted a check",
+              "treeMutated": null,
+              "treeBasis": "no command ran, so the tree was not bracketed",
+              "coverage": null,
+              "coverageBasis": "no command ran, so no runner named a path here; the run named above is where that question was asked"
+            },
+            "banners": [],
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:4a87e65d7405930a9d53f67c4b8b8004fd6fa453adbc4cafccc9c2874b57d825",
+            "verdictSource": "reused",
+            "reusedFrom": {
+              "runId": "2026-12-18T21:07:09Z.d9e3fa",
+              "ts": "2026-12-18T21:07:09Z",
+              "status": "passed"
+            },
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+            "selectionMs": 0,
+            "at": "2026-12-18T21:07:12Z",
+            "machine": "this run had the machine to itself",
+            "repeatedRun": {
+              "runId": "2026-12-18T21:07:09Z.d9e3fa",
+              "startedAt": "2026-12-18T21:03:07Z",
+              "durationMs": 241947,
+              "selectionMs": 421,
+              "status": "passed",
+              "failed": [],
+              "reuseKey": "1:sha256:4a87e65d7405930a9d53f67c4b8b8004fd6fa453adbc4cafccc9c2874b57d825",
+              "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+              "gateSource": "task",
+              "banners": [],
+              "machine": "this run had the machine to itself",
+              "launch": "2026-12-18T21:03:06Z-431775a0",
+              "gateReach": {
+                "gaps": [
+                  {
+                    "path": "scripts/merge.mjs",
+                    "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                    "suites": [
+                      "tests/fixtures/e2e/fragments/books.json",
+                      "tests/fixtures/e2e/fragments/express.json",
+                      "tests/fixtures/e2e/fragments/queues.json",
+                      "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                      "tests/fixtures/e2e/pipeline/fragments/root.json",
+                      "tests/fixtures/e2e/pipeline/fragments/src.json",
+                      "tests/fixtures/e2e/synth.json",
+                      "tests/fixtures/e2e/update/books.json"
+                    ]
+                  },
+                  {
+                    "path": "tests/merge.test.mjs",
+                    "why": "the affected-test derivation cannot say which suite reaches it",
+                    "suites": [],
+                    "cause": "unrecognised: no arm reads tests/merge.test.mjs - no related listing answered for it, and it is not Python,  [truncated]"
+                  }
+                ]
+              },
+              "observations": {
+                "ranTotal": null,
+                "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+                "treeMutated": [],
+                "treeBasis": "git described the tree before and after",
+                "coverage": [
+                  "scripts/merge.mjs"
+                ],
+                "coverageBasis": "the runner named 166 path(s); the work under test declares 2 file(s); 2 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 156 more; declared but not named by the run: tests/merge.test.mjs; breadth: the run named 17 suite path(s) and this task declares 2 file(s), and 17 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/bench/layout.bench.mjs, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json and 12 more) - this gate asks more than the task changed; that is reported, not refused"
+              },
+              "recorderHeld": true,
+              "via": "cli",
+              "attempt": 1,
+              "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+              "at": "2026-12-18T21:07:09Z",
+              "testedState": {
+                "head": "61cd5bb",
+                "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+                "scopeDigest": "sha256:99c5971142bcdd5cf6e1b83244d8d712c5fb3fe50bf829ff3438f69e1af57e85",
+                "scopeBasis": "2 declared file(s); 2 read, 0 missing",
+                "scopeListDigest": "sha256:9ee576f00dd39c9609f88f9b98e51d663ce5cee261ca3d25710860e6cb2237ac",
+                "dirtyDigest": "sha256:989ec9ffb1365323cc9c5123c417c4af750376cf7ac022376cbabf94ac13f78d",
+                "dirtyBasis": "git described the tree before the run; 4 dirty path(s)"
+              },
+              "steps": [
+                {
+                  "name": "test",
+                  "exit": 0,
+                  "ran": null,
+                  "measured": "not-knowable",
+                  "durationMs": 241888,
+                  "suiteReader": "none",
+                  "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+                }
+              ]
+            },
+            "sharedWithRepeated": [
+              "gateReach",
+              "steps"
+            ],
+            "replacedLaunches": [
+              {
+                "runId": "2026-12-18T21:07:09Z.d9e3fa",
+                "launch": "2026-12-18T21:03:06Z-431775a0",
+                "status": "passed",
+                "at": "2026-12-18T21:07:09Z"
+              }
+            ]
+          },
+          "testEvidence": {
+            "runId": "2026-12-18T21:07:12Z.e23d9b",
+            "status": "passed",
+            "at": "2026-12-18T21:07:12Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-18T20:59:51Z",
+            "round": 1,
+            "at": "2026-12-18T21:07:17Z",
+            "scopeDigest": "sha256:99c5971142bcdd5cf6e1b83244d8d712c5fb3fe50bf829ff3438f69e1af57e85",
+            "scope": [
+              "scripts/merge.mjs",
+              "tests/merge.test.mjs"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches scripts/merge.mjs, tests/merge.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P23.21-n05 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [
+                "tests/merge.test.mjs: deploy edges to three joined stores collapse to one edge carrying their evidence, with a normalisation row"
+              ],
+              "redFirst": {
+                "at": "2026-12-18T21:07:15Z",
+                "basis": "tests/merge.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+                "head": "61cd5bb9f440b64f87083926a5f740e37a30ef83",
+                "status": "could-not-prove"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:50d4fd77a9d677c856692a78ebd184d6688a9f059e0d5c2ce6eabc7c069c5e97\",\"dirtyDigest\":\"sha256:70208cf363119b5566bf0158ec30f787d47538faac470404c13d325b8fffebdf\",\"dirtyPaths\":{\"scripts/merge.mjs\":\"cf312bfbb03f2c68\",\"tests/merge.test.mjs\":\"5f08db4bbdc61713\"},\"head\":\"61cd5bb\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/merge.mjs\",\"tests/merge.test.mjs\"],\"scopeDigest\":\"sha256:99c5971142bcdd5cf6e1b83244d8d712c5fb3fe50bf829ff3438f69e1af57e85\",\"v\":2}",
+              "writerClaim": "Merge now keeps one edge per from, to and type after a store join. The new test fails on the old `scripts/merge.mjs` and passes on the fix. All 137 tests in `tests/merge.test.mjs` pass. `tests/golden.test.mjs` and `tests/pipeline.test.mjs` also pass (74 tests). I did not run the full gate.\n\n**The fix** is in `scripts/merge.mjs`, in the block after the join re-points edges (around line 2926).\n- **Which edges collapse:** only groups that contain at least one re-pointed edge. Edges that were already identical before the join are left alone.\n- **What the survivor takes:** the lowest id in the group keeps its own fields. It gets the union of the others' evidence, and `async` if any of them had it.\n- **Normalisation row:** `{area:'merge', type:'normalisation', edge:<kept id>, merged:[folded ids], note}`. Any older row for the same kept edge is replaced.\n\n**Dependants**\n- `scripts/pipeline.mjs` (import): still correct. It imports merge and the exported API is unchanged.\n- `tests/golden.test.mjs` (import): still correct. It passes unchanged.\n- `tests/merge.test.mjs` (import): changed. I added test `m57j` and nothing else.\n- `docs/architecture/architecture.model.json` (path): still correct. I did not regenerate it, and the change only affects models where a store join leaves duplicate edges.\n- `docs/architecture/archmap.html` (path): still correct, for the same reason.\n- `tests/pipeline.test.mjs` (path): still correct. It passes unchanged.\n- `skills/architecture-map/evals/README.md` (path): still correct. It only names the file.\n- `assets/viewer/viewer.js` (basename): still correct. The viewer reads the model, and the model schema is unchanged.\n- For `tests/merge.test.mjs`:\n  - `docs/architecture/architecture.model.json`, `docs/architecture/archmap.html`, `docs/roadmap.md` and `docs/architecture/architecture.files.json`: still correct. They only name the test file.\n  - `tests/e2e.test.mjs` (basename): still correct. It does not depend on the new test.\n\n**Findings:** none beyond BUG-167-n05 itself.\n\n{\"1\": {\"delivered\": true, \"file\": \"tests/merge.test.mjs\", \"line\": 3703}}",
+              "diffPaths": [
+                "scripts/merge.mjs",
+                "tests/merge.test.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [
+                "tests/merge.test.mjs: deploy edges to three joined stores collapse to one edge carrying their evidence, with a normalisation row - no case id bound (`casesAdded[0]` is absent or not an id)"
+              ],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-18T20:59:51Z",
+            "at": "2026-12-18T21:07:54Z",
+            "return": {
+              "findings": [
+                {
+                  "id": 1,
+                  "severity": "low",
+                  "file": "scripts/merge.mjs:2178-2190",
+                  "issue": "The fold keeps the lowest-id edge's own fields and unions only `evidence` and `async`. `confidence` is not reconciled. If the lowest-id edge is `inferred` and a folded edge was `verified`, the survivor stays `inferred` while holding the verified edge's evidence. The reverse also happens: a `verified` survivor can absorb evidence from an `inferred` edge. No test covers mixed confidence. The task only asks for the evidence of the others, so this is a gap and not a contradiction.",
+                  "resolution": "Decide the rule and pin it with a case. For example, the survivor takes the strongest confidence among the folded edges, or the folded edge's confidence is named in the normalisation note."
+                },
+                {
+                  "id": 2,
+                  "severity": "low",
+                  "file": "tests/merge.test.mjs:3654-3677",
+                  "issue": "m57j covers only explicit fragment `deploy` edges that all start from `api`. The bug's Actual also reports two `sql` edges from each repository. The fold runs before `deriveLayer`, and the test does not exercise sql edges or edges coming from several `from` nodes. Whether derived edges can still re-duplicate after the join is therefore not asserted. The test file has no test for edges that were already identical before the join and must stay untouched (the `repointed` guard).",
+                  "resolution": "Add a case with sql edges from two repositories to the joined store. Add one with a pre-existing identical pair that has no re-pointed member, so the guard is pinned."
+                }
+              ],
+              "preExisting": [],
+              "intent": {
+                "answer": "matches",
+                "note": "Task clause: \"One edge per from, to and type after the join, carrying the evidence of the others, with a normalisation row\". The diff does this in the `joinedInto.size` block. It records `repointed` edge ids, then groups the edges by from, type and to. For any group with at least one re-pointed edge, the lowest id survives. `evidence` is unioned and `async` is set if any member had it. The folded edges are deleted, and one `{area:'merge', type:'normalisation', edge, merged, note}` row is pushed. Any older row for the same edge is replaced first. I read the code in context. The new test m57j passes when I ran it once. The executor's outcome says this, and its dependants list is accurate: the merge exports are unchanged, and no edge id is referenced from sequences, views or `validate.mjs`. The model schema gains only one more `normalisation` row shape, with `edge` and `merged` fields, which validate accepts (m57j runs through `shopMerge`, which asserts no findings). The executor's `outcome` text is a generic drive-filed line. The `writerClaim` says the test fails on the old code, but no red run is recorded. Its 'around line 2926' also does not match the diff, where the fold sits near line 2178. This is minor.",
+                "missing": [
+                  "casesAdded id for the one tests.add entry (named by the drive as a gap)"
+                ],
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "The executor's filed basis is verbatim: \"tests/merge.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths\". The writerClaim says it failed on the old code, but no command or exit code is recorded. I did not stash or revert the fix to check.",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate is the single command `node --test --test-reporter=./tests/audit-reporter.mjs`. It runs the whole project's test files, so the question does not reach a bounded selection."
+              },
+              "verdict": "findings",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-18T20:59:51Z",
+                "round": 1,
+                "tag": "2026-12-18T20:59:51Z round 1 sha256:5fad0e78a1527d1dd7333b1384ef829954eafa19e2289cdb40d6fe4877e5249c",
+                "returnDigest": "sha256:b53897210adf2bce5d42cc5f9aa8c589e6246c70738a96f21f4f661a8803371f"
+              }
+            }
+          }
         },
         {
           "id": "P23.22-n05",
@@ -56359,7 +56699,7 @@
     {
       "id": "BUG-166-n05",
       "title": "A joined database node keeps the title and role of one table group",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "med",
       "reportedAt": "2026-12-18T20:50:30Z",
       "reportedBy": null,
@@ -56372,7 +56712,7 @@
         "tests/merge.test.mjs"
       ],
       "taskId": "P23.20-n05",
-      "fixedIn": null,
+      "fixedIn": "61cd5bb9f440",
       "notes": null
     },
     {
