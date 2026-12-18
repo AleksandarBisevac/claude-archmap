@@ -2174,6 +2174,31 @@ test('m35 compose services become nodes with paths and evidence, and depends_on 
   }
 });
 
+// BUG-168-n05: a compose service is matched to the app node it runs, not made again beside it
+const runsSlices = (compose = ['api']) => [{
+  area: 'root',
+  images: [{ base: 'node:22-alpine', stages: 1, ports: [], command: 'node src/api/server.ts', entrypoint: 'src/api/server.ts', file: 'Dockerfile', line: 2, lines: '2-10' }],
+  services: compose.map((name, i) => ({
+    name, build: { context: '.', dockerfile: 'Dockerfile' }, ports: [], volumes: [], dependsOn: [], envKeys: [], file: 'docker-compose.yml', line: 3 + i * 5, lines: `${3 + i * 5}-${6 + i * 5}`,
+  })),
+}];
+const runsFrag = (extra = {}) => frag('root', { coverage: ['*'], nodes: [node('api-server', { kind: 'app', paths: ['src/api/**'], evidence: ev('src/api/server.ts', '1-20'), ...extra })] });
+
+test('m35d a compose service built from a Dockerfile that runs an explorer\'s app entry point makes no second node', () => {
+  const { model } = merge({ fragments: [runsFrag()], extracts: runsSlices(), meta: META });
+  assert.equal(validate(model).ok, true, JSON.stringify(validate(model).findings));
+  assert.deepEqual(model.nodes.map((n) => n.id), ['api-server'], `one node for the API: ${JSON.stringify(model.nodes.map((n) => n.id))}`);
+  // the entry point may be cited rather than covered by the paths
+  const cites = merge({ fragments: [runsFrag({ paths: ['src/api/handlers/**'] })], extracts: runsSlices(), meta: META }).model;
+  assert.deepEqual(cites.nodes.map((n) => n.id), ['api-server'], 'cited entry point');
+  // a Dockerfile two services build may be run with either command: no match is guessed from it
+  const two = merge({ fragments: [runsFrag()], extracts: runsSlices(['api', 'worker']), meta: META }).model;
+  assert.deepEqual(two.nodes.map((n) => n.id).sort(), ['api', 'api-server', 'worker']);
+  // an app node that does not run the entry point is left alone, and the service is made
+  const other = merge({ fragments: [runsFrag({ paths: ['src/web/**'], evidence: ev('src/web/main.ts', '1') })], extracts: runsSlices(), meta: META }).model;
+  assert.deepEqual(other.nodes.map((n) => n.id).sort(), ['api', 'api-server']);
+});
+
 test('m35b dbt models and sources become nodes and ref() and source() lineage becomes lineage edges from the upstream to the model, cited at the call', async () => {
   const { model } = await platformModel('data-platform');
   const slices = await platformSlices('data-platform');

@@ -830,6 +830,20 @@ function makePlatformNodes({ nodes, slices, zoneId }) {
   // --- containers: a compose service is a node (its Dockerfile cited with it), a Dockerfile no service builds a node of its own
   const images = rows('images');
   const services = rows('services');
+  // BUG-168: a service that no node is named for or cites is matched to the app node it runs: the entry point of the
+  // Dockerfile it builds, when that app node (level 2, kind app or service) cites that file or has it in its paths. A
+  // Dockerfile several services build is not used: each may override the command, so the entry point names none of them.
+  const builders = new Map();
+  for (const s of services) if (isObj(s.build) && typeof s.build.dockerfile === 'string') builders.set(s.build.dockerfile, (builders.get(s.build.dockerfile) ?? 0) + 1);
+  const runsApp = (s) => {
+    const dockerfile = isObj(s.build) ? s.build.dockerfile : null;
+    const entry = typeof dockerfile === 'string' && builders.get(dockerfile) === 1 ? images.find((i) => i.file === dockerfile)?.entrypoint : null;
+    if (typeof entry !== 'string' || !entry) return null;
+    const runs = existing.filter((n) =>
+      Number(n.level) === 2 && ['app', 'service'].includes(kindOf(n)) &&
+      (list(n.evidence).some((e) => isObj(e) && e.path === entry) || matchAny(list(n.paths).filter((g) => typeof g === 'string'), entry)));
+    return runs.length === 1 ? runs[0].id : null; // two nodes run it: the entry point does not say which
+  };
   const built = new Set();
   const serviceNode = new Map(); // `<compose dir>\0<name>` -> node id
   for (const s of services) {
@@ -838,7 +852,7 @@ function makePlatformNodes({ nodes, slices, zoneId }) {
     const build = isObj(s.build) ? s.build : null;
     const context = typeof build?.context === 'string' && build.context !== '.' && !build.context.startsWith('..') ? build.context.replace(/\/+$/, '') : null;
     const paths = context ? [`${context}/**`] : [];
-    const found = find({ kinds: SERVICE_LIKE, names: [slug(s.name)], row: s, paths });
+    const found = find({ kinds: SERVICE_LIKE, names: [slug(s.name)], row: s, paths }) ?? runsApp(s);
     if (found !== null) {
       serviceNode.set(key, found);
       if (typeof build?.dockerfile === 'string') built.add(build.dockerfile);

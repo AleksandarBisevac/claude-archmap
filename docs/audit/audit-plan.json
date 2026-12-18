@@ -43088,9 +43088,23 @@
             "file": "tests/merge.test.mjs:3654-3677",
             "issue": "m57j covers only explicit fragment `deploy` edges that all start from `api`. The bug's Actual also reports two `sql` edges from each repository. The fold runs before `deriveLayer`, and the test does not exercise sql edges or edges coming from several `from` nodes. Whether derived edges can still re-duplicate after the join is therefore not asserted. The test file has no test for edges that were already identical before the join and must stay untouched (the `repointed` guard).",
             "resolution": "Add a case with sql edges from two repositories to the joined store. Add one with a pre-existing identical pair that has no re-pointed member, so the guard is pinned."
+          },
+          {
+            "id": "P23-R42",
+            "severity": "low",
+            "file": "scripts/merge.mjs:780-786",
+            "issue": "Cosmetic: the doc comment of makePlatformNodes lists how an explorer node is matched (same id or title, cited block, paths). It does not mention the new fallback that matches a service to the app node running its Dockerfile's entry point. The rule is described only in the inline BUG-168 comment.",
+            "resolution": "Add a clause to the function doc comment. Batch it into the phase's cosmetic cleanup task."
+          },
+          {
+            "id": "P23-R43",
+            "severity": "low",
+            "file": "scripts/merge.mjs:838-845",
+            "issue": "The entry point is the path as written in the Dockerfile, not resolved against the build context or WORKDIR. It is compared exactly with node evidence or paths, which are repo-relative. A service built from a subdirectory Dockerfile whose entry is `src/server.ts` could match an unrelated root-level app node that cites `src/server.ts`. The other direction is safe: a mismatch falls back to the old behaviour of making the service. The risk is narrow, and the single-builder and single-match guards limit it. No test covers a subdirectory Dockerfile.",
+            "resolution": "Either resolve the entry against the build context, or add a test pinning the intended behaviour for a Dockerfile in a subdirectory."
           }
         ],
-        "outcome": "[findings: 41 - 0 high, 3 med, 38 low; 10 with a recorded fix commit]"
+        "outcome": "[findings: 43 - 0 high, 3 med, 40 low; 10 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -50517,7 +50531,7 @@
         {
           "id": "P23.21-n05",
           "title": "Fix BUG-167-n05: one edge per from, to and type after a store join",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "scripts/merge.mjs",
@@ -50541,14 +50555,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "338dffe55d8f",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches scripts/merge.mjs, tests/merge.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P23.21-n05 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-18T20:59:51Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-18T21:07:58Z",
+          "verifiedBy": [
+            "tests/merge.test.mjs: deploy edges to three joined stores collapse to one edge carrying their evidence, with a normalisation row"
+          ],
           "bugId": "BUG-167-n05",
           "notes": [
             {
@@ -50652,17 +50668,17 @@
                 "ms": 28729,
                 "round": 1,
                 "startedAt": "2026-12-18T21:07:21Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit 338dffe55d8f",
+                "kind": "commit",
+                "ms": 789,
+                "startedAt": "2026-12-18T21:07:57Z"
               }
             ],
             "firstStartedAt": "2026-12-18T20:59:51Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-18T20:59:51Z",
-            "dirtyPaths": 2,
-            "record": "5fab15737ed396f1f47bc3007d5d1c71"
-          },
           "sessions": [
             {
               "role": "writer",
@@ -50893,12 +50909,23 @@
                 "returnDigest": "sha256:b53897210adf2bce5d42cc5f9aa8c589e6246c70738a96f21f4f661a8803371f"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "338dffe55d8f",
+            "at": "2026-12-18T21:07:58Z"
+          },
+          "redFirst": {
+            "at": "2026-12-18T21:07:15Z",
+            "basis": "tests/merge.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+            "head": "61cd5bb9f440b64f87083926a5f740e37a30ef83",
+            "status": "could-not-prove"
           }
         },
         {
           "id": "P23.22-n05",
           "title": "Fix BUG-168-n05: a compose service is matched to the app node it runs",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "scripts/merge.mjs",
@@ -50920,14 +50947,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-18T21:08:00Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-168-n05",
@@ -50960,8 +50987,319 @@
             {
               "at": "2026-12-18T20:51:08Z",
               "text": "Found in the rebuilt demo map of tests/fixtures/repos/bookshop (headless /archmap:build --profile max at 794ee9b): the db explorer made catalog-schema, orders-schema and payments-schema stores, the root explorer a postgres store; merge joined them into catalog-schema (title 'Catalog schema'), left 8 deploy edges compose-stack -> catalog-schema and 2 sql edges per repository, and made a compose service node 'api' beside the src explorer's app 'api-server'. The repro can be built from the fixture's files."
+            },
+            {
+              "at": "2026-12-18T21:08:02Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-18T21:08:00Z over scope 7751fbdc3a72"
+            },
+            {
+              "at": "2026-12-18T21:11:45Z",
+              "text": "writer session 8339a2fe-cb11-4da0-8429-cb8d134e9d6e round 0: total_cost_usd=0.39801 (from its own result; stream P23.22-n05.writer.20261218T210804Z.82303.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T21:15:53Z",
+              "text": "drive mark: measured for the start of 2026-12-18T21:08:00Z: \"2026-12-18T21:15:50Z.57de01:sha256-1fc6b6e2e71cab528990a788f6c3dad9\""
+            },
+            {
+              "at": "2026-12-18T21:15:56Z",
+              "text": "drive mark: measured for the start of 2026-12-18T21:08:00Z: \"2026-12-18T21:15:54Z.343686:sha256-c16d037a5d497e2f62310f86bf9e628d\""
+            },
+            {
+              "at": "2026-12-18T21:16:01Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-18T21:08:00Z over round {\"at\":\"2026-12-18T21:15:59Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-18T21:16:49Z",
+              "text": "reviewer session e8724277-6e36-42f3-a201-1e9ce3023cb0 round 0: total_cost_usd=0.10754 (from its own result; stream P23.22-n05.reviewer.20261218T211602Z.46405.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
             }
-          ]
+          ],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.22-n05.20261218T210800Z.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-18T21:08:03Z"
+              },
+              {
+                "basis": "durationMs in session record P23.22-n05.20261218T210800Z.0.jsonl",
+                "kind": "writer",
+                "ms": 218472,
+                "round": 1,
+                "startedAt": "2026-12-18T21:08:04Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T21:11:47Z",
+                "ms": 420,
+                "basis": "selectionMs in run 2026-12-18T21:15:50Z.57de01's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T21:15:50Z.57de01"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T21:11:48Z",
+                "ms": 242289,
+                "basis": "durationMs in run 2026-12-18T21:15:50Z.57de01's record (run-test-gate --record)",
+                "runId": "2026-12-18T21:15:50Z.57de01"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> start of run 2026-12-18T21:15:50Z.57de01",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T21:11:47Z"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.22-n05.20261218T210800Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T21:16:02Z"
+              },
+              {
+                "basis": "durationMs in session record P23.22-n05.20261218T210800Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 43587,
+                "round": 1,
+                "startedAt": "2026-12-18T21:16:02Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-18T21:08:00Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-18T21:08:00Z",
+            "dirtyPaths": 2,
+            "record": "93b085393083ada6cdf84f20b8247ff4"
+          },
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261218T210800Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "8339a2fe-cb11-4da0-8429-cb8d134e9d6e",
+              "record": ".claude/state/sessions/drive/P23.22-n05.20261218T210800Z.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.39801,
+              "stream": ".claude/state/sessions/P23.22-n05.writer.20261218T210804Z.82303.jsonl",
+              "head": "338dffe55d8fbd5b2da366d13aec43734689e766",
+              "startedAt": "2026-12-18T21:08:04Z",
+              "ms": 218472
+            },
+            {
+              "role": "reviewer",
+              "start": "20261218T210800Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "e8724277-6e36-42f3-a201-1e9ce3023cb0",
+              "record": ".claude/state/sessions/drive/P23.22-n05.20261218T210800Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.10754,
+              "stream": ".claude/state/sessions/P23.22-n05.reviewer.20261218T211602Z.46405.jsonl",
+              "head": "338dffe55d8fbd5b2da366d13aec43734689e766",
+              "startedAt": "2026-12-18T21:16:02Z",
+              "ms": 43587
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-18T21:15:54Z.343686",
+            "status": "passed",
+            "durationMs": 140,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no command ran, so nothing here counted a check",
+              "treeMutated": null,
+              "treeBasis": "no command ran, so the tree was not bracketed",
+              "coverage": null,
+              "coverageBasis": "no command ran, so no runner named a path here; the run named above is where that question was asked"
+            },
+            "banners": [],
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:5f7af97974bdfa2394f6a160e70128ace2da4bfa24022ef6b975b8c99c3655a8",
+            "verdictSource": "reused",
+            "reusedFrom": {
+              "runId": "2026-12-18T21:15:50Z.57de01",
+              "ts": "2026-12-18T21:15:50Z",
+              "status": "passed"
+            },
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+            "selectionMs": 0,
+            "at": "2026-12-18T21:15:54Z",
+            "machine": "this run had the machine to itself",
+            "repeatedRun": {
+              "runId": "2026-12-18T21:15:50Z.57de01",
+              "startedAt": "2026-12-18T21:11:48Z",
+              "durationMs": 242289,
+              "selectionMs": 420,
+              "status": "passed",
+              "failed": [],
+              "reuseKey": "1:sha256:5f7af97974bdfa2394f6a160e70128ace2da4bfa24022ef6b975b8c99c3655a8",
+              "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+              "gateSource": "task",
+              "banners": [],
+              "machine": "this run had the machine to itself",
+              "launch": "2026-12-18T21:11:47Z-91fddbd4",
+              "gateReach": {
+                "gaps": [
+                  {
+                    "path": "scripts/merge.mjs",
+                    "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                    "suites": [
+                      "tests/fixtures/e2e/fragments/books.json",
+                      "tests/fixtures/e2e/fragments/express.json",
+                      "tests/fixtures/e2e/fragments/queues.json",
+                      "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                      "tests/fixtures/e2e/pipeline/fragments/root.json",
+                      "tests/fixtures/e2e/pipeline/fragments/src.json",
+                      "tests/fixtures/e2e/synth.json",
+                      "tests/fixtures/e2e/update/books.json"
+                    ]
+                  },
+                  {
+                    "path": "tests/merge.test.mjs",
+                    "why": "the affected-test derivation cannot say which suite reaches it",
+                    "suites": [],
+                    "cause": "unrecognised: no arm reads tests/merge.test.mjs - no related listing answered for it, and it is not Python,  [truncated]"
+                  }
+                ]
+              },
+              "observations": {
+                "ranTotal": null,
+                "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+                "treeMutated": [],
+                "treeBasis": "git described the tree before and after",
+                "coverage": [
+                  "scripts/merge.mjs"
+                ],
+                "coverageBasis": "the runner named 166 path(s); the work under test declares 2 file(s); 2 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 156 more; declared but not named by the run: tests/merge.test.mjs; breadth: the run named 17 suite path(s) and this task declares 2 file(s), and 17 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/bench/layout.bench.mjs, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json and 12 more) - this gate asks more than the task changed; that is reported, not refused"
+              },
+              "recorderHeld": true,
+              "via": "cli",
+              "attempt": 1,
+              "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+              "at": "2026-12-18T21:15:50Z",
+              "testedState": {
+                "head": "338dffe",
+                "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+                "scopeDigest": "sha256:cee8a75d441426a7115d6ccb2f072ca5a37b73700109b450d415fa7f7e445ee5",
+                "scopeBasis": "2 declared file(s); 2 read, 0 missing",
+                "scopeListDigest": "sha256:9ee576f00dd39c9609f88f9b98e51d663ce5cee261ca3d25710860e6cb2237ac",
+                "dirtyDigest": "sha256:989ec9ffb1365323cc9c5123c417c4af750376cf7ac022376cbabf94ac13f78d",
+                "dirtyBasis": "git described the tree before the run; 4 dirty path(s)"
+              },
+              "steps": [
+                {
+                  "name": "test",
+                  "exit": 0,
+                  "ran": null,
+                  "measured": "not-knowable",
+                  "durationMs": 242230,
+                  "suiteReader": "none",
+                  "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+                }
+              ]
+            },
+            "sharedWithRepeated": [
+              "gateReach",
+              "steps"
+            ],
+            "replacedLaunches": [
+              {
+                "runId": "2026-12-18T21:15:50Z.57de01",
+                "launch": "2026-12-18T21:11:47Z-91fddbd4",
+                "status": "passed",
+                "at": "2026-12-18T21:15:50Z"
+              }
+            ]
+          },
+          "testEvidence": {
+            "runId": "2026-12-18T21:15:54Z.343686",
+            "status": "passed",
+            "at": "2026-12-18T21:15:54Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-18T21:08:00Z",
+            "round": 1,
+            "at": "2026-12-18T21:15:59Z",
+            "scopeDigest": "sha256:cee8a75d441426a7115d6ccb2f072ca5a37b73700109b450d415fa7f7e445ee5",
+            "scope": [
+              "scripts/merge.mjs",
+              "tests/merge.test.mjs"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches scripts/merge.mjs, tests/merge.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P23.22-n05 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [
+                "tests/merge.test.mjs: a compose service built from a Dockerfile that runs an explorer's app entry point makes no second node"
+              ],
+              "redFirst": {
+                "at": "2026-12-18T21:15:57Z",
+                "basis": "tests/merge.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+                "head": "338dffe55d8fbd5b2da366d13aec43734689e766",
+                "status": "could-not-prove"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:89c3daf8b7893b8986779637a848dabf22beb396a05a179ac8b03964d4376323\",\"dirtyDigest\":\"sha256:70208cf363119b5566bf0158ec30f787d47538faac470404c13d325b8fffebdf\",\"dirtyPaths\":{\"scripts/merge.mjs\":\"319df7d050739624\",\"tests/merge.test.mjs\":\"40ffbe1595d92c27\"},\"head\":\"338dffe\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/merge.mjs\",\"tests/merge.test.mjs\"],\"scopeDigest\":\"sha256:cee8a75d441426a7115d6ccb2f072ca5a37b73700109b450d415fa7f7e445ee5\",\"v\":2}",
+              "writerClaim": "A compose service is now matched to the app node it runs, so merge no longer makes a second node for it. All of `tests/merge.test.mjs` passes (138 tests), as do `golden`, `pipeline` and `e2e`. I left the phase-gate command to the drive, as instructed, and left the changes uncommitted.\n\n**The fix** (`scripts/merge.mjs`, in `makePlatformNodes`): the existing match is by name, cited block or paths. When it finds nothing, the service now falls back to the entry point of the Dockerfile it builds. The service is matched to the one level-2 `app` or `service` node that cites that entry file or has it in its paths. The fallback is skipped in two cases:\n- Two or more services build the same Dockerfile, because each could override the command.\n- Two nodes run that entry point, because it doesn't say which one.\n\nThe compose `command` isn't in the prescan extract, so only the Dockerfile's entry point is used.\n\n**Test** (`tests/merge.test.mjs`, `m35d`): with the bookshop-style Dockerfile and compose row, the model holds only `api-server`. It also covers an entry point that is cited but not in the node's paths, and two services sharing a Dockerfile (both still made). A third case checks that an app node running a different file leaves the service made. I confirmed `m35d` fails against the HEAD `merge.mjs`.\n\n**Dependants:**\n- `scripts/pipeline.mjs` (import): still correct. It only calls `merge`, whose signature is unchanged, and the `pipeline` tests pass.\n- `tests/golden.test.mjs` (import): still correct. The change touches nothing it uses, and its 8 tests pass.\n- `tests/merge.test.mjs` (import): changed. It gained `m35d` and two helpers.\n- `docs/architecture/architecture.model.json` and `archmap.html` (path): still correct. They are generated outputs and the change doesn't touch them. A rebuild could drop a compose-made duplicate node.\n- `tests/pipeline.test.mjs` (path): still correct. It passes.\n- `skills/architecture-map/evals/README.md` (path): still correct. It only mentions the file.\n- `assets/viewer/viewer.js` (basename): still correct. It only shares the file name.\n- `docs/roadmap.md` (path): still correct. It only names the test file.\n- `docs/architecture/architecture.files.json` (basename): still correct. It only lists the file.\n- `tests/e2e.test.mjs` (basename): still correct. It still passes, and its compose services `api` and `db` come out as before.\n\n```json\n{\"1\": {\"delivered\": true, \"file\": \"tests/merge.test.mjs\", \"line\": 2214}}\n```",
+              "diffPaths": [
+                "scripts/merge.mjs",
+                "tests/merge.test.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [
+                "tests/merge.test.mjs: a compose service built from a Dockerfile that runs an explorer's app entry point makes no second node - no case id bound (`casesAdded[0]` is absent or not an id)"
+              ],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-18T21:08:00Z",
+            "at": "2026-12-18T21:16:50Z",
+            "return": {
+              "findings": [
+                {
+                  "id": 1,
+                  "severity": "low",
+                  "file": "scripts/merge.mjs:780-786",
+                  "issue": "Cosmetic: the doc comment of makePlatformNodes lists how an explorer node is matched (same id or title, cited block, paths). It does not mention the new fallback that matches a service to the app node running its Dockerfile's entry point. The rule is described only in the inline BUG-168 comment.",
+                  "resolution": "Add a clause to the function doc comment. Batch it into the phase's cosmetic cleanup task."
+                },
+                {
+                  "id": 2,
+                  "severity": "low",
+                  "file": "scripts/merge.mjs:838-845",
+                  "issue": "The entry point is the path as written in the Dockerfile, not resolved against the build context or WORKDIR. It is compared exactly with node evidence or paths, which are repo-relative. A service built from a subdirectory Dockerfile whose entry is `src/server.ts` could match an unrelated root-level app node that cites `src/server.ts`. The other direction is safe: a mismatch falls back to the old behaviour of making the service. The risk is narrow, and the single-builder and single-match guards limit it. No test covers a subdirectory Dockerfile.",
+                  "resolution": "Either resolve the entry against the build context, or add a test pinning the intended behaviour for a Dockerfile in a subdirectory."
+                }
+              ],
+              "preExisting": [],
+              "intent": {
+                "answer": "matches",
+                "note": "Task clause: \"The compose service is matched to the app node it runs (its Dockerfile or command entry point), and no second node is made\". The diff adds `runsApp`. It runs only when `find` returns null. It takes the entry point of the Dockerfile the service builds, and only when exactly one service builds that Dockerfile. It matches the single level-2 app or service node that cites that entry file or has it in its paths. The service then maps to that node and no second node is made. The repro (service `api`, root Dockerfile running src/api/server.ts, app node `api-server` with that evidence) gives one node, which m35d asserts. The compose `command` is not in the prescan extract, so only the Dockerfile entry point is used. The task allows \"Dockerfile or command entry point\", so this is acceptable. The executor's writerClaim describes the diff correctly: fallback conditions, the four m35d cases, and the dependants. I ran m35d with `node --test tests/merge.test.mjs --test-name-pattern=m35d`: 138 pass, 0 fail. I opened `scripts/lib/prescan/containers.mjs`: `entrypoint` is a string from `entryFile()` or null, which matches how `runsApp` uses it. `kindOf` and `matchAny` exist in merge.mjs. `makePlatformNodes` keeps its signature and return shape, so the pipeline.mjs, golden and e2e dependants are unaffected. The generated model and html files are not touched. The case id is unbound (`casesAdded[0]` is absent), which the drive already named as a gap.",
+                "missing": [],
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "Executor's filed basis, verbatim: \"tests/merge.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths\". The writerClaim says m35d was confirmed failing against the HEAD merge.mjs, but no command or exit code is recorded, so I do not echo `proved`. The test builds a service named `api` against a node named `api-server`. Without the fallback, `find` would not match, so the test should fail on the unfixed code, but I did not see it fail.",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project's test suite. The question is bound to a narrower selection, so it is not asked."
+              },
+              "verdict": "findings",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-18T21:08:00Z",
+                "round": 1,
+                "tag": "2026-12-18T21:08:00Z round 1 sha256:b5c3bc349bfe7501f18af982f0ade98816726d5f0ccd93bb26e8d249d2490f1a",
+                "returnDigest": "sha256:2b413fcd8cd9f1b79de9899b4d494521b3e9a6be9270719ba11cd9cc7ccd68f4"
+              }
+            }
+          }
         }
       ],
       "area": "release",
@@ -56718,7 +57056,7 @@
     {
       "id": "BUG-167-n05",
       "title": "Joining store nodes leaves parallel duplicate edges",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "med",
       "reportedAt": "2026-12-18T20:50:32Z",
       "reportedBy": null,
@@ -56731,7 +57069,7 @@
         "tests/merge.test.mjs"
       ],
       "taskId": "P23.21-n05",
-      "fixedIn": null,
+      "fixedIn": "338dffe55d8f",
       "notes": null
     },
     {
