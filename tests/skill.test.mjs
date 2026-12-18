@@ -282,6 +282,25 @@ test('s15 the --issues flow names plan, explorers, finish, synthesizer, render, 
   assert.ok(fm.includes('Also runs the commands /archmap:build, /archmap:update, /archmap:issues, /archmap:render and /archmap:check.'));
 });
 
+// BUG-153-n05 / BUG-165-n05: finish may ask for one more pass over thin areas (next: and the explorer calls in agents)
+// before the synthesizer; steps 3 and 4 tell the orchestrator how to follow it.
+test('s15b steps 3 and 4 tell the orchestrator to read next: and agents after finish, dispatch the explorer calls of thin areas once, and run finish again before the synthesizer', () => {
+  const flow = section('Build flow');
+  const grab = (n) => { const m = flow.match(new RegExp(`### ${n}\\. [^\\n]*\\n([\\s\\S]*?)(?=\\n### |$)`)); assert.ok(m, `step ${n}`); return m[1].replace(/\s+/g, ' '); };
+  const three = grab(3);
+  const four = grab(4);
+  assert.match(three, /Read `next:` and `agents`/, 'step 3 reads next: and agents after finish');
+  assert.match(three, /`agents` holds the synthesizer call or, once per build, the explorer calls of the thin areas `next:` names/);
+  assert.match(three, /under 6/, 'the tool-call bound of a thin area');
+  assert.match(three, /`No edge: <why>` in its `role`/, 'the reason a node may have no edge');
+  assert.match(three, /no reported count is only listed/, 'an area with no count is only listed');
+  assert.match(four, /`next:` asks[^.]*thin areas[^.]*`agents` holds their explorer calls \(once per build\)/, 'step 4 dispatches the thin areas');
+  assert.match(four, /in one message as in step 2/);
+  assert.match(four, /run finish again with the `--usage` pairs of those areas only/);
+  assert.match(four, /synthesizer only from the finish whose `agents` holds its call/);
+  assert.ok(skill.split('\n').length <= 500, 'SKILL.md stays within 500 lines');
+});
+
 // P10.19 (P10-R14, P10-R16, P10-R6): eval 2 spent five of its 17 turns reading script sources to learn where the
 // --issues overlay goes when the caller wants it outside the repository and how to print and copy the ledger.
 // SKILL.md says both in the build flow, and says what the orchestrator checks after each dispatch, now that the

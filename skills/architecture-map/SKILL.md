@@ -156,11 +156,11 @@ tool calls: <n>
 
 Read the counts and the token figure on the Agent completion line, and move on. Do not open a fragment, the synth
 file or the reviewer file. A reply that is not those three lines is not acted on, and a weak or missing fragment is
-never sent back: the merge normalises a fragment and truncates it to the caps, and drops a synthesizer step it cannot
+never sent back by hand (the one pass of step 3 is finish's call, not yours): the merge normalises a fragment and truncates it to the caps, and drops a synthesizer step it cannot
 place, recording the area and the count dropped in `meta.sources`.
 
 Never use SendMessage to an agent that has finished: its reply is final.
-A refused object, a weak fragment or a reply that is not the three lines is reported and never asked again.
+A refused object or a reply that is not the three lines is reported and never asked again; a weak fragment is asked again only through step 3.
 
 ### 1. Plan
 
@@ -192,14 +192,19 @@ One `--usage` per explorer, copied off its completion line (`--usage api=34.5k@1
 the explorer's own `tool calls:` reply line, which you pass on. Leave out a figure you could not read and the ledger
 prints it as unknown, never as zero; a missing `#` count is never guessed. A fragment under 6 tool calls, or with a node
 no edge touches, is listed in `thin` and in the report's `Thin fragments` line; with no `#` count only the isolated
-nodes are flagged. Exit 0: the model is merged and validated with `--repo`, and
-`agents` holds the synthesizer call. Exit 2 with `missing`: those areas wrote no fragment; run finish again with
+nodes are flagged. Exit 0: the model is merged and validated with `--repo`. Read `next:` and `agents` after it:
+`agents` holds the synthesizer call or, once per build, the explorer calls of the thin areas `next:` names. A thin area
+is sent again when its reported tool calls are under 6, or a node without an edge gives no reason (`No edge: <why>` in
+its `role`); an area with no reported count is only listed. Exit 2 with `missing`: those areas wrote no fragment; run finish again with
 `--allow-missing` and name them in the report as not mapped. Exit 1: the merged result is invalid; report `findings`
 and stop, never patch the model by hand. Report any `conflicts`; do not resolve them silently.
 
 ### 4. Dispatch the synthesizer
 
-The one call in finish's `agents`, alone in one message, the same dispatch rule.
+When `next:` asks for the thin areas to be sent again, `agents` holds their explorer calls (once per build): dispatch them
+in one message as in step 2, then run finish again with the `--usage` pairs of those areas only, as `next:` says; it
+keeps the other areas' figures. Dispatch the synthesizer only from the finish whose `agents` holds its call: that one
+call, alone in one message, the same dispatch rule.
 
 ### 5. Render
 

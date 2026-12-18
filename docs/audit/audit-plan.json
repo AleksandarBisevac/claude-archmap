@@ -49264,7 +49264,7 @@
         {
           "id": "P23.18-n05",
           "title": "Fix BUG-164-n05: a publish through a helper links the calling service to the queue",
-          "status": "in_progress",
+          "status": "done",
           "description": "When a component calls an exported helper whose body publishes to a queue (one hop, same repository), derive an edge from the calling component to the queue, cited at the call. The explorer instructions name this case too. Repro: bookshop orders.service.ts publishOrderPlaced -> queue orders.",
           "files": [
             "scripts/merge.mjs",
@@ -49292,14 +49292,16 @@
           ],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "095bcd6606bd",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches agents/archmap-explorer.md, scripts/merge.mjs, tests/agents.test.mjs, tests/merge.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P23.18-n05 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-18T20:17:47Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-18T20:39:11Z",
+          "verifiedBy": [
+            "tests/merge.test.mjs: a call to a publish helper derives an edge from the caller to the queue at the call line"
+          ],
           "bugId": "BUG-164-n05",
           "notes": [
             {
@@ -49442,17 +49444,30 @@
                 "ms": 37287,
                 "round": 1,
                 "startedAt": "2026-12-18T20:38:25Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit 095bcd6606bd",
+                "kind": "commit",
+                "ms": 778,
+                "startedAt": "2026-12-18T20:39:10Z"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> start of run 2026-12-18T20:30:19Z.600a6b",
+                "kind": "wait",
+                "ms": 2000,
+                "startedAt": "2026-12-18T20:26:16Z"
+              },
+              {
+                "basis": "durationMs in run 2026-12-18T20:30:19Z.600a6b",
+                "kind": "base",
+                "ms": 241521,
+                "runId": "2026-12-18T20:30:19Z.600a6b",
+                "startedAt": "2026-12-18T20:26:18Z"
               }
             ],
             "firstStartedAt": "2026-12-18T20:17:47Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-18T20:17:47Z",
-            "dirtyPaths": 2,
-            "record": "fb774ed31b56284306e315eaa31f09bf"
-          },
           "sessions": [
             {
               "role": "writer",
@@ -49716,12 +49731,23 @@
                 "returnDigest": "sha256:882609b678884d8d0c329eb53944495ff7fd110b38b916f18b2063670d558d9f"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "095bcd6606bd",
+            "at": "2026-12-18T20:39:11Z"
+          },
+          "redFirst": {
+            "at": "2026-12-18T20:38:19Z",
+            "basis": "tests/merge.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+            "head": "f6b9e44d614b2fecbfc1552dcf970fe8f18c0120",
+            "status": "could-not-prove"
           }
         },
         {
           "id": "P23.19-n05",
           "title": "Fix BUG-165-n05: SKILL.md steps 3 and 4 and the changelog cover the one re-dispatch of thin areas",
-          "status": "pending",
+          "status": "in_progress",
           "description": "Update SKILL.md steps 3 and 4 so the orchestrator reads next: and agents after finish. When next: asks for a re-dispatch of thin areas, agents holds their explorer calls (once per build): dispatch them in one message as in step 2, then run finish again with the --usage pairs of those areas only, as next: says, and dispatch the synthesizer only from the finish whose agents holds its call. Say that a thin area is sent again when its reported tool calls are under 6 or a node without an edge gives no reason (No edge: <why> in its role), and that an area with no reported count is only listed. Keep SKILL.md within the length limits its tests check. Add a Fixed line to the Unreleased section of CHANGELOG.md for BUG-153-n05 and BUG-165-n05. Repro: run finish on fragments with --usage <area>=9000#4 and compare agents and next with steps 3 and 4 of SKILL.md. Expected: step 3 says agents holds the synthesizer call or, once per build, the explorer calls of the thin areas next names; the changelog has a Fixed line. Actual: SKILL.md names only the synthesizer call; the changelog is silent.",
           "files": [
             "skills/architecture-map/SKILL.md",
@@ -49746,17 +49772,328 @@
             "P23.7-n05"
           ],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-18T20:39:40Z",
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-165-n05"
+          "bugId": "BUG-165-n05",
+          "notes": [
+            {
+              "at": "2026-12-18T20:39:32Z",
+              "text": "a committed snapshot of the self-map built at an earlier commit; it is regenerated by a build, not by an edit to SKILL.md, and the task does not touch the SessionStart hook text it quotes",
+              "waives": "docs/architecture/archmap.html"
+            },
+            {
+              "at": "2026-12-18T20:39:32Z",
+              "text": "it reads the '## [Unreleased]' heading, which the task keeps; the task only adds a line under it",
+              "waives": "tests/manifest.test.mjs"
+            },
+            {
+              "at": "2026-12-18T20:39:32Z",
+              "text": "it reads the 'per-view layout' entry, which the task keeps; the task only adds a line under Unreleased",
+              "waives": "tests/readme.test.mjs"
+            },
+            {
+              "at": "2026-12-18T20:39:42Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-18T20:39:40Z over scope de0f5ee36b13"
+            },
+            {
+              "at": "2026-12-18T20:41:10Z",
+              "text": "writer session d64d704d-40d5-4739-af6c-93503676e005 round 0: total_cost_usd=0.36398450000000004 (from its own result; stream P23.19-n05.writer.20261218T203943Z.98997.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T20:45:17Z",
+              "text": "drive mark: measured for the start of 2026-12-18T20:39:40Z: \"2026-12-18T20:45:15Z.c94738:sha256-64a22286da8d038e1b064b576dc0bca8\""
+            },
+            {
+              "at": "2026-12-18T20:45:20Z",
+              "text": "drive mark: measured for the start of 2026-12-18T20:39:40Z: \"2026-12-18T20:45:19Z.d0f38d:sha256-8ae3d7d8477bddf666c8cdad61931cd8\""
+            },
+            {
+              "at": "2026-12-18T20:45:25Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-18T20:39:40Z over round {\"at\":\"2026-12-18T20:45:23Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-18T20:45:54Z",
+              "text": "reviewer session d59755b1-a740-4181-8ccc-6579f0d84f3f round 0: total_cost_usd=0.156295 (from its own result; stream P23.19-n05.reviewer.20261218T204527Z.95984.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            }
+          ],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.19-n05.20261218T203940Z.0.jsonl",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T20:39:43Z"
+              },
+              {
+                "basis": "durationMs in session record P23.19-n05.20261218T203940Z.0.jsonl",
+                "kind": "writer",
+                "ms": 83887,
+                "round": 1,
+                "startedAt": "2026-12-18T20:39:43Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T20:41:12Z",
+                "ms": 407,
+                "basis": "selectionMs in run 2026-12-18T20:45:15Z.c94738's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T20:45:15Z.c94738"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T20:41:13Z",
+                "ms": 242511,
+                "basis": "durationMs in run 2026-12-18T20:45:15Z.c94738's record (run-test-gate --record)",
+                "runId": "2026-12-18T20:45:15Z.c94738"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> start of run 2026-12-18T20:45:15Z.c94738",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T20:41:12Z"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.19-n05.20261218T203940Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T20:45:27Z"
+              },
+              {
+                "basis": "durationMs in session record P23.19-n05.20261218T203940Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 23959,
+                "round": 1,
+                "startedAt": "2026-12-18T20:45:27Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-18T20:39:40Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-18T20:39:40Z",
+            "dirtyPaths": 2,
+            "record": "9c99356e87eea489a1a1407faab6ab9e"
+          },
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261218T203940Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "d64d704d-40d5-4739-af6c-93503676e005",
+              "record": ".claude/state/sessions/drive/P23.19-n05.20261218T203940Z.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.36398450000000004,
+              "stream": ".claude/state/sessions/P23.19-n05.writer.20261218T203943Z.98997.jsonl",
+              "head": "095bcd6606bd68eff06d58dfd653402dffa69de4",
+              "startedAt": "2026-12-18T20:39:43Z",
+              "ms": 83887
+            },
+            {
+              "role": "reviewer",
+              "start": "20261218T203940Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "d59755b1-a740-4181-8ccc-6579f0d84f3f",
+              "record": ".claude/state/sessions/drive/P23.19-n05.20261218T203940Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.156295,
+              "stream": ".claude/state/sessions/P23.19-n05.reviewer.20261218T204527Z.95984.jsonl",
+              "head": "095bcd6606bd68eff06d58dfd653402dffa69de4",
+              "startedAt": "2026-12-18T20:45:27Z",
+              "ms": 23959
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-18T20:45:19Z.d0f38d",
+            "status": "passed",
+            "durationMs": 138,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no command ran, so nothing here counted a check",
+              "treeMutated": null,
+              "treeBasis": "no command ran, so the tree was not bracketed",
+              "coverage": null,
+              "coverageBasis": "no command ran, so no runner named a path here; the run named above is where that question was asked"
+            },
+            "banners": [],
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:aadf6de1d4a697e07b958bfd2def90b6ff1b58b7ebe623fd0c0404f36354099c",
+            "verdictSource": "reused",
+            "reusedFrom": {
+              "runId": "2026-12-18T20:45:15Z.c94738",
+              "ts": "2026-12-18T20:45:15Z",
+              "status": "passed"
+            },
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+            "selectionMs": 0,
+            "at": "2026-12-18T20:45:19Z",
+            "machine": "this run had the machine to itself",
+            "repeatedRun": {
+              "runId": "2026-12-18T20:45:15Z.c94738",
+              "startedAt": "2026-12-18T20:41:13Z",
+              "durationMs": 242511,
+              "selectionMs": 407,
+              "status": "passed",
+              "failed": [],
+              "reuseKey": "1:sha256:aadf6de1d4a697e07b958bfd2def90b6ff1b58b7ebe623fd0c0404f36354099c",
+              "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+              "gateSource": "task",
+              "banners": [],
+              "machine": "this run had the machine to itself",
+              "launch": "2026-12-18T20:41:12Z-3bb183e8",
+              "gateReach": {
+                "gaps": [
+                  {
+                    "path": "skills/architecture-map/SKILL.md",
+                    "why": "no suite reaches it by the affected-test derivation's reading - its recorded listing, its import graph and its walks",
+                    "suites": []
+                  },
+                  {
+                    "path": "CHANGELOG.md",
+                    "why": "no suite reaches it by the affected-test derivation's reading - its recorded listing, its import graph and its walks",
+                    "suites": []
+                  },
+                  {
+                    "path": "tests/skill.test.mjs",
+                    "why": "the affected-test derivation cannot say which suite reaches it",
+                    "suites": [],
+                    "cause": "unrecognised: no arm reads tests/skill.test.mjs - no related listing answered for it, and it is not Python,  [truncated]"
+                  }
+                ]
+              },
+              "observations": {
+                "ranTotal": null,
+                "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+                "treeMutated": [],
+                "treeBasis": "git described the tree before and after",
+                "coverage": [
+                  "skills/architecture-map/SKILL.md"
+                ],
+                "coverageBasis": "the runner named 166 path(s); the work under test declares 3 file(s); 2 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 156 more; declared but not named by the run: CHANGELOG.md, tests/skill.test.mjs; breadth: the run named 17 suite path(s) and this task declares 3 file(s), and 17 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/bench/layout.bench.mjs, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json and 12 more) - this gate asks more than the task changed; that is reported, not refused"
+              },
+              "recorderHeld": true,
+              "via": "cli",
+              "attempt": 1,
+              "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+              "at": "2026-12-18T20:45:15Z",
+              "testedState": {
+                "head": "095bcd6",
+                "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+                "scopeDigest": "sha256:e94c9ed138ee85d35735e844f163a3de9424c52652b777c0c94a1836dbcaab9b",
+                "scopeBasis": "3 declared file(s); 3 read, 0 missing",
+                "scopeListDigest": "sha256:ac3e26ddae702486139288db8263de57e1b2e5476214f2e51f9a09afabf520fc",
+                "dirtyDigest": "sha256:6435e8ee4f2ae2c094a5737958b5d121dcf1fbe555fc7b7464dba819d8e2d95f",
+                "dirtyBasis": "git described the tree before the run; 5 dirty path(s)"
+              },
+              "steps": [
+                {
+                  "name": "test",
+                  "exit": 0,
+                  "ran": null,
+                  "measured": "not-knowable",
+                  "durationMs": 242438,
+                  "suiteReader": "none",
+                  "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+                }
+              ]
+            },
+            "sharedWithRepeated": [
+              "gateReach",
+              "steps"
+            ],
+            "replacedLaunches": [
+              {
+                "runId": "2026-12-18T20:45:15Z.c94738",
+                "launch": "2026-12-18T20:41:12Z-3bb183e8",
+                "status": "passed",
+                "at": "2026-12-18T20:45:15Z"
+              }
+            ]
+          },
+          "testEvidence": {
+            "runId": "2026-12-18T20:45:19Z.d0f38d",
+            "status": "passed",
+            "at": "2026-12-18T20:45:19Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-18T20:39:40Z",
+            "round": 1,
+            "at": "2026-12-18T20:45:23Z",
+            "scopeDigest": "sha256:e94c9ed138ee85d35735e844f163a3de9424c52652b777c0c94a1836dbcaab9b",
+            "scope": [
+              "skills/architecture-map/SKILL.md",
+              "CHANGELOG.md",
+              "tests/skill.test.mjs"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches CHANGELOG.md, skills/architecture-map/SKILL.md, tests/skill.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P23.19-n05 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [
+                "tests/skill.test.mjs: steps 3 and 4 of SKILL.md tell the orchestrator to read next: and agents after finish, to dispatch the explorer calls of thin areas once, and to run finish again before the synthesizer; fails on the current text, which names only the synthesizer call"
+              ],
+              "redFirst": {
+                "at": "2026-12-18T20:45:22Z",
+                "basis": "tests/skill.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+                "head": "095bcd6606bd68eff06d58dfd653402dffa69de4",
+                "status": "could-not-prove"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:445515952f49f84c0b8f864ed90d5ebfcc5c28ba5750a1fa237b2bc892d3551b\",\"dirtyDigest\":\"sha256:e8fceb47f589198ac1ada8531ba8266fe8bf97331dfd7b6937aabd768334890a\",\"dirtyPaths\":{\"CHANGELOG.md\":\"285e2c500e28c4af\",\"skills/architecture-map/SKILL.md\":\"deeba05e85e71320\",\"tests/skill.test.mjs\":\"79d3c5a48c43e481\"},\"head\":\"095bcd6\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"CHANGELOG.md\",\"skills/architecture-map/SKILL.md\",\"tests/skill.test.mjs\"],\"scopeDigest\":\"sha256:e94c9ed138ee85d35735e844f163a3de9424c52652b777c0c94a1836dbcaab9b\",\"v\":2}",
+              "writerClaim": "I updated steps 3 and 4 of `SKILL.md` and added the `CHANGELOG.md` Fixed line. I also added test `s15b` to `tests/skill.test.mjs`. `tests/skill.test.mjs` (18 tests), `commands`, `evals`, `manifest` and `readme` all pass, and so does `p11` in `tests/pipeline.test.mjs`. I did not run the full phase gate.\n\n- **Step 3:** it now says to read `next:` and `agents` after finish. `agents` holds the synthesizer call or, once per build, the explorer calls of the thin areas `next:` names. A thin area is sent again when its reported tool calls are under 6, or a node without an edge gives no reason (`No edge: <why>` in its `role`). An area with no reported count is only listed.\n- **Step 4:** when `next:` asks for thin areas, dispatch their explorer calls in one message as in step 2. Then run finish again with the `--usage` pairs of those areas only. The synthesizer is dispatched only from the finish whose `agents` holds its call.\n- **Wording:** I avoided the words \"re-dispatch\" and \"re-ask\". The guards in tests `s9`, `s10` and `s15` forbid them in `SKILL.md`, so I wrote \"sent again\" instead. I also reworded two lines (the \"never sent back\" line and the \"never asked again\" line). They contradicted the new one-pass behaviour.\n- **Length:** `SKILL.md` is now 406 lines (limit 500) and 31,602 characters.\n- **`s15b` check:** I ran it against the committed `SKILL.md` in a temp copy and it failed there. It passes on the new text.\n\nFindings: none came up beyond the two contradicting lines, which I fixed in this change.\n\nDependants:\n- `docs/architecture/architecture.model.json` (path): still correct. It cites `SKILL.md` evidence lines at `meta.commit` `8b60510`, so it describes that commit and I left it alone. The lines I added sit below the build flow's step 3, so any cited line numbers after them have shifted in the working file only.\n- `docs/architecture/archmap.html`: still correct. It is rendered from that same pinned model.\n- `docs/architecture/architecture.files.json`: still correct. It lists files at the pinned commit, and I added or removed none.\n- `tests/commands.test.mjs`: still correct, 11 pass. It only checks that the scripts `SKILL.md` names exist.\n- `tests/evals.test.mjs`: still correct, 20 pass. The frontmatter is unchanged.\n- `tests/pipeline.test.mjs`: still correct. `p11` (size under 48 K characters) passes with the 719 extra characters.\n- `tests/skill.test.mjs`: changed. It has the new `s15b`, and the other guards pass unchanged.\n- `.agents/skills/node/tile.json`: still correct. It matches only on the `SKILL.md` basename and nothing in it changed.\n- `.claude/audit.config.json`, `site/index.html`, `tests/prescan-core.test.mjs`: still correct. They match only on the `CHANGELOG.md` basename, and the changelog has one new Fixed line.\n- `tests/manifest.test.mjs`: still correct, 17 pass. `mf3` checks that Unreleased holds only change entries, and the new line is one.\n- `tests/readme.test.mjs`: still correct, 17 pass.\n\n{\"1\": {\"delivered\": true, \"file\": \"tests/skill.test.mjs\", \"line\": 258}}",
+              "diffPaths": [
+                "CHANGELOG.md",
+                "skills/architecture-map/SKILL.md",
+                "tests/skill.test.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [
+                "tests/skill.test.mjs: steps 3 and 4 of SKILL.md tell the orchestrator to read next: and agents after finish, to dispatch the explorer calls of thin areas once, and to run finish again before the synthesizer; fails on the current text, which names only the synthesizer call - no case id bound (`casesAdded[0]` is absent or not an id)"
+              ],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-18T20:39:40Z",
+            "at": "2026-12-18T20:45:56Z",
+            "return": {
+              "findings": [],
+              "preExisting": [],
+              "intent": {
+                "answer": "matches",
+                "note": "I checked each clause of the task against the diff and against `scripts/pipeline.mjs` and `scripts/merge.mjs`, which I opened because the diff does not show them.\n\n- \"reads next: and agents after finish\": step 3 now says \"Read `next:` and `agents` after it\".\n- \"agents holds the synthesizer call or, once per build, the explorer calls of the thin areas next names\": the step 3 text is verbatim that. `pipeline.mjs` 1438-1456 does it: `state.redispatch ? [] : redispatchable(...)`, with the round kept in the state file, so it happens once per build. It prints the explorer calls in `agents` in place of the synthesizer's.\n- \"dispatch them in one message as in step 2, then run finish again with the --usage pairs of those areas only, as next: says\": step 4 says so. The `next:` string at `pipeline.mjs` 1445-1447 says \"Send the N Agent call(s) in ONE message ... finish ... --usage <area>=...\". `carryFirstPass` (1322) keeps the other areas' figures, which matches \"it keeps the other areas' figures\".\n- \"dispatch the synthesizer only from the finish whose agents holds its call\": step 4 says so.\n- \"under 6 ... No edge: <why> in its role ... no reported count is only listed\": this matches `EXPLORER_MIN_TOOL_CALLS = 6` (`merge.mjs` 212). It also matches `redispatchable`, which requires `t.toolCalls !== undefined` and tests `\\bno edge:` against the node's role.\n- \"Keep SKILL.md within the length limits its tests check\": the file is 406 lines (limit 500). The `s15b` test asserts the 500 limit. `p11` (size cap) is a guard I did not run, and the executor says it passes.\n- CHANGELOG Fixed line: present under Unreleased, naming BUG-153-n05 and BUG-165-n05.\n\nThe executor also reworded two existing lines, the \"never sent back\" line and the \"never asked again\" line, because they contradicted the one-pass behaviour. That is accurate and in scope. The new text avoids the words that the `s9`, `s10` and `s15` guards forbid: re-ask, re-dispatch and send back.\n\nThe executor's claim (outcome and writerClaim) describes the diff. The three paths match, and the claimed dependant answers hold:\n- The pinned model, the pinned html and the file index describe commit `8b60510` and are untouched.\n- The `commands`, `evals` and `pipeline` tests check scripts named, frontmatter and size, none of which changed.\n- `mf3` accepts the new line as a change entry.\nThe executor's `outcome` field is only the drive's generic text. The substantive description is in `writerClaim`, and it is accurate.",
+                "missing": [],
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "Executor's filed basis, verbatim: \"tests/skill.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths\". That reason holds, so I echo `could-not-prove`. The writerClaim says `s15b` failed against the committed SKILL.md in a temp copy. No command or exit code is recorded for that, so it is unverified. The test asserts strings (`Read \\`next:\\` and \\`agents\\``, `under 6`, `once per build`) that the old text lacked, so it should fail there, but nothing handed shows it red. No case id is bound in `casesAdded`.",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "`tests.gate` is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole test project, so the question is not asked."
+              },
+              "verdict": "clean",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-18T20:39:40Z",
+                "round": 1,
+                "tag": "2026-12-18T20:39:40Z round 1 sha256:385c7f4bed3d50207bfb0d7b3c0fa5be307618e1ac8831a51dad29d93dd2d25a",
+                "returnDigest": "sha256:e8b434f5ae7f11c8530ebff52f8c40ac46469ab5d334e0cfbcb02d62364560cd"
+              }
+            }
+          }
         }
       ],
       "area": "release",
@@ -55450,7 +55787,7 @@
     {
       "id": "BUG-164-n05",
       "title": "A publish through a helper function is not linked from the calling service to the queue",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-18T17:48:58Z",
       "reportedBy": null,
@@ -55463,7 +55800,7 @@
         "agents/archmap-explorer.md"
       ],
       "taskId": "P23.18-n05",
-      "fixedIn": null,
+      "fixedIn": "095bcd6606bd",
       "notes": null
     },
     {

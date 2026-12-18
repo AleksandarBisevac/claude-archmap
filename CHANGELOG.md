@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - A query of a database's own catalogue (`sqlite_master`, `information_schema`, `pg_catalog` and the like) is no longer mapped as a table of the project: the merge makes no entity and no access row from it (BUG-154-n05).
+- `finish` has the orchestrator send a thin explorer area (a reported tool-call count under the minimum, or a node without an edge and without a `No edge: <why>` reason) to its explorer once more per build, naming it in `next` and printing its call in `agents` before the synthesizer's; `skills/architecture-map/SKILL.md` steps 3 and 4 tell the orchestrator to read `next` and `agents`, dispatch those calls in one message and run `finish` again with those areas' `--usage` pairs (BUG-153-n05, BUG-165-n05).
 
 ## [1.4.0] - 2026-12-17
 
