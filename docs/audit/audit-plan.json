@@ -46764,7 +46764,7 @@
         {
           "id": "P23.13-n05",
           "title": "Fix BUG-160-n05: fetch calls of plain JavaScript and Node service code are extracted",
-          "status": "in_progress",
+          "status": "done",
           "description": "Outbound HTTP calls (fetch, and a client created with a base URL) in .ts and .js files are extracted when no frontend framework is detected: a browser client calling the API, and a Node service calling an external provider. They are recorded as outbound calls with their URL or path, and are matched to routes as the ts-frontend extractor's calls already are. Repositories with a detected frontend keep their current extract.",
           "files": [
             "scripts/lib/prescan",
@@ -46789,14 +46789,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "fa08a957cca6",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches scripts/lib/prescan/ts-frontend.mjs, tests/prescan-http.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P23.13-n05 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-18T18:55:17Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-18T19:07:27Z",
+          "verifiedBy": [
+            "tests/prescan-http.test.mjs: a Node service with fetch calls to an external host and a plain web/api.js calling /api routes yields outbound calls, and the ts-web fixture's extract is unchanged"
+          ],
           "bugId": "BUG-160-n05",
           "notes": [
             {
@@ -46886,17 +46888,17 @@
                 "ms": 29939,
                 "round": 1,
                 "startedAt": "2026-12-18T19:06:48Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit fa08a957cca6",
+                "kind": "commit",
+                "ms": 786,
+                "startedAt": "2026-12-18T19:07:25Z"
               }
             ],
             "firstStartedAt": "2026-12-18T18:55:17Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-18T18:55:17Z",
-            "dirtyPaths": 2,
-            "record": "c0772a25734d68b71139db1ef7aac0e3"
-          },
           "sessions": [
             {
               "role": "writer",
@@ -47088,12 +47090,23 @@
                 "returnDigest": "sha256:29ea5e0568001f2aebe51a06835aa0ae3a1fe088d2f7dce7b193af7c5b9ee9cd"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "fa08a957cca6",
+            "at": "2026-12-18T19:07:27Z"
+          },
+          "redFirst": {
+            "at": "2026-12-18T19:06:42Z",
+            "basis": "tests/prescan-http.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+            "head": "e8e05ebedd24ed5f9bbb9b928d591fb63c83f7e5",
+            "status": "could-not-prove"
           }
         },
         {
           "id": "P23.14-n05",
           "title": "Move the bookshop demo app to tests/fixtures/repos/bookshop",
-          "status": "pending",
+          "status": "in_progress",
           "description": "Owner decision 2026-12-18 ('Premestiti u fixtures (Preporuka)'): git mv examples/bookshop to tests/fixtures/repos/bookshop, which prescan skips as test data, so the self-map never takes it in. Remove the empty examples/ directory. Rework tests/examples.test.mjs: the todo ex4 becomes a real assertion that prescan's inventory of this repository lists tests/fixtures/repos/bookshop under skipped test data (P23-R12, P23-R15), and give the tests case ids the task's tests entry names (P23-R16). P23-R13: add a static check that every REFERENCES in the migrations names a table the migrations declare, and every column a foreign key names exists. Check no other test enumerates tests/fixtures/repos/* in a way the new directory breaks.",
           "files": [
             "examples/bookshop",
@@ -47117,14 +47130,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-18T19:07:29Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -47164,6 +47177,26 @@
               "at": "2026-12-18T17:50:28Z",
               "text": "its section names the committed model as a file; this task does not rebuild or rename it",
               "waives": "docs/design.md"
+            },
+            {
+              "at": "2026-12-18T19:07:31Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-18T19:07:29Z over scope aca97f51d2a2"
+            },
+            {
+              "at": "2026-12-18T19:08:20Z",
+              "text": "writer session ed053ff3-544c-4d63-82d9-3bb7a97e5616 round 0: total_cost_usd=0.23631340000000003 (from its own result; stream P23.14-n05.writer.20261218T190732Z.7141.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T19:17:39Z",
+              "text": "drive mark: measured for the start of 2026-12-18T19:07:29Z: \"2026-12-18T19:17:37Z.b7fe0c:sha256-aba427d1b80843b36d4a31ae66315493\""
+            },
+            {
+              "at": "2026-12-18T19:17:43Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-18T19:07:29Z over round {\"at\":\"2026-12-18T19:17:41Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-18T19:18:05Z",
+              "text": "reviewer session 48e28872-1a59-4217-99c2-fa86555a8df1 round 0: total_cost_usd=0.115808 (from its own result; stream P23.14-n05.reviewer.20261218T191745Z.61954.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
             }
           ],
           "fixes": [
@@ -47171,7 +47204,296 @@
             "P23-R12",
             "P23-R16",
             "P23-R13"
-          ]
+          ],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.14-n05.20261218T190729Z.0.jsonl",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T19:07:32Z"
+              },
+              {
+                "basis": "durationMs in session record P23.14-n05.20261218T190729Z.0.jsonl",
+                "kind": "writer",
+                "ms": 45019,
+                "round": 1,
+                "startedAt": "2026-12-18T19:07:32Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T19:08:21Z",
+                "ms": 401,
+                "basis": "selectionMs in run 2026-12-18T19:17:37Z.b7fe0c's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T19:17:37Z.b7fe0c"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T19:08:22Z",
+                "ms": 555038,
+                "basis": "durationMs in run 2026-12-18T19:17:37Z.b7fe0c's record (run-test-gate --record)",
+                "runId": "2026-12-18T19:17:37Z.b7fe0c"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.14-n05.20261218T190729Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T19:17:45Z"
+              },
+              {
+                "basis": "durationMs in session record P23.14-n05.20261218T190729Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 16517,
+                "round": 1,
+                "startedAt": "2026-12-18T19:17:45Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-18T19:07:29Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-18T19:07:29Z",
+            "dirtyPaths": 2,
+            "record": "babecbef2029aeffc88fb179d049996c"
+          },
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261218T190729Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "ed053ff3-544c-4d63-82d9-3bb7a97e5616",
+              "record": ".claude/state/sessions/drive/P23.14-n05.20261218T190729Z.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.23631340000000003,
+              "stream": ".claude/state/sessions/P23.14-n05.writer.20261218T190732Z.7141.jsonl",
+              "head": "fa08a957cca6dda1cc1769797a9898cf855f1231",
+              "startedAt": "2026-12-18T19:07:32Z",
+              "ms": 45019
+            },
+            {
+              "role": "reviewer",
+              "start": "20261218T190729Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "48e28872-1a59-4217-99c2-fa86555a8df1",
+              "record": ".claude/state/sessions/drive/P23.14-n05.20261218T190729Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.115808,
+              "stream": ".claude/state/sessions/P23.14-n05.reviewer.20261218T191745Z.61954.jsonl",
+              "head": "fa08a957cca6dda1cc1769797a9898cf855f1231",
+              "startedAt": "2026-12-18T19:17:45Z",
+              "ms": 16517
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-18T19:17:37Z.b7fe0c",
+            "status": "passed",
+            "durationMs": 555038,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+              "treeMutated": [],
+              "treeBasis": "git described the tree before and after",
+              "coverage": [
+                "tests/fixtures/repos/bookshop"
+              ],
+              "coverageBasis": "the runner named 166 path(s); the work under test declares 4 file(s); 2 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 156 more; declared but not named by the run: examples/bookshop, tests/examples.test.mjs; breadth: the run named 17 suite path(s) and this task declares 4 file(s), and 16 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/bench/layout.bench.mjs, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json and 11 more) - this gate asks more than the task changed; that is reported, not refused"
+            },
+            "banners": [],
+            "recorderHeld": true,
+            "gateReach": {
+              "gaps": [
+                {
+                  "path": "examples/bookshop",
+                  "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                  "suites": [
+                    "tests/fixtures/e2e/fragments/books.json",
+                    "tests/fixtures/e2e/fragments/express.json",
+                    "tests/fixtures/e2e/fragments/queues.json",
+                    "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                    "tests/fixtures/e2e/pipeline/fragments/root.json",
+                    "tests/fixtures/e2e/pipeline/fragments/src.json",
+                    "tests/fixtures/e2e/synth.json",
+                    "tests/fixtures/e2e/update/books.json"
+                  ]
+                },
+                {
+                  "path": "tests/fixtures/repos/bookshop",
+                  "why": "not asked: the affected-test derivation gave no answer for it, so nothing says a suite the gate runs reaches it",
+                  "suites": []
+                },
+                {
+                  "path": "tests/examples.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/examples.test.mjs - no related listing answered for it, and it is not Pytho [truncated]"
+                }
+              ]
+            },
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:7e596c53c27367a8d63ceb3ea7ee20de3b03ca806e0d50c945be63178bc37fa8",
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+            "startedAt": "2026-12-18T19:08:22Z",
+            "selectionMs": 401,
+            "at": "2026-12-18T19:17:37Z",
+            "testedState": {
+              "head": "fa08a95",
+              "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+              "scopeDigest": "sha256:ba712d4ac2c42d99cb194e1613206e0f05f8416d473b44ea40f6242cbee41a66",
+              "scopeBasis": "32 declared file(s); 31 read, 1 missing",
+              "scopeListDigest": "sha256:6e8ce548a9f5472b0559333ce587d96599289fc6176253cde0854cac062afc66",
+              "dirtyDigest": "sha256:9a63a2cd77a3a5978156a6ced103e13c3c06449d63673679501b28bd12340daa",
+              "dirtyBasis": "git described the tree before the run; 33 dirty path(s)"
+            },
+            "steps": [
+              {
+                "name": "test",
+                "exit": 0,
+                "ran": null,
+                "measured": "not-knowable",
+                "durationMs": 554966,
+                "suiteReader": "none",
+                "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+              }
+            ],
+            "machine": "this run had the machine to itself"
+          },
+          "testEvidence": {
+            "runId": "2026-12-18T19:17:37Z.b7fe0c",
+            "status": "passed",
+            "at": "2026-12-18T19:17:37Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-18T19:07:29Z",
+            "round": 1,
+            "at": "2026-12-18T19:17:41Z",
+            "scopeDigest": "sha256:ba712d4ac2c42d99cb194e1613206e0f05f8416d473b44ea40f6242cbee41a66",
+            "scope": [
+              "examples/bookshop",
+              "tests/fixtures/repos/bookshop",
+              "tests/examples.test.mjs",
+              "tests/examples.test.mjs"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches examples/bookshop/.github/workflows/ci.yml, examples/bookshop/Dockerfile, examples/bookshop/README.md, examples/bookshop/db/migrations/001_catalog.sql, examples/bookshop/db/migrations/002_orders.sql, examples/bookshop/db/migrations/003_payments.sql, examples/bookshop/docker-compose.yml, examples/bookshop/package.json, examples/bookshop/src/api/input.ts, examples/bookshop/src/api/routes/books.ts, examples/bookshop/src/api/routes/orders.ts, examples/bookshop/src/api/server.ts, examples/bookshop/src/clients/mail-provider.ts, examples/bookshop/src/clients/payment-provider.ts, examples/bookshop/src/config.ts, examples/bookshop/src/db/pool.ts, examples/bookshop/src/errors.ts, examples/bookshop/src/queues/queues.ts, examples/bookshop/src/repositories/catalog.repository.ts, examples/bookshop/src/repositories/orders.repository.ts, examples/bookshop/src/repositories/payments.repository.ts, examples/bookshop/src/services/catalog.service.ts, examples/bookshop/src/services/orders.service.ts, examples/bookshop/src/services/payments.service.ts, examples/bookshop/src/worker/handlers.ts, examples/bookshop/src/worker/index.ts, examples/bookshop/tsconfig.json, examples/bookshop/web/api.js, examples/bookshop/web/index.html, examples/bookshop/web/main.js, tests/examples.test.mjs, tests/fixtures/repos/bookshop/.github/workflows/ci.yml, tests/fixtures/repos/bookshop/Dockerfile, tests/fixtures/repos/bookshop/README.md, tests/fixtures/repos/bookshop/db/migrations/001_catalog.sql, tests/fixtures/repos/bookshop/db/migrations/002_orders.sql, tests/fixtures/repos/bookshop/db/migrations/003_payments.sql, tests/fixtures/repos/bookshop/docker-compose.yml, tests/fixtures/repos/bookshop/package.json, tests/fixtures/repos/bookshop/src/api/input.ts, tests/fixtures/repos/bookshop/src/api/routes/books.ts, tests/fixtures/repos/bookshop/src/api/routes/orders.ts, tests/fixtures/repos/bookshop/src/api/server.ts, tests/fixtures/repos/bookshop/src/clients/mail-provider.ts, tests/fixtures/repos/bookshop/src/clients/payment-provider.ts, tests/fixtures/repos/bookshop/src/config.ts, tests/fixtures/repos/bookshop/src/db/pool.ts, tests/fixtures/repos/bookshop/src/errors.ts, tests/fixtures/repos/bookshop/src/queues/queues.ts, tests/fixtures/repos/bookshop/src/repositories/catalog.repository.ts, tests/fixtures/repos/bookshop/src/repositories/orders.repository.ts, tests/fixtures/repos/bookshop/src/repositories/payments.repository.ts, tests/fixtures/repos/bookshop/src/services/catalog.service.ts, tests/fixtures/repos/bookshop/src/services/orders.service.ts, tests/fixtures/repos/bookshop/src/services/payments.service.ts, tests/fixtures/repos/bookshop/src/worker/handlers.ts, tests/fixtures/repos/bookshop/src/worker/index.ts, tests/fixtures/repos/bookshop/tsconfig.json, tests/fixtures/repos/bookshop/web/api.js, tests/fixtures/repos/bookshop/web/index.html, tests/fixtures/repos/bookshop/web/main.js; red-first not-attempted. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P23.14-n05 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [
+                "tests/examples.test.mjs: ex1-ex5 hold for tests/fixtures/repos/bookshop, ex4 asserts prescan skips it as test data, ex6 asserts every foreign key of the migrations names a declared table and column"
+              ],
+              "redFirst": {
+                "at": "2026-12-18T19:08:21Z",
+                "basis": "tests.mode regression: only a tdd task owes a red-first proof",
+                "head": "fa08a957cca6dda1cc1769797a9898cf855f1231",
+                "status": "not-attempted"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:f07ed493465bd48f098ab47a1c9f19b43a0335d74a4bfb1631ea43dfe796cef5\",\"dirtyDigest\":\"sha256:c485d0e22c65a315630223a3a60dc0b47f69901252aaf06d2c5212deec2e4cb8\",\"dirtyPaths\":{\"tests/examples.test.mjs\":\"0ccf12adf1aa2001\",\"tests/fixtures/repos/bookshop/README.md\":\"1513de45353cc374\"},\"head\":\"fa08a95\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"examples/bookshop\",\"tests/examples.test.mjs\",\"tests/fixtures/repos/bookshop\"],\"scopeDigest\":\"sha256:ba712d4ac2c42d99cb194e1613206e0f05f8416d473b44ea40f6242cbee41a66\",\"v\":2}",
+              "writerClaim": "The bookshop app now lives at `tests/fixtures/repos/bookshop` (moved with `git mv`), and the empty `examples/` directory is gone. `tests/examples.test.mjs` passes all six cases (ex1–ex6, no todo left). `tests/readme.test.mjs` also passes. I did not run the full suite, since the drive does that.\n\n- **ex4:** it is now a real assertion. It is no longer a todo, and it needed no prescan change. Prescan already skips `tests/fixtures/...` with a \"test data\" reason, so none of the app's files count as product.\n- **ex6:** this is new. It checks that every `REFERENCES` in the migrations names a declared table and that the named columns exist in that table.\n- **README:** I edited the fixture's `README.md`, which still gave the old `examples/bookshop/.github/...` path for its workflow file.\n- **Other tests:** nothing enumerates `tests/fixtures/repos/*` in a way the new directory breaks. `merge.test.mjs` names each repo explicitly. `e2e.test.mjs` `fixtureFiles` only compares file contents before and after a run.\n- **Findings:** no new findings came up, so I logged none.\n\nDependants:\n- `tests/examples.test.mjs` (path): changed. `APP` is now `tests/fixtures/repos/bookshop`, ex4 is a real assertion, and ex6 is added.\n- `examples/bookshop/README.md` (path): changed. It moved with the app, and its workflow-file path now points at the new location.\n- `examples/bookshop/.github/workflows/ci.yml` (basename): still correct. It moved unchanged, is never run, and holds no path of its own.\n- `examples/bookshop/docker-compose.yml` (basename): still correct. It moved unchanged and uses relative paths only.\n- `examples/bookshop/web/api.js` (basename): still correct. It moved unchanged and uses relative paths only.\n- `tests/fixtures/repos/python-api/app/auth.py` (basename): still correct. It only says \"bookshop\" in a docstring, with no path.\n- `tests/prescan-python.test.mjs` (basename): still correct. It refers to \"the fictional bookshop fixture\" by prose, and its fixture is `python-api`.\n- `tests/fixtures/repos/node-api/README.md` (basename): still correct. It only says \"bookshop\" in prose.\n\n{\"1\": {\"delivered\": true, \"file\": \"tests/examples.test.mjs\", \"line\": 15}, \"2\": {\"delivered\": true, \"file\": \"tests/examples.test.mjs\", \"line\": 54}, \"3\": {\"delivered\": true, \"file\": \"tests/examples.test.mjs\", \"line\": 96}}",
+              "diffPaths": [
+                "examples/bookshop/.github/workflows/ci.yml",
+                "examples/bookshop/Dockerfile",
+                "examples/bookshop/README.md",
+                "examples/bookshop/db/migrations/001_catalog.sql",
+                "examples/bookshop/db/migrations/002_orders.sql",
+                "examples/bookshop/db/migrations/003_payments.sql",
+                "examples/bookshop/docker-compose.yml",
+                "examples/bookshop/package.json",
+                "examples/bookshop/src/api/input.ts",
+                "examples/bookshop/src/api/routes/books.ts",
+                "examples/bookshop/src/api/routes/orders.ts",
+                "examples/bookshop/src/api/server.ts",
+                "examples/bookshop/src/clients/mail-provider.ts",
+                "examples/bookshop/src/clients/payment-provider.ts",
+                "examples/bookshop/src/config.ts",
+                "examples/bookshop/src/db/pool.ts",
+                "examples/bookshop/src/errors.ts",
+                "examples/bookshop/src/queues/queues.ts",
+                "examples/bookshop/src/repositories/catalog.repository.ts",
+                "examples/bookshop/src/repositories/orders.repository.ts",
+                "examples/bookshop/src/repositories/payments.repository.ts",
+                "examples/bookshop/src/services/catalog.service.ts",
+                "examples/bookshop/src/services/orders.service.ts",
+                "examples/bookshop/src/services/payments.service.ts",
+                "examples/bookshop/src/worker/handlers.ts",
+                "examples/bookshop/src/worker/index.ts",
+                "examples/bookshop/tsconfig.json",
+                "examples/bookshop/web/api.js",
+                "examples/bookshop/web/index.html",
+                "examples/bookshop/web/main.js",
+                "tests/examples.test.mjs",
+                "tests/fixtures/repos/bookshop/.github/workflows/ci.yml",
+                "tests/fixtures/repos/bookshop/Dockerfile",
+                "tests/fixtures/repos/bookshop/README.md",
+                "tests/fixtures/repos/bookshop/db/migrations/001_catalog.sql",
+                "tests/fixtures/repos/bookshop/db/migrations/002_orders.sql",
+                "tests/fixtures/repos/bookshop/db/migrations/003_payments.sql",
+                "tests/fixtures/repos/bookshop/docker-compose.yml",
+                "tests/fixtures/repos/bookshop/package.json",
+                "tests/fixtures/repos/bookshop/src/api/input.ts",
+                "tests/fixtures/repos/bookshop/src/api/routes/books.ts",
+                "tests/fixtures/repos/bookshop/src/api/routes/orders.ts",
+                "tests/fixtures/repos/bookshop/src/api/server.ts",
+                "tests/fixtures/repos/bookshop/src/clients/mail-provider.ts",
+                "tests/fixtures/repos/bookshop/src/clients/payment-provider.ts",
+                "tests/fixtures/repos/bookshop/src/config.ts",
+                "tests/fixtures/repos/bookshop/src/db/pool.ts",
+                "tests/fixtures/repos/bookshop/src/errors.ts",
+                "tests/fixtures/repos/bookshop/src/queues/queues.ts",
+                "tests/fixtures/repos/bookshop/src/repositories/catalog.repository.ts",
+                "tests/fixtures/repos/bookshop/src/repositories/orders.repository.ts",
+                "tests/fixtures/repos/bookshop/src/repositories/payments.repository.ts",
+                "tests/fixtures/repos/bookshop/src/services/catalog.service.ts",
+                "tests/fixtures/repos/bookshop/src/services/orders.service.ts",
+                "tests/fixtures/repos/bookshop/src/services/payments.service.ts",
+                "tests/fixtures/repos/bookshop/src/worker/handlers.ts",
+                "tests/fixtures/repos/bookshop/src/worker/index.ts",
+                "tests/fixtures/repos/bookshop/tsconfig.json",
+                "tests/fixtures/repos/bookshop/web/api.js",
+                "tests/fixtures/repos/bookshop/web/index.html",
+                "tests/fixtures/repos/bookshop/web/main.js"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [
+                "tests/examples.test.mjs: ex1-ex5 hold for tests/fixtures/repos/bookshop, ex4 asserts prescan skips it as test data, ex6 asserts every foreign key of the migrations names a declared table and column - no case id bound (`casesAdded[0]` is absent or not an id)"
+              ],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-18T19:07:29Z",
+            "at": "2026-12-18T19:18:06Z",
+            "return": {
+              "findings": [],
+              "preExisting": [],
+              "intent": {
+                "answer": "matches",
+                "note": "Task clause 'git mv examples/bookshop to tests/fixtures/repos/bookshop... Remove the empty examples/ directory': the diff shows 100% renames of all 29 files, and `ls examples` fails with no such directory. The only content edit is the README line that gave the old workflow path, now `tests/fixtures/repos/bookshop/.github/workflows/ci.yml`. Clause 'the todo ex4 becomes a real assertion... lists tests/fixtures/repos/bookshop under skipped test data': the todo option is removed, and ex4 asserts `files.filter(inApp)` is empty and every skipped row's reason matches /test data/. I ran `node --test tests/examples.test.mjs`, which passed 6/6. `inventory.mjs` already skips `fixtures` directories with a 'test data' reason, so no prescan change was needed. Clause 'give the tests case ids': ex1-ex6 lead every title. Clause 'P23-R13... every REFERENCES names a table the migrations declare, and every column a foreign key names exists': ex6 parses the CREATE TABLE bodies and checks each `REFERENCES t (cols)`. It also asserts every REFERENCES has a column list and that there are at least 4 foreign keys. I read the three migrations and each reference (authors.id, books.id, customers.id, orders.id) resolves. Clause 'Check no other test enumerates tests/fixtures/repos/*': a grep found `merge.test.mjs` (names each repo explicitly), `e2e.test.mjs` and `readme.test.mjs` (named paths), and no `readdirSync` over the repos directory. The claim describes the diff accurately. No path outside the diff still names `examples/bookshop`; the grep found only unrelated `examples/` hits. The self-map files do not mention bookshop, so ex5 still holds. One small weakness: ex5's `examples` owner check is now vacuous, but its bookshop-text check still bites. The filed `testsAdded` gap ('no case id bound') comes from the drive not binding a label. The ids exist in the test titles, so it is not a defect in the code.",
+                "missing": [],
+                "redFirst": "not-attempted",
+                "redFirstBasis": "The executor filed 'tests.mode regression: only a tdd task owes a red-first proof'. The basis holds, so the task owes no red.",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project, so the question is not asked."
+              },
+              "verdict": "clean",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-18T19:07:29Z",
+                "round": 1,
+                "tag": "2026-12-18T19:07:29Z round 1 sha256:942f4d8a4996ad6a1aba196f02de1cee6fd3b970dc234269f8ac6bf65a282d16",
+                "returnDigest": "sha256:dda632bcb2b4dfe5f0e2e4136bdbf3efd97da9e60684b7b119ab6b915d50e2d2"
+              }
+            }
+          }
         },
         {
           "id": "P23.15-n05",
@@ -53096,7 +53418,7 @@
     {
       "id": "BUG-160-n05",
       "title": "fetch calls of a plain JavaScript client and of a Node service are not extracted unless a frontend framework is detected",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-18T17:30:36Z",
       "reportedBy": null,
@@ -53110,7 +53432,7 @@
         "scripts/prescan.mjs"
       ],
       "taskId": "P23.13-n05",
-      "fixedIn": null,
+      "fixedIn": "fa08a957cca6",
       "notes": null
     },
     {

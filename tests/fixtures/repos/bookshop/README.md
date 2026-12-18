@@ -8,7 +8,7 @@ made up.
 - **Its `package.json` dependencies are never installed by this repository.** archmap itself has no npm dependencies;
   the ones listed here only make the example read like a real service.
 - **Its workflow is never triggered.** GitHub only runs workflows from `.github/workflows/` at the root of a
-  repository, so `examples/bookshop/.github/workflows/ci.yml` is there to be read.
+  repository, so `tests/fixtures/repos/bookshop/.github/workflows/ci.yml` is there to be read.
 
 ## What it does
 
