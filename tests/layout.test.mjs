@@ -12,6 +12,9 @@ const CLI = fileURLToPath(new URL('../scripts/layout.mjs', import.meta.url));
 const MODEL = fileURLToPath(new URL('./fixtures/golden/architecture.model.json', import.meta.url));
 const model = JSON.parse(readFileSync(MODEL, 'utf8'));
 const lazy = () => import('../scripts/layout.mjs');
+// the model builders live in tests/helpers/layout-fixtures.mjs (shared with the golden snapshots of tests/layout-golden.test.mjs)
+import { hubModel, spokeModel, prefixModel, singlesModel, corridorModel, erClusters, erHub, erChain, sparseModel, twoZoneModel,
+  SINGLES, SRC_FEATURES, SRC_SHARED } from './helpers/layout-fixtures.mjs';
 // BUG-94-ng0: the crowding helpers are the layout's own: the layout chooses drawings by the same measure the tests assert
 const { routePts, segInside, sharedLength, crowdingOf } = await lazy();
 
@@ -301,48 +304,6 @@ test('l10 a sub-view gets its own positions and a bounding box sized to its node
 // hub groups (shared and core, eleven nodes each, the ends of most relations) landed in the bottom row: their lines took long
 // detours around the zone and the count badges near the hubs piled on each other. The hub fixture is shaped like that case: eleven
 // feature folders that each lean on shared and core, a thin web of imports between features, an API folder and a stores folder.
-const FEATURES = ['account-settings', 'administration', 'analytics-dashboard', 'billing-invoices', 'product-catalog', 'checkout-flow',
-  'notifications-inbox', 'order-management', 'reports-dashboard', 'search-results', 'user-onboarding'];
-const hubModel = () => {
-  const m = clone(model);
-  m.zones = m.zones.filter((z) => ['zb-web', 'zs-backend', 'zs-api', 'zd-stores', 'zx-partners'].includes(z.id));
-  const node = (id, zone, kind, paths) => ({ id, zone, kind, level: 3, title: id, sub: [], role: `the ${id} module`, facts: [],
-    evidence: [{ path: paths[0] ? paths[0].replace('**', 'index.ts') : `vendor/${id}.ts`, lines: '1' }], paths });
-  const folder = (f, n) => Array.from({ length: n }, (_, j) => node(`${f}-m${j}`, 'zb-web', 'module', [`src/${f}/m${j}/**`]));
-  const feats = Object.fromEntries(FEATURES.map((f) => [f, folder(f, 4)]));
-  const shared = folder('shared', 11), core = folder('core', 11);
-  const api = ['orders', 'billing', 'reports', 'admin', 'auth', 'files'].map((x) => node(`api-${x}`, 'zs-api', 'service', [`server/api/${x}/**`]));
-  const db = ['orders-db', 'cache'].map((x) => node(x, 'zd-stores', 'store', [`db/stores/${x}/**`]));
-  const ext = ['pay-provider', 'mail-provider'].map((x) => node(x, 'zx-partners', 'external', []));
-  const web = [...Object.values(feats).flat(), ...shared, ...core];
-  m.nodes = [...web, ...api, ...db, ...ext];
-  let seed = 5;
-  const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
-  const edges = [], seen = new Set();
-  const add = (from, to, type, confidence = 'verified') => {
-    const k = `${from}>${to}:${type}`;
-    if (from === to || seen.has(k)) return;
-    seen.add(k);
-    edges.push({ id: `h${edges.length + 1}`, from, to, type, desc: type === 'call' ? 'static import' : type,
-      evidence: [{ path: `src/x/${edges.length + 1}.ts`, lines: '1' }], confidence, foundBy: 'static' });
-  };
-  for (const f of FEATURES) {
-    const p = feats[f];
-    for (let i = 0; i < 3; i++) add(p[rnd(4)].id, p[rnd(4)].id, 'call');
-    for (let i = 0; i < 4; i++) add(p[i].id, shared[rnd(11)].id, 'call', i === 3 ? 'inferred' : 'verified');
-    for (let i = 0; i < 3; i++) add(p[i + 1].id, core[rnd(11)].id, 'call');
-  }
-  for (let i = 0; i < 8; i++) { add(shared[rnd(11)].id, shared[rnd(11)].id, 'call'); add(core[rnd(11)].id, core[rnd(11)].id, 'call'); }
-  for (let i = 0; i < 3; i++) add(shared[i].id, core[rnd(11)].id, 'call');
-  for (const a of FEATURES) for (const b of FEATURES) if (a !== b && rnd(10) < 2) add(feats[a][rnd(4)].id, feats[b][rnd(4)].id, 'call', rnd(4) ? 'verified' : 'inferred');
-  for (let i = 0; i < 14; i++) add(web[rnd(web.length)].id, api[rnd(6)].id, 'api', i % 3 ? 'verified' : 'inferred');
-  for (const a of api) add(a.id, rnd(2) ? 'orders-db' : 'cache', 'sql');
-  add('api-billing', 'pay-provider', 'api'); add('api-files', 'mail-provider', 'api', 'inferred');
-  m.edges = edges;
-  m.entities = []; m.relations = []; m.access = []; m.sequences = [];
-  m.views = [{ id: 'system', title: 'System', zones: ['zb-web', 'zs-backend', 'zd-stores', 'zx-partners'] }];
-  return m;
-};
 const distToPoly = (pt, pts) => Math.min(...pts.slice(1).map((q, i) => {
   const p = pts[i], dx = q.x - p.x, dy = q.y - p.y, L2 = dx * dx + dy * dy;
   const t = L2 ? Math.max(0, Math.min(1, ((pt.x - p.x) * dx + (pt.y - p.y) * dy) / L2)) : 0;
@@ -555,39 +516,6 @@ test('l17 the module exports no mutable router: the stand-in router is a paramet
 // root-level folders was grouped by the first path segment across the whole view, so the browser zone became one box labelled "src"
 // holding every component. The group key is the shortest path prefix that separates the components of a zone: the prefix the zone's
 // components all share is stripped, a group over the size cap is split one level deeper, and labels are unique within a zone.
-const SRC_FEATURES = ['alpha', 'bravo', 'charlie', 'delta', 'echo', 'foxtrot'];
-const SRC_SHARED = ['hooks', 'ui', 'utils'];
-const prefixModel = () => {
-  const m = clone(model);
-  m.zones = m.zones.filter((z) => ['zb-web', 'zr-release'].includes(z.id));
-  const node = (id, zone, paths) => ({ id, zone, kind: 'module', level: 3, title: id, sub: [], role: `the ${id} module`, facts: [],
-    evidence: [{ path: paths[0].replace('**', 'index.ts'), lines: '1' }], paths });
-  const feats = SRC_FEATURES.flatMap((f) => Array.from({ length: 6 }, (_, j) => node(`f-${f}-${j}`, 'zb-web', [`src/features/${f}/part${j}/**`])));
-  const shared = SRC_SHARED.flatMap((s) => Array.from({ length: 7 }, (_, j) => node(`s-${s}-${j}`, 'zb-web', [`src/shared/${s}/part${j}/**`])));
-  const top = [node('app-shell', 'zb-web', ['src/App.tsx', 'src/main.tsx']), node('i18n', 'zb-web', ['src/i18n/**', 'src/test/**'])];
-  const rel = [...['ci', 'release', 'deploy'].map((x) => node(`wf-${x}`, 'zr-release', [`.github/workflows/${x}.yml`])),
-    ...['fixtures', 'specs'].map((x) => node(`e2e-${x}`, 'zr-release', [`e2e/${x}/**`]))];
-  m.nodes = [...feats, ...shared, ...top, ...rel];
-  const web = [...feats, ...shared, ...top];
-  let seed = 7;
-  const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
-  const edges = [], seen = new Set();
-  const add = (from, to) => {
-    const k = `${from}>${to}`;
-    if (from === to || seen.has(k)) return;
-    seen.add(k);
-    edges.push({ id: `p${edges.length + 1}`, from, to, type: 'call', desc: 'static import',
-      evidence: [{ path: `src/x/${edges.length + 1}.ts`, lines: '1' }], confidence: 'verified', foundBy: 'static' });
-  };
-  for (const f of feats) { add(f.id, shared[rnd(shared.length)].id); add(f.id, feats[rnd(feats.length)].id); add(f.id, shared[rnd(shared.length)].id); }
-  for (let i = 0; i < 20; i++) add(shared[rnd(shared.length)].id, shared[rnd(shared.length)].id);
-  for (const t of top) for (let i = 0; i < 4; i++) add(t.id, web[rnd(web.length)].id);
-  for (const r of rel) add(r.id, top[0].id);
-  m.edges = edges;
-  m.entities = []; m.relations = []; m.access = []; m.sequences = [];
-  m.views = [{ id: 'system', title: 'System', zones: ['zb-web', 'zr-release'] }];
-  return m;
-};
 
 test('l18 a dense view whose components all sit under src/ groups each zone by the shortest distinguishing prefix: no group is labelled by the shared prefix alone, a too-large folder is split one level deeper, labels are unique within a zone and the grouping is deterministic', async () => {
   const { layoutModel, folderGroups, GROUP_SIZE_MAX, GROUP_NODES_MIN, GROUP_EDGES_MIN } = await lazy();
@@ -630,28 +558,6 @@ test('l18 a dense view whose components all sit under src/ groups each zone by t
 // more boxes than the 20 the viewer draws comfortably. Single-node sibling folders under one parent are gathered into one group
 // labelled with that parent path; labels stay unique within a zone and the grouping is deterministic.
 const COMFORT_BOXES = 20;
-const SINGLES = 32;
-const singlesModel = () => {
-  const m = clone(model);
-  m.zones = m.zones.filter((z) => ['zb-web', 'zr-release'].includes(z.id));
-  const node = (id, zone, paths) => ({ id, zone, kind: 'module', level: 3, title: id, sub: [], role: `the ${id} module`, facts: [],
-    evidence: [{ path: paths[0].replace('**', 'index.ts'), lines: '1' }], paths });
-  const singles = Array.from({ length: SINGLES }, (_, i) => node(`one-${String(i).padStart(2, '0')}`, 'zb-web', [`src/one${String(i).padStart(2, '0')}/**`]));
-  // three folders of several nodes make the zone split deeper than src, which leaves every single-node src/<x> folder as a box
-  const multi = ['hooks', 'lib', 'ui'].flatMap((f) => Array.from({ length: 3 }, (_, j) => node(`m-${f}-${j}`, 'zb-web', [`src/${f}/part${j}/**`])));
-  const rel = ['ci', 'release', 'deploy'].map((x) => node(`wf-${x}`, 'zr-release', [`.github/workflows/${x}.yml`]));
-  m.nodes = [...singles, ...multi, ...rel];
-  const web = [...singles, ...multi];
-  const edges = [];
-  const edge = (from, to) => edges.push({ id: `s${edges.length + 1}`, from, to, type: 'call', desc: 'static import',
-    evidence: [{ path: `src/x/${edges.length + 1}.ts`, lines: '1' }], confidence: 'verified', foundBy: 'static' });
-  web.forEach((n, i) => { for (const k of [1, 3, 5]) edge(n.id, web[(i + k) % web.length].id); });
-  for (const r of rel) edge(r.id, web[0].id);
-  m.edges = edges;
-  m.entities = []; m.relations = []; m.access = []; m.sequences = [];
-  m.views = [{ id: 'system', title: 'System', zones: ['zb-web', 'zr-release'] }];
-  return m;
-};
 
 test('l21 a grouped view with many single-node src/<x> folders gathers the single-node siblings under their common parent, so the collapsed view draws at most 20 boxes, labels are unique per zone and the grouping is deterministic', async () => {
   const { layoutModel, folderGroups, GROUP_SIZE_MAX, GROUP_NODES_MIN, GROUP_EDGES_MIN } = await lazy();
@@ -698,40 +604,6 @@ test('l16 layoutModel takes no groupOrder option: the placement by relation weig
   assert.ok(!/order === 'weight'|order === 'name'/.test(src), 'layout.mjs keeps no order branch');
 });
 
-// BUG-74-ng0: in the grouped trust view of a real backend map, the aggregated lines between four groups over three zones all took one
-// shared corridor under the zones: the lines ran on top of each other, crossed boxes that were not their ends, and their count badges
-// stacked so a reader could not tell which badge belonged to which line. The corridor fixture is shaped like that case: a tools
-// group in the partner zone, an orders and a catalog group in the stores zone, an api group in the web zone, a few loose components
-// in each zone, and eight group-to-group lines of two or more relations each, some of them in both directions.
-const corridorModel = () => {
-  const m = clone(model);
-  m.zones = m.zones.filter((z) => ['zx-partners', 'zd-stores', 'zb-web'].includes(z.id));
-  const node = (id, zone, path) => ({ id, zone, kind: 'module', level: 3, title: id, sub: [], role: `the ${id} module`, facts: [],
-    evidence: [{ path: path.replace('**', 'index.ts'), lines: '1' }], paths: [path] });
-  const tools = [0, 1, 2].map((j) => node(`tool-${j}`, 'zx-partners', `tools/t${j}/**`));
-  const orders = [0, 1, 2, 3].map((j) => node(`ord-${j}`, 'zd-stores', `orders/o${j}/**`));
-  const catalog = [0, 1, 2, 3].map((j) => node(`cat-${j}`, 'zd-stores', `catalog/c${j}/**`));
-  const api = [0, 1, 2, 3, 4].map((j) => node(`api-${j}`, 'zb-web', `api/a${j}/**`));
-  const loose = [node('vendor-a', 'zx-partners', 'vendor/a/**'),
-    ...['cache', 'queue', 'blob', 'audit'].map((s) => node(`st-${s}`, 'zd-stores', `${s}/**`)),
-    ...['boot', 'config', 'health', 'metrics'].map((s) => node(`web-${s}`, 'zb-web', `${s}/**`))];
-  m.nodes = [...tools, ...orders, ...catalog, ...api, ...loose];
-  const edges = [];
-  const add = (from, to, type) => edges.push({ id: `c${edges.length + 1}`, from, to, type, desc: type,
-    evidence: [{ path: `src/x/${edges.length + 1}.ts`, lines: '1' }], confidence: 'verified', foundBy: 'static' });
-  const many = (as, bs, type, n) => { for (let i = 0; i < n; i++) add(as[i % as.length].id, bs[(i * 3 + 1) % bs.length].id, type); };
-  // the eight aggregated group-to-group lines
-  many(tools, orders, 'sql', 2); many(tools, catalog, 'sql', 3); many(tools, api, 'call', 4); many(api, tools, 'call', 2);
-  many(api, orders, 'sql', 5); many(api, catalog, 'sql', 4); many(orders, api, 'call', 3); many(catalog, api, 'call', 2);
-  // the loose components' lines: obstacles and lines of their own
-  add('web-boot', 'api-0', 'call'); add('web-boot', 'api-1', 'call'); add('web-config', 'api-2', 'call');
-  add('api-3', 'st-cache', 'sql'); add('api-4', 'st-cache', 'sql'); add('api-1', 'st-queue', 'sql');
-  add('tool-0', 'st-blob', 'sql'); add('vendor-a', 'web-health', 'call'); add('web-metrics', 'st-audit', 'sql');
-  m.edges = edges;
-  m.entities = []; m.relations = []; m.access = []; m.sequences = [];
-  m.views = [{ id: 'trust', title: 'Trust', zones: ['zx-partners', 'zd-stores', 'zb-web'] }];
-  return m;
-};
 const BADGE_GAP = 4; // px: the least clear space between two count badges
 
 test('l19 in a grouped view with 4 groups over 3 zones and 8 aggregated relations, no two aggregated lines share a segment, no line crosses a box that is not its end, and count badges keep a minimum gap and sit on their own line', async () => {
@@ -801,39 +673,6 @@ test('l19 in a grouped view with 4 groups over 3 zones and 8 aggregated relation
   assert.deepEqual(clash, [], `${clash.length} pairs of count badges are closer than ${BADGE_GAP}px`);
 });
 
-// BUG-77-ng0: after BUG-74-ng0 gave every aggregated line its own lane, the channels next to a hub group were still packed at a fixed width,
-// narrower than the lanes they carried, so on a real map about 30 pairs of lines still ran on one track beside the hub and badges sat
-// on other lines. The spoke fixture is shaped like that case: one hub group in the web zone linked both ways, by more than one type,
-// to six groups over three zones (two in each), a few loose components in each zone, and a thin web between the spokes.
-const spokeModel = () => {
-  const m = clone(model);
-  m.zones = m.zones.filter((z) => ['zx-partners', 'zd-stores', 'zb-web'].includes(z.id));
-  const node = (id, zone, path) => ({ id, zone, kind: 'module', level: 3, title: id, sub: [], role: `the ${id} module`, facts: [],
-    evidence: [{ path: path.replace('**', 'index.ts'), lines: '1' }], paths: [path] });
-  const folder = (f, zone, n) => Array.from({ length: n }, (_, j) => node(`${f}-${j}`, zone, `${f}/p${j}/**`));
-  const hub = folder('hub', 'zb-web', 8);
-  const spokes = [['alpha', 'zb-web'], ['bravo', 'zb-web'], ['carbon', 'zd-stores'], ['delta', 'zd-stores'], ['ember', 'zx-partners'], ['flint', 'zx-partners']]
-    .map(([f, zone]) => folder(f, zone, 4));
-  const loose = [node('vendor-a', 'zx-partners', 'vendor/**'), node('vendor-b', 'zx-partners', 'partner/**'),
-    ...['cache', 'queue', 'blob'].map((s) => node(`st-${s}`, 'zd-stores', `${s}/**`)),
-    ...['boot', 'config', 'health'].map((s) => node(`web-${s}`, 'zb-web', `${s}/**`))];
-  m.nodes = [...hub, ...spokes.flat(), ...loose];
-  const edges = [];
-  const add = (from, to, type) => edges.push({ id: `s${edges.length + 1}`, from, to, type, desc: type,
-    evidence: [{ path: `src/x/${edges.length + 1}.ts`, lines: '1' }], confidence: 'verified', foundBy: 'static' });
-  const many = (as, bs, type, n) => { for (let i = 0; i < n; i++) add(as[i % as.length].id, bs[(i * 3 + 1) % bs.length].id, type); };
-  // every spoke leans on the hub by two types, and the hub calls back into it
-  spokes.forEach((s, i) => { many(s, hub, 'call', 3 + (i % 3)); many(s, hub, 'sql', 2); many(hub, s, 'call', 2 + (i % 2)); });
-  // a thin web between spokes, across zones
-  many(spokes[0], spokes[2], 'sql', 2); many(spokes[1], spokes[4], 'call', 2); many(spokes[3], spokes[5], 'call', 2);
-  // the loose components' lines
-  add('web-boot', 'hub-0', 'call'); add('web-config', 'hub-1', 'call'); add('hub-2', 'st-cache', 'sql'); add('hub-3', 'st-queue', 'sql');
-  add('vendor-a', 'hub-4', 'call'); add('vendor-b', 'alpha-0', 'call'); add('carbon-1', 'st-blob', 'sql'); add('web-health', 'ember-2', 'call');
-  m.edges = edges;
-  m.entities = []; m.relations = []; m.access = []; m.sequences = [];
-  m.views = [{ id: 'trust', title: 'Trust', zones: ['zx-partners', 'zd-stores', 'zb-web'] }];
-  return m;
-};
 // the aggregated line pairs that share a segment, and the count badges that sit over a line not their own, in one group state
 // (BUG-94-ng0: counted by the layout's own crowdingOf, the measure it chooses its drawings by)
 const crowding = (m, g, state, open) => {
@@ -1463,25 +1302,6 @@ test('l44 stats.repairs equals the repairs of the drawing whose output is the re
   assert.ok(notLast > 0, `some state keeps a drawing whose repairs differ from the last drawing's, so repairs taken from the last are caught (${notLast} of ${states})`);
 });
 
-// A generic ER model: 19 entities in six unconnected clusters (a parent with children, one foreign key each)
-const erClusters = () => {
-  const sizes = [4, 4, 3, 3, 3, 2];
-  const entities = [];
-  const relations = [];
-  sizes.forEach((n, c) => {
-    for (let i = 0; i < n; i++) {
-      const fields = [{ name: 'id', type: 'INTEGER', pk: true, provenance: 'declared' }];
-      for (let f = 0; f < 3 + ((c + i) % 3); f++) fields.push({ name: `col_${f}`, type: 'TEXT', provenance: 'declared' });
-      if (i > 0) fields.push({ name: 'parent_id', type: 'INTEGER', provenance: 'declared' });
-      entities.push({ id: `c${c}_e${i}`, store: 'main-db', name: `c${c}_e${i}`, kind: 'table', fields, indexes: [], evidence: [{ path: 'db/schema.sql', lines: '1-2' }] });
-      if (i > 0) relations.push({ from: { entity: `c${c}_e${i}`, field: 'parent_id' }, to: { entity: `c${c}_e0`, field: 'id' }, cardinality: 'n-1', kind: 'fk', provenance: 'declared' });
-    }
-  });
-  const m = clone(model);
-  m.entities = entities;
-  m.relations = relations;
-  return m;
-};
 
 test('l32 an ER model of 19 entities in unconnected clusters is packed to a drawing near 16:9, entities do not overlap, and two runs are byte-identical', async () => {
   const { layoutModel } = await lazy();
@@ -1503,29 +1323,6 @@ test('l32 an ER model of 19 entities in unconnected clusters is packed to a draw
   for (const r of Object.values(a.er.relations)) for (const s of r.sections) for (const p of [s.startPoint, s.endPoint]) assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y));
 });
 
-// BUG-87-7q7: one hub entity related to many others is one connected component, so ER_PACK could not separate it and the
-// component laid out very wide or very tall. A generic ER: one hub with 13 related entities plus 5 singletons.
-const erHub = () => {
-  const entities = [];
-  const relations = [];
-  const mk = (id, extra) => {
-    const fields = [{ name: 'id', type: 'INTEGER', pk: true, provenance: 'declared' }];
-    for (let f = 0; f < 3; f++) fields.push({ name: `col_${f}`, type: 'TEXT', provenance: 'declared' });
-    for (const x of extra) fields.push({ name: x, type: 'INTEGER', provenance: 'declared' });
-    entities.push({ id, store: 'main-db', name: id, kind: 'table', fields, indexes: [], evidence: [{ path: 'db/schema.sql', lines: '1-2' }] });
-  };
-  const spokes = Array.from({ length: 13 }, (_, i) => `spoke_${i}`);
-  mk('hub', []);
-  spokes.forEach((s) => {
-    mk(s, ['hub_id']);
-    relations.push({ from: { entity: s, field: 'hub_id' }, to: { entity: 'hub', field: 'id' }, cardinality: 'n-1', kind: 'fk', provenance: 'declared' });
-  });
-  for (let i = 0; i < 5; i++) mk(`single_${i}`, []);
-  const m = clone(model);
-  m.entities = entities;
-  m.relations = relations;
-  return m;
-};
 
 test('l33 an ER with one hub related to 13 entities plus 5 singletons lays out with an aspect between 1.0 and 2.6, no overlap, and byte-identical runs', async () => {
   const { layoutModel } = await lazy();
@@ -1546,23 +1343,6 @@ test('l33 an ER with one hub related to 13 entities plus 5 singletons lays out w
   for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) assert.ok(!overlap(rs[i], rs[j]), `entities ${i} and ${j} overlap`);
 });
 
-// BUG-93-7q7: the ER retry for a drawing outside ER_ASPECT had a tall branch (Coffman-Graham) but no fixture reached the wide one.
-// A generic ER: one long chain of 12 related entities, each with a few fields, is one connected component laid out as one wide row.
-const erChain = (n = 12) => {
-  const entities = [];
-  const relations = [];
-  for (let i = 0; i < n; i++) {
-    const fields = [{ name: 'id', type: 'INTEGER', pk: true, provenance: 'declared' }];
-    for (let f = 0; f < 3; f++) fields.push({ name: `col_${f}`, type: 'TEXT', provenance: 'declared' });
-    if (i > 0) fields.push({ name: 'prev_id', type: 'INTEGER', provenance: 'declared' });
-    entities.push({ id: `link_${i}`, store: 'main-db', name: `link_${i}`, kind: 'table', fields, indexes: [], evidence: [{ path: 'db/schema.sql', lines: '1-2' }] });
-    if (i > 0) relations.push({ from: { entity: `link_${i}`, field: 'prev_id' }, to: { entity: `link_${i - 1}`, field: 'id' }, cardinality: 'n-1', kind: 'fk', provenance: 'declared' });
-  }
-  const m = clone(model);
-  m.entities = entities;
-  m.relations = relations;
-  return m;
-};
 
 test('l34 an ER whose first pass is wider than aspect 2.6 is laid out within 1.0..2.6, no overlap, and byte-identical runs', async () => {
   const { layoutModel } = await lazy();
@@ -1639,21 +1419,6 @@ test('l36 the hub ER (13 relations) and the wide-chain ER keep every relation ro
   assertRelationsRouted(c.er, chain);
 });
 
-// BUG-78: a seed box that still holds its nodes is kept, so a view seeded from a large previous layout stayed as sparse as it was
-// (two unconnected nodes 250 units apart in a zone of 436 x 491). A view whose zone box is mostly empty is laid out compactly again;
-// a pinned node keeps its place, and the output stays deterministic.
-const sparseModel = () => {
-  const m = clone(model);
-  m.zones = m.zones.filter((z) => z.id === 'zb-web');
-  m.nodes = m.nodes.filter((n) => n.id === 'web-app' || n.id === 'local-prefs').map((n) => ({ ...n, parent: undefined }));
-  m.edges = [];
-  m.entities = [];
-  m.relations = [];
-  m.access = [];
-  m.sequences = [];
-  m.views = [{ id: 'pair', title: 'Pair', nodes: ['web-app', 'local-prefs'] }];
-  return m;
-};
 const areaOf = (r) => r.w * r.h;
 test('l37 a two-node view seeded from a large previous layout gets a bounded zone box, keeps a pin and stays deterministic', async () => {
   const { layoutModel } = await lazy();
@@ -1748,21 +1513,6 @@ test('l39 in every view of the golden fixture each zone box is at least its labe
   assert.deepEqual(bad, []);
 });
 
-// BUG-95-7q7: Zones.boxes widens a seeded zone box to its label width but never checked the neighbouring zones, so a narrow zone with a
-// long label, seeded right beside another zone, grew into it. A seeded re-layout keeps every zone box clear of every other and wide
-// enough for its label, in the whole-system graph and in each view.
-const twoZoneModel = () => {
-  const m = clone(model);
-  m.zones = m.zones.filter((z) => z.id === 'zb-web' || z.id === 'zg-ingress');
-  m.nodes = m.nodes.filter((n) => n.id === 'web-app' || n.id === 'ingress-gw').map((n) => ({ ...n, parent: undefined }));
-  m.edges = [];
-  m.entities = [];
-  m.relations = [];
-  m.access = [];
-  m.sequences = [];
-  m.views = [{ id: 'pair', title: 'Pair', nodes: ['web-app', 'ingress-gw'] }];
-  return m;
-};
 test('l40 a seeded layout with a narrow zone of a long label beside another zone re-lays with no zone box overlap and the label fitting', async () => {
   const { layoutModel } = await lazy();
   const m = twoZoneModel();
