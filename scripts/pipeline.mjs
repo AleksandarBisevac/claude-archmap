@@ -47,6 +47,7 @@
 //         --issues, renders the internal HTML beside it (archmap.internal.html), records the reviewer's ledger row and
 //         prints one JSON object. Nothing is written inside the repository. A missing reviewer.json exits 2 naming it.
 //
+// A --usage flag takes every value up to the next flag, so `--usage a=1 b=2` is `--usage a=1 --usage b=2`.
 // --usage pairs are what the orchestrator copies off the Agent completion lines: tokens as 34500, 34.5k or 1.2M,
 // an optional duration after @ as 62s, 1m2s, 850ms or plain milliseconds. Each step records its own ledger rows
 // (agent rows from the pairs, a tokens-0 row per script it ran) in <work>/ledger/<step>.jsonl and rebuilds
@@ -167,8 +168,11 @@ function parseArgs(step, argv) {
     if (spec.value.includes(a) || list(spec.multi).includes(a)) {
       const v = argv[++i];
       if (v === undefined || v.startsWith('--')) throw new StepError(`${a} needs a value`);
-      if (a === '--usage') o.usage.push(v);
-      else o[key] = v;
+      if (a === '--usage') {
+        // BUG-174: every value up to the next flag is one area's pair, the same as repeating the flag
+        o.usage.push(v);
+        while (i + 1 < argv.length && !argv[i + 1].startsWith('--')) o.usage.push(argv[++i]);
+      } else o[key] = v;
     } else if (spec.bool.includes(a)) o[key] = true;
     else if (a.startsWith('--')) throw new StepError(`unknown option ${a} for ${step}`);
     else o.positional.push(a);

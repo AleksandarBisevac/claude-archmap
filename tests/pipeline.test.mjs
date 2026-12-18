@@ -477,6 +477,23 @@ test('p14 --usage takes any label without an equals sign: exact id, then unique 
   assert.ok(r2.json.warnings.some((x) => x.includes('a.b+c')), JSON.stringify(r2.json.warnings));
 });
 
+test('p14 finish with --usage a=1@1s#1 b=2@2s#2 records both areas, the same as two --usage flags', () => {
+  const run = (name, usage) => {
+    const w = join(tmp, name);
+    assert.equal(planInto(w).status, 0);
+    cannedInto(w);
+    const r = step(['finish', '--work', w, ...usage]);
+    assert.equal(r.status, 0, r.stdout);
+    return ledgerRows(w).filter((x) => x.phase === 'explorer').map((x) => [x.label, x.tokens, x.durationMs]);
+  };
+  const run1 = run('work-usage-run', ['--usage', 'src=1@1s#1', 'prisma=2@2s#2']);
+  const flags = run('work-usage-flags', ['--usage', 'src=1@1s#1', '--usage', 'prisma=2@2s#2']);
+  assert.deepEqual(run1, flags);
+  const byLabel = Object.fromEntries(run1.map(([l, t, d]) => [l, { t, d }]));
+  assert.deepEqual(byLabel.src, { t: 1, d: 1000 });
+  assert.deepEqual(byLabel.prisma, { t: 2, d: 2000 });
+});
+
 /** Three ordinary directories and a dozen one-file directories with long names: the small ones merge into misc. */
 function wideRepo(name, tiny = 12, len = 60) {
   const dir = join(tmp, name);

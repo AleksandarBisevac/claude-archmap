@@ -52950,7 +52950,7 @@
         {
           "id": "P23.27-n05",
           "title": "Fix BUG-173-n05: no isolated pipeline node when the explorer's job nodes cover its jobs",
-          "status": "in_progress",
+          "status": "done",
           "description": "",
           "files": [
             "scripts/merge.mjs",
@@ -52974,14 +52974,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "7b799d8eef69",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches scripts/merge.mjs, tests/merge.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P23.27-n05 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-18T22:06:22Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-18T22:14:02Z",
+          "verifiedBy": [
+            "tests/merge.test.mjs: a workflow whose jobs all match explorer job nodes leaves no pipeline node without an edge"
+          ],
           "bugId": "BUG-173-n05",
           "notes": [
             {
@@ -53085,17 +53087,17 @@
                 "ms": 18421,
                 "round": 1,
                 "startedAt": "2026-12-18T22:13:36Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit 7b799d8eef69",
+                "kind": "commit",
+                "ms": 798,
+                "startedAt": "2026-12-18T22:14:01Z"
               }
             ],
             "firstStartedAt": "2026-12-18T22:06:22Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-18T22:06:22Z",
-            "dirtyPaths": 2,
-            "record": "94dc5ce4b63f2dbd181f5af5266abd9a"
-          },
           "sessions": [
             {
               "role": "writer",
@@ -53309,12 +53311,23 @@
                 "returnDigest": "sha256:cb4d9fc3adb3ead772c8be029ade26b895998c46233a5771491ab8e6d0e74f85"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "7b799d8eef69",
+            "at": "2026-12-18T22:14:02Z"
+          },
+          "redFirst": {
+            "at": "2026-12-18T22:13:31Z",
+            "basis": "tests/merge.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+            "head": "bb66845914449847c1a186a6addf18d4c01ff882",
+            "status": "could-not-prove"
           }
         },
         {
           "id": "P23.28-n05",
           "title": "Fix BUG-174-n05: --usage takes every value up to the next flag",
-          "status": "pending",
+          "status": "in_progress",
           "description": "",
           "files": [
             "scripts/pipeline.mjs",
@@ -53336,14 +53349,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-18T22:14:04Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-174-n05",
@@ -53372,8 +53385,304 @@
               "at": "2026-12-18T22:06:18Z",
               "text": "its section names the committed model as a file; this task does not rebuild or rename it",
               "waives": "docs/design.md"
+            },
+            {
+              "at": "2026-12-18T22:14:06Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-18T22:14:04Z over scope c60f9bf941a1"
+            },
+            {
+              "at": "2026-12-18T22:16:36Z",
+              "text": "writer session 5428a217-0b99-405b-848a-b0f70f5f998f round 0: total_cost_usd=0.1857457 (from its own result; stream P23.28-n05.writer.20261218T221408Z.38647.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T22:20:44Z",
+              "text": "drive mark: measured for the start of 2026-12-18T22:14:04Z: \"2026-12-18T22:20:41Z.d0bcfe:sha256-5ff62f0c4c5e6261b3beb0d5820175a5\""
+            },
+            {
+              "at": "2026-12-18T22:20:47Z",
+              "text": "drive mark: measured for the start of 2026-12-18T22:14:04Z: \"2026-12-18T22:20:45Z.609370:sha256-5c36083906188d33ed3e033882f98346\""
+            },
+            {
+              "at": "2026-12-18T22:20:52Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-18T22:14:04Z over round {\"at\":\"2026-12-18T22:20:50Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-18T22:21:12Z",
+              "text": "reviewer session 196da536-43f4-4ad2-a156-b4a42b5b10d4 round 0: total_cost_usd=0.0762505 (from its own result; stream P23.28-n05.reviewer.20261218T222054Z.54817.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
             }
-          ]
+          ],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.28-n05.20261218T221404Z.0.jsonl",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T22:14:08Z"
+              },
+              {
+                "basis": "durationMs in session record P23.28-n05.20261218T221404Z.0.jsonl",
+                "kind": "writer",
+                "ms": 145470,
+                "round": 1,
+                "startedAt": "2026-12-18T22:14:08Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T22:16:38Z",
+                "ms": 440,
+                "basis": "selectionMs in run 2026-12-18T22:20:41Z.d0bcfe's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T22:20:41Z.d0bcfe"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T22:16:39Z",
+                "ms": 242310,
+                "basis": "durationMs in run 2026-12-18T22:20:41Z.d0bcfe's record (run-test-gate --record)",
+                "runId": "2026-12-18T22:20:41Z.d0bcfe"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> start of run 2026-12-18T22:20:41Z.d0bcfe",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T22:16:38Z"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.28-n05.20261218T221404Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-18T22:20:53Z"
+              },
+              {
+                "basis": "durationMs in session record P23.28-n05.20261218T221404Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 14963,
+                "round": 1,
+                "startedAt": "2026-12-18T22:20:54Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-18T22:14:04Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-18T22:14:04Z",
+            "dirtyPaths": 2,
+            "record": "d8fe3e93885a55575b55fe70238be0e2"
+          },
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261218T221404Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "5428a217-0b99-405b-848a-b0f70f5f998f",
+              "record": ".claude/state/sessions/drive/P23.28-n05.20261218T221404Z.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.1857457,
+              "stream": ".claude/state/sessions/P23.28-n05.writer.20261218T221408Z.38647.jsonl",
+              "head": "7b799d8eef697380e64d2e35ffaa87ab3bfe3f77",
+              "startedAt": "2026-12-18T22:14:08Z",
+              "ms": 145470
+            },
+            {
+              "role": "reviewer",
+              "start": "20261218T221404Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "196da536-43f4-4ad2-a156-b4a42b5b10d4",
+              "record": ".claude/state/sessions/drive/P23.28-n05.20261218T221404Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.0762505,
+              "stream": ".claude/state/sessions/P23.28-n05.reviewer.20261218T222054Z.54817.jsonl",
+              "head": "7b799d8eef697380e64d2e35ffaa87ab3bfe3f77",
+              "startedAt": "2026-12-18T22:20:54Z",
+              "ms": 14963
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-18T22:20:45Z.609370",
+            "status": "passed",
+            "durationMs": 148,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no command ran, so nothing here counted a check",
+              "treeMutated": null,
+              "treeBasis": "no command ran, so the tree was not bracketed",
+              "coverage": null,
+              "coverageBasis": "no command ran, so no runner named a path here; the run named above is where that question was asked"
+            },
+            "banners": [],
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:13b854d5f984c967d3d0f6500a7078e891fd7fc04c3f7bd819044eef1ad0b35e",
+            "verdictSource": "reused",
+            "reusedFrom": {
+              "runId": "2026-12-18T22:20:41Z.d0bcfe",
+              "ts": "2026-12-18T22:20:41Z",
+              "status": "passed"
+            },
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+            "selectionMs": 0,
+            "at": "2026-12-18T22:20:45Z",
+            "machine": "this run had the machine to itself",
+            "repeatedRun": {
+              "runId": "2026-12-18T22:20:41Z.d0bcfe",
+              "startedAt": "2026-12-18T22:16:39Z",
+              "durationMs": 242310,
+              "selectionMs": 440,
+              "status": "passed",
+              "failed": [],
+              "reuseKey": "1:sha256:13b854d5f984c967d3d0f6500a7078e891fd7fc04c3f7bd819044eef1ad0b35e",
+              "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+              "gateSource": "task",
+              "banners": [],
+              "machine": "this run had the machine to itself",
+              "launch": "2026-12-18T22:16:38Z-e417a89d",
+              "gateReach": {
+                "gaps": [
+                  {
+                    "path": "scripts/pipeline.mjs",
+                    "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                    "suites": [
+                      "tests/fixtures/e2e/fragments/books.json",
+                      "tests/fixtures/e2e/fragments/express.json",
+                      "tests/fixtures/e2e/fragments/queues.json",
+                      "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                      "tests/fixtures/e2e/pipeline/fragments/root.json",
+                      "tests/fixtures/e2e/pipeline/fragments/src.json",
+                      "tests/fixtures/e2e/synth.json",
+                      "tests/fixtures/e2e/update/books.json"
+                    ]
+                  },
+                  {
+                    "path": "tests/pipeline.test.mjs",
+                    "why": "the affected-test derivation cannot say which suite reaches it",
+                    "suites": [],
+                    "cause": "unrecognised: no arm reads tests/pipeline.test.mjs - no related listing answered for it, and it is not Pytho [truncated]"
+                  }
+                ]
+              },
+              "observations": {
+                "ranTotal": null,
+                "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+                "treeMutated": [],
+                "treeBasis": "git described the tree before and after",
+                "coverage": [
+                  "scripts/pipeline.mjs"
+                ],
+                "coverageBasis": "the runner named 167 path(s); the work under test declares 2 file(s); 2 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 157 more; declared but not named by the run: tests/pipeline.test.mjs; breadth: the run named 17 suite path(s) and this task declares 2 file(s), and 17 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/bench/layout.bench.mjs, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json and 12 more) - this gate asks more than the task changed; that is reported, not refused"
+              },
+              "recorderHeld": true,
+              "via": "cli",
+              "attempt": 1,
+              "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+              "at": "2026-12-18T22:20:41Z",
+              "testedState": {
+                "head": "7b799d8",
+                "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+                "scopeDigest": "sha256:9e4d44df15f1c505e3c64b49909e59df84fadc50ba1881012800ff62311cd380",
+                "scopeBasis": "2 declared file(s); 2 read, 0 missing",
+                "scopeListDigest": "sha256:ee7a7322bf79de4180d6b3751b9fbd8d899f36a594a5e1d9ece7d37a1a0f5867",
+                "dirtyDigest": "sha256:b57c033cb7ba42790df656b0da9c39c1e0cfc25293463a2cfe3643f69d298e1f",
+                "dirtyBasis": "git described the tree before the run; 4 dirty path(s)"
+              },
+              "steps": [
+                {
+                  "name": "test",
+                  "exit": 0,
+                  "ran": null,
+                  "measured": "not-knowable",
+                  "durationMs": 242250,
+                  "suiteReader": "none",
+                  "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+                }
+              ]
+            },
+            "sharedWithRepeated": [
+              "gateReach",
+              "steps"
+            ],
+            "replacedLaunches": [
+              {
+                "runId": "2026-12-18T22:20:41Z.d0bcfe",
+                "launch": "2026-12-18T22:16:38Z-e417a89d",
+                "status": "passed",
+                "at": "2026-12-18T22:20:41Z"
+              }
+            ]
+          },
+          "testEvidence": {
+            "runId": "2026-12-18T22:20:45Z.609370",
+            "status": "passed",
+            "at": "2026-12-18T22:20:45Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-18T22:14:04Z",
+            "round": 1,
+            "at": "2026-12-18T22:20:50Z",
+            "scopeDigest": "sha256:9e4d44df15f1c505e3c64b49909e59df84fadc50ba1881012800ff62311cd380",
+            "scope": [
+              "scripts/pipeline.mjs",
+              "tests/pipeline.test.mjs"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches scripts/pipeline.mjs, tests/pipeline.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P23.28-n05 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [
+                "tests/pipeline.test.mjs: finish with --usage a=1@1s#1 b=2@2s#2 records both areas, the same as two --usage flags"
+              ],
+              "redFirst": {
+                "at": "2026-12-18T22:20:48Z",
+                "basis": "tests/pipeline.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+                "head": "7b799d8eef697380e64d2e35ffaa87ab3bfe3f77",
+                "status": "could-not-prove"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:ea0848823ab624c504660ff66cbab984f4395b964640646789c4cbd8dddca060\",\"dirtyDigest\":\"sha256:db5238841c3a412654c5984b9574125f8c56c97ee8f1b7f0f36096d80633b4c0\",\"dirtyPaths\":{\"scripts/pipeline.mjs\":\"f7ee02dc51c2652f\",\"tests/pipeline.test.mjs\":\"2e8d4dec438e0387\"},\"head\":\"7b799d8\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/pipeline.mjs\",\"tests/pipeline.test.mjs\"],\"scopeDigest\":\"sha256:9e4d44df15f1c505e3c64b49909e59df84fadc50ba1881012800ff62311cd380\",\"v\":2}",
+              "writerClaim": "`--usage` now takes every value up to the next flag as one area's usage, so `--usage a=1@1s#1 b=2@2s#2` gives the same result as repeating the flag. The change is in `parseArgs` in `scripts/pipeline.mjs`. A bare `--usage` with no value after it is still refused. The full `tests/pipeline.test.mjs` run passed (67 of 67, none failing). I didn't run the audit reporter, since the phase gate does that.\n\nThe new test, `p14 finish with --usage a=1@1s#1 b=2@2s#2 ...` (`tests/pipeline.test.mjs:480`), runs `finish` once with the run form and once with two flags. It checks that the explorer ledger rows match and that `src` and `prisma` each carry their tokens and duration. I used the canned area labels `src` and `prisma` instead of `a` and `b`, because `a` and `b` would be booked under their own labels.\n\nNo new findings came up while doing this.\n\nDependants of `scripts/pipeline.mjs`:\n- `tests/pipeline.test.mjs`: changed. It gained one test, and the existing tests still pass unchanged.\n- `docs/architecture/architecture.model.json`, `docs/architecture/archmap.html` and `site/index.html`: still correct. They describe `pipeline.mjs` by path and no node, edge or behaviour they record changed. `--usage` is still a multi-flag option and the extra form only widens what it accepts.\n- `scripts/usage.mjs`: still correct. It is imported unchanged and the ledger-row shape from `parseUsage` is the same.\n- `tests/commands.test.mjs`, `tests/evals.test.mjs` and `tests/merge.test.mjs`: still correct. They don't use the multi-value form, and the one-value-per-flag form behaves as before.\n\nDependants of `tests/pipeline.test.mjs`:\n- `docs/architecture/architecture.model.json`, `docs/architecture/archmap.html` and `scripts/pipeline.mjs`: still correct. They reference the test file by path, and only one test was added.\n- `docs/architecture/architecture.files.json`: still correct. It keys the file by basename, which is unchanged.\n\n{\"1\": {\"delivered\": true, \"file\": \"tests/pipeline.test.mjs\", \"line\": 480}}",
+              "diffPaths": [
+                "scripts/pipeline.mjs",
+                "tests/pipeline.test.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [
+                "tests/pipeline.test.mjs: finish with --usage a=1@1s#1 b=2@2s#2 records both areas, the same as two --usage flags - no case id bound (`casesAdded[0]` is absent or not an id)"
+              ],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-18T22:14:04Z",
+            "at": "2026-12-18T22:21:13Z",
+            "return": {
+              "findings": [],
+              "preExisting": [],
+              "intent": {
+                "answer": "matches",
+                "note": "Task clause: \"Every value after --usage up to the next flag is taken as one area's usage, the same as repeating the flag\". In `parseArgs` (scripts/pipeline.mjs:170-175), after the first `--usage` value the new loop `while (i + 1 < argv.length && !argv[i + 1].startsWith('--')) o.usage.push(argv[++i])` takes each following non-flag token as another pair. A bare `--usage` followed by a flag or nothing still throws `needs a value`. Positional handling is unchanged. The `--usage` flag is only in the `multi` list of finish, render, issues and ledger. Every consumer (`matchUsage` at line 1369, `o.usage.map(parseUsage)` at lines 1470 and 1647, `usageMap` at line 1624) reads the same `o.usage` array, so it cannot tell the two forms apart. The ledger step rejects a second reviewer pair exactly as it did before. I opened scripts/pipeline.mjs (FLAGS and usage consumers) and skills/architecture-map/SKILL.md. SKILL.md still says one `--usage` per explorer, which stays valid because the new form only widens what is accepted. The executor's claim matches the diff: it names the `parseArgs` change, the one added test, and the canned labels `src` and `prisma` used in place of `a` and `b`. Its dependant answers hold. The model, HTML and site files reference the script by path only. scripts/usage.mjs is untouched. The other tests use one value per flag, which behaves as before.",
+                "missing": [],
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "The executor's own basis is kept verbatim: \"tests/pipeline.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths\". The test was never seen red. Reading shows it would fail on the old code: the second bare value would hit `unexpected argument`, exit 2, and the test's `assert.equal(r.status, 0)` would fail. The test does not reach a real external service. It runs the local script against a temp work directory.",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "`tests.gate` is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project test suite, so the question is not asked."
+              },
+              "verdict": "clean",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-18T22:14:04Z",
+                "round": 1,
+                "tag": "2026-12-18T22:14:04Z round 1 sha256:751c4b04cab2686096436f5612c76ddbacba6f8d78915416dfd02bba246848d1",
+                "returnDigest": "sha256:b9a76d1e178c43a53f50a21cfebb03142b1e915a3e51d2d0c69fd2010fefa5fe"
+              }
+            }
+          }
         }
       ],
       "area": "release",
@@ -59256,7 +59565,7 @@
     {
       "id": "BUG-173-n05",
       "title": "A pipeline node made by merge is left with no edge when the explorer's job nodes cover its jobs",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-18T22:06:01Z",
       "reportedBy": null,
@@ -59269,7 +59578,7 @@
         "tests/merge.test.mjs"
       ],
       "taskId": "P23.27-n05",
-      "fixedIn": null,
+      "fixedIn": "7b799d8eef69",
       "notes": null
     },
     {
