@@ -39024,9 +39024,16 @@
             "file": "tests/bench/layout.bench.mjs:149-151",
             "issue": "The task asks for a 'deterministic table'. The default table prints a CPU ms block, and that block differs on every run. The work counts are in a separate block. The executor's writerClaim says this, but the table as a whole is not byte-stable.",
             "resolution": "Cosmetic: put the CPU block behind a flag, or note in the header that only the first block is deterministic. This is a batched cleanup item."
+          },
+          {
+            "id": "P22-R7",
+            "severity": "low",
+            "file": "docs/roadmap.md:42",
+            "issue": "Cosmetic: the re-wrapped paragraph has one line of 126 columns, over the file's 120-column wrap. The writer disclosed it and left it.",
+            "resolution": "Re-wrap the line to 120 columns or fewer. No behaviour or assertion changes, so it joins the phase's cosmetic cleanup task."
           }
         ],
-        "outcome": "[findings: 6 - 0 high, 1 med, 5 low; 0 with a recorded fix commit]"
+        "outcome": "[findings: 7 - 0 high, 1 med, 6 low; 0 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -39852,7 +39859,7 @@
         {
           "id": "P22.3",
           "title": "Layout benchmark: CPU and work budgets leave the test gate",
-          "status": "in_progress",
+          "status": "done",
           "description": "CPU time and work counts are machine and tuning dependent, so as gate bounds they fail correct changes (BUG-141 made the CPU ones report-only on CI with cpuBound). Move them out of the gate: tests/bench/layout.bench.mjs (not matched by the node --test default patterns) lays out every grouped fixture of tests/helpers/layout-fixtures.mjs and the ER fixtures, records per fixture passes, routings, searches, repairs, ER passes and CPU ms, prints a deterministic table plus JSON (--json), and with --assert compares against tests/bench/layout-budgets.json (the current l22 HUB_PASS_BUDGET 62, HUB_ROUTE_BUDGET 3294, STATE_PASSES_MAX 6, l26 HUB_SEARCH_MAX 760000, l25 SPOKE_REPAIRS_MAX 2, l27 HUB_CAP_CPU_MAX_MS 10000, l27b/d/e HUB_CAP_ALL_CPU_MAX_MS 14000, l31 L31_PROBE_MAX 10) and exits 1 naming each budget exceeded. Remove those bounds, cpuBound and CPU_BUDGETS_ASSERTED from tests/layout.test.mjs; keep every behaviour property those tests also assert (stats change nothing in the output, the cap monotonicity, l35 the ER search stopping early, l42 no fresh ELK run on a dense seeded layout). Add a short paragraph to docs/design.md section 10 (Verification) on how and when to run the benchmark. Zero npm dependencies, Node 18, no change to scripts/.",
           "files": [
             "tests/layout.test.mjs",
@@ -39881,14 +39888,16 @@
           ],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "0b51c330c3dc",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches docs/design.md, tests/bench.test.mjs, tests/bench/layout-budgets.json, tests/bench/layout.bench.mjs, tests/layout.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P22.3 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-18T10:23:56Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-18T10:35:33Z",
+          "verifiedBy": [
+            "tests/bench.test.mjs: b1 the benchmark module measures the spoke fixture and its passes, routings, searches and repairs equal the layout stats of the same run, and measuring changes nothing in the output; b2 node tests/bench/layout.bench.mjs --assert exits 1 with a named line when a budget in a temporary budgets file is lowered below the measure and 0 when it holds; b3 tests/layout.test.mjs no longer holds cpuBound, CPU_BUDGETS_ASSERTED, process.cpuUsage or any HUB_*_BUDGET, HUB_SEARCH_MAX or SPOKE_REPAIRS_MAX bound"
+          ],
           "notes": [
             {
               "at": "2026-12-18T10:17:02Z",
@@ -39957,17 +39966,17 @@
                 "ms": 26905,
                 "round": 1,
                 "startedAt": "2026-12-18T10:34:53Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit 0b51c330c3dc",
+                "kind": "commit",
+                "ms": 725,
+                "startedAt": "2026-12-18T10:35:31Z"
               }
             ],
             "firstStartedAt": "2026-12-18T10:23:56Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-18T10:23:56Z",
-            "dirtyPaths": 2,
-            "record": "2d8e7b2a01fbcc58da65d337154d76c4"
-          },
           "sessions": [
             {
               "role": "writer",
@@ -40170,6 +40179,17 @@
                 "returnDigest": "sha256:11e5ef5f8dbd9c3d0003c7d09cb32c501c1e63c0048a6d8feff27e1d298c503b"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "0b51c330c3dc",
+            "at": "2026-12-18T10:35:33Z"
+          },
+          "redFirst": {
+            "at": "2026-12-18T10:34:48Z",
+            "basis": "tests/bench.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+            "head": "e8f77007925c4b55377231d2b9849072010b03f2",
+            "status": "could-not-prove"
           }
         },
         {
@@ -40275,7 +40295,7 @@
         {
           "id": "P22.6",
           "title": "Cleanup: cosmetic findings of P22",
-          "status": "pending",
+          "status": "in_progress",
           "description": "Cosmetic findings of P22, batched (findings rule 5). BUG-142-38i: docs/roadmap.md lines 36-38 call the Explorer first step unreleased and point at the Unreleased changelog entry; the step shipped in 1.4.0 (CHANGELOG heading [1.4.0] - 2026-12-17). Name 1.4.0 as the release that delivered it. Further cosmetic findings of this phase are added here before sign-off.",
           "files": [
             "docs/roadmap.md"
@@ -40294,14 +40314,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-18T10:35:34Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -40314,8 +40334,238 @@
               "at": "2026-12-18T10:17:04Z",
               "text": "r6 reads docs/roadmap.md only for the v1.1 heading, the benchmark heading and named words; this task rewords the Explorer heading and its first line, which r6 does not read",
               "waives": "tests/readme.test.mjs"
+            },
+            {
+              "at": "2026-12-18T10:35:36Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-18T10:35:34Z over scope f535d8a8535f"
+            },
+            {
+              "at": "2026-12-18T10:36:39Z",
+              "text": "writer session 373d8e86-bfcb-436c-a545-a62093d0c177 round 0: total_cost_usd=0.155885 (from its own result; stream P22.6.writer.20261218T103538Z.46077.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T10:40:44Z",
+              "text": "drive mark: measured for the start of 2026-12-18T10:35:34Z: \"2026-12-18T10:40:43Z.e1b939:sha256-8faed961c521599518d96bc667b63fcc\""
+            },
+            {
+              "at": "2026-12-18T10:40:49Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-18T10:35:34Z over round {\"at\":\"2026-12-18T10:40:47Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-18T10:41:14Z",
+              "text": "reviewer session ddfae56b-6ed7-41f4-b4a6-031f107cc2f7 round 0: total_cost_usd=0.0554678 (from its own result; stream P22.6.reviewer.20261218T104050Z.84982.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
             }
-          ]
+          ],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P22.6.20261218T103534Z.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-18T10:35:37Z"
+              },
+              {
+                "basis": "durationMs in session record P22.6.20261218T103534Z.0.jsonl",
+                "kind": "writer",
+                "ms": 25723,
+                "round": 1,
+                "startedAt": "2026-12-18T10:35:38Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T10:36:40Z",
+                "ms": 342,
+                "basis": "selectionMs in run 2026-12-18T10:40:43Z.e1b939's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T10:40:43Z.e1b939"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T10:36:41Z",
+                "ms": 241831,
+                "basis": "durationMs in run 2026-12-18T10:40:43Z.e1b939's record (run-test-gate --record)",
+                "runId": "2026-12-18T10:40:43Z.e1b939"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P22.6.20261218T103534Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T10:40:50Z"
+              },
+              {
+                "basis": "durationMs in session record P22.6.20261218T103534Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 14768,
+                "round": 1,
+                "startedAt": "2026-12-18T10:40:50Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-18T10:35:34Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-18T10:35:34Z",
+            "dirtyPaths": 2,
+            "record": "2e59c49754fa6b8cc1561eeee4b0b37a"
+          },
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261218T103534Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "373d8e86-bfcb-436c-a545-a62093d0c177",
+              "record": ".claude/state/sessions/drive/P22.6.20261218T103534Z.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.155885,
+              "stream": ".claude/state/sessions/P22.6.writer.20261218T103538Z.46077.jsonl",
+              "head": "0b51c330c3dc8255009cf622071e075f3020a06c",
+              "startedAt": "2026-12-18T10:35:38Z",
+              "ms": 25723
+            },
+            {
+              "role": "reviewer",
+              "start": "20261218T103534Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "ddfae56b-6ed7-41f4-b4a6-031f107cc2f7",
+              "record": ".claude/state/sessions/drive/P22.6.20261218T103534Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.0554678,
+              "stream": ".claude/state/sessions/P22.6.reviewer.20261218T104050Z.84982.jsonl",
+              "head": "0b51c330c3dc8255009cf622071e075f3020a06c",
+              "startedAt": "2026-12-18T10:40:50Z",
+              "ms": 14768
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-18T10:40:43Z.e1b939",
+            "status": "passed",
+            "durationMs": 241831,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+              "treeMutated": [],
+              "treeBasis": "git described the tree before and after",
+              "coverage": [
+                "docs/roadmap.md"
+              ],
+              "coverageBasis": "the runner named 155 path(s); the work under test declares 1 file(s); 2 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 145 more; every declared file was named by the run; breadth: the run named 16 suite path(s) and this task declares 1 file(s), and 16 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/bench/layout.bench.mjs, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json and 11 more) - this gate asks more than the task changed; that is reported, not refused"
+            },
+            "banners": [],
+            "recorderHeld": true,
+            "gateReach": {
+              "gaps": [
+                {
+                  "path": "docs/roadmap.md",
+                  "why": "no suite reaches it by the affected-test derivation's reading - its recorded listing, its import graph and its walks",
+                  "suites": []
+                }
+              ]
+            },
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:a9086fda6f57dd7768db3ec94dada3272be5f32aefd72757ce629bfc835f08e9",
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+            "startedAt": "2026-12-18T10:36:41Z",
+            "selectionMs": 342,
+            "at": "2026-12-18T10:40:43Z",
+            "testedState": {
+              "head": "0b51c33",
+              "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+              "scopeDigest": "sha256:3616e75b4562a173632807338318595b597d5c7e5960618ba3d00f795d840835",
+              "scopeBasis": "1 declared file(s); 1 read, 0 missing",
+              "scopeListDigest": "sha256:6eb4b6667e347061a47499fe791df07c5429bd900c19cfd1423e08d0e504c51c",
+              "dirtyDigest": "sha256:58a41db2a437a9e51d32b59d93982523e969686257fa3aede85803855da1bc55",
+              "dirtyBasis": "git described the tree before the run; 3 dirty path(s)"
+            },
+            "steps": [
+              {
+                "name": "test",
+                "exit": 0,
+                "ran": null,
+                "measured": "not-knowable",
+                "durationMs": 241773,
+                "suiteReader": "none",
+                "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+              }
+            ],
+            "machine": "this run had the machine to itself"
+          },
+          "testEvidence": {
+            "runId": "2026-12-18T10:40:43Z.e1b939",
+            "status": "passed",
+            "at": "2026-12-18T10:40:43Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-18T10:35:34Z",
+            "round": 1,
+            "at": "2026-12-18T10:40:47Z",
+            "scopeDigest": "sha256:3616e75b4562a173632807338318595b597d5c7e5960618ba3d00f795d840835",
+            "scope": [
+              "docs/roadmap.md"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches docs/roadmap.md; red-first not-attempted. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P22.6 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [],
+              "redFirst": {
+                "at": "2026-12-18T10:36:41Z",
+                "basis": "tests.mode gate-only: only a tdd task owes a red-first proof",
+                "head": "0b51c330c3dc8255009cf622071e075f3020a06c",
+                "status": "not-attempted"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:2e36e5ca398af6cf1ba4608b0f2b8b220c36b2e9b6ddd7e52c401fa2959a5dd7\",\"dirtyDigest\":\"sha256:7aa5c5beb9e433d47ced448a736bfa6cf1b42455ee81e75cd2bb4c656e7d844d\",\"dirtyPaths\":{\"docs/roadmap.md\":\"36a27667c35bcb3c\"},\"head\":\"0b51c33\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"docs/roadmap.md\"],\"scopeDigest\":\"sha256:3616e75b4562a173632807338318595b597d5c7e5960618ba3d00f795d840835\",\"v\":2}",
+              "writerClaim": "`docs/roadmap.md` now names 1.4.0 as the release that delivered the Explorer first step (BUG-142-38i). The heading reads \"first step delivered in 1.4.0\" instead of \"delivered, unreleased\". The body reads \"Delivered in release 1.4.0 (see its changelog entry)\" instead of pointing at the Unreleased entry. I re-wrapped the paragraph, but one line runs a little over the file's 120-column wrap; I left it. `tests/readme.test.mjs` passes (14 of 14). I did not run the full drive gate, as instructed.\n\nDependants:\n- `docs/architecture/architecture.model.json` (path): still correct. The model only references the roadmap path, and the path and the file's role are unchanged.\n- `docs/architecture/archmap.html` (path): still correct. It embeds the roadmap path only, and this change touches wording in the file, not its location.\n- `tests/readme.test.mjs` (path): still correct. Its roadmap checks (r6, r7) need the v1.1 heading, the benchmark heading and the closed-v1.1 evidence. This change leaves all three alone, and the file passes.\n- `README.md` (path): still correct. It links `docs/roadmap.md` by path, and the link target is unchanged.\n- `docs/design.md` (path): still correct. It references the roadmap by path, and the path is unchanged.\n- `docs/architecture/architecture.files.json` (basename): still correct. It lists `docs/roadmap.md` as a tracked file, and the name is unchanged. The index records no content, so the wording change doesn't affect it.\n\nFindings in this task: BUG-142-38i, cosmetic, fixed here. I found no further cosmetic findings.\n\n{}",
+              "diffPaths": [
+                "docs/roadmap.md"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-18T10:35:34Z",
+            "at": "2026-12-18T10:41:15Z",
+            "return": {
+              "findings": [
+                {
+                  "id": 1,
+                  "severity": "low",
+                  "file": "docs/roadmap.md:42",
+                  "issue": "Cosmetic: the re-wrapped paragraph has one line of 126 columns, over the file's 120-column wrap. The writer disclosed it and left it.",
+                  "resolution": "Re-wrap the line to 120 columns or fewer. No behaviour or assertion changes, so it joins the phase's cosmetic cleanup task."
+                }
+              ],
+              "preExisting": [],
+              "intent": {
+                "answer": "matches",
+                "note": "The task asks that docs/roadmap.md name 1.4.0 as the release that delivered the Explorer first step, in place of 'unreleased' and the pointer to the Unreleased changelog entry. The diff changes the heading to 'first step delivered in 1.4.0' and the body to 'Delivered in release 1.4.0 (see its changelog entry)'. CHANGELOG.md has '## [1.4.0] - 2026-12-17' and its text covers the file index and the Explorer, so the claim is correct. The executor's claim describes the diff: wording only, with the paragraph re-wrapped and one line over 120 columns, as it said. The dependants (model json, archmap.html, readme.test.mjs, README.md, design.md, files.json) reference the roadmap by path or basename, which is unchanged. The tests/readme.test.mjs roadmap checks need the v1.1 heading, the benchmark heading and the closed-v1.1 evidence, and the diff touches none of them.",
+                "missing": [],
+                "redFirst": "not-attempted",
+                "redFirstBasis": "tests.mode gate-only: only a tdd task owes a red-first proof (filed basis).",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project suite, so the question is not asked."
+              },
+              "verdict": "findings",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-18T10:35:34Z",
+                "round": 1,
+                "tag": "2026-12-18T10:35:34Z round 1 sha256:4b464e2afe3ff25d0781796c4f75faefa1c40df66df3f2d1845317dd55e8cc32",
+                "returnDigest": "sha256:4f447077c8ef8e2ace594cccaa132858c6d863b680da13388d46f8aa50baac1c"
+              }
+            }
+          }
         },
         {
           "id": "P22.7-1t1",
@@ -40363,11 +40613,12 @@
           "id": "P22.8-1t1",
           "title": "Fix P22-R1..R4: layout invariants stay cheap and guard only that a path is reached",
           "status": "pending",
-          "description": "Phase review findings P22-R1..R4 of P22.2. R1/R4 (low): the reachability guards of l45 (better > 0), l29 (split > 0) and l44 (told, notFirst, notLast > 0) require a particular outcome, so a correct routing change that leaves no such state fails them - the fragility BUG-138-ng0 removed. Keep a guard that the path is reached; drop the outcome requirement unless it follows from the code. R2/R3 (med): tests/layout.test.mjs wall time rose from 156 s on main at 52dec83 to 197 s after P22.2 (node --test tests/layout.test.mjs, same machine, 2026-12-18), mostly l27c (about 58 s) running every state of every fixture. Bring the file back to or under the pre-P22 time on the same machine by iterating only the states that exercise each path and by reusing the cached runs (shippedOf, exhaustiveOf, cappedOf), without losing a fixture. For l27c (BUG-151-1t1, P22.7-1t1 asks every state) keep every state whose layouts differ between the caps tried - the only states where a leaking run cache could show - plus at least one state per grouped fixture, and say so in the test title; this narrowing is the owner-side decision for R3. Report the measured before and after times in the outcome; do not assert wall or CPU time in a test (P22.3 moved those to the benchmark). No change to scripts/.",
+          "description": "Phase review findings P22-R1..R4 of P22.2. R1/R4 (low): the reachability guards of l45 (better > 0), l29 (split > 0) and l44 (told, notFirst, notLast > 0) require a particular outcome, so a correct routing change that leaves no such state fails them - the fragility BUG-138-ng0 removed. Keep a guard that the path is reached; drop the outcome requirement unless it follows from the code. R2/R3 (med): tests/layout.test.mjs wall time rose from 156 s on main at 52dec83 to 197 s after P22.2 (node --test tests/layout.test.mjs, same machine, 2026-12-18), mostly l27c (about 58 s) running every state of every fixture. Bring the file back to or under the pre-P22 time on the same machine by iterating only the states that exercise each path and by reusing the cached runs (shippedOf, exhaustiveOf, cappedOf), without losing a fixture. For l27c (BUG-151-1t1, P22.7-1t1 asks every state) keep every state whose layouts differ between the caps tried - the only states where a leaking run cache could show - plus at least one state per grouped fixture, and say so in the test title; this narrowing is the owner-side decision for R3. Report the measured before and after times in the outcome; do not assert wall or CPU time in a test (P22.3 moved those to the benchmark). No change to scripts/. Also P22-R5 (low, from P22.3): l31 now asserts only the scan loop defined in the test, which passes even if the layout pruning were deleted; assert what the layout controls instead (the state found has keptOverLegacy true in the layout own stats, and its kept drawing has the crowding of the best pass) or drop the case if l31b already covers it. And P22-R6 (low, from P22.3): the default table of tests/bench/layout.bench.mjs mixes the deterministic work counts with a CPU ms block that changes every run; print CPU only behind a flag (--cpu, also part of --json) so the default output is byte-stable, and test in tests/bench.test.mjs that two default runs print identical text.",
           "files": [
             "tests/layout.test.mjs",
             "tests/helpers/layout-fixtures.mjs",
-            "tests/layout.test.mjs"
+            "tests/bench/layout.bench.mjs",
+            "tests/bench.test.mjs"
           ],
           "tests": {
             "mode": "regression",
@@ -42249,13 +42500,15 @@
       "P22.1"
     ],
     "tests/bench/layout.bench.mjs": [
-      "P22.3"
+      "P22.3",
+      "P22.8-1t1"
     ],
     "tests/bench/layout-budgets.json": [
       "P22.3"
     ],
     "tests/bench.test.mjs": [
-      "P22.3"
+      "P22.3",
+      "P22.8-1t1"
     ],
     "scripts/layout/geometry.mjs": [
       "P22.4"

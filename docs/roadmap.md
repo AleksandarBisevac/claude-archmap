@@ -33,14 +33,14 @@ Closed by: a small fixture repository per kind under `tests/fixtures/`, a presca
 node, edge and evidence output, the model schema still accepting every committed map (backward compatible), and one
 build of a mixed fixture whose cost profile is tracked beside the existing ones.
 
-## Explorer: file index and folding tree (first step delivered, unreleased)
+## Explorer: file index and folding tree (first step delivered in 1.4.0)
 
-Delivered in the Unreleased changelog entry: the committed sidecar `docs/architecture/architecture.files.json` (the
-tracked files of the model's commit, written by `scripts/fileindex.mjs`, capped at 5000 rows with per-folder summaries),
-checked and embedded by render, and the docked Explorer panel in the viewer with the Folder, Component and Flow
-lenses, coverage marks, cross-highlighting with the graph, file and folder detail, file search and `#file=` deep links.
-A map without an index still renders, with a tree derived from the model. The model schema and the agents do not change,
-and the step adds no token cost.
+Delivered in release 1.4.0 (see its changelog entry): the committed sidecar
+`docs/architecture/architecture.files.json` (the tracked files of the model's commit, written by
+`scripts/fileindex.mjs`, capped at 5000 rows with per-folder summaries), checked and embedded by render, and the
+docked Explorer panel in the viewer with the Folder, Component and Flow lenses, coverage marks, cross-highlighting
+with the graph, file and folder detail, file search and `#file=` deep links. A map without an index still renders, with a tree
+derived from the model. The model schema and the agents do not change, and the step adds no token cost.
 
 Next, in order, each a separate item with its own evidence: team tags on folders and files (user-authored, kept like
 `locked` and `notes`), then AI-written features per folder or component.
