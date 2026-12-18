@@ -43204,8 +43204,10 @@
             "severity": "med",
             "file": "scripts/pipeline.mjs:921-931",
             "issue": "P23.9-n05 changes plan --update so a changed partition no longer briefs every area. It also removes `partitionChanged` and `goneAreas` from plan's output, and finish and render now pass --areas. skills/architecture-map/SKILL.md:317 still tells the orchestrator that plan briefs every area, says so under `partitionChanged`, and that finish and render merge without `--areas`. SKILL.md:379 still says an update re-explores every area once when the partition changed. Both statements are now false, and the orchestrator reads that file. The tests check neither sentence.",
-            "resolution": "Rewrite the SKILL.md:317 sentence and the SKILL.md:379 bullet to match the new behaviour. With no changed file, the previous areas are carried over and the update goes to finish and render. With changed files, only the areas that own them are briefed, under their previous names. Add a skill.test.mjs assertion that `partitionChanged` is absent from SKILL.md.",
-            "fixTask": "P23.29-n05"
+            "resolution": "fixed in P23.29-n05 (4ef13eba8de0): Rewrite the SKILL.md:317 sentence and the SKILL.md:379 bullet to match the new behaviour. With no changed file, the previous areas are carried over and the update goes to finish and render. With changed files, only the areas that own them are briefed, under their previous names. Add a skill.test.mjs assertion that `partitionChanged` is absent from SKILL.md.",
+            "fixTask": "P23.29-n05",
+            "commit": "4ef13eba8de0",
+            "status": "fixed"
           },
           {
             "id": "P23-R57",
@@ -43213,9 +43215,16 @@
             "file": "skills/architecture-map/references/model-schema.md:158",
             "issue": "P23.15-n05 deletes the access rows derived from queue producers (C) and consumers (R) where an entity models the queue (scripts/merge.mjs, the `queueSides` block). The model-schema reference still lists \"from the queue producers (C) and consumers (R) where an entity models the queue\" as a source of access rows. Line 36 of the same file also lists only the older normalisation row shapes. P23.17 and P23.21 add rows keyed by `node` (with `joined`), `edge` (with `merged`) and `check: same-database` (status skipped). Those rows are undocumented.",
             "resolution": "Drop the queue clause at model-schema.md:158. Add the three new normalisation row shapes to the `sources` description at line 36. This is a doc-only fix, so it can join the phase's cosmetic cleanup task."
+          },
+          {
+            "id": "P23-R58",
+            "severity": "low",
+            "file": "tools/capture-media.mjs:66-69,148 (docs/media/graph-light.png, graph-dark.png)",
+            "issue": "RESET_TABS puts the tab strip back at scrollLeft=0, so the first tab is whole, as the task asked. But the active 'System' tab is now scrolled out of sight. In both graph pictures no tab is highlighted, so a reader cannot tell which view is shown. 'Prescan co…' is still faded at the right edge, behind the legend chips. The writer states this trade-off in its claim. It is a cosmetic quality gap, not a breach of the clause (no tab is cut on the left).",
+            "resolution": "Join the phase's cosmetic cleanup task. Either pick a view that sits among the first tabs, or scroll the strip so the active tab is whole and the tab on the left is not cut."
           }
         ],
-        "outcome": "[findings: 57 - 0 high, 4 med, 53 low; 16 with a recorded fix commit]"
+        "outcome": "[findings: 58 - 0 high, 4 med, 54 low; 17 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -55214,7 +55223,7 @@
         {
           "id": "P23.29-n05",
           "title": "Fix P23-R56: SKILL.md describes the update of a changed partition as P23.9 left it",
-          "status": "in_progress",
+          "status": "done",
           "description": "Checked by hand at 71d2731: skills/architecture-map/SKILL.md:317 still says that with another partition plan briefs every area, says so under partitionChanged, and finish and render merge without --areas; SKILL.md:380 still says every area is briefed once when the partition changed. scripts/pipeline.mjs:921-931 since P23.9 briefs nothing for a changed partition alone: with no changed file the previous areas are carried over and the update goes to finish and render; with changed files only the areas owning them are briefed, mapped through the previous model's coverage. Rewrite both places to match and pin it in tests/skill.test.mjs.",
           "files": [
             "skills/architecture-map/SKILL.md",
@@ -55241,14 +55250,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "4ef13eba8de0",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches skills/architecture-map/SKILL.md, tests/skill.test.mjs; red-first not-attempted. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P23.29-n05 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-18T23:15:59Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-18T23:21:15Z",
+          "verifiedBy": [
+            "tests/skill.test.mjs: SKILL.md does not name partitionChanged and does not say an update briefs every area when the partition changed"
+          ],
           "notes": [
             {
               "at": "2026-12-18T23:15:14Z",
@@ -55347,17 +55358,17 @@
                 "ms": 20074,
                 "round": 1,
                 "startedAt": "2026-12-18T23:20:48Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit 4ef13eba8de0",
+                "kind": "commit",
+                "ms": 812,
+                "startedAt": "2026-12-18T23:21:14Z"
               }
             ],
             "firstStartedAt": "2026-12-18T23:15:59Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-18T23:15:59Z",
-            "dirtyPaths": 2,
-            "record": "91c14f15af4450b6e7fa04123e9a91c8"
-          },
           "sessions": [
             {
               "role": "writer",
@@ -55594,12 +55605,24 @@
                 "returnDigest": "sha256:44bd2d7a6047abcb67ee8f98c69724f739eb1c9a0fbc1f4dc97adc80cec0569f"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "4ef13eba8de0",
+            "at": "2026-12-18T23:21:15Z",
+            "basis": "a fix task for P23-R56: the phase review raised the finding, and the fix's own diff was read by the task's reviewer, filed for the round it holds before the close"
+          },
+          "redFirst": {
+            "at": "2026-12-18T23:16:27Z",
+            "basis": "tests.mode regression: only a tdd task owes a red-first proof",
+            "head": "71d27310c979b36549e2debe5625330dff5f4f81",
+            "status": "not-attempted"
           }
         },
         {
           "id": "P23.30-n05",
           "title": "Cleanup: cosmetic findings of P23, second batch",
-          "status": "pending",
+          "status": "in_progress",
           "description": "Cosmetic findings found after the first cleanup (P23.11) closed. BUG-175-n05: the lineage banner joins label and note with no full stop and says 'their' for one component (assets/viewer/viewer.js:2666 and pinInGraph at 2534); expected 'Lineage of orders: 1 accessing component, with its callers upstream. 1 of 6 components are not part of the view ...'. BUG-176-n05: in docs/media/graph-light.png and graph-dark.png the view tab strip is scrolled so the first tab reads 'uild driver and the scripts it runs'; recapture with tools/capture-media.mjs so no tab is cut at the strip's left edge, and recapture lineage.png after the banner fix. Check the PNGs by eye.",
           "files": [
             "assets/viewer/viewer.js",
@@ -55607,7 +55630,9 @@
             "docs/media/graph-light.png",
             "docs/media/graph-dark.png",
             "docs/media/lineage.png",
-            "tests/viewer.test.mjs"
+            "tests/viewer.test.mjs",
+            "docs/architecture/archmap.html",
+            "tests/fixtures/repos/bookshop/docs/architecture/archmap.html"
           ],
           "tests": {
             "mode": "gate-only",
@@ -55623,14 +55648,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-18T23:21:18Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -55662,8 +55687,458 @@
               "reader": "tests/viewer.test.mjs",
               "reads": "assets/viewer/viewer.js",
               "text": "declared to answer a reading: tests/viewer.test.mjs reads assets/viewer/viewer.js - its own suite"
+            },
+            {
+              "at": "2026-12-18T23:21:20Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-18T23:21:18Z over scope 45e7081f3b5e"
+            },
+            {
+              "at": "2026-12-18T23:27:39Z",
+              "text": "writer session fd587e24-71c2-4aa3-97bf-118346221cba round 0: total_cost_usd=0.39497600000000005 (from its own result; stream P23.30-n05.writer.20261218T232122Z.64942.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T23:31:51Z",
+              "text": "drive mark: measured for the start of 2026-12-18T23:21:18Z: \"2026-12-18T23:31:49Z.bf33dd:sha256-04ffd4c47560b1354863ba1f35a066d3\""
+            },
+            {
+              "at": "2026-12-18T23:36:15Z",
+              "text": "drive mark: spent for the start of 2026-12-18T23:21:18Z: \"2026-12-18T23:31:49Z.bf33dd\""
+            },
+            {
+              "at": "2026-12-18T23:36:17Z",
+              "text": "drive stop: named the untrusted edits for the start of 2026-12-18T23:21:18Z (c48d4debb724)"
+            },
+            {
+              "at": "2026-12-18T23:48:39Z",
+              "text": "writer session fd587e24-71c2-4aa3-97bf-118346221cba round 1: total_cost_usd=0.5740223 (from its own result; stream P23.30-n05.writer.20261218T233618Z.60795.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T23:52:51Z",
+              "text": "drive mark: measured for the start of 2026-12-18T23:21:18Z: \"2026-12-18T23:52:48Z.801d07:sha256-83df0f998ab61d5c6105ad46c155256b\""
+            },
+            {
+              "at": "2026-12-18T23:52:54Z",
+              "text": "drive mark: measured for the start of 2026-12-18T23:21:18Z: \"2026-12-18T23:52:52Z.691e8a:sha256-bfd555336a1fb3a2d0f77f958fe78e8d\""
+            },
+            {
+              "at": "2026-12-18T23:53:00Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-18T23:21:18Z over round {\"at\":\"2026-12-18T23:52:57Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-18T23:53:29Z",
+              "text": "reviewer session 943adafe-f5f1-4235-bdc7-8bbb61377f80 round 0: total_cost_usd=0.1543387 (from its own result; stream P23.30-n05.reviewer.20261218T235301Z.64601.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
             }
-          ]
+          ],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.30-n05.20261218T232118Z.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-18T23:21:21Z"
+              },
+              {
+                "basis": "durationMs in session record P23.30-n05.20261218T232118Z.0.jsonl",
+                "kind": "writer",
+                "ms": 374323,
+                "round": 1,
+                "startedAt": "2026-12-18T23:21:22Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T23:27:40Z",
+                "ms": 483,
+                "basis": "selectionMs in run 2026-12-18T23:31:49Z.bf33dd's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T23:31:49Z.bf33dd"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T23:27:41Z",
+                "ms": 247177,
+                "basis": "durationMs in run 2026-12-18T23:31:49Z.bf33dd's record (run-test-gate --record)",
+                "runId": "2026-12-18T23:31:49Z.bf33dd"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.30-n05.20261218T232118Z.1.jsonl",
+                "kind": "wait",
+                "ms": 2000,
+                "startedAt": "2026-12-18T23:36:16Z"
+              },
+              {
+                "basis": "durationMs in session record P23.30-n05.20261218T232118Z.1.jsonl",
+                "kind": "writer",
+                "ms": 737714,
+                "round": 2,
+                "startedAt": "2026-12-18T23:36:18Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T23:48:41Z",
+                "ms": 475,
+                "basis": "selectionMs in run 2026-12-18T23:52:48Z.801d07's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T23:52:48Z.801d07"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T23:48:42Z",
+                "ms": 246081,
+                "basis": "durationMs in run 2026-12-18T23:52:48Z.801d07's record (run-test-gate --record)",
+                "runId": "2026-12-18T23:52:48Z.801d07"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> start of run 2026-12-18T23:52:48Z.801d07",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T23:48:41Z"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.30-n05.20261218T232118Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T23:53:01Z"
+              },
+              {
+                "basis": "durationMs in session record P23.30-n05.20261218T232118Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 24632,
+                "round": 1,
+                "startedAt": "2026-12-18T23:53:01Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-18T23:21:18Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-18T23:21:18Z",
+            "dirtyPaths": 2,
+            "record": "7d668f9275084cdfbf3714673d75b5a2"
+          },
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261218T232118Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "fd587e24-71c2-4aa3-97bf-118346221cba",
+              "record": ".claude/state/sessions/drive/P23.30-n05.20261218T232118Z.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.39497600000000005,
+              "stream": ".claude/state/sessions/P23.30-n05.writer.20261218T232122Z.64942.jsonl",
+              "head": "4ef13eba8de08efaeaba7b2081297350427462ad",
+              "startedAt": "2026-12-18T23:21:22Z",
+              "ms": 374323
+            },
+            {
+              "role": "writer",
+              "start": "20261218T232118Z",
+              "seq": 1,
+              "round": 1,
+              "sessionId": "fd587e24-71c2-4aa3-97bf-118346221cba",
+              "record": ".claude/state/sessions/drive/P23.30-n05.20261218T232118Z.1.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.5740223,
+              "stream": ".claude/state/sessions/P23.30-n05.writer.20261218T233618Z.60795.jsonl",
+              "head": "4ef13eba8de08efaeaba7b2081297350427462ad",
+              "startedAt": "2026-12-18T23:36:18Z",
+              "ms": 737714
+            },
+            {
+              "role": "reviewer",
+              "start": "20261218T232118Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "943adafe-f5f1-4235-bdc7-8bbb61377f80",
+              "record": ".claude/state/sessions/drive/P23.30-n05.20261218T232118Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.1543387,
+              "stream": ".claude/state/sessions/P23.30-n05.reviewer.20261218T235301Z.64601.jsonl",
+              "head": "4ef13eba8de08efaeaba7b2081297350427462ad",
+              "startedAt": "2026-12-18T23:53:01Z",
+              "ms": 24632
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-18T23:52:52Z.691e8a",
+            "status": "passed",
+            "durationMs": 158,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no command ran, so nothing here counted a check",
+              "treeMutated": null,
+              "treeBasis": "no command ran, so the tree was not bracketed",
+              "coverage": null,
+              "coverageBasis": "no command ran, so no runner named a path here; the run named above is where that question was asked"
+            },
+            "banners": [],
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:d5db0015d4fa06b3c7b2d4cf19f7bbacd80e3aad871c75ad7783321bb0311d65",
+            "verdictSource": "reused",
+            "reusedFrom": {
+              "runId": "2026-12-18T23:52:48Z.801d07",
+              "ts": "2026-12-18T23:52:48Z",
+              "status": "passed"
+            },
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+            "selectionMs": 0,
+            "at": "2026-12-18T23:52:52Z",
+            "machine": "this run had the machine to itself",
+            "repeatedRun": {
+              "runId": "2026-12-18T23:52:48Z.801d07",
+              "startedAt": "2026-12-18T23:48:42Z",
+              "durationMs": 246081,
+              "selectionMs": 475,
+              "status": "passed",
+              "failed": [],
+              "reuseKey": "1:sha256:d5db0015d4fa06b3c7b2d4cf19f7bbacd80e3aad871c75ad7783321bb0311d65",
+              "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+              "gateSource": "task",
+              "banners": [],
+              "machine": "this run had the machine to itself",
+              "launch": "2026-12-18T23:48:41Z-aac8192d",
+              "gateReach": {
+                "gaps": [
+                  {
+                    "path": "assets/viewer/viewer.js",
+                    "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                    "suites": [
+                      "tests/fixtures/e2e/fragments/books.json",
+                      "tests/fixtures/e2e/fragments/express.json",
+                      "tests/fixtures/e2e/fragments/queues.json",
+                      "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                      "tests/fixtures/e2e/pipeline/fragments/root.json",
+                      "tests/fixtures/e2e/pipeline/fragments/src.json",
+                      "tests/fixtures/e2e/synth.json",
+                      "tests/fixtures/e2e/update/books.json"
+                    ]
+                  },
+                  {
+                    "path": "tools/capture-media.mjs",
+                    "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                    "suites": [
+                      "tests/fixtures/e2e/fragments/books.json",
+                      "tests/fixtures/e2e/fragments/express.json",
+                      "tests/fixtures/e2e/fragments/queues.json",
+                      "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                      "tests/fixtures/e2e/pipeline/fragments/root.json",
+                      "tests/fixtures/e2e/pipeline/fragments/src.json",
+                      "tests/fixtures/e2e/synth.json",
+                      "tests/fixtures/e2e/update/books.json"
+                    ]
+                  },
+                  {
+                    "path": "docs/media/graph-light.png",
+                    "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                    "suites": [
+                      "tests/fixtures/e2e/fragments/books.json",
+                      "tests/fixtures/e2e/fragments/express.json",
+                      "tests/fixtures/e2e/fragments/queues.json",
+                      "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                      "tests/fixtures/e2e/pipeline/fragments/root.json",
+                      "tests/fixtures/e2e/pipeline/fragments/src.json",
+                      "tests/fixtures/e2e/synth.json",
+                      "tests/fixtures/e2e/update/books.json"
+                    ]
+                  },
+                  {
+                    "path": "docs/media/graph-dark.png",
+                    "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                    "suites": [
+                      "tests/fixtures/e2e/fragments/books.json",
+                      "tests/fixtures/e2e/fragments/express.json",
+                      "tests/fixtures/e2e/fragments/queues.json",
+                      "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                      "tests/fixtures/e2e/pipeline/fragments/root.json",
+                      "tests/fixtures/e2e/pipeline/fragments/src.json",
+                      "tests/fixtures/e2e/synth.json",
+                      "tests/fixtures/e2e/update/books.json"
+                    ]
+                  },
+                  {
+                    "path": "docs/media/lineage.png",
+                    "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                    "suites": [
+                      "tests/fixtures/e2e/fragments/books.json",
+                      "tests/fixtures/e2e/fragments/express.json",
+                      "tests/fixtures/e2e/fragments/queues.json",
+                      "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                      "tests/fixtures/e2e/pipeline/fragments/root.json",
+                      "tests/fixtures/e2e/pipeline/fragments/src.json",
+                      "tests/fixtures/e2e/synth.json",
+                      "tests/fixtures/e2e/update/books.json"
+                    ]
+                  },
+                  {
+                    "path": "tests/viewer.test.mjs",
+                    "why": "the affected-test derivation cannot say which suite reaches it",
+                    "suites": [],
+                    "cause": "unrecognised: no arm reads tests/viewer.test.mjs - no related listing answered for it, and it is not Python, [truncated]"
+                  },
+                  {
+                    "path": "docs/architecture/archmap.html",
+                    "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                    "suites": [
+                      "tests/fixtures/e2e/fragments/books.json",
+                      "tests/fixtures/e2e/fragments/express.json",
+                      "tests/fixtures/e2e/fragments/queues.json",
+                      "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                      "tests/fixtures/e2e/pipeline/fragments/root.json",
+                      "tests/fixtures/e2e/pipeline/fragments/src.json",
+                      "tests/fixtures/e2e/synth.json",
+                      "tests/fixtures/e2e/update/books.json"
+                    ]
+                  },
+                  {
+                    "path": "tests/fixtures/repos/bookshop/docs/architecture/archmap.html",
+                    "why": "the affected-test derivation cannot say which suite reaches it",
+                    "suites": [],
+                    "cause": "unrecognised: no arm reads tests/fixtures/repos/bookshop/docs/architecture/archmap.html - no related listing [truncated]"
+                  }
+                ]
+              },
+              "observations": {
+                "ranTotal": null,
+                "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+                "treeMutated": [],
+                "treeBasis": "git described the tree before and after",
+                "coverage": [
+                  "tools/capture-media.mjs"
+                ],
+                "coverageBasis": "the runner named 167 path(s); the work under test declares 8 file(s); 2 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 157 more; declared but not named by the run: assets/viewer/viewer.js, docs/architecture/archmap.html, docs/media/graph-dark.png, docs/media/graph-light.png, docs/media/lineage.png and 2 more; breadth: the run named 17 suite path(s) and this task declares 8 file(s), and 17 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/bench/layout.bench.mjs, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json and 12 more) - this gate asks more than the task changed; that is reported, not refused"
+              },
+              "recorderHeld": true,
+              "via": "cli",
+              "attempt": 1,
+              "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+              "at": "2026-12-18T23:52:48Z",
+              "testedState": {
+                "head": "4ef13eb",
+                "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+                "scopeDigest": "sha256:1ca98545279f89f398bde5e28f5ee7ef3e1b2fe3bb8e5a6f82cbba772dd03d42",
+                "scopeBasis": "8 declared file(s); 8 read, 0 missing",
+                "scopeListDigest": "sha256:d854b5a67ac23c16fd6c3b779ed8ce4128e8caf15463932821ff39384defcc1f",
+                "dirtyDigest": "sha256:52dc5f0121142d734fd14d5584f549bc850324289c924362ec309c835feaa252",
+                "dirtyBasis": "git described the tree before the run; 10 dirty path(s)"
+              },
+              "steps": [
+                {
+                  "name": "test",
+                  "exit": 0,
+                  "ran": null,
+                  "measured": "not-knowable",
+                  "durationMs": 246021,
+                  "suiteReader": "none",
+                  "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+                }
+              ]
+            },
+            "sharedWithRepeated": [
+              "gateReach",
+              "steps"
+            ],
+            "replacedLaunches": [
+              {
+                "runId": "2026-12-18T23:52:48Z.801d07",
+                "launch": "2026-12-18T23:48:41Z-aac8192d",
+                "status": "passed",
+                "at": "2026-12-18T23:52:48Z"
+              },
+              {
+                "runId": "2026-12-18T23:31:49Z.bf33dd",
+                "launch": "2026-12-18T23:27:40Z-5a53336e",
+                "status": "failed",
+                "at": "2026-12-18T23:31:49Z"
+              }
+            ]
+          },
+          "testEvidence": {
+            "runId": "2026-12-18T23:52:52Z.691e8a",
+            "status": "passed",
+            "at": "2026-12-18T23:52:52Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-18T23:21:18Z",
+            "round": 1,
+            "at": "2026-12-18T23:52:57Z",
+            "scopeDigest": "sha256:1ca98545279f89f398bde5e28f5ee7ef3e1b2fe3bb8e5a6f82cbba772dd03d42",
+            "scope": [
+              "assets/viewer/viewer.js",
+              "tools/capture-media.mjs",
+              "docs/media/graph-light.png",
+              "docs/media/graph-dark.png",
+              "docs/media/lineage.png",
+              "tests/viewer.test.mjs",
+              "docs/architecture/archmap.html",
+              "tests/fixtures/repos/bookshop/docs/architecture/archmap.html"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches assets/viewer/viewer.js, docs/architecture/archmap.html, docs/media/graph-dark.png, docs/media/graph-light.png, docs/media/lineage.png, tests/fixtures/repos/bookshop/docs/architecture/archmap.html, tools/capture-media.mjs; red-first not-attempted. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P23.30-n05 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [],
+              "redFirst": {
+                "at": "2026-12-18T23:27:40Z",
+                "basis": "tests.mode gate-only: only a tdd task owes a red-first proof",
+                "head": "4ef13eba8de08efaeaba7b2081297350427462ad",
+                "status": "not-attempted"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:b21edd35a06192f6e6438c77bab394194cd6de04602d3f3fddb322c3aa49fe5c\",\"dirtyDigest\":\"sha256:01bcf32f0f30f7ca90e1641ec8cafebeb081fbd17e75427e880dd246a0a03285\",\"dirtyPaths\":{\"assets/viewer/viewer.js\":\"3134184f57c67e19\",\"docs/architecture/archmap.html\":\"3596b9929bcbce44\",\"docs/media/graph-dark.png\":\"a2aa4d5ae595853d\",\"docs/media/graph-light.png\":\"8ce39167efde4a00\",\"docs/media/lineage.png\":\"661442279b3d031d\",\"tests/fixtures/repos/bookshop/docs/architecture/archmap.html\":\"3d79e42a0266e8c3\",\"tools/capture-media.mjs\":\"0755f57326c38a8c\"},\"head\":\"4ef13eb\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"assets/viewer/viewer.js\",\"docs/architecture/archmap.html\",\"docs/media/graph-dark.png\",\"docs/media/graph-light.png\",\"docs/media/lineage.png\",\"tests/fixtures/repos/bookshop/docs/architecture/archmap.html\",\"tests/viewer.test.mjs\",\"tools/capture-media.mjs\"],\"scopeDigest\":\"sha256:1ca98545279f89f398bde5e28f5ee7ef3e1b2fe3bb8e5a6f82cbba772dd03d42\",\"v\":2}",
+              "writerClaim": "The gate failure is fixed: the committed example viewer (`r10`) now embeds the current `viewer.js`. Both bugs are done, and I looked at the PNGs. The tests I ran (readme, media, site, viewer, render, examples) pass, 171 tests with 0 failures. I did not run the full gate.\n\n**What changed**\n- **BUG-175-n05 (`assets/viewer/viewer.js`):** The lineage banner now reads \"Lineage of orders: 1 accessing component, with its callers upstream. 1 of 6 components are not part of the view 'API components'.\" It says \"its\" for one component. Label and note are joined with \". \".\n- **BUG-176-n05 (`tools/capture-media.mjs`):** The capture puts the view tab strip back at its start. In `graph-light.png` and `graph-dark.png` the first tab is now whole (\"Layout and export components\"). \"Prescan components\" is faded at the right edge, which is the viewer's own fade. The active \"System\" tab is out of sight in those two pictures, because the tabs from \"Build driver\" to \"System\" don't fit the strip.\n- **Rebuilds and recapture:** I re-rendered `docs/architecture/archmap.html` and the bookshop `archmap.html` with `scripts/render.mjs`, then recaptured the three PNGs. The new `lineage.png` shows the corrected banner.\n- **Scope widening:** `docs/architecture/archmap.html` was outside the task's file list, so I widened P23.30-n05 to include it and the bookshop `archmap.html`. The bookshop file was not flagged on the second write. I did it with `audit-task.py scope`, the guard's own remedy.\n\n**Dependants**\n- `docs/architecture/architecture.model.json`: still correct. The model and schema are unchanged.\n- `docs/architecture/archmap.html`: changed. It re-renders from the same model with the new `viewer.js`, and the diff is the two banner lines.\n- `tests/readme.test.mjs`: still correct. `r10` is green now, and the graph PNGs keep their 1600×900 size.\n- `tests/viewer.test.mjs`: still correct. It passes, and nothing there asserts the banner wording.\n- `assets/viewer/viewer.css`: still correct. No style changed.\n- `docs/architecture/architecture.files.json`: still correct. It only lists the evidence files.\n- `scripts/export.mjs`: still correct. It is unchanged, and the capture only calls `findChromium`.\n- `scripts/render.mjs`: still correct. It is unchanged and inlines the new script as before.\n- `tests/media.test.mjs`: still correct. The shot list is unchanged, and it passes.\n- `README.md`: still correct. It links the same filenames, and the pictures are recaptured.\n- `site/index.html`: still correct. The filenames are unchanged.\n- `tests/site.test.mjs`: still correct. It passes with the recaptured `lineage.png`.\n- `docs/media/graph-light.png` and `docs/media/graph-dark.png`: changed. They are recaptured with the strip at its start.\n- `docs/media/lineage.png`: changed. It is recaptured with the new banner.\n- `tests/glob.test.mjs`: still correct. It has no link to this change.\n\n{}",
+              "diffPaths": [
+                "assets/viewer/viewer.js",
+                "docs/architecture/archmap.html",
+                "docs/media/graph-dark.png",
+                "docs/media/graph-light.png",
+                "docs/media/lineage.png",
+                "tests/fixtures/repos/bookshop/docs/architecture/archmap.html",
+                "tools/capture-media.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-18T23:21:18Z",
+            "at": "2026-12-18T23:53:30Z",
+            "return": {
+              "findings": [
+                {
+                  "id": 1,
+                  "severity": "low",
+                  "file": "tools/capture-media.mjs:66-69,148 (docs/media/graph-light.png, graph-dark.png)",
+                  "issue": "RESET_TABS puts the tab strip back at scrollLeft=0, so the first tab is whole, as the task asked. But the active 'System' tab is now scrolled out of sight. In both graph pictures no tab is highlighted, so a reader cannot tell which view is shown. 'Prescan co…' is still faded at the right edge, behind the legend chips. The writer states this trade-off in its claim. It is a cosmetic quality gap, not a breach of the clause (no tab is cut on the left).",
+                  "resolution": "Join the phase's cosmetic cleanup task. Either pick a view that sits among the first tabs, or scroll the strip so the active tab is whole and the tab on the left is not cut."
+                }
+              ],
+              "preExisting": [],
+              "intent": {
+                "answer": "matches",
+                "note": "BUG-175-n05: the task asks for 'Lineage of orders: 1 accessing component, with its callers upstream. 1 of 6 components are not part of the view ...'. The diff adds the singular 'its' at viewer.js:2666. At viewer.js:2534 it joins label and note with '. ' unless the label already ends in [.!?]. The other pinInGraph callers (Relation, Path, data-edges, xPick) all pass non-empty labels without a trailing full stop. They now get '. ' before the note when the path bar is folded; their text is unchanged otherwise. The new lineage.png shows exactly the expected banner. BUG-176-n05: tools/capture-media.mjs resets #arch-tabs scrollLeft to 0, for shots with foot 'arch', before the frame is measured. Viewed by eye, graph-light.png and graph-dark.png start with the whole tab 'Layout and export components', and the lineage tab strip starts with 'API components'. The three PNGs are recaptured. The re-rendered docs/architecture/archmap.html and the bookshop archmap.html differ from HEAD only by the two banner lines. The pinInGraph function body in archmap.html is identical to assets/viewer/viewer.js, so the readme r10 contract (the committed viewer embeds the current viewer.js) holds. The claim describes the diff: the writer's outcome says the diff touches the seven listed files, and that matches. The claim's own dependant answers are plausible: no test pins the banner wording (grep of tests/*.mjs finds none), and the media shot list and PNG filenames are unchanged. Scope note: tests/viewer.test.mjs is in the diff command and stamp scope but has no changes. The two archmap.html files were outside the task's file list and were added by scope widening; both are legitimate re-renders.",
+                "missing": [],
+                "redFirst": "not-attempted",
+                "redFirstBasis": "tests.mode gate-only: only a tdd task owes a red-first proof; the filed redFirst status is 'not-attempted' with that basis",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project. The question is not asked for a whole-project gate."
+              },
+              "verdict": "findings",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-18T23:21:18Z",
+                "round": 1,
+                "tag": "2026-12-18T23:21:18Z round 1 sha256:88b4ca21efbc6aac551a4eb844f8de565f4cb3218c18002dc79d4e98a0089b42",
+                "returnDigest": "sha256:8807794751a5b30089468ae0e9143364b6982ad3491e9e223babe7677f678782"
+              }
+            }
+          }
         }
       ],
       "area": "release",
@@ -55671,10 +56146,10 @@
       "startedAt": "2026-12-18T13:10:39Z",
       "drive": {
         "stop": {
-          "at": "2026-12-18T23:03:15Z",
+          "at": "2026-12-18T23:36:03Z",
           "decision": "gate-red-writer",
-          "subject": "P23.11-n05",
-          "basis": "GATE RED: test; red the task introduced: test; session 3424fc17, round 1/2",
+          "subject": "P23.30-n05",
+          "basis": "GATE RED: test; red the task introduced: test; session fd587e24, round 1/2",
           "options": [
             "resume",
             "retry",
@@ -55685,7 +56160,7 @@
         "answer": {
           "word": "resume",
           "reason": "The cleanup turned a test red that passed at its base; the failing lines go back to the writer's session to fix within its scope.",
-          "at": "2026-12-18T23:03:26Z"
+          "at": "2026-12-18T23:36:13Z"
         },
         "signOff": {
           "continued": [
@@ -57850,7 +58325,8 @@
       "P20.54-ng0",
       "P20.57-ng0",
       "P20.63-ng0",
-      "P23.1"
+      "P23.1",
+      "P23.30-n05"
     ],
     "scripts/lib/prescan/containers.mjs": [
       "P13.1",
@@ -58145,6 +58621,9 @@
       "P23.30-n05"
     ],
     "docs/media/lineage.png": [
+      "P23.30-n05"
+    ],
+    "tests/fixtures/repos/bookshop/docs/architecture/archmap.html": [
       "P23.30-n05"
     ]
   },

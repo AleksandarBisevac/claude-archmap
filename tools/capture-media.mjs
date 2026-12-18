@@ -63,6 +63,10 @@ const FIT = `(function(){Array.prototype.forEach.call(document.querySelectorAll(
 const COLLAPSE = `(function(){var b=document.getElementById('xrail');if(b&&b.getAttribute('aria-expanded')==='true') b.click();return true;})()`;
 // the view tab of the architecture pane with the given id
 const pickView = (id) => `(function(){var t=document.querySelector('#arch-tabs .tab[data-view="${id}"]'); if(!t) throw new Error('no view tab ${id}'); t.click(); return true;})()`;
+// BUG-176-n05: picking a view scrolls the tab strip to the active tab, which leaves the first visible tab cut at the strip's left edge
+// (the strip cannot hold the tabs from the first whole one to the active, last one). The strip is put back at its start, where no
+// tab is cut on the left; the tabs that do not fit are faded at the right edge by the viewer itself.
+const RESET_TABS = `(function(){var s=document.getElementById('arch-tabs'); if(s){s.scrollLeft=0; s.dispatchEvent(new Event('scroll'));} return true;})()`;
 const VIEW_IDS = `[].map.call(document.querySelectorAll('#arch-tabs .tab[data-view]'),function(t){return t.dataset.view;})`;
 // The data shot. A map with access rows has the CRUD tab: it is opened (the branch is 'crud'). A map without them has no CRUD tab
 // and no lineage, so the shot is the graph with one data store selected (the branch is 'store').
@@ -141,6 +145,7 @@ async function prepared(chrome, shot, layoutHeight) {
     await page.eval(SETTLE);
     await page.eval(FIT);
     await page.eval(SETTLE);
+    if (shot.foot === 'arch') { await page.eval(RESET_TABS); await page.eval(SETTLE); }
     const m = await page.eval(frame(shot.top === 'bar' ? '.flowbar' : 'section.block[role="tabpanel"]:not([hidden])', shot.top === 'bar', shot.foot));
     return { page, branch, ...m };
   } catch (e) { await page.close(); throw e; }

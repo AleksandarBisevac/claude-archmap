@@ -3389,7 +3389,7 @@ function pinInGraph(nodes, edges, label, fit){
   const note = (nodes.length - shown) + " of " + nodes.length + " components are not part of the view '" + view.title + "'.";
   $("pf-out").textContent = note;
   // the path finder may be folded (BUG-75): the note then goes with the highlight, which is always shown
-  if ($("pathbar").hidden) $("pintext").textContent = label + " " + note;
+  if ($("pathbar").hidden) $("pintext").textContent = label + (/[.!?]$/.test(label) ? " " : ". ") + note;
 }
 /* ───────── disclosure toggles (BUG-75): the path finder and each figure's help open from a button above the figure ───────── */
 document.querySelectorAll("button.tgl[aria-controls]").forEach(b => {
@@ -3521,7 +3521,7 @@ function goEntity(id){
 function goLineage(id){
   const lin = lineageOf(MODEL, id, 2); if (!lin) return;
   $("pf-out").textContent = "";
-  pinInGraph(lin.nodes, lin.edges, "Lineage of " + ((ENTITY[id] && ENTITY[id].name) || id) + ": " + lin.access.length + " accessing component" + (lin.access.length === 1 ? "" : "s") + ", with their callers upstream");
+  pinInGraph(lin.nodes, lin.edges, "Lineage of " + ((ENTITY[id] && ENTITY[id].name) || id) + ": " + lin.access.length + " accessing component" + (lin.access.length === 1 ? "" : "s") + ", with " + (lin.access.length === 1 ? "its" : "their") + " callers upstream");
   $("architecture").scrollIntoView();
 }
 $("er-key").innerHTML =
