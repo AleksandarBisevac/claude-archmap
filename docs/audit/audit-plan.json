@@ -42791,16 +42791,20 @@
             "severity": "low",
             "file": "tests/readme.test.mjs:748-752 (r15)",
             "issue": "r15 returns a skip on a shallow repository, and `.github/workflows/ci.yml` uses `actions/checkout@v4` with no `fetch-depth`. In CI the check that the map commit is an ancestor of HEAD and not older than v1.4.0 therefore always skips, so the guard only runs locally. The hardcoded V140 SHA matches the v1.4.0 tag, which I checked.",
-            "resolution": "Set `fetch-depth: 0` in ci.yml, or have r15 fetch the history it needs, so the guard also runs in CI.",
-            "fixTask": "P23.10-n05"
+            "resolution": "fixed in P23.10-n05 (e8e05ebedd24): Set `fetch-depth: 0` in ci.yml, or have r15 fetch the history it needs, so the guard also runs in CI.",
+            "fixTask": "P23.10-n05",
+            "commit": "e8e05ebedd24",
+            "status": "fixed"
           },
           {
             "id": "P23-R4",
             "severity": "low",
             "file": "tests/readme.test.mjs:750-755",
             "issue": "r15 is the only check that meta.commit is an ancestor of HEAD and not older than v1.4.0. It returns t.skip when the repository is shallow. .github/workflows/ci.yml sets no fetch-depth (grep found none), so the checkout is depth 1 and r15 skips in CI. A stale self-map, which is what BUG-147-1t1 reported, would pass CI. The test only has force locally and in the drive's gate.",
-            "resolution": "Make the CI checkout fetch full history (fetch-depth: 0, with tags), or have r15 fail on a shallow clone when CI is set. A fix task is owed under the findings rule.",
-            "fixTask": "P23.10-n05"
+            "resolution": "fixed in P23.10-n05 (e8e05ebedd24): Make the CI checkout fetch full history (fetch-depth: 0, with tags), or have r15 fail on a shallow clone when CI is set. A fix task is owed under the findings rule.",
+            "fixTask": "P23.10-n05",
+            "commit": "e8e05ebedd24",
+            "status": "fixed"
           },
           {
             "id": "P23-R5",
@@ -42967,9 +42971,23 @@
             "file": "tests/readme.test.mjs:758-760",
             "issue": "The new test exercises only the helper `selfMapHistoryVerdict`, not r15's own wiring. If r15's `assert.notEqual(verdict, 'fail', ...)` line were removed or reverted to an unconditional skip, the helper cases would still pass. Only the ci.yml check, which is itself loose (finding 1), would still guard the change. The task says r15 must fail rather than skip when CI is set and the clone is shallow, and nothing exercises that behaviour end to end.",
             "resolution": "Accept it, since r15 is a one-line wiring of the helper, or have r15 and the test share one function that returns the verdict and the failure message. Do not add a subprocess test for something this small."
+          },
+          {
+            "id": "P23-R27",
+            "severity": "low",
+            "file": "scripts/lib/prescan/ts-frontend.mjs:951-955",
+            "issue": "The callsOnly decision in `extract` and the stack detection in `prescan.mjs:154-155` use different paths. `detect` runs on `codeInv`, where `repoStackFiles` is applied after the scope prefix is cut. `extract` calls `repoStackFiles(files)` on the full scope-prefixed paths. With a scope set, a top-level dot-directory inside the scope (such as `<scope>/.claude/x.tsx`) can make `extract` see a frontend that `detect` did not. The run is then labelled as having no frontend but gets the full frontend extract. The reverse can also happen. Unscoped runs are not affected, and no test covers a scoped run.",
+            "resolution": "Make `detect` and `extract` share one frontend decision. For example, have `extract` take the scope-cut file list, or record the decision once in `prescan.mjs`. Add a scoped case to `tests/prescan-http.test.mjs`."
+          },
+          {
+            "id": "P23-R28",
+            "severity": "low",
+            "file": "tests/prescan-http.test.mjs:114",
+            "issue": "ph3 compares `tsPlugin.extract(files, read)` with `extractTsFrontend(files, read)`. Both run through the changed function, so a regression inside `extractTsFrontend` would pass in both. 'The ts-web fixture's extract is unchanged' is only checked by the non-empty assertion at line 115 and by the golden and examples suites outside this file.",
+            "resolution": "Pin the ts-web fixture's extract to a snapshot or a count per kind, or rely on the golden suite and say so in the case title."
           }
         ],
-        "outcome": "[findings: 26 - 0 high, 3 med, 23 low; 2 with a recorded fix commit]"
+        "outcome": "[findings: 28 - 0 high, 3 med, 25 low; 4 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -46222,7 +46240,7 @@
         {
           "id": "P23.10-n05",
           "title": "CI checkout fetches full history so r15 runs in CI",
-          "status": "in_progress",
+          "status": "done",
           "description": "r15 (the self-map commit is an ancestor of HEAD and not older than v1.4.0) skips on a shallow clone, and ci.yml checks out at depth 1, so it never runs in CI. Set fetch-depth: 0 with tags on the checkout, and make r15 fail rather than skip when CI is set and the clone is shallow.",
           "files": [
             ".github/workflows/ci.yml",
@@ -46247,14 +46265,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "e8e05ebedd24",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches .github/workflows/ci.yml, tests/readme.test.mjs; red-first not-attempted. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P23.10-n05 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-18T18:47:58Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-18T18:55:15Z",
+          "verifiedBy": [
+            "tests/readme.test.mjs: r15 fails on a shallow clone when CI is set, and ci.yml's checkout has fetch-depth 0"
+          ],
           "notes": [
             {
               "at": "2026-12-18T17:18:27Z",
@@ -46359,17 +46379,17 @@
                 "ms": 22631,
                 "round": 1,
                 "startedAt": "2026-12-18T18:54:44Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit e8e05ebedd24",
+                "kind": "commit",
+                "ms": 753,
+                "startedAt": "2026-12-18T18:55:14Z"
               }
             ],
             "firstStartedAt": "2026-12-18T18:47:58Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-18T18:47:58Z",
-            "dirtyPaths": 2,
-            "record": "b0128c450b5c97a142a270e1862e8863"
-          },
           "sessions": [
             {
               "role": "writer",
@@ -46556,6 +46576,18 @@
                 "returnDigest": "sha256:ed1a3cfb0e33779618ce2726c5b5039482d975a7dc1bbec705935621b778b35a"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "e8e05ebedd24",
+            "at": "2026-12-18T18:55:15Z",
+            "basis": "a fix task for P23-R3, P23-R4, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "at": "2026-12-18T18:48:30Z",
+            "basis": "tests.mode regression: only a tdd task owes a red-first proof",
+            "head": "ffb7f957e00ffe044ddc8261e49f01e02034d291",
+            "status": "not-attempted"
           }
         },
         {
@@ -46732,7 +46764,7 @@
         {
           "id": "P23.13-n05",
           "title": "Fix BUG-160-n05: fetch calls of plain JavaScript and Node service code are extracted",
-          "status": "pending",
+          "status": "in_progress",
           "description": "Outbound HTTP calls (fetch, and a client created with a base URL) in .ts and .js files are extracted when no frontend framework is detected: a browser client calling the API, and a Node service calling an external provider. They are recorded as outbound calls with their URL or path, and are matched to routes as the ts-frontend extractor's calls already are. Repositories with a detected frontend keep their current extract.",
           "files": [
             "scripts/lib/prescan",
@@ -46755,14 +46787,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-18T18:55:17Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-160-n05",
@@ -46791,8 +46823,272 @@
               "at": "2026-12-18T17:50:26Z",
               "text": "its section names the committed model as a file; this task does not rebuild or rename it",
               "waives": "docs/design.md"
+            },
+            {
+              "at": "2026-12-18T18:55:19Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-18T18:55:17Z over scope d9035a9b2ac0"
+            },
+            {
+              "at": "2026-12-18T18:58:49Z",
+              "text": "writer session bc55c623-651a-4124-8947-7e747a858304 round 0: total_cost_usd=0.46000279999999993 (from its own result; stream P23.13-n05.writer.20261218T185521Z.3084.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T19:06:41Z",
+              "text": "drive mark: measured for the start of 2026-12-18T18:55:17Z: \"2026-12-18T19:06:38Z.f24b13:sha256-6c94259f9e1d11bb13fefc237525ce9e\""
+            },
+            {
+              "at": "2026-12-18T19:06:46Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-18T18:55:17Z over round {\"at\":\"2026-12-18T19:06:44Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-18T19:07:21Z",
+              "text": "reviewer session 51994db2-1740-46c9-9471-6f1917b5024f round 0: total_cost_usd=0.1300049 (from its own result; stream P23.13-n05.reviewer.20261218T190648Z.6395.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
             }
-          ]
+          ],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.13-n05.20261218T185517Z.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-18T18:55:20Z"
+              },
+              {
+                "basis": "durationMs in session record P23.13-n05.20261218T185517Z.0.jsonl",
+                "kind": "writer",
+                "ms": 205141,
+                "round": 1,
+                "startedAt": "2026-12-18T18:55:21Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T18:58:50Z",
+                "ms": 406,
+                "basis": "selectionMs in run 2026-12-18T19:06:38Z.f24b13's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T19:06:38Z.f24b13"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T18:58:51Z",
+                "ms": 467487,
+                "basis": "durationMs in run 2026-12-18T19:06:38Z.f24b13's record (run-test-gate --record)",
+                "runId": "2026-12-18T19:06:38Z.f24b13"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.13-n05.20261218T185517Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T19:06:48Z"
+              },
+              {
+                "basis": "durationMs in session record P23.13-n05.20261218T185517Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 29939,
+                "round": 1,
+                "startedAt": "2026-12-18T19:06:48Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-18T18:55:17Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-18T18:55:17Z",
+            "dirtyPaths": 2,
+            "record": "c0772a25734d68b71139db1ef7aac0e3"
+          },
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261218T185517Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "bc55c623-651a-4124-8947-7e747a858304",
+              "record": ".claude/state/sessions/drive/P23.13-n05.20261218T185517Z.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.46000279999999993,
+              "stream": ".claude/state/sessions/P23.13-n05.writer.20261218T185521Z.3084.jsonl",
+              "head": "e8e05ebedd24ed5f9bbb9b928d591fb63c83f7e5",
+              "startedAt": "2026-12-18T18:55:21Z",
+              "ms": 205141
+            },
+            {
+              "role": "reviewer",
+              "start": "20261218T185517Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "51994db2-1740-46c9-9471-6f1917b5024f",
+              "record": ".claude/state/sessions/drive/P23.13-n05.20261218T185517Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.1300049,
+              "stream": ".claude/state/sessions/P23.13-n05.reviewer.20261218T190648Z.6395.jsonl",
+              "head": "e8e05ebedd24ed5f9bbb9b928d591fb63c83f7e5",
+              "startedAt": "2026-12-18T19:06:48Z",
+              "ms": 29939
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-18T19:06:38Z.f24b13",
+            "status": "passed",
+            "durationMs": 467487,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+              "treeMutated": [],
+              "treeBasis": "git described the tree before and after",
+              "coverage": [],
+              "coverageBasis": "the runner named 166 path(s); the work under test declares 3 file(s); 2 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 156 more; declared but not named by the run: scripts/lib/prescan, tests/prescan-core.test.mjs, tests/prescan-http.test.mjs; breadth: the run named 16 suite path(s) and this task declares 3 file(s), and 16 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/bench/layout.bench.mjs, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json and 11 more) - this gate asks more than the task changed; that is reported, not refused"
+            },
+            "banners": [
+              "NO OVERLAP WITH THIS WORK"
+            ],
+            "recorderHeld": true,
+            "gateReach": {
+              "gaps": [
+                {
+                  "path": "scripts/lib/prescan",
+                  "why": "not asked: the affected-test derivation gave no answer for it, so nothing says a suite the gate runs reaches it",
+                  "suites": []
+                },
+                {
+                  "path": "tests/prescan-core.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/prescan-core.test.mjs - no related listing answered for it, and it is not P [truncated]"
+                },
+                {
+                  "path": "tests/prescan-http.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/prescan-http.test.mjs - no related listing answered for it, and it is not P [truncated]"
+                }
+              ]
+            },
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:1977835207c2398aefd17dcbc67c234061b7cfaeb43aed93494a5a2822abd503",
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+            "startedAt": "2026-12-18T18:58:51Z",
+            "selectionMs": 406,
+            "at": "2026-12-18T19:06:38Z",
+            "testedState": {
+              "head": "e8e05eb",
+              "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+              "scopeDigest": "sha256:60c84752477f1d75cd82becf67b1e50836fdd89b3a9dee45e159c22d408340e5",
+              "scopeBasis": "20 declared file(s); 20 read, 0 missing",
+              "scopeListDigest": "sha256:89de175488af676a33b12ce0e1c11727aa8d3d7e915339cf38e1b0d6a7d2b3b7",
+              "dirtyDigest": "sha256:0065e1a503690c5aa7c98ff9aa5846e84ffa3dc30955f22557322d4f7dd9ade8",
+              "dirtyBasis": "git described the tree before the run; 4 dirty path(s)"
+            },
+            "steps": [
+              {
+                "name": "test",
+                "exit": 0,
+                "ran": null,
+                "measured": "not-knowable",
+                "durationMs": 467381,
+                "suiteReader": "none",
+                "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+              }
+            ],
+            "machine": "this run had the machine to itself"
+          },
+          "testEvidence": {
+            "runId": "2026-12-18T19:06:38Z.f24b13",
+            "status": "passed",
+            "at": "2026-12-18T19:06:38Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-18T18:55:17Z",
+            "round": 1,
+            "at": "2026-12-18T19:06:44Z",
+            "scopeDigest": "sha256:60c84752477f1d75cd82becf67b1e50836fdd89b3a9dee45e159c22d408340e5",
+            "scope": [
+              "scripts/lib/prescan",
+              "tests/prescan-core.test.mjs",
+              "tests/prescan-http.test.mjs"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches scripts/lib/prescan/ts-frontend.mjs, tests/prescan-http.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P23.13-n05 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [
+                "tests/prescan-http.test.mjs: a Node service with fetch calls to an external host and a plain web/api.js calling /api routes yields outbound calls, and the ts-web fixture's extract is unchanged"
+              ],
+              "redFirst": {
+                "at": "2026-12-18T19:06:42Z",
+                "basis": "tests/prescan-http.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+                "head": "e8e05ebedd24ed5f9bbb9b928d591fb63c83f7e5",
+                "status": "could-not-prove"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:a209d9aa74403e45c3436478acb36d918ea1d5a525749357a04fdd71864ad194\",\"dirtyDigest\":\"sha256:0e2e5370fb6c1f408a1293d1181b53c31bf3551de1931fcfc65524817b88966d\",\"dirtyPaths\":{\"scripts/lib/prescan/ts-frontend.mjs\":\"9fe5b414a4c220b9\",\"tests/prescan-http.test.mjs\":\"8053313c7d6269cc\"},\"head\":\"e8e05eb\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/lib/prescan\",\"tests/prescan-core.test.mjs\",\"tests/prescan-http.test.mjs\"],\"scopeDigest\":\"sha256:60c84752477f1d75cd82becf67b1e50836fdd89b3a9dee45e159c22d408340e5\",\"v\":2}",
+              "writerClaim": "The fix is in. A repo with `.ts` or `.js` code and no detected frontend now gets the ts-frontend extract with outbound calls only. A repo with a detected frontend keeps its full extract. The prescan, examples, skill-refs, golden, e2e, merge and pipeline suites ran 354 passed, 0 failed. The one `not ok` in that run, ex4, is tagged TODO for BUG-158-n05, which already exists. I did not run the audit reporter command, as instructed.\n\n**Change**\n- **`scripts/lib/prescan/ts-frontend.mjs`:** the plug-in gets a `scans` hook, like node-backend's, so it runs on any repo with source files. Its `extract` checks whether a frontend is detected. If not, it runs `extractTsFrontend(..., { callsOnly: true })`, which returns fetch and axios calls (including `axios.create` base-URL clients) and leaves routes, stores, clients and env keys empty.\n- **Route matching:** the calls land in `extracts['ts-frontend'].apiCalls`, so `areaExtracts` fills `httpCalls` and matches them to routes as it already does for frontend calls.\n- **`tests/prescan-http.test.mjs`:**\n  - **ph1** covers the Node service plus `web/api.js` case, including the links from the web calls to the express routes.\n  - **ph2** covers an `axios.create` client with a base URL.\n  - **ph3** checks the ts-web fixture's extract is identical to before.\n\n**Declared file I didn't change:** `tests/prescan-core.test.mjs` needed no edit.\n\n**Doc edit not made:** I tried adding a note to `skills/architecture-map/references/stack-ts-frontend.md` saying the plug-in now also runs without a frontend. The write guard blocked it as outside the task's files, so I reverted it. That reference now understates the plug-in. It needs a cosmetic-cleanup task or a scope widening to add the line.\n\n**Dependants**\n- `scripts/lib/prescan`: still correct for `docs/architecture/architecture.files.json`, `architecture.model.json` and `archmap.html`, which list it as a path and are unaffected. `scripts/prescan.mjs` is still correct because its plug-in loading and `STACK_FILE` are unchanged, and the new `scans` hook is already supported. `tests/examples.test.mjs`, `tests/prescan-wiring.test.mjs` and `tests/skill-discovery-refs.test.mjs` are still correct; they ran green. `skills/architecture-map/references/stack-containers.md` is still correct because it only names the containers plug-in.\n- `tests/prescan-core.test.mjs`: still correct for `architecture.model.json`, `archmap.html`, `architecture.files.json` and `tests/examples.test.mjs`. The file is unchanged and passes.\n- `tests/prescan-http.test.mjs`: new file, and nothing else references it.\n\n{\"1\": {\"delivered\": true, \"file\": \"tests/prescan-http.test.mjs\", \"line\": 64}}",
+              "diffPaths": [
+                "scripts/lib/prescan/ts-frontend.mjs",
+                "tests/prescan-http.test.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [
+                "tests/prescan-http.test.mjs: a Node service with fetch calls to an external host and a plain web/api.js calling /api routes yields outbound calls, and the ts-web fixture's extract is unchanged - no case id bound (`casesAdded[0]` is absent or not an id)"
+              ],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-18T18:55:17Z",
+            "at": "2026-12-18T19:07:23Z",
+            "return": {
+              "findings": [
+                {
+                  "id": 1,
+                  "severity": "low",
+                  "file": "scripts/lib/prescan/ts-frontend.mjs:951-955",
+                  "issue": "The callsOnly decision in `extract` and the stack detection in `prescan.mjs:154-155` use different paths. `detect` runs on `codeInv`, where `repoStackFiles` is applied after the scope prefix is cut. `extract` calls `repoStackFiles(files)` on the full scope-prefixed paths. With a scope set, a top-level dot-directory inside the scope (such as `<scope>/.claude/x.tsx`) can make `extract` see a frontend that `detect` did not. The run is then labelled as having no frontend but gets the full frontend extract. The reverse can also happen. Unscoped runs are not affected, and no test covers a scoped run.",
+                  "resolution": "Make `detect` and `extract` share one frontend decision. For example, have `extract` take the scope-cut file list, or record the decision once in `prescan.mjs`. Add a scoped case to `tests/prescan-http.test.mjs`."
+                },
+                {
+                  "id": 2,
+                  "severity": "low",
+                  "file": "tests/prescan-http.test.mjs:114",
+                  "issue": "ph3 compares `tsPlugin.extract(files, read)` with `extractTsFrontend(files, read)`. Both run through the changed function, so a regression inside `extractTsFrontend` would pass in both. 'The ts-web fixture's extract is unchanged' is only checked by the non-empty assertion at line 115 and by the golden and examples suites outside this file.",
+                  "resolution": "Pin the ts-web fixture's extract to a snapshot or a count per kind, or rely on the golden suite and say so in the case title."
+                }
+              ],
+              "preExisting": [
+                {
+                  "id": 1,
+                  "severity": "low",
+                  "file": "skills/architecture-map/references/stack-ts-frontend.md",
+                  "issue": "The reference still says the ts-frontend plug-in runs only when a frontend is detected. The writer was blocked from editing it and said so.",
+                  "resolution": "Add the line in the phase's cosmetic cleanup task."
+                }
+              ],
+              "intent": {
+                "answer": "matches",
+                "note": "Task clause: 'Outbound HTTP calls (fetch, and a client created with a base URL) in .ts and .js files are extracted when no frontend framework is detected ... recorded as outbound calls with their URL or path, and are matched to routes as the ts-frontend extractor's calls already are. Repositories with a detected frontend keep their current extract.' The diff adds a `scans` hook (`ts-frontend.mjs` ~951) so the plug-in runs on any repo with source files. With no detected frontend, `extract` calls `extractTsFrontend(..., { callsOnly: true })`, which runs only `httpCalls`, covering fetch and axios, including `axios.create` base URLs. The calls land in `extracts['ts-frontend'].apiCalls`, and `areaExtracts` (`prescan.mjs:276`) already maps them to `httpCalls` and links. With a frontend detected, `extract` takes the unchanged full path, and ph3 checks this on the ts-web fixture. The claim says the diff touches `ts-frontend.mjs` and `tests/prescan-http.test.mjs`, and it does. The writer's note that `tests/prescan-core.test.mjs` needed no edit is also true. The dependants it lists (`prescan.mjs`, the examples, wiring and skill-refs tests, and `stack-containers.md`) are unaffected by the diff. `merge.mjs:277` reads `stacks`, not the extract, so it is also unaffected. Callers such as `prescan.mjs:156` and `scripts/merge.mjs` already support the `scans` contract (node-backend uses it).",
+                "missing": [],
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "Executor's basis, verbatim: 'tests/prescan-http.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths'. No red run exists. ph1 and ph2 would fail on the unfixed code, because no ts-frontend extract exists without a frontend, but that is judged from reading and was never seen. I did not infer `proved`.",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "`tests.gate` is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project test suite. The question is bounded by a gate that selects specific tests, so it is not asked."
+              },
+              "verdict": "findings",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-18T18:55:17Z",
+                "round": 1,
+                "tag": "2026-12-18T18:55:17Z round 1 sha256:e2d904a547f2ed32ecdd3d7b9e62abaf4d731093aa7f10bbb5dd2d03feb968ff",
+                "returnDigest": "sha256:29ea5e0568001f2aebe51a06835aa0ae3a1fe088d2f7dce7b193af7c5b9ee9cd"
+              }
+            }
+          }
         },
         {
           "id": "P23.14-n05",

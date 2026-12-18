@@ -20,7 +20,7 @@
 // Node >= 18, ESM, zero dependencies.
 
 import { byCodeUnit } from './inventory.mjs';
-import { detectStacks, scanClients, scanEnvKeys } from './generic.mjs';
+import { detectStacks, repoStackFiles, scanClients, scanEnvKeys } from './generic.mjs';
 
 export const KINDS = ['apiCalls', 'clients', 'envKeys', 'routes', 'stores'];
 export const MAX_ITEMS = 20000; // per kind: a ceiling against a pathological repo, not a budget (the explorer reads a summary)
@@ -894,8 +894,12 @@ function memberCall(f, client, m, base, emit) {
 
 const lineNo = (item) => Number(item.evidence[0].lines.split('-')[0]);
 
-/** Extract the ts-frontend fragment from `files` (repo-relative paths), reading them through `read`. */
-export function extractTsFrontend(files, read) {
+/**
+ * Extract the ts-frontend fragment from `files` (repo-relative paths), reading them through `read`.
+ * `callsOnly` keeps just the outbound HTTP calls (fetch, axios and axios.create instances): the mode a repo with no
+ * detected frontend gets, so a plain browser client or a Node service is matched to routes like a frontend's calls.
+ */
+export function extractTsFrontend(files, read, { callsOnly = false } = {}) {
   const acc = { skipped: Object.fromEntries(KINDS.map((k) => [k, 0])) };
   for (const k of KINDS) acc[k] = [];
   const parsedByPath = new Map();
@@ -907,6 +911,10 @@ export function extractTsFrontend(files, read) {
   const parsed = [...parsedByPath.values()];
   const instances = axiosInstances(parsed);
   for (const f of parsed) {
+    if (callsOnly) {
+      httpCalls(f, instances, acc);
+      continue;
+    }
     if (hasSpec(f, /^react-router(-dom)?(\/|$)/)) {
       jsxRoutes(f, acc);
       objectRoutes(f, acc);
@@ -918,9 +926,11 @@ export function extractTsFrontend(files, read) {
     reactQuery(f, acc);
     httpCalls(f, instances, acc);
   }
-  nextRoutes(parsedByPath, files, read, acc);
-  acc.envKeys.push(...scanEnvKeys(files, read, 'js'));
-  acc.clients.push(...scanClients(files, read, 'js'));
+  if (!callsOnly) {
+    nextRoutes(parsedByPath, files, read, acc);
+    acc.envKeys.push(...scanEnvKeys(files, read, 'js'));
+    acc.clients.push(...scanClients(files, read, 'js'));
+  }
 
   const truncated = {};
   const out = { scanned: parsed.length };
@@ -938,7 +948,11 @@ export function extractTsFrontend(files, read) {
 const plugin = {
   id: 'ts-frontend',
   detect: (inventory) => detectStacks(inventory.files, inventory.read ?? (() => null)).includes('ts-frontend'),
-  extract: extractTsFrontend,
+  // a repo with .ts or .js code and no detected frontend still has outbound calls (a browser client on plain JS, a Node
+  // service calling a provider): the extract then holds only those, matched to routes like a frontend's calls
+  scans: (inventory) => inventory.files.some((p) => SOURCE.test(p) && !NOT_SOURCE.test(p)),
+  extract: (files, read) =>
+    extractTsFrontend(files, read, { callsOnly: !detectStacks(repoStackFiles(files), read).includes('ts-frontend') }),
 };
 
 export default plugin;
