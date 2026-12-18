@@ -1703,12 +1703,16 @@ test('p48 the explorer brief tells the explorer to list section nodes after the 
   assert.doesNotMatch(economy, /after the other nodes/i, 'economy: no section rule, so no order rule');
 });
 
-// BF6.1 (BUG-41): a model built with an older partition names areas the prescan no longer produces. plan --update then
-// briefs every area, says so, and finish and render rebuild over --previous (no --areas), so no node is lost.
-test('p49 plan --update on a model whose area ids are not in the current partition briefs every area and says the partition changed; finish and render merge without --areas and keep every previous node', () => {
-  const r0 = fixtureRepo('node-api-repartition');
-  const o = join(tmp, 'out-repartition');
-  const w1 = join(tmp, 'work-repartition-1');
+// BF6.1 (BUG-41), reworked by BUG-156: a model built with an older partition names areas the prescan no longer produces.
+// plan --update does not brief every area for that: with a changed file only the area owning it is briefed (by the
+// previous model's ownership, so under its old name), and finish and render merge with --areas over --previous.
+const REVIEWS = "import { Controller, Get } from '@nestjs/common';\n\n@Controller('reviews')\nexport class ReviewsController {\n  @Get()\n  list() {\n    return [];\n  }\n}\n";
+
+/** A built map whose meta.coverage names `old-<id>` areas, as an older partition would have; returns what the tests read. */
+function oldPartitionMap(name) {
+  const r0 = fixtureRepo(`node-api-${name}`);
+  const o = join(tmp, `out-${name}`);
+  const w1 = join(tmp, `work-${name}-1`);
   assert.equal(step(['plan', r0, '--work', w1, '--out', o, '--project', 'node-api', '--generated-at', GENERATED_AT]).status, 0);
   cannedInto(w1);
   assert.equal(step(['finish', '--work', w1]).status, 0);
@@ -1717,33 +1721,59 @@ test('p49 plan --update on a model whose area ids are not in the current partiti
   const modelPath = join(o, 'architecture.model.json');
   const first = readJson(modelPath);
   const ids = readJson(join(w1, 'prescan.json')).areas.map((a) => a.id);
-  // make the model look as if an older partition built it: the area ids under meta.coverage are not the current ones
   const old = { ...first, meta: { ...first.meta, coverage: Object.fromEntries(Object.entries(first.meta.coverage).map(([k, v]) => [`old-${k}`, v])) } };
-  writeFileSync(modelPath, JSON.stringify(old, null, 2));
-  // a commit lands, so the diff is not empty either
-  writeFileSync(join(r0, 'src/books/reviews.controller.ts'), "import { Controller, Get } from '@nestjs/common';\n\n@Controller('reviews')\nexport class ReviewsController {\n  @Get()\n  list() {\n    return [];\n  }\n}\n");
-  git(r0, 'add', '-A');
-  git(r0, 'commit', '-q', '-m', 'reviews');
-  const w2 = join(tmp, 'work-repartition-2');
-  const plan = step(['plan', r0, '--work', w2, '--out', o, '--update', '--generated-at', GENERATED_AT]);
+  writeFileSync(modelPath, JSON.stringify(old, null, 2) + '\n');
+  return { r0, o, modelPath, first, ids, old };
+}
+
+test('p49 plan --update --since HEAD on a model whose area names are not the current partition briefs no area, says the partition differs, and render refreshes without a merge', () => {
+  const m = oldPartitionMap('repartition-none');
+  const w = join(tmp, 'work-repartition-none-2');
+  const plan = step(['plan', m.r0, '--work', w, '--out', m.o, '--update', '--since', 'HEAD', '--generated-at', GENERATED_AT]);
   assert.equal(plan.status, 0, plan.stdout);
-  assert.deepEqual(plan.json.areas.map((a) => a.id).sort(), [...ids].sort(), 'every current area is briefed');
-  assert.equal(plan.json.agents.length, ids.length);
-  assert.ok(plan.json.partitionChanged.goneAreas.length > 0 && plan.json.partitionChanged.goneAreas.every((id) => id.startsWith('old-')), JSON.stringify(plan.json.partitionChanged));
-  assert.ok(plan.json.findings.some((f) => /partition changed/.test(f)), JSON.stringify(plan.json.findings));
-  cannedInto(w2);
+  assert.deepEqual(plan.json.areas, [], 'no area is briefed');
+  assert.deepEqual(plan.json.agents, [], 'no explorer is dispatched');
+  assert.equal(plan.json.partitionChanged, undefined, 'the partition is not a reason to brief');
+  assert.match(plan.json.next, /render/, 'it goes straight to render');
+  assert.ok(plan.json.findings.some((f) => /partition differs/.test(f)), JSON.stringify(plan.json.findings));
+  const fin = step(['finish', '--work', w]);
+  assert.equal(fin.status, 0, fin.stdout);
+  assert.ok(!fin.json.runs.some((x) => x.script === 'merge.mjs'), 'finish merges nothing');
+  const rr = step(['render', '--work', w]);
+  assert.equal(rr.status, 0, rr.stdout);
+  assert.ok(!rr.json.runs.some((x) => x.script === 'merge.mjs'), 'render merges nothing');
+  const after = readJson(m.modelPath);
+  assert.deepEqual(after.nodes, m.old.nodes, 'every previous node is kept');
+  assert.deepEqual(after.meta.coverage, m.old.meta.coverage, 'the previous areas are carried over');
+  assert.ok(existsSync(join(m.o, 'archmap.html')), 'the page is rendered');
+});
+
+test('p49b plan --update on a model with other area names and one changed file briefs only the previous area that owns it; finish and render merge with --areas and keep every previous node', () => {
+  const m = oldPartitionMap('repartition');
+  writeFileSync(join(m.r0, 'src/books/reviews.controller.ts'), REVIEWS);
+  git(m.r0, 'add', '-A');
+  git(m.r0, 'commit', '-q', '-m', 'reviews');
+  const w2 = join(tmp, 'work-repartition-2');
+  const plan = step(['plan', m.r0, '--work', w2, '--out', m.o, '--update', '--generated-at', GENERATED_AT]);
+  assert.equal(plan.status, 0, plan.stdout);
+  assert.deepEqual(plan.json.areas.map((a) => a.id), ['old-src'], 'only the area owning the changed file is briefed, by its previous name');
+  assert.equal(plan.json.agents.length, 1);
+  assert.equal(plan.json.partitionChanged, undefined);
+  assert.ok(plan.json.findings.some((f) => /partition differs/.test(f)), JSON.stringify(plan.json.findings));
+  const frag = readJson(join(CANNED, 'src.json'));
+  writeFileSync(join(w2, 'fragments', 'old-src.json'), JSON.stringify({ ...frag, area: 'old-src' }));
   const f = step(['finish', '--work', w2]);
   assert.equal(f.status, 0, f.stdout);
-  assert.ok(!f.json.runs.find((x) => x.script === 'merge.mjs').args.includes('--areas'), 'merge rebuilds every area over --previous');
+  const mergeArgs = f.json.runs.find((x) => x.script === 'merge.mjs').args;
+  assert.ok(mergeArgs.includes('--areas') && mergeArgs[mergeArgs.indexOf('--areas') + 1] === 'old-src', 'merge runs over the briefed area only');
   cpSync(SYNTH, join(w2, 'synth.json'));
   const rr = step(['render', '--work', w2]);
   assert.equal(rr.status, 0, rr.stdout);
-  assert.ok(!rr.json.runs.find((x) => x.script === 'merge.mjs').args.includes('--areas'));
-  const after = readJson(modelPath);
-  const lost = first.nodes.map((n) => n.id).filter((id) => !after.nodes.some((n) => n.id === id));
+  assert.ok(rr.json.runs.find((x) => x.script === 'merge.mjs').args.includes('--areas'));
+  const after = readJson(m.modelPath);
+  const lost = m.first.nodes.map((n) => n.id).filter((id) => !after.nodes.some((n) => n.id === id));
   assert.deepEqual(lost, [], 'no previous node is dropped');
-  assert.deepEqual(Object.keys(after.meta.coverage).sort(), ids.filter((id) => id in after.meta.coverage).sort(), 'the coverage follows the current partition');
-  assert.ok(!Object.keys(after.meta.coverage).some((id) => id.startsWith('old-')), 'no stale area id stays in the coverage');
+  assert.deepEqual(Object.keys(after.meta.coverage).sort(), Object.keys(m.old.meta.coverage).sort(), 'the previous areas are carried over');
 });
 
 test('p50 the explorer brief names each external client once: the same client name and target in several files counts once for the coverage floor, a different target is another client', async () => {
@@ -2194,10 +2224,10 @@ test('p64 every explorer brief, trimmed to the last rung or not, asks to follow 
   }
 });
 
-// P20.16 (P20-R2): a partition-changed update briefs every area but still tells the synthesizer to write only what it
-// touched, and merges without --areas. That is an update, not a build: the unlocked sequences and views it did not
-// rewrite stay. A plain build over the same model still drops them (p59).
-test('p61 a partition-changed update keeps the unlocked sequences and views the synthesizer did not rewrite, while a plain build over the same model still drops them', () => {
+// P20.16 (P20-R2): an update over a model made with another partition still tells the synthesizer to write only what it
+// touched. That is an update, not a build: the unlocked sequences and views it did not rewrite stay. A plain build over
+// the same model still drops them (p59).
+test('p61 an update over a model with other area names keeps the unlocked sequences and views the synthesizer did not rewrite, while a plain build over the same model still drops them', () => {
   const r = fixtureRepo('node-api-keepupd');
   const first = chain(r, 'keepupd');
   const modelPath = join(first.o, 'architecture.model.json');
@@ -2214,11 +2244,11 @@ test('p61 a partition-changed update keeps the unlocked sequences and views the 
   const w = join(tmp, 'work-keepupd-2');
   const plan = step(['plan', r, '--work', w, '--out', first.o, '--update', '--generated-at', GENERATED_AT]);
   assert.equal(plan.status, 0, plan.stdout);
-  assert.ok(plan.json.partitionChanged, 'the plan says the partition changed');
-  cannedInto(w);
+  assert.deepEqual(plan.json.areas.map((a) => a.id), ['old-src'], 'the area owning the changed file is briefed by its previous name');
+  writeFileSync(join(w, 'fragments', 'old-src.json'), JSON.stringify({ ...readJson(join(CANNED, 'src.json')), area: 'old-src' }));
   const finish = step(['finish', '--work', w]);
   assert.equal(finish.status, 0, finish.stdout);
-  assert.ok(!finish.json.runs.find((x) => x.script === 'merge.mjs').args.includes('--areas'), 'merge has no --areas, as on a build');
+  assert.ok(finish.json.runs.find((x) => x.script === 'merge.mjs').args.includes('--areas'), 'merge runs over the briefed area');
   cpSync(SYNTH, join(w, 'synth.json'));
   const render = step(['render', '--work', w]);
   assert.equal(render.status, 0, render.stdout);

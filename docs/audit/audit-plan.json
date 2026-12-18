@@ -42781,8 +42781,10 @@
             "severity": "low",
             "file": "skills/architecture-map/evals/README.md (run 6 and run 7 bullets)",
             "issue": "The task says the model must never be hand-edited. The executor gave the previous model in the clone its project name and repoUrl before runs 6 and 7, because `pipeline.mjs` has no option for the URL. The final model is pipeline output and the evals README discloses the step. But the gap behind it, `pipeline.mjs` having no repo-url option, and a second one (an update re-briefs every area after a partition change even when nothing changed) have no bug id yet. The writer's own claim says both are still unfiled.",
-            "resolution": "File both as bugs and give each a fix task. A finding without an id is not done under .claude/rules/findings.md.",
-            "fixTask": "P23.8-n05"
+            "resolution": "fixed in P23.8-n05 (909c4183b8c5): File both as bugs and give each a fix task. A finding without an id is not done under .claude/rules/findings.md.",
+            "fixTask": "P23.8-n05",
+            "commit": "909c4183b8c5",
+            "status": "fixed"
           },
           {
             "id": "P23-R3",
@@ -42937,9 +42939,23 @@
             "file": "tests/pipeline.test.mjs:2245",
             "issue": "The new test is titled 'p34 ...', but 'p34' is already the title prefix of the test at tests/pipeline.test.mjs:1244 ('p34 a listed .duckdb file is introspected...'). Two tests share the id, and the last existing id is p61. Anything that reads that prefix, such as a filter, a case-id binding or a human reference, cannot tell them apart. This is cosmetic, because only the title changes. It still needs a logged id, and it joins the phase's cosmetic cleanup task.",
             "resolution": "Rename the prefix to the next free id (p62 or later). Batch the rename into the phase's cosmetic cleanup task."
+          },
+          {
+            "id": "P23-R23",
+            "severity": "low",
+            "file": "scripts/pipeline.mjs:1263-1266",
+            "issue": "Dead code and a stale comment. `mergeArgs` still computes `keepSynthContent = state.mode === 'update' && !areas`. After this diff, `finish` and `render` always pass a non-null `areas` array in update mode, so the `--keep-synth-content` branch can never fire. The comment above it still describes 'an update with no --areas'. The executor noted this and left it unfiled.",
+            "resolution": "Remove the `keepSynthContent` plumbing from `mergeArgs` and its comment. Or keep it and say it is reserved for callers that pass no areas. Log it as a cosmetic finding and fold it into the phase cleanup task."
+          },
+          {
+            "id": "P23-R24",
+            "severity": "low",
+            "file": "skills/architecture-map/SKILL.md:312; CHANGELOG.md:110; scripts/merge.mjs:110,2688",
+            "issue": "Docs and comments now contradict the code. SKILL.md line 312 and CHANGELOG.md line 110 say `plan --update` 'briefs every area', reports `partitionChanged` and merges without `--areas`. The `merge.mjs` comments at lines 110 and 2688 describe a 'partition-changed update'. The diff removed the `partitionChanged` field and that behaviour. The changelog also has no Fixed entry for BUG-156. The skill text is read by the model that drives the plugin, so it may look for a field that is gone.",
+            "resolution": "Update the SKILL.md line, the CHANGELOG entry (add a BUG-156 Fixed line) and the `merge.mjs` comments in the phase's cosmetic cleanup task. Log them with an id."
           }
         ],
-        "outcome": "[findings: 22 - 0 high, 3 med, 19 low; 1 with a recorded fix commit]"
+        "outcome": "[findings: 24 - 0 high, 3 med, 21 low; 2 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -45426,7 +45442,7 @@
         {
           "id": "P23.8-n05",
           "title": "Fix BUG-155-n05: pipeline plan takes --repo-url so a first build links its evidence",
-          "status": "in_progress",
+          "status": "done",
           "description": "plan accepts --repo-url <url> (https only, no credentials, trailing slash dropped) and passes it to merge.mjs --repo-url, so a first build writes meta.repoUrl and an update can set or change it; without the flag the previous model's repoUrl is kept as now. When the flag is absent and the previous model has none, plan may read the origin remote and propose it in its output, but never sends anything anywhere. P23-R2: the self-map runs had to seed repoUrl by editing the previous model in a clone; with this flag that step is gone.",
           "files": [
             "scripts/pipeline.mjs",
@@ -45456,14 +45472,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "909c4183b8c5",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches README.md, commands/build.md, docs/design.md, scripts/pipeline.mjs, skills/architecture-map/SKILL.md, skills/architecture-map/evals/README.md, tests/commands.test.mjs, tests/pipeline.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P23.8-n05 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-18T18:13:11Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-18T18:35:02Z",
+          "verifiedBy": [
+            "tests/pipeline.test.mjs: plan --repo-url writes meta.repoUrl on a first build, rejects a non-https or credentialed URL, and an update without the flag keeps the previous one"
+          ],
           "notes": [
             {
               "at": "2026-12-18T17:18:24Z",
@@ -45598,17 +45616,17 @@
                 "ms": 450347,
                 "basis": "durationMs in run 2026-12-18T18:34:57Z.ef8f47's record (run-test-gate --record)",
                 "runId": "2026-12-18T18:34:57Z.ef8f47"
+              },
+              {
+                "basis": "commit-task-work.py's own 3 run(s), timed by the drive and added up, commit 909c4183b8c5",
+                "kind": "commit",
+                "ms": 1711,
+                "startedAt": "2026-12-18T18:27:19Z"
               }
             ],
             "firstStartedAt": "2026-12-18T18:13:11Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-18T18:13:11Z",
-            "dirtyPaths": 2,
-            "record": "7e196f0e21c56d7430be91e985fa78c1"
-          },
           "sessions": [
             {
               "role": "writer",
@@ -45830,12 +45848,24 @@
                 "returnDigest": "sha256:ad346682a0466bcf94d69e75d574acb52007472160bfe5c3d3413a10deb8bb1c"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "909c4183b8c5",
+            "at": "2026-12-18T18:35:02Z",
+            "basis": "a fix task for P23-R2, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "at": "2026-12-18T18:26:21Z",
+            "basis": "tests/pipeline.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+            "head": "e171ba06f9a97aa4cf4703019fd0508ba827f461",
+            "status": "could-not-prove"
           }
         },
         {
           "id": "P23.9-n05",
           "title": "Fix BUG-156-n05: an update with no changed file and a changed partition does not brief every area",
-          "status": "pending",
+          "status": "in_progress",
           "description": "When diffmap reports no changed file since the previous commit, plan --update must not brief explorers just because prescan's area partition differs from the previous model's: it carries the previous areas over and goes straight to finish and render (metadata and rendering refresh). When files did change, only the areas owning them are briefed, mapped through the previous model's ownership when the names differ.",
           "files": [
             "scripts/pipeline.mjs",
@@ -45857,14 +45887,14 @@
           "risk": "med",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-18T18:35:04Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-156-n05",
@@ -45893,8 +45923,274 @@
               "at": "2026-12-18T17:50:19Z",
               "text": "its section names the committed model as a file; this task does not rebuild or rename it",
               "waives": "docs/design.md"
+            },
+            {
+              "at": "2026-12-18T18:35:06Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-18T18:35:04Z over scope ceeee237718a"
+            },
+            {
+              "at": "2026-12-18T18:40:28Z",
+              "text": "writer session 16713891-c837-4f11-afd1-7983778fc860 round 0: total_cost_usd=0.4738106 (from its own result; stream P23.9-n05.writer.20261218T183508Z.76123.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T18:47:10Z",
+              "text": "drive mark: measured for the start of 2026-12-18T18:35:04Z: \"2026-12-18T18:47:09Z.21f37c:sha256-eeac39ef846706c6563f5eaaa3f302dc\""
+            },
+            {
+              "at": "2026-12-18T18:47:15Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-18T18:35:04Z over round {\"at\":\"2026-12-18T18:47:13Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-18T18:47:50Z",
+              "text": "reviewer session 291dffaf-b7ea-4ef0-903f-a2e3bbdfc35e round 0: total_cost_usd=0.1610268 (from its own result; stream P23.9-n05.reviewer.20261218T184717Z.43999.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
             }
-          ]
+          ],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.9-n05.20261218T183504Z.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-18T18:35:07Z"
+              },
+              {
+                "basis": "durationMs in session record P23.9-n05.20261218T183504Z.0.jsonl",
+                "kind": "writer",
+                "ms": 317287,
+                "round": 1,
+                "startedAt": "2026-12-18T18:35:08Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T18:40:29Z",
+                "ms": 388,
+                "basis": "selectionMs in run 2026-12-18T18:47:09Z.21f37c's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T18:47:09Z.21f37c"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T18:40:30Z",
+                "ms": 398236,
+                "basis": "durationMs in run 2026-12-18T18:47:09Z.21f37c's record (run-test-gate --record)",
+                "runId": "2026-12-18T18:47:09Z.21f37c"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.9-n05.20261218T183504Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-18T18:47:16Z"
+              },
+              {
+                "basis": "durationMs in session record P23.9-n05.20261218T183504Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 30584,
+                "round": 1,
+                "startedAt": "2026-12-18T18:47:17Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-18T18:35:04Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-18T18:35:04Z",
+            "dirtyPaths": 2,
+            "record": "089c7ec766bd29830d7e3745189d7870"
+          },
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261218T183504Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "16713891-c837-4f11-afd1-7983778fc860",
+              "record": ".claude/state/sessions/drive/P23.9-n05.20261218T183504Z.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.4738106,
+              "stream": ".claude/state/sessions/P23.9-n05.writer.20261218T183508Z.76123.jsonl",
+              "head": "909c4183b8c552653cbcada61913c90722558ef8",
+              "startedAt": "2026-12-18T18:35:08Z",
+              "ms": 317287
+            },
+            {
+              "role": "reviewer",
+              "start": "20261218T183504Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "291dffaf-b7ea-4ef0-903f-a2e3bbdfc35e",
+              "record": ".claude/state/sessions/drive/P23.9-n05.20261218T183504Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.1610268,
+              "stream": ".claude/state/sessions/P23.9-n05.reviewer.20261218T184717Z.43999.jsonl",
+              "head": "909c4183b8c552653cbcada61913c90722558ef8",
+              "startedAt": "2026-12-18T18:47:17Z",
+              "ms": 30584
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-18T18:47:09Z.21f37c",
+            "status": "passed",
+            "durationMs": 398236,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+              "treeMutated": [],
+              "treeBasis": "git described the tree before and after",
+              "coverage": [
+                "scripts/pipeline.mjs"
+              ],
+              "coverageBasis": "the runner named 163 path(s); the work under test declares 2 file(s); 2 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 153 more; declared but not named by the run: tests/pipeline.test.mjs; breadth: the run named 16 suite path(s) and this task declares 2 file(s), and 16 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/bench/layout.bench.mjs, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json and 11 more) - this gate asks more than the task changed; that is reported, not refused"
+            },
+            "banners": [],
+            "recorderHeld": true,
+            "gateReach": {
+              "gaps": [
+                {
+                  "path": "scripts/pipeline.mjs",
+                  "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                  "suites": [
+                    "tests/fixtures/e2e/fragments/books.json",
+                    "tests/fixtures/e2e/fragments/express.json",
+                    "tests/fixtures/e2e/fragments/queues.json",
+                    "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                    "tests/fixtures/e2e/pipeline/fragments/root.json",
+                    "tests/fixtures/e2e/pipeline/fragments/src.json",
+                    "tests/fixtures/e2e/synth.json",
+                    "tests/fixtures/e2e/update/books.json"
+                  ]
+                },
+                {
+                  "path": "tests/pipeline.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/pipeline.test.mjs - no related listing answered for it, and it is not Pytho [truncated]"
+                }
+              ]
+            },
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:15a9696a7a0e0a1c2d0fe23c275d061466edff70598f0e35380d3398a3c9f863",
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+            "startedAt": "2026-12-18T18:40:30Z",
+            "selectionMs": 388,
+            "at": "2026-12-18T18:47:09Z",
+            "testedState": {
+              "head": "909c418",
+              "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+              "scopeDigest": "sha256:c9ccc54f41c6afccd4bd7430b52ae28a7ff8d58db165127cb97114a98e57782f",
+              "scopeBasis": "2 declared file(s); 2 read, 0 missing",
+              "scopeListDigest": "sha256:ee7a7322bf79de4180d6b3751b9fbd8d899f36a594a5e1d9ece7d37a1a0f5867",
+              "dirtyDigest": "sha256:b57c033cb7ba42790df656b0da9c39c1e0cfc25293463a2cfe3643f69d298e1f",
+              "dirtyBasis": "git described the tree before the run; 4 dirty path(s)"
+            },
+            "steps": [
+              {
+                "name": "test",
+                "exit": 0,
+                "ran": null,
+                "measured": "not-knowable",
+                "durationMs": 398162,
+                "suiteReader": "none",
+                "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+              }
+            ],
+            "machine": "this run had the machine to itself"
+          },
+          "testEvidence": {
+            "runId": "2026-12-18T18:47:09Z.21f37c",
+            "status": "passed",
+            "at": "2026-12-18T18:47:09Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-18T18:35:04Z",
+            "round": 1,
+            "at": "2026-12-18T18:47:13Z",
+            "scopeDigest": "sha256:c9ccc54f41c6afccd4bd7430b52ae28a7ff8d58db165127cb97114a98e57782f",
+            "scope": [
+              "scripts/pipeline.mjs",
+              "tests/pipeline.test.mjs"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches scripts/pipeline.mjs, tests/pipeline.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P23.9-n05 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [
+                "tests/pipeline.test.mjs: plan --update --since HEAD on a fixture whose previous model has other area names briefs no area"
+              ],
+              "redFirst": {
+                "at": "2026-12-18T18:47:12Z",
+                "basis": "tests/pipeline.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+                "head": "909c4183b8c552653cbcada61913c90722558ef8",
+                "status": "could-not-prove"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:98550c2403f47dc12b8bf71ae0bfb106cdaf3598ea8dfd216c5e98c259b7512a\",\"dirtyDigest\":\"sha256:db5238841c3a412654c5984b9574125f8c56c97ee8f1b7f0f36096d80633b4c0\",\"dirtyPaths\":{\"scripts/pipeline.mjs\":\"72f2d913429f5329\",\"tests/pipeline.test.mjs\":\"47dcb65fac2488c8\"},\"head\":\"909c418\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/pipeline.mjs\",\"tests/pipeline.test.mjs\"],\"scopeDigest\":\"sha256:c9ccc54f41c6afccd4bd7430b52ae28a7ff8d58db165127cb97114a98e57782f\",\"v\":2}",
+              "writerClaim": "`plan --update` no longer briefs every area when the previous model's area names differ from prescan's partition. `tests/pipeline.test.mjs` passes, all 66 tests, and I ran it as `node --test tests/pipeline.test.mjs`, not with the drive's reporter.\n\n- **No changed file:** no area is briefed and the plan goes straight to finish and render. Both skip the merge, and the previous areas stay in `meta.coverage`.\n- **Changed files:** only the areas owning them are briefed. An area under a previous name is briefed by that name, using its `meta.coverage` globs. Finish and render then merge with `--areas`, so the other areas and every previous node are kept.\n- **Plan output:** it keeps a finding that the partition differs, but the `partitionChanged` field is gone.\n\nThe change is in `scripts/pipeline.mjs`: I removed the \"every area is briefed\" branch and the `partitionChanged` plumbing.\n\nIn `tests/pipeline.test.mjs` I rewrote p49 and p61, which asserted the old behaviour. p49 is now the required `--since HEAD` case. New p49b covers a changed file under other area names, and p61 now briefs `old-src` only.\n\nFindings raised:\n- **Docs now stale (cosmetic, not yet logged):** `skills/architecture-map/SKILL.md` line 312 and `CHANGELOG.md` line 110 still describe \"briefs every area / `partitionChanged`\". They are outside the declared files, so I reverted my edits to them. They should join the phase's cosmetic cleanup task, with a Fixed entry for BUG-156 in the changelog. I did not file this with `/audit:bug`.\n- **Dead code left in `scripts/pipeline.mjs`:** `keepSynthContent`, which applied only when an update had no `--areas`, can no longer trigger. I left it as harmless and did not file it.\n\nDependants:\n- `tests/pipeline.test.mjs` (import): still correct. It imports from `scripts/pipeline.mjs` only helpers I did not touch, such as `coverageFloor` and `explorerBrief`.\n- `docs/architecture/architecture.model.json` (path): still correct. It is only an output path, and I made no model change.\n- `docs/architecture/archmap.html` (path): still correct, same reason.\n- `scripts/usage.mjs` (path): still correct. It references the pipeline's work and ledger files, which did not change.\n- `site/index.html` (path): still correct. It only references the pipeline and its output, so nothing in it changes.\n- `tests/commands.test.mjs`, `tests/evals.test.mjs`, `tests/merge.test.mjs` (path): still correct. None reads `partitionChanged` (grep found it only in `pipeline.mjs`, `pipeline.test.mjs`, `SKILL.md` and `CHANGELOG.md`), and `merge.mjs` is unchanged.\n- `docs/architecture/architecture.files.json` (basename, from `tests/pipeline.test.mjs`): still correct. The index is still written at the commit that becomes `meta.commit`.\n\n{\"1\": {\"delivered\": true, \"file\": \"tests/pipeline.test.mjs\", \"line\": 1724}}",
+              "diffPaths": [
+                "scripts/pipeline.mjs",
+                "tests/pipeline.test.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [
+                "tests/pipeline.test.mjs: plan --update --since HEAD on a fixture whose previous model has other area names briefs no area - no case id bound (`casesAdded[0]` is absent or not an id)"
+              ],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-18T18:35:04Z",
+            "at": "2026-12-18T18:47:52Z",
+            "return": {
+              "findings": [
+                {
+                  "id": 1,
+                  "severity": "low",
+                  "file": "scripts/pipeline.mjs:1263-1266",
+                  "issue": "Dead code and a stale comment. `mergeArgs` still computes `keepSynthContent = state.mode === 'update' && !areas`. After this diff, `finish` and `render` always pass a non-null `areas` array in update mode, so the `--keep-synth-content` branch can never fire. The comment above it still describes 'an update with no --areas'. The executor noted this and left it unfiled.",
+                  "resolution": "Remove the `keepSynthContent` plumbing from `mergeArgs` and its comment. Or keep it and say it is reserved for callers that pass no areas. Log it as a cosmetic finding and fold it into the phase cleanup task."
+                },
+                {
+                  "id": 2,
+                  "severity": "low",
+                  "file": "skills/architecture-map/SKILL.md:312; CHANGELOG.md:110; scripts/merge.mjs:110,2688",
+                  "issue": "Docs and comments now contradict the code. SKILL.md line 312 and CHANGELOG.md line 110 say `plan --update` 'briefs every area', reports `partitionChanged` and merges without `--areas`. The `merge.mjs` comments at lines 110 and 2688 describe a 'partition-changed update'. The diff removed the `partitionChanged` field and that behaviour. The changelog also has no Fixed entry for BUG-156. The skill text is read by the model that drives the plugin, so it may look for a field that is gone.",
+                  "resolution": "Update the SKILL.md line, the CHANGELOG entry (add a BUG-156 Fixed line) and the `merge.mjs` comments in the phase's cosmetic cleanup task. Log them with an id."
+                }
+              ],
+              "preExisting": [
+                {
+                  "id": 1,
+                  "severity": "low",
+                  "file": "scripts/pipeline.mjs:931-936",
+                  "issue": "A previous area that is not in the current partition is briefed without an extract or summary (`extractPath: null`, `files: 0`). When a partition split is large, one explorer gets a whole old area to map from globs alone. The task's own design ('mapped through the previous model's ownership') allows this, so it is not charged to the diff.",
+                  "resolution": "Consider giving the explorer an extract built from the old area's globs."
+                }
+              ],
+              "intent": {
+                "answer": "matches",
+                "note": "Clause 1: 'When diffmap reports no changed file ... plan --update must not brief explorers just because prescan's area partition differs ... carries the previous areas over and goes straight to finish and render'. The diff drops `!gone.length` from `nothing`, so `nothing` depends only on the diffmap report and `targets` is `[]`. `update.nothing` is true, `finish` returns early, and `render` takes the re-render-only path with no merge. Clause 2: 'only the areas owning them are briefed, mapped through the previous model's ownership when the names differ'. `targets` is now `affected` ids. A previous-only id resolves to a target built from its `meta.coverage` globs. `finish` and `render` pass `--areas` in update mode, so merge replaces only what those areas owned. The executor's claim matches the diff. It says `partitionChanged` is removed, p49 and p61 are rewritten, p49b is added, and the dead `keepSynthContent` and the stale docs are left unfiled. The claim also lists dependants as unchanged. I checked this with grep: `partitionChanged` now appears only in SKILL.md and CHANGELOG.md, and `merge.mjs` is untouched. Findings 1 and 2 above are the unfiled items the executor itself named.",
+                "missing": [],
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "The executor filed `could-not-prove`: 'no command to run it is given - no declared command names it, and none is a single command known to take suite paths'. That reason holds, so I echo the word. I did not see the test red. I ran `node --test --test-name-pattern='^p49 ' tests/pipeline.test.mjs` once, and it passed (green only). Reading the code, the unfixed branch (`gone.length` made `nothing` false and briefed every area) would fail p49's `assert.deepEqual(plan.json.areas, [])`. The test uses a local fixture repo and spawned scripts, with no external service or network. The declared test has no bound case id (`casesAdded[0]` is absent), as the drive reported.",
+                "inheritedTests": "none-found",
+                "inheritedTestsBasis": "The gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project, so the drive classes this as `not-asked`. I still read the pipeline tests that touch the changed path: p49, p49b and p61. Each of them asserts the new behaviour: the briefed area ids, `--areas` in the merge args, and kept nodes, sequences and views. None would pass if the behaviour were removed. p61 still checks that a plain build drops the unrewritten sequences and views, so that contrast is kept."
+              },
+              "verdict": "findings",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-18T18:35:04Z",
+                "round": 1,
+                "tag": "2026-12-18T18:35:04Z round 1 sha256:abb07e87e7e1f1a8a3a9a03af6504b4d3aa863367a8d340746870325e07f3a03",
+                "returnDigest": "sha256:d0e9414f49cc411703266d610936db7ea2da3911d5022663bbfd3e7f34a381ec"
+              }
+            }
+          }
         },
         {
           "id": "P23.10-n05",
@@ -52122,7 +52418,7 @@
     {
       "id": "BUG-155-n05",
       "title": "The build driver has no option for the repository URL, so a build cannot set meta.repoUrl",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-18T16:42:57Z",
       "reportedBy": null,
@@ -52134,7 +52430,7 @@
         "scripts/pipeline.mjs"
       ],
       "taskId": "P23.8-n05",
-      "fixedIn": null,
+      "fixedIn": "909c4183b8c5",
       "notes": null
     },
     {
