@@ -42747,6 +42747,188 @@
         "at": "2026-12-18T12:06:13Z"
       },
       "mergedHead": "375d302fd954a72e685387d3e2f248c88f43fbb5"
+    },
+    {
+      "id": "P23",
+      "title": "GitHub presentation: README, visuals and a live demo on GitHub Pages",
+      "status": "pending",
+      "description": "Requested by the owner on 2026-12-18 as the last phase after P22: the GitHub docs made highly professional in presentation, usage and marketing, plus a live demo on GitHub Pages; based on a research report (README studies, comparable tools, Claude Code plugin directory rules, GitHub Pages docs). Planned tasks: (1) refresh the self-map at HEAD with meta.project archmap and meta.repoUrl (BUG-145, BUG-146, BUG-147); (2) a capture script on tests/helpers/cdp.mjs that writes docs/media screenshots of the graph (light and dark), ER, sequences and Explorer, a 1280x640 social card and a short demo clip, kept small; (3) site/index.html landing page (relative links, og meta, deep links into map/#er, #sequences, #crud, #file=...) and .github/workflows/pages.yml (actions upload-pages-artifact and deploy-pages, copies the viewer to _site/map/index.html, checks it loads nothing from the network, never deploys the issues overlay; Pages from Actions, not /docs, so docs/audit is not published); (4) README rewrite per the outline, keeping the commands table that tests/readme.test.mjs checks, moving the full cost table to the evals README, adding Privacy (BUG-148) and a note on the vendored minified ELK bundle for directory review (BUG-149); (5) repository settings by the owner, confirmed first: description, website, topics, social preview, Pages source (BUG-150). Repo stays free of client material; zero npm dependencies; offline viewer.",
+      "desiredOutcome": "A visitor to the GitHub repo understands archmap in one screen and can open a live demo: the README opens with a one-line pitch, a link row (Live demo, Install, How it works, Changelog), four badges and a light/dark screenshot of the viewer linked to the demo; a quickstart (install lines, /archmap:build, what it writes and costs); what you get with small screenshots; a dated feature-only comparison; everything the plugin adds incl. always-on tokens; a short cost summary; a privacy section naming what leaves the machine; reference material collapsed or moved. GitHub Pages, deployed by an Actions workflow, serves a small landing page and the refreshed self-map of archmap at the release head with evidence linked to GitHub. Bugs BUG-145-1t1..BUG-150-1t1 are fixed.",
+      "testGate": [
+        "test"
+      ],
+      "blockedBy": [],
+      "baseRef": null,
+      "branch": null,
+      "mergedAt": null,
+      "review": {
+        "tool": null,
+        "model": "sonnet",
+        "status": "pending",
+        "findings": []
+      },
+      "summary": null,
+      "tasks": [
+        {
+          "id": "P23.1",
+          "title": "Fix BUG-147-1t1: refresh the self-map at HEAD as archmap, with evidence linked to GitHub",
+          "status": "pending",
+          "description": "BUG-147-1t1 (with BUG-145-1t1 and BUG-146-1t1): the committed self-map in docs/architecture/ was built at 549c3c3 (v1.1.0~4), names its project repo (the checkout folder) and has no meta.repoUrl, so as a public live demo it would show a stale architecture titled repo, with evidence not linked to the source. Expected: the map describes the code at the current HEAD (scripts/layout/ modules, scripts/fileindex.mjs, the Explorer), meta.project is archmap, meta.repoUrl is https://github.com/AleksandarBisevac/claude-archmap so every file:line opens the cited lines on GitHub, and the viewer, layout and file index are regenerated from it. Actual: the 549c3c3 map. Refresh it the way the plugin does (an incremental /archmap:update from the git diff, or the manual pipeline in the README section Running without /plugin install), never by hand-editing the model; keep every claim backed by file:line evidence; no issues overlay in the committed viewer; the repo stays free of client material. Run the whole gate: readme r13, fileindex fi11 and the pipeline tests read these files. Close BUG-145-1t1 and BUG-146-1t1 with the same commit.",
+          "files": [
+            "docs/architecture/architecture.model.json",
+            "docs/architecture/architecture.layout.json",
+            "docs/architecture/archmap.html",
+            "docs/architecture/architecture.files.json",
+            "tests/readme.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/readme.test.mjs: the committed self-map has meta.project archmap, meta.repoUrl https://github.com/AleksandarBisevac/claude-archmap and a meta.commit that is an ancestor of HEAD and not older than the v1.4.0 tag; its committed viewer carries no issues overlay; layout and file index stay fixed points of the committed model (r13, fi11)"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "opus",
+          "skills": [],
+          "risk": "med",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-147-1t1"
+        },
+        {
+          "id": "P23.2",
+          "title": "Media: screenshots of the viewer, light and dark, and a social card",
+          "status": "pending",
+          "description": "The README and the Pages landing need visual proof; the repo has no image today. Add tools/capture-media.mjs (Node 18, zero npm dependencies, on tests/helpers/cdp.mjs openPage with its media option for prefers-color-scheme) that opens the committed docs/architecture/archmap.html of the refreshed self-map through its deep links and writes docs/media/graph-light.png, graph-dark.png, er.png, sequence.png, data.png (CRUD or lineage), explorer.png and social-card.png (1280x640: name, one-line pitch and a crop of the graph, drawn as an HTML page and captured, no external fonts or network). Shots are deterministic in size and content for one model, small (under 600 KB each, social card under 1 MB) and show only this repository own map, never client material. No animated clip (no ffmpeg; a GIF or MP4 encoder would be a dependency). Usage line in the script header: node tools/capture-media.mjs [--chrome <path>].",
+          "files": [
+            "tools/capture-media.mjs",
+            "docs/media",
+            "tests/media.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/media.test.mjs: m1 tools/capture-media.mjs exports the list of shots (graph light and dark, ER, sequence playing on the graph, CRUD or lineage, Explorer, social card) with the viewer deep link and size of each, and every committed file under docs/media is one of them; m2 every committed PNG is a valid PNG of the declared size, under 600 KB, and the social card is 1280x640 and under 1 MB; m3 the capture step itself runs only when a Chrome binary is found (skipped with a reason otherwise), like the existing visual tests"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "low",
+          "blockedBy": [],
+          "dependsOn": [
+            "P23.1"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": []
+        },
+        {
+          "id": "P23.3",
+          "title": "GitHub Pages: landing page and deploy workflow for the live demo",
+          "status": "pending",
+          "description": "A live demo on GitHub Pages: publish from a GitHub Actions workflow, not from /docs, so docs/audit (multi-MB journals) is never published and Jekyll does not run. site/index.html is a small hand-written landing page (light and dark via prefers-color-scheme, mobile friendly, accessible: alt text, contrast, focus) with the one-line pitch, a hero image from docs/media linked to the map, an Open the live map button, deep links into the viewer (architecture, ER, sequences, CRUD and lineage, deployment, a file in the Explorer), the two install commands, and links to the repository, changelog and README. The workflow copies site/ to _site/, the committed viewer to _site/map/index.html and docs/media to _site/media/, checks with a small node script inline (no npm) that the viewer references no http(s) resource, then uploads and deploys. No npm dependencies. The workflow runs only after the owner sets the Pages source to GitHub Actions (done in this phase by the owner).",
+          "files": [
+            "site/index.html",
+            "site/site.css",
+            ".github/workflows/pages.yml",
+            "tests/site.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/site.test.mjs: s1 site/index.html is self-contained (no external script, style, font or image URL; links relative, except og:image and og:url which name https://aleksandarbisevac.github.io/claude-archmap/), carries title, description, og: and twitter: meta, the install commands, and an Open the live map link to map/; s2 every deep link it offers (map/#er, #sequences, #crud, #deployment, #file=...) names a route the viewer of docs/architecture/archmap.html handles; s3 .github/workflows/pages.yml deploys with actions/upload-pages-artifact and actions/deploy-pages, has permissions pages: write and id-token: write and contents: read, runs on pushes to main touching docs/architecture/archmap.html, docs/media or site, copies the viewer to _site/map/index.html and docs/media to _site/media, fails when the copied viewer loads anything over the network, and never copies an issues overlay or docs/audit"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "med",
+          "blockedBy": [],
+          "dependsOn": [
+            "P23.2"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": []
+        },
+        {
+          "id": "P23.4",
+          "title": "README: hero, quickstart, what you get, comparison, privacy and collapsed reference",
+          "status": "pending",
+          "description": "BUG-148-1t1 and BUG-149-1t1, and the README rewrite of the research report. Order: (1) hero: name, the pitch (Architecture maps your agent cannot make up: every component, relation and table cites file:line; one offline HTML file, refreshed from git diffs), a link row (Live demo, Install, How it works, Changelog), badges for CI, release, license and Node >= 18 zero deps, and a picture element (graph-dark/graph-light from docs/media) linked to the live demo; (2) Quickstart: the two install lines, then /archmap:build, what it writes and what it costs on the balanced profile, from the measured figures already in the README; (3) What you get: five short bullets with small images (graph with evidence, ER, sequences played on the graph, CRUD and lineage, Explorer); (4) Why archmap: a dated, feature-only comparison with the tools of docs/design.md section 14 and BENCHMARK.md, every cell from those sources, no star counts or claims not documented there; (5) What it adds: the commands table (kept, tests read it) plus the agents, the skill, the SessionStart hook and its always-on token cost; (6) Cost: three-row summary, full table moved to skills/architecture-map/evals/README.md; (7) Privacy: what runs locally, what is sent to the model by the agents, --db, --publish (BUG-148-1t1); (8) Requirements, the manual pipeline in a collapsed details block, the vendored ELK bundle (license, minified, why vendored, for the plugin directory review; BUG-149-1t1), Status and roadmap links, License. Plain, accurate wording; no marketing claims the repo cannot back. Close BUG-149-1t1 with this commit.",
+          "files": [
+            "README.md",
+            "skills/architecture-map/evals/README.md",
+            "tests/readme.test.mjs"
+          ],
+          "tests": {
+            "mode": "tdd",
+            "add": [
+              "tests/readme.test.mjs: the README opens with a one-line pitch, a link row naming the live demo (https://aleksandarbisevac.github.io/claude-archmap/), install, how it works and changelog, at most five badges, and a picture element with light and dark sources from docs/media with alt text, linked to the demo; the Install section with the two marketplace lines and /archmap:build comes within the first 60 lines; a Privacy section names that agents send code to the model, what --db connects to and what --publish uploads, and what stays local; the vendored minified ELK bundle is named with its license and why it is vendored; the commands table checks stay; the full cost table lives in skills/architecture-map/evals/README.md and the README keeps a three-row summary linking it"
+            ],
+            "expectRedFirst": true,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "opus",
+          "skills": [],
+          "risk": "med",
+          "blockedBy": [],
+          "dependsOn": [
+            "P23.3"
+          ],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": []
+        }
+      ],
+      "area": "release"
     }
   ],
   "fileIndex": {
@@ -43956,7 +44138,8 @@
       "P21.1",
       "P20.3",
       "P20.7",
-      "P20.10-ng0"
+      "P20.10-ng0",
+      "P23.4"
     ],
     "CHANGELOG.md": [
       "P7.6",
@@ -44012,7 +44195,8 @@
       "BF2.2-8q4",
       "P13.8",
       "P13.18-exy",
-      "P14.2"
+      "P14.2",
+      "P23.4"
     ],
     "tests/evals.test.mjs": [
       "P8.1",
@@ -44226,7 +44410,9 @@
       "P20.49-ng0",
       "P20.57-ng0",
       "P20.63-ng0",
-      "P20.66-ng0"
+      "P20.66-ng0",
+      "P23.1",
+      "P23.4"
     ],
     "docs/architecture": [
       "P11.6",
@@ -44341,7 +44527,8 @@
       "BF2.2-8q4"
     ],
     "docs/architecture/architecture.model.json": [
-      "BF2.2-8q4"
+      "BF2.2-8q4",
+      "P23.1"
     ],
     "docs/architecture/architecture.layout.json": [
       "BF2.2-8q4",
@@ -44367,7 +44554,8 @@
       "P20.17-ng0",
       "P20.19-ng0",
       "P20.60-ng0",
-      "P20.66-ng0"
+      "P20.66-ng0",
+      "P23.1"
     ],
     "docs/architecture/archmap.html": [
       "BF2.2-8q4",
@@ -44430,7 +44618,8 @@
       "P20.53-ng0",
       "P20.54-ng0",
       "P20.57-ng0",
-      "P20.63-ng0"
+      "P20.63-ng0",
+      "P23.1"
     ],
     "scripts/lib/prescan/containers.mjs": [
       "P13.1",
@@ -44565,7 +44754,8 @@
       "P20.7"
     ],
     "docs/architecture/architecture.files.json": [
-      "P20.7"
+      "P20.7",
+      "P23.1"
     ],
     "tests/helpers/cdp.mjs": [
       "BF9.2"
@@ -44633,6 +44823,27 @@
     ],
     "scripts/layout/choice.mjs": [
       "P22.5"
+    ],
+    "tools/capture-media.mjs": [
+      "P23.2"
+    ],
+    "docs/media": [
+      "P23.2"
+    ],
+    "tests/media.test.mjs": [
+      "P23.2"
+    ],
+    "site/index.html": [
+      "P23.3"
+    ],
+    "site/site.css": [
+      "P23.3"
+    ],
+    ".github/workflows/pages.yml": [
+      "P23.3"
+    ],
+    "tests/site.test.mjs": [
+      "P23.3"
     ]
   },
   "bugs": [
@@ -47958,7 +48169,7 @@
     {
       "id": "BUG-147-1t1",
       "title": "The committed self-map is built at the 1.1.0 head and is behind the current release",
-      "status": "open",
+      "status": "in_progress",
       "severity": "med",
       "reportedAt": "2026-12-18T09:58:07Z",
       "reportedBy": null,
@@ -47972,7 +48183,7 @@
         "docs/architecture/archmap.html",
         "docs/architecture/architecture.files.json"
       ],
-      "taskId": null,
+      "taskId": "P23.1",
       "fixedIn": null,
       "notes": null
     },
@@ -48181,17 +48392,17 @@
     {
       "id": "PROP-4-1t1",
       "name": "GitHub presentation: README, visuals and a live demo on GitHub Pages",
-      "status": "proposed",
+      "status": "materialized",
       "origin": "audit-task add-phase --park",
       "createdISO": "2026-12-18T09:58:33Z",
       "branch": "audit/p22-quality-layout-tests-as-invari",
       "benefit": "A visitor to the GitHub repo understands archmap in one screen and can open a live demo: the README opens with a one-line pitch, a link row (Live demo, Install, How it works, Changelog), four badges and a light/dark screenshot of the viewer linked to the demo; a quickstart (install lines, /archmap:build, what it writes and costs); what you get with small screenshots; a dated feature-only comparison; everything the plugin adds incl. always-on tokens; a short cost summary; a privacy section naming what leaves the machine; reference material collapsed or moved. GitHub Pages, deployed by an Actions workflow, serves a small landing page and the refreshed self-map of archmap at the release head with evidence linked to GitHub. Bugs BUG-145-1t1..BUG-150-1t1 are fixed.",
       "openQuestions": [],
-      "materializedAs": null,
-      "materializedAt": null,
+      "materializedAs": "P23",
+      "materializedAt": "2026-12-18T12:06:47Z",
       "payload": {
         "phase": {
-          "id": "P23-1t1",
+          "id": "P23",
           "title": "GitHub presentation: README, visuals and a live demo on GitHub Pages",
           "status": "pending",
           "description": "Requested by the owner on 2026-12-18 as the last phase after P22: the GitHub docs made highly professional in presentation, usage and marketing, plus a live demo on GitHub Pages; based on a research report (README studies, comparable tools, Claude Code plugin directory rules, GitHub Pages docs). Planned tasks: (1) refresh the self-map at HEAD with meta.project archmap and meta.repoUrl (BUG-145, BUG-146, BUG-147); (2) a capture script on tests/helpers/cdp.mjs that writes docs/media screenshots of the graph (light and dark), ER, sequences and Explorer, a 1280x640 social card and a short demo clip, kept small; (3) site/index.html landing page (relative links, og meta, deep links into map/#er, #sequences, #crud, #file=...) and .github/workflows/pages.yml (actions upload-pages-artifact and deploy-pages, copies the viewer to _site/map/index.html, checks it loads nothing from the network, never deploys the issues overlay; Pages from Actions, not /docs, so docs/audit is not published); (4) README rewrite per the outline, keeping the commands table that tests/readme.test.mjs checks, moving the full cost table to the evals README, adding Privacy (BUG-148) and a note on the vendored minified ELK bundle for directory review (BUG-149); (5) repository settings by the owner, confirmed first: description, website, topics, social preview, Pages source (BUG-150). Repo stays free of client material; zero npm dependencies; offline viewer.",
