@@ -42751,35 +42751,81 @@
     {
       "id": "P23",
       "title": "GitHub presentation: README, visuals and a live demo on GitHub Pages",
-      "status": "pending",
+      "status": "in_progress",
       "description": "Requested by the owner on 2026-12-18 as the last phase after P22: the GitHub docs made highly professional in presentation, usage and marketing, plus a live demo on GitHub Pages; based on a research report (README studies, comparable tools, Claude Code plugin directory rules, GitHub Pages docs). Planned tasks: (1) refresh the self-map at HEAD with meta.project archmap and meta.repoUrl (BUG-145, BUG-146, BUG-147); (2) a capture script on tests/helpers/cdp.mjs that writes docs/media screenshots of the graph (light and dark), ER, sequences and Explorer, a 1280x640 social card and a short demo clip, kept small; (3) site/index.html landing page (relative links, og meta, deep links into map/#er, #sequences, #crud, #file=...) and .github/workflows/pages.yml (actions upload-pages-artifact and deploy-pages, copies the viewer to _site/map/index.html, checks it loads nothing from the network, never deploys the issues overlay; Pages from Actions, not /docs, so docs/audit is not published); (4) README rewrite per the outline, keeping the commands table that tests/readme.test.mjs checks, moving the full cost table to the evals README, adding Privacy (BUG-148) and a note on the vendored minified ELK bundle for directory review (BUG-149); (5) repository settings by the owner, confirmed first: description, website, topics, social preview, Pages source (BUG-150). Repo stays free of client material; zero npm dependencies; offline viewer.",
       "desiredOutcome": "A visitor to the GitHub repo understands archmap in one screen and can open a live demo: the README opens with a one-line pitch, a link row (Live demo, Install, How it works, Changelog), four badges and a light/dark screenshot of the viewer linked to the demo; a quickstart (install lines, /archmap:build, what it writes and costs); what you get with small screenshots; a dated feature-only comparison; everything the plugin adds incl. always-on tokens; a short cost summary; a privacy section naming what leaves the machine; reference material collapsed or moved. GitHub Pages, deployed by an Actions workflow, serves a small landing page and the refreshed self-map of archmap at the release head with evidence linked to GitHub. Bugs BUG-145-1t1..BUG-150-1t1 are fixed.",
       "testGate": [
         "test"
       ],
       "blockedBy": [],
-      "baseRef": null,
-      "branch": null,
+      "baseRef": "8b605106ccfc0964e8ee04ef107639b990a8f204",
+      "branch": "audit/p23-github-presentation-readme-vis",
       "mergedAt": null,
       "review": {
         "tool": null,
         "model": "sonnet",
         "status": "pending",
-        "findings": []
+        "findings": [
+          {
+            "id": "P23-R1",
+            "severity": "low",
+            "file": "skills/architecture-map/evals/README.md (run 7 bullet); docs/architecture/architecture.model.json meta.sources",
+            "issue": "Three modules have no edge: `schema-files`, `schema-model` and `schema-theme`. The schema explorer reported \"no edge at ...\" as a thin fragment and left out the incoming links from merge.mjs:1559, validate.mjs:20 and render.mjs:41, because it treated those callers as another area's. The `elk-bundle` module and the `ci-test-test` job are also isolated. The viewer therefore draws them as disconnected boxes. The other 37 edge-less nodes are section children and are expected.",
+            "resolution": "File a task, or fold it into the BUG-153-n05 early-stopping fix, so the next build links the schema readers to the schema files and the ELK bundle to the render and layout scripts."
+          },
+          {
+            "id": "P23-R2",
+            "severity": "low",
+            "file": "skills/architecture-map/evals/README.md (run 6 and run 7 bullets)",
+            "issue": "The task says the model must never be hand-edited. The executor gave the previous model in the clone its project name and repoUrl before runs 6 and 7, because `pipeline.mjs` has no option for the URL. The final model is pipeline output and the evals README discloses the step. But the gap behind it, `pipeline.mjs` having no repo-url option, and a second one (an update re-briefs every area after a partition change even when nothing changed) have no bug id yet. The writer's own claim says both are still unfiled.",
+            "resolution": "File both as bugs and give each a fix task. A finding without an id is not done under .claude/rules/findings.md."
+          },
+          {
+            "id": "P23-R3",
+            "severity": "low",
+            "file": "tests/readme.test.mjs:748-752 (r15)",
+            "issue": "r15 returns a skip on a shallow repository, and `.github/workflows/ci.yml` uses `actions/checkout@v4` with no `fetch-depth`. In CI the check that the map commit is an ancestor of HEAD and not older than v1.4.0 therefore always skips, so the guard only runs locally. The hardcoded V140 SHA matches the v1.4.0 tag, which I checked.",
+            "resolution": "Set `fetch-depth: 0` in ci.yml, or have r15 fetch the history it needs, so the guard also runs in CI."
+          },
+          {
+            "id": "P23-R4",
+            "severity": "low",
+            "file": "tests/readme.test.mjs:750-755",
+            "issue": "r15 is the only check that meta.commit is an ancestor of HEAD and not older than v1.4.0. It returns t.skip when the repository is shallow. .github/workflows/ci.yml sets no fetch-depth (grep found none), so the checkout is depth 1 and r15 skips in CI. A stale self-map, which is what BUG-147-1t1 reported, would pass CI. The test only has force locally and in the drive's gate.",
+            "resolution": "Make the CI checkout fetch full history (fetch-depth: 0, with tags), or have r15 fail on a shallow clone when CI is set. A fix task is owed under the findings rule."
+          },
+          {
+            "id": "P23-R5",
+            "severity": "low",
+            "file": "README.md:137-139",
+            "issue": "Cosmetic: the self-map paragraph has uneven line wrapping, one line far longer than the others. No behaviour or assertion is affected.",
+            "resolution": "Join the phase's cosmetic cleanup task."
+          }
+        ],
+        "outcome": "[findings: 5 - 0 high, 0 med, 5 low; 0 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
         {
           "id": "P23.1",
           "title": "Fix BUG-147-1t1: refresh the self-map at HEAD as archmap, with evidence linked to GitHub",
-          "status": "pending",
+          "status": "in_progress",
           "description": "BUG-147-1t1 (with BUG-145-1t1 and BUG-146-1t1): the committed self-map in docs/architecture/ was built at 549c3c3 (v1.1.0~4), names its project repo (the checkout folder) and has no meta.repoUrl, so as a public live demo it would show a stale architecture titled repo, with evidence not linked to the source. Expected: the map describes the code at the current HEAD (scripts/layout/ modules, scripts/fileindex.mjs, the Explorer), meta.project is archmap, meta.repoUrl is https://github.com/AleksandarBisevac/claude-archmap so every file:line opens the cited lines on GitHub, and the viewer, layout and file index are regenerated from it. Actual: the 549c3c3 map. Refresh it the way the plugin does (an incremental /archmap:update from the git diff, or the manual pipeline in the README section Running without /plugin install), never by hand-editing the model; keep every claim backed by file:line evidence; no issues overlay in the committed viewer; the repo stays free of client material. Run the whole gate: readme r13, fileindex fi11 and the pipeline tests read these files. Close BUG-145-1t1 and BUG-146-1t1 with the same commit.",
           "files": [
             "docs/architecture/architecture.model.json",
             "docs/architecture/architecture.layout.json",
             "docs/architecture/archmap.html",
             "docs/architecture/architecture.files.json",
-            "tests/readme.test.mjs"
+            "tests/readme.test.mjs",
+            "skills/architecture-map/evals/README.md",
+            "skills/architecture-map/evals/evidence/iteration-3/self-with-skill-6.json",
+            "tests/evals.test.mjs",
+            "README.md",
+            "skills/architecture-map/evals/evidence/iteration-3/self-with-skill-7.json",
+            "scripts/merge.mjs",
+            "tests/merge.test.mjs",
+            "CHANGELOG.md",
+            "tests/manifest.test.mjs"
           ],
           "tests": {
             "mode": "tdd",
@@ -42797,17 +42843,592 @@
           "risk": "med",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-18T13:10:39Z",
           "completedAt": null,
           "verifiedBy": [],
-          "bugId": "BUG-147-1t1"
+          "bugId": "BUG-147-1t1",
+          "notes": [
+            {
+              "at": "2026-12-18T13:10:35Z",
+              "text": "section 5 describes the model format under the model path; this task refreshes the model content through the pipeline and changes no field of the format",
+              "waives": "docs/design.md"
+            },
+            {
+              "at": "2026-12-18T13:10:41Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-18T13:10:39Z over scope 779b4dfb49f7"
+            },
+            {
+              "at": "2026-12-18T16:03:24Z",
+              "text": "writer session b0fea417-e48e-40c5-92dc-6942afd57c01 round 0: total_cost_usd=2.2906008 (from its own result; stream P23.1.writer.20261218T131042Z.7251.jsonl, runner exit 1); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T16:07:34Z",
+              "text": "drive mark: measured for the start of 2026-12-18T13:10:39Z: \"2026-12-18T16:07:32Z.c0ecd7:sha256-a3c536ce87667caf19410cf2ed57a39c\""
+            },
+            {
+              "at": "2026-12-18T16:12:14Z",
+              "text": "Orchestrator note 2026-12-18: the self-map is now regenerated and is in the working tree; do NOT re-run any build. Two measured headless runs were made on clones of this repository at 8b60510 (orchestrator pinned to Opus, plugin from a clone at the same commit, --permission-mode auto, the clone directory named archmap so meta.project is archmap; before each run the clone's previous model got meta.project archmap and meta.repoUrl https://github.com/AleksandarBisevac/claude-archmap, uncommitted, so merge carried repoUrl):\n- Run 6: `/archmap:update --profile balanced`. It re-explored every area because the area names had changed since run 5. Profile skills/architecture-map/evals/evidence/iteration-3/self-with-skill-6.json: 1.16 USD, orchestrator 7 turns, max context 66.1 K, median 58.2 K; Opus 7 turns 0.43 USD; Sonnet 53 turns 0.72 USD. Model 47 nodes, 27 edges, 1 entity, 4 sequences, 8 views; 18 nodes without an edge. That is BUG-153-n05. Not committed as the map.\n- Run 7: `/archmap:build --profile max`, 280 s, exit 0. Profile iteration-3/self-with-skill-7.json: 4.49 USD, orchestrator 7 turns, max context 64.6 K, median 58.2 K; Opus 62 turns 4.49 USD; no Sonnet row (every agent on Opus). Model 114 nodes, 119 edges, 7 entities, 7 sequences, 10 views. This is THE COMMITTED MAP: docs/architecture/{architecture.model.json,architecture.layout.json,architecture.files.json,archmap.html} in the working tree are run 7's output, unchanged. meta.commit 8b60510, profile max. The SessionStart hook edge session-start-hook->staleness targets the node citing scripts/staleness.mjs. ci.yml is shown as the job nodes ci-test and ci-test-test (no misc-ci ids any more). It includes one false entity, sqlite_master, tracked as BUG-154-n05. Keep it; the map stays unchanged from the run.\nWork to do:\n(1) skills/architecture-map/evals/README.md: add run 6 and run 7 rows to the self-build table. Run 7 row is \"(max, no issues), the committed map\" with Sonnet cell \"-\". Run 5 loses \"the committed map\". Add Run 6 and Run 7 bullets, run 7 with the \"grew from\" counts it now shows; it is a fresh build, so give its node and edge counts against run 5. Fix the intro sentence: runs 1-6 balanced, run 7 max; runs 3, 5 and 6 are updates. Say the model split for run 7 is all Opus. List the two new profiles in the evidence paragraph.\n(2) README.md: in \"What a build delivers\", the own-map sentence becomes a build with `/archmap:build` (max profile, without --issues) at commit `8b60510`, and the count table becomes 114/119/7/7/10. In the cost table, add rows for run 6 (update, balanced) and run 7 (build, max, the committed map). Rewrite the committed-map caveat: it is now a fresh max build, not an update; keep a statement about the run 4 -> run 5 update comparison.\n(3) tests/evals.test.mjs and tests/readme.test.mjs: generalise the run-count and row-order assertions to seven runs and four profiles. Move the committed-model assertions (commit, ci.yml nodes, hook edge, counts) to run 7. Keep the negative (assert.throws) cases meaningful. Allow a \"-\" Sonnet cell exactly when the profile has no Sonnet byModel row. Keep r14.\nRun node --test tests/readme.test.mjs tests/evals.test.mjs until green, then the full gate."
+            },
+            {
+              "at": "2026-12-18T16:18:09Z",
+              "text": "drive mark: measured for the start of 2026-12-18T13:10:39Z: \"2026-12-18T16:18:08Z.03b725:sha256-1c6991ccbfdcc2d361743bab5e93bdf8\""
+            },
+            {
+              "at": "2026-12-18T16:24:34Z",
+              "text": "drive mark: spent for the start of 2026-12-18T13:10:39Z: \"2026-12-18T16:18:08Z.03b725\""
+            },
+            {
+              "at": "2026-12-18T16:31:11Z",
+              "text": "writer session b0fea417-e48e-40c5-92dc-6942afd57c01 round 1: total_cost_usd=3.7868435999999996 (from its own result; stream P23.1.writer.20261218T162436Z.79792.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T16:35:12Z",
+              "text": "drive mark: measured for the start of 2026-12-18T13:10:39Z: \"2026-12-18T16:35:10Z.fddaf8:sha256-f0d362c7e3eedf3154a7c4b5eb8be63a\""
+            },
+            {
+              "at": "2026-12-18T16:35:16Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-18T13:10:39Z over round {\"at\":\"2026-12-18T16:35:14Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-18T16:36:11Z",
+              "text": "reviewer session aa2f59a0-3040-46ef-b940-26b31bdaf783 round 0: total_cost_usd=0.37412389999999995 (from its own result; stream P23.1.reviewer.20261218T163518Z.70810.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T16:36:16Z",
+              "text": "drive mark: reviewSentBack for the start of 2026-12-18T13:10:39Z: {\"findings\":1,\"intent\":\"\",\"resumed\":\"b0fea417-e48e-40c5-92dc-6942afd57c01\",\"said\":\"P23.1's task review (med docs/architecture/architecture.model.json (entity sqlite-master, evidence scripts/pipeline.mjs:958)) go to a resume of session b0fea417-e48e-40c5-92dc-6942afd57c01 (session b0fea417 was last active 5 min ago; the cache lives 60 min)\"}"
+            },
+            {
+              "at": "2026-12-18T16:43:11Z",
+              "text": "writer session b0fea417-e48e-40c5-92dc-6942afd57c01 round 0: total_cost_usd=4.9193846 (from its own result; stream P23.1.writer.20261218T163617Z.75683.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T16:43:14Z",
+              "text": "drive mark: spent for the start of 2026-12-18T13:10:39Z: \"2026-12-18T16:35:10Z.fddaf8\""
+            },
+            {
+              "at": "2026-12-18T16:47:14Z",
+              "text": "drive mark: measured for the start of 2026-12-18T13:10:39Z: \"2026-12-18T16:47:13Z.fe142c:sha256-2529a099d1969a7504e00d562dd86548\""
+            },
+            {
+              "at": "2026-12-18T16:47:19Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-18T13:10:39Z over round {\"at\":\"2026-12-18T16:47:16Z\",\"round\":2}"
+            },
+            {
+              "at": "2026-12-18T16:48:01Z",
+              "text": "reviewer session 793270c6-5752-49e2-b184-27f27578ff18 round 0: total_cost_usd=0.25398149999999997 (from its own result; stream P23.1.reviewer.20261218T164720Z.30035.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            }
+          ],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.1.20261218T131039Z.0.jsonl",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T13:10:42Z"
+              },
+              {
+                "basis": "durationMs in session record P23.1.20261218T131039Z.0.jsonl",
+                "kind": "writer",
+                "ms": 321189,
+                "round": 1,
+                "startedAt": "2026-12-18T13:10:42Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T16:03:25Z",
+                "ms": 413,
+                "basis": "selectionMs in run 2026-12-18T16:07:32Z.c0ecd7's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T16:07:32Z.c0ecd7"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T16:03:26Z",
+                "ms": 245890,
+                "basis": "durationMs in run 2026-12-18T16:07:32Z.c0ecd7's record (run-test-gate --record)",
+                "runId": "2026-12-18T16:07:32Z.c0ecd7"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T16:14:06Z",
+                "ms": 412,
+                "basis": "selectionMs in run 2026-12-18T16:18:08Z.03b725's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T16:18:08Z.03b725"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T16:14:07Z",
+                "ms": 240541,
+                "basis": "durationMs in run 2026-12-18T16:18:08Z.03b725's record (run-test-gate --record)",
+                "runId": "2026-12-18T16:18:08Z.03b725"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.1.20261218T131039Z.1.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-18T16:24:35Z"
+              },
+              {
+                "basis": "durationMs in session record P23.1.20261218T131039Z.1.jsonl",
+                "kind": "writer",
+                "ms": 372070,
+                "round": 2,
+                "startedAt": "2026-12-18T16:24:36Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T16:31:12Z",
+                "ms": 384,
+                "basis": "selectionMs in run 2026-12-18T16:35:10Z.fddaf8's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T16:35:10Z.fddaf8"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T16:31:13Z",
+                "ms": 237578,
+                "basis": "durationMs in run 2026-12-18T16:35:10Z.fddaf8's record (run-test-gate --record)",
+                "runId": "2026-12-18T16:35:10Z.fddaf8"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.1.20261218T131039Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-18T16:35:17Z"
+              },
+              {
+                "basis": "durationMs in session record P23.1.20261218T131039Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 50309,
+                "round": 1,
+                "startedAt": "2026-12-18T16:35:18Z"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.1.20261218T131039Z.2.jsonl",
+                "kind": "wait",
+                "ms": 2000,
+                "startedAt": "2026-12-18T16:36:15Z"
+              },
+              {
+                "basis": "durationMs in session record P23.1.20261218T131039Z.2.jsonl",
+                "kind": "writer",
+                "ms": 411246,
+                "round": 1,
+                "startedAt": "2026-12-18T16:36:17Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T16:43:14Z",
+                "ms": 391,
+                "basis": "selectionMs in run 2026-12-18T16:47:13Z.fe142c's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T16:47:13Z.fe142c"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T16:43:15Z",
+                "ms": 237632,
+                "basis": "durationMs in run 2026-12-18T16:47:13Z.fe142c's record (run-test-gate --record)",
+                "runId": "2026-12-18T16:47:13Z.fe142c"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.1.20261218T131039Z.reviewer.1.jsonl",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T16:47:20Z"
+              },
+              {
+                "basis": "durationMs in session record P23.1.20261218T131039Z.reviewer.1.jsonl",
+                "kind": "reviewer",
+                "ms": 37907,
+                "round": 2,
+                "startedAt": "2026-12-18T16:47:20Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-18T13:10:39Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-18T13:10:39Z",
+            "dirtyPaths": 2,
+            "record": "01702a2a346f473b4138c04abbc4a41b"
+          },
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261218T131039Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "b0fea417-e48e-40c5-92dc-6942afd57c01",
+              "record": ".claude/state/sessions/drive/P23.1.20261218T131039Z.0.jsonl",
+              "model": "claude-opus-5-5",
+              "cost": 2.2906008,
+              "stream": ".claude/state/sessions/P23.1.writer.20261218T131042Z.7251.jsonl",
+              "head": "8b605106ccfc0964e8ee04ef107639b990a8f204",
+              "startedAt": "2026-12-18T13:10:42Z",
+              "ms": 321189
+            },
+            {
+              "role": "writer",
+              "start": "20261218T131039Z",
+              "seq": 1,
+              "round": 1,
+              "sessionId": "b0fea417-e48e-40c5-92dc-6942afd57c01",
+              "record": ".claude/state/sessions/drive/P23.1.20261218T131039Z.1.jsonl",
+              "model": "claude-opus-5-5",
+              "cost": 3.7868435999999996,
+              "stream": ".claude/state/sessions/P23.1.writer.20261218T162436Z.79792.jsonl",
+              "head": "8b605106ccfc0964e8ee04ef107639b990a8f204",
+              "startedAt": "2026-12-18T16:24:36Z",
+              "ms": 372070
+            },
+            {
+              "role": "reviewer",
+              "start": "20261218T131039Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "aa2f59a0-3040-46ef-b940-26b31bdaf783",
+              "record": ".claude/state/sessions/drive/P23.1.20261218T131039Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.37412389999999995,
+              "stream": ".claude/state/sessions/P23.1.reviewer.20261218T163518Z.70810.jsonl",
+              "head": "8b605106ccfc0964e8ee04ef107639b990a8f204",
+              "startedAt": "2026-12-18T16:35:18Z",
+              "ms": 50309
+            },
+            {
+              "role": "writer",
+              "start": "20261218T131039Z",
+              "seq": 2,
+              "round": 0,
+              "sessionId": "b0fea417-e48e-40c5-92dc-6942afd57c01",
+              "record": ".claude/state/sessions/drive/P23.1.20261218T131039Z.2.jsonl",
+              "model": "claude-opus-5-5",
+              "cost": 4.9193846,
+              "stream": ".claude/state/sessions/P23.1.writer.20261218T163617Z.75683.jsonl",
+              "head": "8b605106ccfc0964e8ee04ef107639b990a8f204",
+              "startedAt": "2026-12-18T16:36:17Z",
+              "ms": 411246
+            },
+            {
+              "role": "reviewer",
+              "start": "20261218T131039Z",
+              "seq": 1,
+              "round": 0,
+              "sessionId": "793270c6-5752-49e2-b184-27f27578ff18",
+              "record": ".claude/state/sessions/drive/P23.1.20261218T131039Z.reviewer.1.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.25398149999999997,
+              "stream": ".claude/state/sessions/P23.1.reviewer.20261218T164720Z.30035.jsonl",
+              "head": "8b605106ccfc0964e8ee04ef107639b990a8f204",
+              "startedAt": "2026-12-18T16:47:20Z",
+              "ms": 37907
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-18T16:47:13Z.fe142c",
+            "status": "passed",
+            "durationMs": 237632,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+              "treeMutated": [],
+              "treeBasis": "git described the tree before and after",
+              "coverage": [
+                "docs/architecture/architecture.files.json",
+                "scripts/merge.mjs",
+                "tests/manifest.test.mjs"
+              ],
+              "coverageBasis": "the runner named 156 path(s); the work under test declares 14 file(s); 2 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 146 more; declared but not named by the run: CHANGELOG.md, README.md, docs/architecture/architecture.layout.json, docs/architecture/architecture.model.json, docs/architecture/archmap.html and 6 more; breadth: the run named 16 suite path(s) and this task declares 14 file(s), and 15 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/bench/layout.bench.mjs, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json and 10 more) - this gate asks more than the task changed; that is reported, not refused"
+            },
+            "banners": [],
+            "recorderHeld": true,
+            "gateReach": {
+              "gaps": [
+                {
+                  "path": "docs/architecture/architecture.model.json",
+                  "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                  "suites": [
+                    "tests/fixtures/e2e/fragments/books.json",
+                    "tests/fixtures/e2e/fragments/express.json",
+                    "tests/fixtures/e2e/fragments/queues.json",
+                    "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                    "tests/fixtures/e2e/pipeline/fragments/root.json",
+                    "tests/fixtures/e2e/pipeline/fragments/src.json",
+                    "tests/fixtures/e2e/synth.json",
+                    "tests/fixtures/e2e/update/books.json"
+                  ]
+                },
+                {
+                  "path": "docs/architecture/architecture.layout.json",
+                  "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                  "suites": [
+                    "tests/fixtures/e2e/fragments/books.json",
+                    "tests/fixtures/e2e/fragments/express.json",
+                    "tests/fixtures/e2e/fragments/queues.json",
+                    "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                    "tests/fixtures/e2e/pipeline/fragments/root.json",
+                    "tests/fixtures/e2e/pipeline/fragments/src.json",
+                    "tests/fixtures/e2e/synth.json",
+                    "tests/fixtures/e2e/update/books.json"
+                  ]
+                },
+                {
+                  "path": "docs/architecture/archmap.html",
+                  "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                  "suites": [
+                    "tests/fixtures/e2e/fragments/books.json",
+                    "tests/fixtures/e2e/fragments/express.json",
+                    "tests/fixtures/e2e/fragments/queues.json",
+                    "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                    "tests/fixtures/e2e/pipeline/fragments/root.json",
+                    "tests/fixtures/e2e/pipeline/fragments/src.json",
+                    "tests/fixtures/e2e/synth.json",
+                    "tests/fixtures/e2e/update/books.json"
+                  ]
+                },
+                {
+                  "path": "docs/architecture/architecture.files.json",
+                  "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                  "suites": [
+                    "tests/fixtures/e2e/fragments/books.json",
+                    "tests/fixtures/e2e/fragments/express.json",
+                    "tests/fixtures/e2e/fragments/queues.json",
+                    "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                    "tests/fixtures/e2e/pipeline/fragments/root.json",
+                    "tests/fixtures/e2e/pipeline/fragments/src.json",
+                    "tests/fixtures/e2e/synth.json",
+                    "tests/fixtures/e2e/update/books.json"
+                  ]
+                },
+                {
+                  "path": "tests/readme.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/readme.test.mjs - no related listing answered for it, and it is not Python, [truncated]"
+                },
+                {
+                  "path": "skills/architecture-map/evals/README.md",
+                  "why": "no suite reaches it by the affected-test derivation's reading - its recorded listing, its import graph and its walks",
+                  "suites": []
+                },
+                {
+                  "path": "skills/architecture-map/evals/evidence/iteration-3/self-with-skill-6.json",
+                  "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                  "suites": [
+                    "tests/fixtures/e2e/fragments/books.json",
+                    "tests/fixtures/e2e/fragments/express.json",
+                    "tests/fixtures/e2e/fragments/queues.json",
+                    "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                    "tests/fixtures/e2e/pipeline/fragments/root.json",
+                    "tests/fixtures/e2e/pipeline/fragments/src.json",
+                    "tests/fixtures/e2e/synth.json",
+                    "tests/fixtures/e2e/update/books.json"
+                  ]
+                },
+                {
+                  "path": "tests/evals.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/evals.test.mjs - no related listing answered for it, and it is not Python,  [truncated]"
+                },
+                {
+                  "path": "README.md",
+                  "why": "no suite reaches it by the affected-test derivation's reading - its recorded listing, its import graph and its walks",
+                  "suites": []
+                },
+                {
+                  "path": "skills/architecture-map/evals/evidence/iteration-3/self-with-skill-7.json",
+                  "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                  "suites": [
+                    "tests/fixtures/e2e/fragments/books.json",
+                    "tests/fixtures/e2e/fragments/express.json",
+                    "tests/fixtures/e2e/fragments/queues.json",
+                    "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                    "tests/fixtures/e2e/pipeline/fragments/root.json",
+                    "tests/fixtures/e2e/pipeline/fragments/src.json",
+                    "tests/fixtures/e2e/synth.json",
+                    "tests/fixtures/e2e/update/books.json"
+                  ]
+                },
+                {
+                  "path": "scripts/merge.mjs",
+                  "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                  "suites": [
+                    "tests/fixtures/e2e/fragments/books.json",
+                    "tests/fixtures/e2e/fragments/express.json",
+                    "tests/fixtures/e2e/fragments/queues.json",
+                    "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                    "tests/fixtures/e2e/pipeline/fragments/root.json",
+                    "tests/fixtures/e2e/pipeline/fragments/src.json",
+                    "tests/fixtures/e2e/synth.json",
+                    "tests/fixtures/e2e/update/books.json"
+                  ]
+                },
+                {
+                  "path": "tests/merge.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/merge.test.mjs - no related listing answered for it, and it is not Python,  [truncated]"
+                },
+                {
+                  "path": "CHANGELOG.md",
+                  "why": "no suite reaches it by the affected-test derivation's reading - its recorded listing, its import graph and its walks",
+                  "suites": []
+                },
+                {
+                  "path": "tests/manifest.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/manifest.test.mjs - no related listing answered for it, and it is not Pytho [truncated]"
+                }
+              ]
+            },
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:c47e5216aaf46d584884ccac95a55e2bf9be57743918a84068a85a6e92b3262c",
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+            "startedAt": "2026-12-18T16:43:15Z",
+            "selectionMs": 391,
+            "at": "2026-12-18T16:47:13Z",
+            "testedState": {
+              "head": "8b60510",
+              "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+              "scopeDigest": "sha256:853c8d14c12639e01c8a40576eb16ab8070e580f12cecddb12e3fe1fbffaac93",
+              "scopeBasis": "14 declared file(s); 14 read, 0 missing",
+              "scopeListDigest": "sha256:de187dc15e2f8ef6d3dfe11d26f8ba916921211ce085b5072c7b4bdd86749202",
+              "dirtyDigest": "sha256:c74f2bb99e8f58839af26273077bf6ab571c2198a8f5f86372b8f0e4bf1710fc",
+              "dirtyBasis": "git described the tree before the run; 17 dirty path(s)"
+            },
+            "steps": [
+              {
+                "name": "test",
+                "exit": 0,
+                "ran": null,
+                "measured": "not-knowable",
+                "durationMs": 237575,
+                "suiteReader": "none",
+                "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+              }
+            ],
+            "machine": "this run had the machine to itself"
+          },
+          "testEvidence": {
+            "runId": "2026-12-18T16:47:13Z.fe142c",
+            "status": "passed",
+            "at": "2026-12-18T16:47:13Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-18T13:10:39Z",
+            "round": 2,
+            "at": "2026-12-18T16:47:16Z",
+            "scopeDigest": "sha256:853c8d14c12639e01c8a40576eb16ab8070e580f12cecddb12e3fe1fbffaac93",
+            "scope": [
+              "docs/architecture/architecture.model.json",
+              "docs/architecture/architecture.layout.json",
+              "docs/architecture/archmap.html",
+              "docs/architecture/architecture.files.json",
+              "tests/readme.test.mjs",
+              "skills/architecture-map/evals/README.md",
+              "skills/architecture-map/evals/evidence/iteration-3/self-with-skill-6.json",
+              "tests/evals.test.mjs",
+              "README.md",
+              "skills/architecture-map/evals/evidence/iteration-3/self-with-skill-7.json",
+              "scripts/merge.mjs",
+              "tests/merge.test.mjs",
+              "CHANGELOG.md",
+              "tests/manifest.test.mjs"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches CHANGELOG.md, README.md, docs/architecture/architecture.files.json, docs/architecture/architecture.layout.json, docs/architecture/architecture.model.json, docs/architecture/archmap.html, scripts/merge.mjs, skills/architecture-map/evals/README.md, skills/architecture-map/evals/evidence/iteration-3/self-with-skill-6.json, skills/architecture-map/evals/evidence/iteration-3/self-with-skill-7.json, tests/evals.test.mjs, tests/manifest.test.mjs, tests/merge.test.mjs, tests/readme.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P23.1 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [
+                "tests/readme.test.mjs: the committed self-map has meta.project archmap, meta.repoUrl https://github.com/AleksandarBisevac/claude-archmap and a meta.commit that is an ancestor of HEAD and not older than the v1.4.0 tag; its committed viewer carries no issues overlay; layout and file index stay fixed points of the committed model (r13, fi11)"
+              ],
+              "redFirst": {
+                "at": "2026-12-18T16:43:13Z",
+                "basis": "tests/readme.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+                "head": "8b605106ccfc0964e8ee04ef107639b990a8f204",
+                "status": "could-not-prove"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:dd15b194ef10eb226b97572d70de29688490c7bf1f2379137d58fbaffa72bafa\",\"dirtyDigest\":\"sha256:4321ca1bb929995a0544fe9d48f09e40f6a0d9b162146c518decee724502e111\",\"dirtyPaths\":{\"CHANGELOG.md\":\"ed28470a87ac58f8\",\"README.md\":\"17f2972fa5642df7\",\"docs/architecture/architecture.files.json\":\"d7b78bb807356ea3\",\"docs/architecture/architecture.layout.json\":\"7a242c00f11a3146\",\"docs/architecture/architecture.model.json\":\"2aed90143b202e8f\",\"docs/architecture/archmap.html\":\"8876480501c01268\",\"scripts/merge.mjs\":\"e088a4f5de23be18\",\"skills/architecture-map/evals/README.md\":\"fb5dcef66bc29ac8\",\"skills/architecture-map/evals/evidence/iteration-3/self-with-skill-6.json\":\"6b7c49bcdd528820\",\"skills/architecture-map/evals/evidence/iteration-3/self-with-skill-7.json\":\"9fc1ecc262d5d8a4\",\"tests/evals.test.mjs\":\"333a7084ac8f98e6\",\"tests/manifest.test.mjs\":\"c7eca10910a35d38\",\"tests/merge.test.mjs\":\"506ec3a8492888e2\",\"tests/readme.test.mjs\":\"60ca60f4f87f4936\"},\"head\":\"8b60510\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"CHANGELOG.md\",\"README.md\",\"docs/architecture/architecture.files.json\",\"docs/architecture/architecture.layout.json\",\"docs/architecture/architecture.model.json\",\"docs/architecture/archmap.html\",\"scripts/merge.mjs\",\"skills/architecture-map/evals/README.md\",\"skills/architecture-map/evals/evidence/iteration-3/self-with-skill-6.json\",\"skills/architecture-map/evals/evidence/iteration-3/self-with-skill-7.json\",\"tests/evals.test.mjs\",\"tests/manifest.test.mjs\",\"tests/merge.test.mjs\",\"tests/readme.test.mjs\"],\"scopeDigest\":\"sha256:853c8d14c12639e01c8a40576eb16ab8070e580f12cecddb12e3fe1fbffaac93\",\"v\":2}",
+              "writerClaim": "The false `sqlite_master` entity is gone from the committed map, and the merge no longer creates entities like it. All 888 tests pass, `validate.mjs --repo` reports no findings, and nothing is committed.\n\n**The fix (BUG-154-n05)**\n- **Merge:** `scripts/merge.mjs` now ignores queries of a database's own catalogue: `sqlite_master`, `information_schema`, `pg_catalog`, `sys` and similar. They make no entity and no access row.\n- **Real tables are unaffected:** a project table that only looks like a catalogue name, such as `sqlite_sync` or `pg_orders`, is still mapped.\n- **Tests:** `m23c` in `tests/merge.test.mjs` failed before the fix and passes now. `r14` also checks that the committed map has no such entity.\n\n**The map**\n- I regenerated it through the pipeline, with no hand edits and no new agent run. Run 7's saved agent output went through `finish` and `render` again with the fixed merge.\n- Only the false entity, its one access row and the derivation note that counts them changed in the model. It now has 114 nodes, 119 edges, 6 entities, 7 sequences and 10 views, still at `8b60510`.\n- The layout and viewer were regenerated from it; the file index is identical.\n- `README.md`, the evals README and `CHANGELOG.md` have the new count. The two READMEs no longer say the map is unchanged from run 7, and explain the second merge.\n\n**Scope:** the plan gate flagged `scripts/merge.mjs` as outside this task's files. I widened P23.1 with `/audit:task scope` to add it, `tests/merge.test.mjs`, `CHANGELOG.md` and `tests/manifest.test.mjs`.\n\n**Findings**\n\n| Bug | Status |\n| --- | --- |\n| BUG-145-1t1, BUG-146-1t1, BUG-147-1t1 | Fixed in the working tree; close with this commit |\n| BUG-154-n05 | Fixed in the working tree; has no fix task of its own, so close it with this commit too |\n| BUG-153-n05: balanced explorers stop early | Open |\n| BUG-155-n05: the build driver has no repository URL option | Open, filed this round |\n| BUG-156-n05: an update after a partition change briefs every area | Open, filed this round |\n\n**Dependants** (only the ones you listed)\n- **Changed this round:** `README.md`, `CHANGELOG.md`, the evals README, `tests/readme.test.mjs`, and the model, layout and viewer.\n- **Changed in an earlier round, still correct:** `tests/evals.test.mjs`, which reads its run 7 counts from the model.\n- **Schemas and scripts, still correct:** both schemas accept the new files. `scripts/staleness.mjs` and `scripts/fileindex.mjs` depend on `meta.commit` and the index, which did not change.\n- **Other listed tests, still correct:** benchmark, commands, diffmap, export and fileindex all pass unedited.\n- **Docs that only name the paths, still correct:** `commands/export.md`, `commands/render.md`, `docs/design.md`, `SKILL.md` and `evals.json`.\n\nClause 1 is delivered by `r14` (line 740: project, URL, no overlay) and `r15` (line 750: commit), with `r13` and `fi11` passing. `r15` skips on a shallow clone, which probably includes CI.\n\n{\"1\": {\"delivered\": true, \"file\": \"tests/readme.test.mjs\", \"line\": 740}}",
+              "diffPaths": [
+                "CHANGELOG.md",
+                "README.md",
+                "docs/architecture/architecture.files.json",
+                "docs/architecture/architecture.layout.json",
+                "docs/architecture/architecture.model.json",
+                "docs/architecture/archmap.html",
+                "scripts/merge.mjs",
+                "skills/architecture-map/evals/README.md",
+                "skills/architecture-map/evals/evidence/iteration-3/self-with-skill-6.json",
+                "skills/architecture-map/evals/evidence/iteration-3/self-with-skill-7.json",
+                "tests/evals.test.mjs",
+                "tests/manifest.test.mjs",
+                "tests/merge.test.mjs",
+                "tests/readme.test.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [
+                "tests/readme.test.mjs: the committed self-map has meta.project archmap, meta.repoUrl https://github.com/AleksandarBisevac/claude-archmap and a meta.commit that is an ancestor of HEAD and not older than the v1.4.0 tag; its committed viewer carries no issues overlay; layout and file index stay fixed points of the committed model (r13, fi11) - no case id bound (`casesAdded[0]` is absent or not an id)"
+              ],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-18T13:10:39Z",
+            "at": "2026-12-18T16:48:02Z",
+            "return": {
+              "findings": [
+                {
+                  "id": 1,
+                  "severity": "low",
+                  "file": "tests/readme.test.mjs:750-755",
+                  "issue": "r15 is the only check that meta.commit is an ancestor of HEAD and not older than v1.4.0. It returns t.skip when the repository is shallow. .github/workflows/ci.yml sets no fetch-depth (grep found none), so the checkout is depth 1 and r15 skips in CI. A stale self-map, which is what BUG-147-1t1 reported, would pass CI. The test only has force locally and in the drive's gate.",
+                  "resolution": "Make the CI checkout fetch full history (fetch-depth: 0, with tags), or have r15 fail on a shallow clone when CI is set. A fix task is owed under the findings rule."
+                },
+                {
+                  "id": 2,
+                  "severity": "low",
+                  "file": "README.md:137-139",
+                  "issue": "Cosmetic: the self-map paragraph has uneven line wrapping, one line far longer than the others. No behaviour or assertion is affected.",
+                  "resolution": "Join the phase's cosmetic cleanup task."
+                }
+              ],
+              "preExisting": [],
+              "intent": {
+                "answer": "matches",
+                "note": "Task clauses against the diff:\n- 'meta.project is archmap, meta.repoUrl is https://github.com/AleksandarBisevac/claude-archmap': the committed model has meta.project 'archmap' and the exact repoUrl, and r14 asserts both.\n- 'the map describes the code at the current HEAD': meta.commit is 8b605106…, which is HEAD. It is an ancestor of HEAD and a descendant of v1.4.0 (52dec83, the tag's commit), and r15 asserts this.\n- 'the viewer, layout and file index are regenerated': files.json is at 8b60510 and the layout and viewer are rewritten. The viewer has no issues overlay (r14, with a tamper case).\n- 'never by hand-editing the model': a headless /archmap:build --profile max run (run 7) built the map. The one false entity, sqlite_master, was removed by fixing merge.mjs and re-running finish and render on the saved fragments, not by an edit. The evals README documents this.\n- 'run the whole gate': the recorded gate run passed.\n- 'the repo stays free of client material': the two evidence profiles and the model, layout and viewer hold no /Users/ paths.\n\nThe filed outcome is the drive's generic text and lists the 14 diff paths, which match the diff. The writer's claim also matches it: 114 nodes, 119 edges, 6 entities, 7 sequences, 10 views. merge.mjs filters catalogue tables out of every slice's sqlTables before the entity and access derivation, and m23c covers real tables that only look like catalogue names. The model's remaining 'sqlite_master' mention is an explorer's skipped-reason note that calls it a catalogue, which is accurate.\n\nDependants:\n- tests/evals.test.mjs, tests/manifest.test.mjs and the README tables were updated consistently for run 7 as the committed map.\n- architecture.files.json is regenerated.\n- Older evidence files and the 1.1.0 and 1.4.0 changelog counts are kept.",
+                "missing": [],
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "The executor filed could-not-prove with this reason: 'tests/readme.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths'. That is a reason, not a refusal, and nothing here shows the tests red. I ran r14 and r15 once and they pass, which proves nothing about red. The writer's claim that m23c failed before the fix is unstamped.",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project's test suite, so the question is not asked."
+              },
+              "verdict": "findings",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-18T13:10:39Z",
+                "round": 2,
+                "tag": "2026-12-18T13:10:39Z round 2 sha256:60020d40325fe4b76b763783e6598dde72d02ef352efb2c46da583007adfbd85",
+                "returnDigest": "sha256:4ec1303c467c906b65abf0c8b444403ca2c0184d3384be4964a6fc098c3d08da"
+              }
+            }
+          }
         },
         {
           "id": "P23.2",
@@ -42925,10 +43546,38 @@
           },
           "startedAt": null,
           "completedAt": null,
-          "verifiedBy": []
+          "verifiedBy": [],
+          "notes": [
+            {
+              "at": "2026-12-18T13:10:37Z",
+              "text": "the committed viewer is a snapshot of the self-map at its meta.commit and its evidence links name that commit, so a README rewrite after it leaves every cited line valid; it is rewritten only by a map build",
+              "waives": "docs/architecture/archmap.html"
+            }
+          ]
         }
       ],
-      "area": "release"
+      "area": "release",
+      "reviewPerTask": "phase",
+      "startedAt": "2026-12-18T13:10:39Z",
+      "drive": {
+        "stop": {
+          "at": "2026-12-18T16:24:23Z",
+          "decision": "gate-red-writer",
+          "subject": "P23.1",
+          "basis": "GATE RED: test; red the task introduced: test; session b0fea417, round 1/2",
+          "options": [
+            "resume",
+            "retry",
+            "rerun",
+            "block"
+          ]
+        },
+        "answer": {
+          "word": "resume",
+          "reason": "The self-map is regenerated in the working tree from a measured max build (run 7); do not re-run any build. Read note 5 of task P23.1 in docs/audit for the figures, then update the evals README, README and the two test files as it says, until the gate is green.",
+          "at": "2026-12-18T16:24:33Z"
+        }
+      }
     }
   ],
   "fileIndex": {
@@ -43901,7 +44550,8 @@
       "P20.8-ng0",
       "P20.9-ng0",
       "P20.10-ng0",
-      "P20.16-ng0"
+      "P20.16-ng0",
+      "P23.1"
     ],
     "tests/merge.test.mjs": [
       "P5.1",
@@ -43952,7 +44602,8 @@
       "P20.8-ng0",
       "P20.9-ng0",
       "P20.10-ng0",
-      "P20.16-ng0"
+      "P20.16-ng0",
+      "P23.1"
     ],
     "tests/fixtures/merge/": [
       "P5.1"
@@ -44139,7 +44790,8 @@
       "P20.3",
       "P20.7",
       "P20.10-ng0",
-      "P23.4"
+      "P23.4",
+      "P23.1"
     ],
     "CHANGELOG.md": [
       "P7.6",
@@ -44169,7 +44821,8 @@
       "BF9.13",
       "P21.1",
       "P20.7",
-      "P20.44-ng0"
+      "P20.44-ng0",
+      "P23.1"
     ],
     "skills/architecture-map/evals/evals.json": [
       "P8.1",
@@ -44196,7 +44849,8 @@
       "P13.8",
       "P13.18-exy",
       "P14.2",
-      "P23.4"
+      "P23.4",
+      "P23.1"
     ],
     "tests/evals.test.mjs": [
       "P8.1",
@@ -44212,7 +44866,8 @@
       "P12.4",
       "BF2.2-8q4",
       "P13.8",
-      "P14.2"
+      "P14.2",
+      "P23.1"
     ],
     "skills/architecture-map/evals/score-recall.mjs": [
       "P8.2"
@@ -44445,7 +45100,8 @@
       "BF9.13",
       "P21.1",
       "P20.7",
-      "P20.44-ng0"
+      "P20.44-ng0",
+      "P23.1"
     ],
     ".claude-plugin/plugin.json": [
       "P9.3",
@@ -44844,6 +45500,12 @@
     ],
     "tests/site.test.mjs": [
       "P23.3"
+    ],
+    "skills/architecture-map/evals/evidence/iteration-3/self-with-skill-6.json": [
+      "P23.1"
+    ],
+    "skills/architecture-map/evals/evidence/iteration-3/self-with-skill-7.json": [
+      "P23.1"
     ]
   },
   "bugs": [
@@ -48274,6 +48936,79 @@
         "scripts/layout/seeded.mjs",
         "scripts/layout/lanes.mjs",
         "scripts/layout/grouping.mjs"
+      ],
+      "taskId": null,
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-153-n05",
+      "title": "Balanced-profile explorers stop under the tool-call minimum and leave a third of the nodes without edges",
+      "status": "open",
+      "severity": "med",
+      "reportedAt": "2026-12-18T16:05:55Z",
+      "reportedBy": null,
+      "description": "A headless /archmap:update --profile balanced of this repository at 8b60510, which re-explored every area because the area names had changed since the previous map, produced 47 nodes and 27 edges, with 18 nodes without any edge. Six of the eight explorers ended with 3 to 5 tool calls, under the minimum of 6 the finish step checks; finish only reports them as thin-fragment warnings. Run 5 of the same repository had 51 nodes and 41 edges.",
+      "repro": "Run /archmap:update --profile balanced headlessly on a clone of this repository at 8b60510 whose previous map has area names that no longer exist; read the thin list of the render step.",
+      "expected": "Explorers reach the tool-call minimum or are re-dispatched, and the share of nodes without edges stays low",
+      "actual": "Six explorers ended at 3-5 tool calls; 18 of 47 nodes have no edge; the run still exits 0 with warnings only",
+      "files": [
+        "agents/archmap-explorer.md",
+        "scripts/pipeline.mjs"
+      ],
+      "taskId": null,
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-154-n05",
+      "title": "A query of sqlite_master in the build driver is mapped as a database entity of archmap itself",
+      "status": "open",
+      "severity": "low",
+      "reportedAt": "2026-12-18T16:11:21Z",
+      "reportedBy": null,
+      "description": "The max-profile self-build at 8b60510 lists an entity sqlite_master (kind table, no fields, store build-work-dir) read by the pipeline node, with evidence scripts/pipeline.mjs:958. That line is the introspection step that reads the schema of the repository being mapped; archmap itself owns no database. The balanced run flagged the same entity as a likely false positive in its conflicts.",
+      "repro": "Run /archmap:build --profile max on this repository at 8b60510 and list the entities of the model.",
+      "expected": "No entity for a query the tool runs against the mapped repository",
+      "actual": "An entity sqlite_master with zero fields and an R access from the pipeline node",
+      "files": [
+        "agents/archmap-explorer.md"
+      ],
+      "taskId": null,
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-155-n05",
+      "title": "The build driver has no option for the repository URL, so a build cannot set meta.repoUrl",
+      "status": "open",
+      "severity": "low",
+      "reportedAt": "2026-12-18T16:42:57Z",
+      "reportedBy": null,
+      "description": "scripts/pipeline.mjs plan takes --project but no --repo-url, while merge.mjs accepts --repo-url. A first build therefore writes a model without meta.repoUrl, and its evidence is not linked to the source; an update keeps the URL only when the previous model already has one.",
+      "repro": "Run pipeline.mjs plan with --repo-url; then compare the options of pipeline.mjs and merge.mjs",
+      "expected": "plan accepts the repository URL and finish and render hand it to merge.mjs",
+      "actual": "plan refuses the option; the URL has to be put in the previous model first",
+      "files": [
+        "scripts/pipeline.mjs"
+      ],
+      "taskId": null,
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-156-n05",
+      "title": "An update after a partition change briefs every area even when no file changed",
+      "status": "open",
+      "severity": "low",
+      "reportedAt": "2026-12-18T16:42:58Z",
+      "reportedBy": null,
+      "description": "When the areas prescan makes differ from those of the previous model, pipeline.mjs plan --update briefs every area, also with --since HEAD where diffmap reports no changed file. Refreshing only the metadata or the rendering of such a map needs a full set of explorers.",
+      "repro": "With a model made under another partition, run pipeline.mjs plan . --update --since HEAD",
+      "expected": "With no changed file nothing is briefed and the next step is render",
+      "actual": "All eight areas are briefed and render refuses to run before finish",
+      "files": [
+        "scripts/pipeline.mjs"
       ],
       "taskId": null,
       "fixedIn": null,

@@ -134,9 +134,9 @@ After code changes, `/archmap:update` re-analyses only the areas whose files git
 notes and pinned positions. A SessionStart staleness hook prints one line when the model is behind HEAD (and nothing
 otherwise), and `/archmap:check` gives the same answer as an exit code for CI.
 
-This repository carries its own map, built by its own skill (balanced profile, without `--issues`): it is the map of a
-build made at commit `ddbd0be`, updated with `/archmap:update` at commit `549c3c3` (the 1.1.0 head) and committed
-unchanged. Open
+This repository carries its own map, built by its own skill (max profile, without `--issues`): it was
+built with `/archmap:build` at commit `8b60510`, after the 1.4.0 release; its agents' output was then merged once more, by script, with the fix of BUG-154-n05, which
+removed one false entity. Its evidence links to the cited lines on GitHub. Open
 [docs/architecture/archmap.html](docs/architecture/archmap.html) for the viewer, beside its model and layout in
 `docs/architecture/`. The model has these counts, as its build report lists
 them; it passed `validate.mjs --repo`. The figures are those of the committed-map row of the self-build table in
@@ -145,7 +145,7 @@ reports in this repository whenever the map falls behind HEAD, which is the hook
 
 | Nodes | Edges | Entities | Sequences | Views |
 | --- | --- | --- | --- | --- |
-| 51 | 41 | 1 | 4 | 6 |
+| 114 | 119 | 6 | 7 | 10 |
 
 ## What a build costs
 
@@ -155,7 +155,7 @@ held every fragment and the whole model in its own context; the other columns ar
 flow, where `scripts/pipeline.mjs` runs every scripted step and the explorers write their fragments to files. The
 turns and the context are those of the orchestrating session. Each file in the Evidence column is under
 `skills/architecture-map/evals/evidence/`. Evals 1 to 5 ran on three private repositories; the self-build rows are the
-builds of this repository and its update at the release head, the runs whose whole output can be shared. The
+builds of this repository and the updates of its map, the runs whose whole output can be shared. The
 mixed-platform row is one build of the `tests/fixtures/repos/mixed-platform` fixture (a small Node API, a compose file,
 a GitHub Actions workflow, a Terraform module and a dbt project), which is public too.
 
@@ -169,7 +169,9 @@ a GitHub Actions workflow, a Terraform module and a dbt project), which is publi
 | self-build (balanced, no issues) | 1.00 USD | - | 10 | 57.6 K | - | model validates | with skill `iteration-2/self-with-skill-2.json` |
 | self-build update (balanced, no issues) | 0.80 USD | - | 11 | 54.6 K | - | model validates | with skill `iteration-2/self-with-skill-3.json` |
 | self-build (balanced, no issues) | 1.65 USD | - | 16 | 72.6 K | - | model validates | with skill `iteration-2/self-with-skill-4.json` |
-| self-build update (balanced, no issues), the committed map | 0.92 USD | - | 11 | 50.4 K | - | model validates | with skill `iteration-3/self-with-skill-5.json` |
+| self-build update (balanced, no issues) | 0.92 USD | - | 11 | 50.4 K | - | model validates | with skill `iteration-3/self-with-skill-5.json` |
+| self-build update (balanced, no issues) | 1.16 USD | - | 7 | 66.1 K | - | 18 of 47 nodes without an edge, not committed | with skill `iteration-3/self-with-skill-6.json` |
+| self-build (max, no issues), the committed map | 4.49 USD | - | 7 | 64.6 K | - | model validates | with skill `iteration-3/self-with-skill-7.json` |
 | mixed-platform build (balanced, no issues) | 0.50 USD | - | 9 | 45.1 K | - | model validates | with skill `iteration-3/mixed-with-skill-1.json` |
 
 Read the table with these caveats, which [the evals README](skills/architecture-map/evals/README.md) states in full:
@@ -185,8 +187,10 @@ Read the table with these caveats, which [the evals README](skills/architecture-
 - **The baselines of evals 2 and 4 are iteration-1 runs**, as they were not rerun; the iteration-1 baselines of the
   other evals are tracked beside the iteration-2 ones.
 - Eval 5 took 13 turns and eval 2 up to 14, one and two over the 12-turn target of a build.
-- **The committed map is an update, not a fresh build.** It is the `/archmap:update` of the build made at commit
-  `ddbd0be` (the run 4 row, the third `self-build` row, 1.65 USD in 16 orchestrator turns), run at `549c3c3`:
+- **The committed map is a fresh build, not an update.** It is the `/archmap:build --profile max` of commit `8b60510`
+  (run 7, the last `self-build` row): it cost 4.49 USD in 7 orchestrator turns, with every agent on Opus, against
+  1.16 USD for the balanced update of the same commit (run 6), which left 18 of its 47 nodes without an edge.
+- **An update against its build.** Run 5 is the `/archmap:update` of the build made at commit `ddbd0be` (the run 4 row, the third `self-build` row, 1.65 USD in 16 orchestrator turns), run at `549c3c3`:
   it cost 0.92 USD in 11 orchestrator turns, and its orchestrator's median context was 43.7 K tokens,
   against 55.2 K for the build. The earlier update row (run 3) is the same comparison one build earlier:
   `/archmap:update` re-analysed only the areas whose files changed between the build at `8174e41` and `63d7495`,

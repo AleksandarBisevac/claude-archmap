@@ -351,35 +351,38 @@ const checkCostSection = (readme, committed = readCommittedModel()) => {
   const selfHead = rows(/^\| Build \| Evidence/)[0];
   assert.ok(selfHead, 'the self-build table header');
   // P9.7: run 3 is the update of run 2 at the release head; BF2.2: run 4 is the fresh build at the BF2.1 fix; P14.2: run 5 is
-  // the update of run 4 at the 1.1.0 head, and is now the committed map
+  // the update of run 4 at the 1.1.0 head; BUG-147-1t1: run 6 updates run 5, and run 7, the max build, is the committed map
   const selfRows = rows(/^\| self-build /);
-  assert.deepEqual(selfRows.map((r) => r[0].match(/^self-build (run \d)/)?.[1]), ['run 1', 'run 2', 'run 3', 'run 4', 'run 5'], 'five self-build rows, run 1 to run 5');
-  for (const r of selfRows) {
-    assert.match(r[0], /balanced/);
+  assert.deepEqual(selfRows.map((r) => r[0].match(/^self-build (run \d)/)?.[1]), ['run 1', 'run 2', 'run 3', 'run 4', 'run 5', 'run 6', 'run 7'], 'seven self-build rows, run 1 to run 7');
+  for (const [i, r] of selfRows.entries()) {
+    assert.match(r[0], i === 6 ? /\(max,/ : /balanced/);
     assert.match(r[0], /no issues/);
   }
-  assert.deepEqual(selfRows.map((r) => /\bupdate\b/.test(r[0])), [false, false, true, false, true], 'runs 3 and 5 are the updates');
-  assert.deepEqual(selfRows.map((r) => /the committed map/.test(r[0])), [false, false, false, false, true], 'run 5 is the committed map');
+  assert.deepEqual(selfRows.map((r) => /\bupdate\b/.test(r[0])), [false, false, true, false, true, true, false], 'runs 3, 5 and 6 are the updates');
+  assert.deepEqual(selfRows.map((r) => /the committed map/.test(r[0])), [false, false, false, false, false, false, true], 'run 7 is the committed map');
   const cites = (n, path) => (n?.evidence ?? []).some((e) => e.path === path);
   const countAt = (name) => selfHead.findIndex((c) => c.startsWith(name));
-  for (const [name, run1, run2, run3, run4] of [['Nodes', '63', '30', '34', '43'], ['Edges', '28', '18', '23', '25'], ['Entities', '16', '1', '1', '1'], ['Sequences', '4', '4', '4', '4'], ['Views', '5', '5', '5', '6']]) {
-    assert.equal(selfRows[0][countAt(name)], run1, `self-build run 1 ${name}`);
-    assert.equal(selfRows[1][countAt(name)], run2, `self-build run 2 ${name}`);
-    assert.equal(selfRows[2][countAt(name)], run3, `self-build run 3 ${name}`);
-    assert.equal(selfRows[3][countAt(name)], run4, `self-build run 4 ${name}`);
-    assert.equal(selfRows[4][countAt(name)], String(committed[name.toLowerCase()].length), `self-build run 5 ${name} is the committed model's`);
+  for (const [name, ...past] of [['Nodes', '63', '30', '34', '43', '51', '47'], ['Edges', '28', '18', '23', '25', '41', '27'], ['Entities', '16', '1', '1', '1', '1', '1'], ['Sequences', '4', '4', '4', '4', '4', '4'], ['Views', '5', '5', '5', '6', '6', '8']]) {
+    for (const [i, n] of past.entries()) assert.equal(selfRows[i][countAt(name)], n, `self-build run ${i + 1} ${name}`);
+    assert.equal(selfRows[6][countAt(name)], String(committed[name.toLowerCase()].length), `self-build run 7 ${name} is the committed model's`);
   }
   assert.match(flat, /drop from 63 to 30 nodes is the P8\.5 and P8\.9 skip of fixture directories/i, 'the run 1 to run 2 drop is explained');
-  const [grew, grew5] = [...flat.matchAll(/the map grew from (\d+) to (\d+) nodes and from (\d+) to (\d+) edges/g)];
+  const [grew, grew5, grew7] = [...flat.matchAll(/the map grew from (\d+) to (\d+) nodes and from (\d+) to (\d+) edges/g)];
   assert.ok(grew, 'the run 2 to run 3 growth is stated');
   assert.deepEqual(grew.slice(1), [selfRows[1][countAt('Nodes')], selfRows[2][countAt('Nodes')], selfRows[1][countAt('Edges')], selfRows[2][countAt('Edges')]], 'the growth is the run 2 and run 3 node and edge counts');
-  // P14.2: the run 4 to run 5 growth of the update that is the committed map, and the pipeline of ci.yml it now shows
+  // P14.2: the run 4 to run 5 growth of the update, and the pipeline of ci.yml it shows; BUG-147-1t1: run 5 to run 7
   assert.ok(grew5, 'the run 4 to run 5 growth is stated');
   assert.deepEqual(grew5.slice(1), [selfRows[3][countAt('Nodes')], selfRows[4][countAt('Nodes')], selfRows[3][countAt('Edges')], selfRows[4][countAt('Edges')]], 'the growth is the run 4 and run 5 node and edge counts');
+  assert.ok(grew7, 'the run 5 to run 7 growth is stated');
+  assert.deepEqual(grew7.slice(1), [selfRows[4][countAt('Nodes')], selfRows[6][countAt('Nodes')], selfRows[4][countAt('Edges')], selfRows[6][countAt('Edges')]], 'the growth is the run 5 and run 7 node and edge counts');
   assert.match(flat, /Run 5\*\* is `\/archmap:update`[^*]*commit `549c3c3`/, 'run 5 is the update at the 1.1.0 head commit');
-  assert.equal(String(committed.meta.commit).slice(0, 7), '549c3c3', 'the committed model records the commit run 5 updated at');
+  const run7 = flat.match(/Run 7\*\* is a fresh `\/archmap:build --profile max`[^*]*? commit `([0-9a-f]{7})`/);
+  assert.ok(run7, 'run 7 is the max build and names its commit');
+  assert.equal(String(committed.meta.commit).slice(0, 7), run7[1], 'the committed model records the commit run 7 was built at');
+  assert.equal(committed.meta.profile, 'max', 'the committed model records the max profile');
   const ci = committed.nodes.filter((n) => cites(n, '.github/workflows/ci.yml'));
-  assert.ok(ci.length >= 2 && ci.some((n) => n.id === 'misc-ci') && ci.some((n) => n.id === 'misc-ci-test'), 'the committed model shows the pipeline of ci.yml: the workflow node misc-ci and its job misc-ci-test');
+  assert.ok(ci.length >= 2 && ci.some((n) => n.id === 'ci-test') && ci.some((n) => n.id === 'ci-test-test'), 'the committed model shows the pipeline of ci.yml: the nodes ci-test and ci-test-test');
+  assert.match(flat, /shows the jobs of `\.github\/workflows\/ci\.yml` as the nodes `ci-test` and `ci-test-test`/, 'the run 7 bullet names the ci.yml job nodes');
   assert.match(flat, /shows the pipeline of `\.github\/workflows\/ci\.yml`, as the workflow node `misc-ci` and its job `misc-ci-test`/, 'the run 5 bullet names the ci.yml pipeline nodes');
   // BF2.2: BUG-5-6o1 is fixed in the committed model: the SessionStart hook edge, which says it runs
   // scripts/staleness.mjs, targets the node citing scripts/staleness.mjs and not the node citing scripts/pipeline.mjs
@@ -440,11 +443,16 @@ test('e18 the cost-section check fails on a shares row that does not sum to 100,
   assert.throws(() => checkCostSection(broken('| rerun 2 | P8 |', '| rerun 3 | P8 |')), /six eval 2 runs|each in its own row/);
   assert.throws(() => checkCostSection(broken('| P11.2 run 3 | P11.1 | `evidence/iteration-2/2-with-skill-6.json` | 14 | 2.61 USD | 69.4 K | 0.93 | security |', '| P11.2 run 3 | P11.1 | `evidence/iteration-2/2-with-skill-6.json` | 14 | 2.61 USD | 69.4 K | 0.53 | security |')), /recall of the three P11\.2 runs/);
   assert.throws(() => checkCostSection(broken('| self-build run 1 (balanced, no issues) |', '| self-build run 1 (max) |')));
-  assert.throws(() => checkCostSection(broken('| self-build run 5 (update, balanced, no issues), the committed map |', '| self-build run 5 (update, balanced, no issues) |')), /committed map/);
-  assert.throws(() => checkCostSection(broken('| self-build run 4 (balanced, no issues) |', '| self-build run 4 (balanced, no issues), the committed map |')), /run 5 is the committed map/);
-  assert.throws(() => checkCostSection(broken('| self-build run 3 (update, balanced, no issues) |', '| self-build run 3 (balanced, no issues) |')), /runs 3 and 5 are the updates/);
-  assert.throws(() => checkCostSection(broken('| self-build run 5 (update, balanced, no issues), the committed map |', '| self-build run 5 (balanced, no issues), the committed map |')), /runs 3 and 5 are the updates/);
-  assert.throws(() => checkCostSection(broken('| 44 turns, 0.53 USD | 51 |', '| 44 turns, 0.53 USD | 52 |')), /committed model's/);
+  assert.throws(() => checkCostSection(broken('| self-build run 7 (max, no issues), the committed map |', '| self-build run 7 (max, no issues) |')), /run 7 is the committed map/);
+  assert.throws(() => checkCostSection(broken('| self-build run 4 (balanced, no issues) |', '| self-build run 4 (balanced, no issues), the committed map |')), /run 7 is the committed map/);
+  assert.throws(() => checkCostSection(broken('| self-build run 3 (update, balanced, no issues) |', '| self-build run 3 (balanced, no issues) |')), /runs 3, 5 and 6 are the updates/);
+  assert.throws(() => checkCostSection(broken('| self-build run 5 (update, balanced, no issues) |', '| self-build run 5 (balanced, no issues) |')), /runs 3, 5 and 6 are the updates/);
+  assert.throws(() => checkCostSection(broken('| self-build run 7 (max, no issues)', '| self-build run 7 (balanced, no issues)')));
+  assert.throws(() => checkCostSection(broken('| 62 turns, 4.49 USD | - | 114 |', '| 62 turns, 4.49 USD | - | 113 |')), /self-build run 7 Nodes/);
+  assert.throws(() => checkCostSection(broken('to 119 edges', 'to 118 edges')), /growth is the run 5 and run 7/);
+  assert.throws(() => checkCostSection(broken('at the same commit `8b60510`', 'at the same commit `549c3c3`')), /commit run 7 was built at/);
+  assert.throws(() => checkCostSection(broken('nodes `ci-test` and `ci-test-test`', 'nodes `ci-test` and `ci-lint`')), /run 7 bullet names/);
+  assert.throws(() => checkCostSection(broken('| 44 turns, 0.53 USD | 51 |', '| 44 turns, 0.53 USD | 52 |')), /self-build run 5 Nodes/);
   assert.throws(() => checkCostSection(broken('| 90 turns, 0.94 USD | 43 |', '| 90 turns, 0.94 USD | 44 |')), /self-build run 4 Nodes/);
   assert.throws(() => checkCostSection(broken('| 49 turns, 0.56 USD | 30 |', '| 49 turns, 0.56 USD | 31 |')), /self-build run 2 Nodes/);
   // P9.7: the growth sentence; BF2.2: the BUG-5-6o1 sentences, and a committed model whose hook edge carries the bug again
@@ -575,15 +583,16 @@ const checkCostEvidence = (readme, read = readEvidence, onDisk = evidenceFiles) 
   const selfAt = (name) => col(selfHead, name);
   const selfNamed = selfRows.map((selfRow, i) => {
     const [selfFile] = filesOf(selfRow[selfAt('Evidence')]);
-    // P14.2: run 5, the update at the 1.1.0 head, is profiled in iteration 3
-    assert.equal(selfFile, `evidence/iteration-${i === 4 ? 3 : 2}/self-with-skill-${i + 1}.json`, `self-build run ${i + 1} names its profile`);
+    // P14.2: run 5, the update at the 1.1.0 head, and the runs after it are profiled in iteration 3
+    assert.equal(selfFile, `evidence/iteration-${i >= 4 ? 3 : 2}/self-with-skill-${i + 1}.json`, `self-build run ${i + 1} names its profile`);
     const sj = get(selfFile);
     assert.equal(selfRow[selfAt('Cost')], usd2(sj), `self-build: the cost is total.costUsd of ${selfFile}`);
     assert.equal(Number(selfRow[selfAt('Orchestrator turns')]), orchestratorOf(sj).turns, `self-build: the turn count is the orchestrator row of ${selfFile}`);
     assert.equal(selfRow[selfAt('Orchestrator max context')], `${(orchestratorOf(sj).maxContext / 1000).toFixed(1)} K`, `self-build: the max context is the orchestrator maxContext of ${selfFile}`);
     for (const [name, key] of [['Opus', 'opus'], ['Sonnet', 'sonnet']]) {
       const m = sj.byModel.find((x) => x.model.includes(key));
-      assert.equal(selfRow[selfAt(name)], `${m.turns} turns, ${(Math.round(m.costUsd * 100) / 100).toFixed(2)} USD`, `self-build: the ${name} model figure is the byModel row of ${selfFile}`);
+      // `-` exactly when the profile has no row of that model: the max profile runs every agent on Opus
+      assert.equal(selfRow[selfAt(name)], m ? `${m.turns} turns, ${(Math.round(m.costUsd * 100) / 100).toFixed(2)} USD` : '-', `self-build: the ${name} model figure is the byModel row of ${selfFile}`);
     }
     return selfFile;
   });
@@ -669,7 +678,10 @@ test('e20 the cost-evidence check fails on a tampered cost cell, turn count, rer
   assert.throws(() => checkCostEvidence(broken(updateRow, updateRow.replace('54.6 K', '57.6 K'))), /max context is the orchestrator maxContext of evidence\/iteration-2\/self-with-skill-3/, 'the update max context');
   assert.throws(() => checkCostEvidence(broken(updateRow, updateRow.replace('11 turns, 0.41 USD', '11 turns, 0.44 USD'))), /Opus model figure/, 'the update Opus figure');
   assert.throws(() => checkCostEvidence(broken(updateRow, updateRow.replace('self-with-skill-3', 'self-with-skill-2'))), /run 3 names its profile/, 'the update profile');
-  // P14.2: the update that is the committed map (run 5) and its median context sentence
+  // BUG-147-1t1: a `-` Sonnet cell only for the all-Opus run 7
+  assert.throws(() => checkCostEvidence(broken('| 53 turns, 0.72 USD |', '| - |')), /Sonnet model figure/, 'a dropped Sonnet figure');
+  assert.throws(() => checkCostEvidence(broken('| 62 turns, 4.49 USD | - |', '| 62 turns, 4.49 USD | 0 turns, 0.00 USD |')), /Sonnet model figure/, 'a Sonnet figure the profile lacks');
+  // P14.2: the run 5 update and its median context sentence
   const run5Row = readme.match(/\| self-build run 5 [^\n]*\n/)[0];
   assert.throws(() => checkCostEvidence(broken(run5Row, run5Row.replace('0.92 USD', '0.93 USD'))), /self-build: the cost is total\.costUsd of evidence\/iteration-3\/self-with-skill-5\.json/, 'the run 5 cost');
   assert.throws(() => checkCostEvidence(broken(run5Row, run5Row.replace('50.4 K', '55.2 K'))), /max context is the orchestrator maxContext of evidence\/iteration-3\/self-with-skill-5/, 'the run 5 max context');

@@ -108,7 +108,7 @@ const countsIn = (entry) => {
   return m && m.slice(1).map(Number);
 };
 
-test('mf9 the CHANGELOG 1.0.0 and 1.1.0 entries record the counts of the map they shipped with, and the newest version entry the counts of the committed map and the plugin.json version', () => {
+test('mf9 the CHANGELOG 1.0.0 and 1.1.0 entries record the counts of the map they shipped with, and the newest entry that states map counts (Unreleased, else the newest version) the counts of the committed map', () => {
   const changelog = text('CHANGELOG.md');
   const entry = (heading) => {
     const start = changelog.indexOf(heading);
@@ -120,18 +120,20 @@ test('mf9 the CHANGELOG 1.0.0 and 1.1.0 entries record the counts of the map the
   assert.deepEqual(countsIn(entry('## [1.0.0]')), [34, 23, 1, 4, 5], 'the 1.0.0 entry states the counts of the map it shipped with');
   assert.deepEqual(countsIn(entry('## [1.1.0]')), [51, 41, 1, 4, 6], 'the 1.1.0 entry keeps the counts of the map it shipped with');
   assert.match(entry('## [1.1.0]'), /updated at the 1\.1\.0 head with `\/archmap:update`, which adds the pipeline of `\.github\/workflows\/ci\.yml`/, 'the 1.1.0 entry keeps its map sentence');
+  assert.deepEqual(countsIn(entry('## [1.4.0]')), [51, 41, 1, 4, 6], 'the 1.4.0 entry keeps the counts of the map it shipped with');
   // The Unreleased section collects the next entries; only its shape is pinned here (mf8 checks the check itself), never its content or emptiness
   assert.ok(unreleasedShapeOk(changelog), 'the CHANGELOG has a well-formed Unreleased section above its newest version entry');
   const newest = versionHeadings(changelog)[0];
   assert.equal(newest.version, read('.claude-plugin/plugin.json').version, 'the newest CHANGELOG version entry is the version plugin.json carries');
-  const stated = countsIn(entry(`## [${newest.version}]`));
-  assert.ok(stated, 'the newest version entry states "N nodes, N edges, N entity, N sequences and N views"');
+  // a map rebuilt after a release is recorded under Unreleased; the released entry keeps the counts it shipped with
+  const stated = countsIn(entry('## [Unreleased]')) ?? countsIn(entry(`## [${newest.version}]`));
+  assert.ok(stated, 'Unreleased or the newest version entry states "N nodes, N edges, N entity, N sequences and N views"');
   const model = read('docs/architecture/architecture.model.json');
   const actual = [model.nodes, model.edges, model.entities, model.sequences, model.views].map((a) => a.length);
-  assert.deepEqual(stated, actual, 'the counts in the newest version entry equal the committed model');
+  assert.deepEqual(stated, actual, 'the counts in the newest entry that states them equal the committed model');
   const selfRow = text('skills/architecture-map/evals/README.md').split('\n').find((l) => /^\| self-build run \d \([^|]*\), the committed map \|/.test(l));
   assert.ok(selfRow, 'the evals README has a committed-map self-build row');
-  assert.deepEqual(selfRow.split('|').slice(-6, -1).map((c) => Number(c.trim())), stated, 'the counts in the newest version entry equal the committed-map row of the evals README');
+  assert.deepEqual(selfRow.split('|').slice(-6, -1).map((c) => Number(c.trim())), stated, 'the counts in the newest entry that states them equal the committed-map row of the evals README');
   assert.deepEqual(countsIn('30 nodes, 18 edges, 1 entity, 4 sequences and 5 views'), [30, 18, 1, 4, 5], 'the reader parses a stale entry, which then differs from the model');
 });
 

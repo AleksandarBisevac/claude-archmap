@@ -1233,6 +1233,24 @@ test('m23 a table named by SQL and declared nowhere becomes an entity with prove
   assert.match(row.note, /2 inferred/);
 });
 
+// BUG-154-n05: a query of the database's own catalogue names no table of the project.
+test('m23c a query of a database catalogue makes no entity and no access row, also when a project table has the bare name of a catalogue view; a project table that only looks like one is kept', () => {
+  const extracts = sqlExtracts();
+  extracts[0].tables.push({ name: 'tables', table: 'tables', orm: 'sql', fields: ['id INTEGER pk'], file: 'app/stock.py', line: 9, lines: '9-11' });
+  extracts[0].sqlTables = [
+    'sqlite_master select app/stock.py:30', 'main.SQLITE_SCHEMA select app/stock.py:31', 'information_schema.tables select app/stock.py:32',
+    'shop.INFORMATION_SCHEMA.columns select app/stock.py:33', 'pg_catalog.pg_class select app/stock.py:34', 'pg_namespace select app/stock.py:35',
+    'pg_stat_activity select app/stock.py:36', 'sys.objects select app/stock.py:37',
+    'sqlite_sync select app/stock.py:40', 'pg_orders select app/stock.py:41',
+  ];
+  const { model } = sqlMerged({ extracts });
+  assert.deepEqual(model.entities.map((e) => e.name).sort(), ['pg_orders', 'shelves', 'sqlite_sync', 'tables']);
+  assert.deepEqual(model.access.map((a) => a.entity).sort(), ['pg-orders', 'sqlite-sync'], 'information_schema.tables is no read of the project table named tables');
+  const row = model.meta.sources.find((s) => s.type === 'derivation');
+  assert.equal(row.derived.entitiesInferred, 2);
+  assert.doesNotMatch(JSON.stringify(model), /sqlite_master|information_schema|pg_class/i, 'nothing of the catalogue is left, a skipped reason included');
+});
+
 test('m23b an explorer entity named like a queried table is the table\'s entity (not a second, inferred one); the digest lists inferred entities and marks them; two runs and either input order are byte-identical', async () => {
   const mine = sqlFrags();
   mine[0].nodes.push(node('app-db', { zone: 'data', kind: 'store', paths: ['db/**'] }));

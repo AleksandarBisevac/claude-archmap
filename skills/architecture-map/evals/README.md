@@ -135,13 +135,13 @@ workspace they ran in is its `iteration-2`.
 | P11.2 run 2 | P11.1 | `evidence/iteration-2/2-with-skill-5.json` | 13 | 2.40 USD | 69.4 K | 0.93 | reliability |
 | P11.2 run 3 | P11.1 | `evidence/iteration-2/2-with-skill-6.json` | 14 | 2.61 USD | 69.4 K | 0.93 | security |
 
-The self-build is a build of this repository itself, with the balanced profile and without `--issues`, run the way
-eval 1 is run, and the table below has one row per run of it; runs 3 and 5 are updates of the previous map (run 2 and
-run 4) with `/archmap:update`, on the same profile. It is the one run whose whole output is public: the repository, its model and the profile of its
+The self-build is a build of this repository itself, without `--issues`, run the way eval 1 is run, and the table
+below has one row per run of it. Runs 1 to 6 are on the balanced profile and run 7 is on the max profile; runs 3, 5
+and 6 are updates of the previous map (run 2, run 4 and run 5) with `/archmap:update`. It is the one run whose whole output is public: the repository, its model and the profile of its
 transcript can all be shared, which the repositories of the evals cannot. The cost, turns, context and model figures are
 from the evidence profile of each row (the model split is its `byModel` block: the Opus orchestrator, and the Sonnet
-explorers and synthesizer); the map counts are those of the `architecture.model.json` the run built, as its build
-report lists them, and each model passed `validate.mjs` with `--repo`, exit 0.
+explorers and synthesizer; run 7 is all Opus, so its Sonnet cell is `-`); the map counts are those of the `architecture.model.json` the run built, as its build
+report lists them, and the models of runs 1 to 5 and of run 7 passed `validate.mjs` with `--repo`, exit 0.
 
 - **Run 1** built commit `2faa6de`, before the P8.5 and P8.9 skip of fixture directories; its model is private and not
   tracked, so the two fixture figures below cannot be re-run from this repository. They are the output of this one command
@@ -166,14 +166,28 @@ report lists them, and each model passed `validate.mjs` with `--repo`, exit 0.
   node, the one whose paths include `scripts/staleness.mjs`. The run took 258 seconds and exited 0.
 - **Run 5** is `/archmap:update` (balanced, without `--issues`) of the run 4 map at commit `549c3c3`, the head of this
   branch after P14.1, the 1.1.0 version bump. It ran headlessly with the orchestrator pinned to Opus, on a detached
-  clone of this repository at that commit, with a clone at the same head as the plugin directory, and is the committed
-  map: its model, layout and clean viewer are `docs/architecture/architecture.model.json`,
-  `docs/architecture/architecture.layout.json` and `docs/architecture/archmap.html` at the repository root, unchanged
-  from the run, and the model passed `validate.mjs --repo`, exit 0. The update took 107 changed files since the run 4
+  clone of this repository at that commit, with a clone at the same head as the plugin directory, and was the
+  committed map until run 7 replaced it; the model passed `validate.mjs --repo`, exit 0. The update took 107 changed files since the run 4
   commit into account and carried 14 nodes and 10 edges over unchanged, so the map grew from 43 to 51 nodes and from 25
-  to 41 edges, while the entity, the four sequences and the six views kept their counts; it now shows the pipeline of
+  to 41 edges, while the entity, the four sequences and the six views kept their counts; it shows the pipeline of
   `.github/workflows/ci.yml`, as the workflow node `misc-ci` and its job `misc-ci-test`. Its orchestrator's median
   context was 43.7 K tokens, against 55.2 K in run 4.
+- **Run 6** is `/archmap:update` (balanced, without `--issues`) of the run 5 map at commit `8b60510`, after the 1.4.0
+  release. It ran headlessly on a clone of this repository, like run 5. The area names had changed since run 5, so it
+  re-explored every area. Its explorers stopped early and left 18 of the 47 nodes without an edge, which is tracked as
+  BUG-153-n05, so its map was not committed and is not in this repository: its counts below are from its build report.
+- **Run 7** is a fresh `/archmap:build --profile max` (without `--issues`) at the same commit `8b60510`, run the same way,
+  and is the committed map: its model, layout, file index and clean viewer are
+  `docs/architecture/architecture.model.json`, `docs/architecture/architecture.layout.json`,
+  `docs/architecture/architecture.files.json` and `docs/architecture/archmap.html` at the repository root. The
+  run built seven entities, one of them false: `sqlite_master`, SQLite's own catalogue, which the build driver queries to
+  introspect a database file (BUG-154-n05). With that inference fixed in `scripts/merge.mjs`, the fragments and the
+  synthesizer output of the run went through `pipeline.mjs finish` and `render` again, with no new agent run: that entity
+  and its one access row are gone, every other element is the run's, and the row below has the counts of the committed
+  model. Before runs 6 and 7 the previous model in the clone was given the project name `archmap` and the repository
+  URL, as `pipeline.mjs` has no option for the URL; the merge carried the URL into the new model, so its evidence links to
+  GitHub. Against run 5 the map grew from 51 to 114 nodes and from 41 to 119 edges, by both the code added since 1.1.0
+  and the deeper profile. It shows the jobs of `.github/workflows/ci.yml` as the nodes `ci-test` and `ci-test-test`. The run took 280 seconds and exited 0.
 
 | Build | Evidence | Cost | Orchestrator turns | Orchestrator max context | Opus | Sonnet | Nodes | Edges | Entities | Sequences | Views |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -181,7 +195,9 @@ report lists them, and each model passed `validate.mjs` with `--repo`, exit 0.
 | self-build run 2 (balanced, no issues) | `evidence/iteration-2/self-with-skill-2.json` | 1.00 USD | 10 | 57.6 K | 10 turns, 0.44 USD | 49 turns, 0.56 USD | 30 | 18 | 1 | 4 | 5 |
 | self-build run 3 (update, balanced, no issues) | `evidence/iteration-2/self-with-skill-3.json` | 0.80 USD | 11 | 54.6 K | 11 turns, 0.41 USD | 35 turns, 0.39 USD | 34 | 23 | 1 | 4 | 5 |
 | self-build run 4 (balanced, no issues) | `evidence/iteration-2/self-with-skill-4.json` | 1.65 USD | 16 | 72.6 K | 16 turns, 0.71 USD | 90 turns, 0.94 USD | 43 | 25 | 1 | 4 | 6 |
-| self-build run 5 (update, balanced, no issues), the committed map | `evidence/iteration-3/self-with-skill-5.json` | 0.92 USD | 11 | 50.4 K | 11 turns, 0.39 USD | 44 turns, 0.53 USD | 51 | 41 | 1 | 4 | 6 |
+| self-build run 5 (update, balanced, no issues) | `evidence/iteration-3/self-with-skill-5.json` | 0.92 USD | 11 | 50.4 K | 11 turns, 0.39 USD | 44 turns, 0.53 USD | 51 | 41 | 1 | 4 | 6 |
+| self-build run 6 (update, balanced, no issues) | `evidence/iteration-3/self-with-skill-6.json` | 1.16 USD | 7 | 66.1 K | 7 turns, 0.43 USD | 53 turns, 0.72 USD | 47 | 27 | 1 | 4 | 8 |
+| self-build run 7 (max, no issues), the committed map | `evidence/iteration-3/self-with-skill-7.json` | 4.49 USD | 7 | 64.6 K | 62 turns, 4.49 USD | - | 114 | 119 | 6 | 7 | 10 |
 | mixed-platform build (balanced, no issues) | `evidence/iteration-3/mixed-with-skill-1.json` | 0.50 USD | 9 | 45.1 K | 9 turns, 0.31 USD | 26 turns, 0.19 USD | 18 | 14 | 1 | 3 | 6 |
 
 The last row of the table is not a self-build: it is one build of the `tests/fixtures/repos/mixed-platform` fixture
@@ -241,7 +257,9 @@ The baseline column takes the iteration-2 baseline run where there is one (evals
 baseline for evals 2 and 4, which were not rerun; the other baseline run of each eval is tracked beside it. The profiles
 of the builds of this repository by its own skill are `evidence/iteration-2/self-with-skill-1.json` (run 1),
 `evidence/iteration-2/self-with-skill-2.json` (run 2), `evidence/iteration-2/self-with-skill-3.json` (run 3, the
-update) and `evidence/iteration-2/self-with-skill-4.json` (run 4) and `evidence/iteration-3/self-with-skill-5.json` (run 5, the update that is the committed map). The three P11.2
+update), `evidence/iteration-2/self-with-skill-4.json` (run 4), `evidence/iteration-3/self-with-skill-5.json` (run 5,
+the update of run 4), `evidence/iteration-3/self-with-skill-6.json` (run 6, the update of run 5) and
+`evidence/iteration-3/self-with-skill-7.json` (run 7, the max build that is the committed map). The three P11.2
 runs are `evidence/iteration-2/2-with-skill-4.json` to `evidence/iteration-2/2-with-skill-6.json`, named in the eval 2
 run-by-run table, and e19 reads that table and the self-build rows against these files too.
 

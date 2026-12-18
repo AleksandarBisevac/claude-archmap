@@ -37,7 +37,9 @@
 // explorer's queue node of that name is the node), and a `queue` edge (async) from the node owning each producer and
 // each consumer to it, at that line. A table that SQL statements in the code name and nothing declares (the schema
 // of a program that creates its database file at runtime lives in its queries) becomes an entity with provenance
-// "inferred", no fields and evidence at the first statement that names it. These are not held to the fragment caps.
+// "inferred", no fields and evidence at the first statement that names it; a database's own catalogue (sqlite_master,
+// information_schema) is no table of the project and makes neither an entity nor an access row. These are not held to
+// the fragment caps.
 // A workspace app the slices list (`workspaceApps`: a member of the declared workspace under apps/) that no explorer
 // made a level-2 app node for gets one: kind app, paths <dir>/**, evidence at its package.json; the area's level-2 nodes
 // inside the directory (a service or module the explorer took for the app) move to level 3 under it and are listed in its
@@ -468,6 +470,13 @@ const SYNTH_REFUSED = {
 const MAX_EDGE_EVIDENCE = 4;
 const MAX_REASONS = 20;
 const SQL_OPS = { select: 'R', insert: 'C', update: 'U', delete: 'D' };
+// the catalogue a database keeps of itself, queried to introspect it: whole schemas, and the names that need no schema
+const CATALOG_SCHEMAS = new Set(['information_schema', 'pg_catalog', 'performance_schema', 'sys']);
+const CATALOG_TABLE = /^(?:sqlite_(?:master|schema|temp_master|temp_schema|sequence|stat[134])|pg_(?:class|namespace|attribute|attrdef|type|index|indexes|constraint|description|enum|proc|tables|views|matviews|sequences|roles|database|settings|extension|trigger|locks|stat(?:io)?_\w+))$/;
+const isCatalogTable = (name) => {
+  const parts = name.toLowerCase().split('.');
+  return parts.slice(0, -1).some((p) => CATALOG_SCHEMAS.has(p)) || CATALOG_TABLE.test(parts.at(-1));
+};
 const SQL_TARGETS = new Set(['store', 'database', 'db', 'datastore']); // node kinds an import or an ORM call reaches over sql
 const PROVENANCES = new Set(['declared', 'observed', 'inferred']);
 const byLoc = (a, b) => cmp(a.path, b.path) || Number(String(a.lines).split('-')[0]) - Number(String(b.lines).split('-')[0]) || cmp(a.lines, b.lines);
@@ -1848,6 +1857,7 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
     .filter(isObj)
     .map(clone)
     .sort((a, b) => cmp(String(a.area ?? ''), String(b.area ?? '')) || cmp(canon(a), canon(b)));
+  for (const s of slices) if (Array.isArray(s.sqlTables)) s.sqlTables = s.sqlTables.filter((row) => !isCatalogTable(String(row).split(/\s/)[0]));
   const stacksOf = new Map(slices.map((s) => [s.area, list(s.stacks).map(String)]));
   const containers = containerZones(slices);
 

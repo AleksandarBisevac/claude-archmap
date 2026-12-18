@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -150,10 +151,11 @@ const checkCostTable = (text, read = readEvidence, expectations = expectationCou
   );
   const evalRows = rows.filter((r) => /^\d\b/.test(r[at.Eval]));
   assert.deepEqual(evalRows.map((r) => r[at.Eval].match(/^\d/)[0]), ['1', '2', '3', '4', '5'], 'one row per eval, 1 to 5, in order');
-  // P9.7: self-build rows, a build, its update and (BF2.2) the fresh build; P14.2: the update of that build is the committed map
+  // P9.7: self-build rows, a build, its update and (BF2.2) the fresh build; P14.2: the update of that build;
+  // BUG-147-1t1: the update of that map, then the max build that is the committed map
   const selfRows = rows.filter((r) => /^self-build\b/.test(r[at.Eval]));
-  assert.deepEqual(selfRows.map((r) => (/^self-build update\b/.test(r[at.Eval]) ? 'update' : 'build')), ['build', 'update', 'build', 'update'], 'four self-build rows: the build, its update, the fresh build, then its update that is the committed map');
-  assert.deepEqual(selfRows.map((r) => /the committed map/.test(r[at.Eval])), [false, false, false, true], 'the last self-build row is the committed map');
+  assert.deepEqual(selfRows.map((r) => (/^self-build update\b/.test(r[at.Eval]) ? 'update' : 'build')), ['build', 'update', 'build', 'update', 'update', 'build'], 'six self-build rows: the build, its update, the fresh build, its two updates, then the max build that is the committed map');
+  assert.deepEqual(selfRows.map((r) => /the committed map/.test(r[at.Eval])), [false, false, false, false, false, true], 'the last self-build row is the committed map');
   const cited = new Set();
   for (const r of [...evalRows, ...selfRows]) {
     const id = r[at.Eval];
@@ -166,8 +168,8 @@ const checkCostTable = (text, read = readEvidence, expectations = expectationCou
     const e = self ? 'self' : id.match(/^\d/)[0];
     const name = (f, iteration, config) => new RegExp(`^iteration-${iteration}/${e}-${config}-skill-\\d+\\.json$`).test(f);
     const withSkill = ev['with skill'] ?? [];
-    // P14.2: the update of the 1.1.0 head (the last self-build row) is profiled in iteration 3, the other rows in iteration 2
-    const iteration = self && r === selfRows.at(-1) ? 3 : 2;
+    // P14.2: the update of the 1.1.0 head (the fourth self-build row) and the rows after it are profiled in iteration 3
+    const iteration = self && selfRows.indexOf(r) >= 3 ? 3 : 2;
     assert.ok(withSkill.length >= 1 && withSkill.every((f) => name(f, iteration, 'with')), `${id}: "with skill" cites iteration-${iteration} with-skill runs of this eval`);
     const js = withSkill.map(read);
     assert.equal(r[at['With skill']], span(js.map(usd), ' USD'), `${id}: the with-skill cost is total.costUsd of ${withSkill.join(', ')}`);
@@ -198,7 +200,13 @@ const checkCostTable = (text, read = readEvidence, expectations = expectationCou
   assert.equal(caveat[2], `${usd(build)} USD`, "the update caveat: the build's cost is total.costUsd of the build profile");
   assert.equal(caveat[3], (orchestratorOf(update).medianContext / 1000).toFixed(1), 'the update caveat: the median context is the orchestrator medianContext of the update profile');
   assert.equal(caveat[4], (orchestratorOf(build).medianContext / 1000).toFixed(1), "the update caveat: the build's median context is the orchestrator medianContext of the build profile");
-  // P14.3: the committed-map caveat names the update, the build it updates, and the figures of both profiles
+  // BUG-147-1t1: the committed-map caveat gives the max build's figures against the balanced update of the same commit
+  const [run6, run7] = [selfRows[4], selfRows[5]].map((r) => read(citations(r[at.Evidence])['with skill'][0]));
+  const maxCaveat = flat.match(/\(run 7, the last `self-build` row\): it cost ([\d.]+) USD in (\d+) orchestrator turns, with every agent on Opus, against ([\d.]+) USD for the balanced update of the same commit \(run 6\)/);
+  assert.ok(maxCaveat, 'the committed-map caveat: the max build against the balanced update');
+  assert.deepEqual(maxCaveat.slice(1), [usd(run7), String(orchestratorOf(run7).turns), usd(run6)], 'the committed-map caveat: the run 7 and run 6 figures are those of their profiles');
+  assert.ok(run7.byModel.every((m) => /opus/.test(m.model)), 'the committed-map caveat: every agent of run 7 ran on Opus');
+  // P14.3: the update caveat names the update, the build it updates, and the figures of both profiles
   const [fresh, committed] = [selfRows[2], selfRows[3]].map((r) => read(citations(r[at.Evidence])['with skill'][0]));
   const committedCaveat = flat.match(/the build made at commit `([0-9a-f]{7,})` \(the run 4 row, the third `self-build` row, ([\d.]+ USD) in (\d+) orchestrator turns\), run at `([0-9a-f]{7,})`: it cost ([\d.]+ USD) in (\d+) orchestrator turns, and its orchestrator's median context was ([\d.]+) K tokens, against ([\d.]+) K for the build/);
   assert.ok(committedCaveat, 'the committed-map caveat: the build, its commit, and the cost, turns and median context of the update against the build');
@@ -208,7 +216,7 @@ const checkCostTable = (text, read = readEvidence, expectations = expectationCou
   assert.equal(committedCaveat[6], String(orchestratorOf(committed).turns), 'the committed-map caveat: the update turns are the orchestrator row of the committed-map profile');
   assert.equal(committedCaveat[7], (orchestratorOf(committed).medianContext / 1000).toFixed(1), 'the committed-map caveat: the update median context is the orchestrator medianContext of the committed-map profile');
   assert.equal(committedCaveat[8], (orchestratorOf(fresh).medianContext / 1000).toFixed(1), "the committed-map caveat: the build's median context is the orchestrator medianContext of the run 4 profile");
-  assert.ok(flat.includes('is an update, not a fresh build'), 'the committed-map caveat says the committed map is an update, not a fresh build');
+  assert.ok(flat.includes('is a fresh build, not an update'), 'the committed-map caveat says the committed map is a fresh build, not an update');
   // the rate table every cited profile was priced at is the date the README states
   const date = text.match(/rate table dated (\d{4}-\d{2}-\d{2})/)?.[1];
   assert.ok(date, 'the README states the date of the rate table');
@@ -471,33 +479,34 @@ test('r5 the README checks fail on a missing or altered command row, a tampered 
   const grown = readCommittedModel();
   grown.nodes.push({ id: 'extra' });
   assert.throws(() => checkDeliversAndMethod(text, undefined, grown), /Nodes count is the committed model's/);
-  assert.throws(() => checkDeliversAndMethod(swap('`iteration-3/self-with-skill-5.json`', '`iteration-2/self-with-skill-4.json`')), /committed map's profile/);
+  assert.throws(() => checkDeliversAndMethod(swap('`iteration-3/self-with-skill-7.json`', '`iteration-2/self-with-skill-4.json`')), /committed map's profile/);
   // P9.7: the update row, its caveat; BF2.2: the committed-map row and the commit it was built at
   const update = row(/^\| self-build update /);
   assert.throws(() => checkCostTable(swap(update, update.replace(/\| \d+ \| /, '| 12 | '))), /self-build update.*turns are/);
-  const committedRow = row(/^\| self-build update \(.*, the committed map \|/);
+  const committedRow = row(/^\| self-build \(.*, the committed map \|/);
   assert.throws(() => checkCostTable(swap(committedRow, committedRow.replace(', the committed map', ''))), /last self-build row is the committed map/);
   assert.throws(() => checkCostTable(swap(update, update.replace('self-build update', 'self-build'))), /the build, its update, the fresh build/);
   assert.throws(() => checkCostTable(swap(committedRow, committedRow.replace(/\| \d+ \| /, '| 17 | '))), /self-build.*turns are/);
   // P14.2: the mark moved with the update: run 4's row carrying it again makes two committed-map rows, and the committed row's profile is iteration 3's
   const run4Row = row(/^\| self-build \(balanced, no issues\) \| 1\.65 USD /);
   assert.throws(() => checkCostTable(swap(run4Row, run4Row.replace('no issues)', 'no issues), the committed map'))), /last self-build row is the committed map/);
-  assert.throws(() => checkCostTable(swap(committedRow, committedRow.replace('iteration-3/self-with-skill-5.json', 'iteration-2/self-with-skill-4.json'))), /cites iteration-3 with-skill runs/);
+  assert.throws(() => checkCostTable(swap(committedRow, committedRow.replace('iteration-3/self-with-skill-7.json', 'iteration-2/self-with-skill-4.json'))), /cites iteration-3 with-skill runs/);
   assert.throws(() => checkCostTable(swap(`${update}\n`, '')), /the build, its update, the fresh build/);
   assert.throws(() => checkCostTable(swap('context was 47.3 K', 'context was 54.6 K')), /median context is the orchestrator medianContext of the update/);
   assert.throws(() => checkCostTable(swap('against 46.4 K for the build', 'against 57.6 K for the build')), /build's median context/);
   assert.throws(() => checkCostTable(swap("against the build's 1.00 USD", "against the build's 1.11 USD")), /build's cost/);
-  assert.throws(() => checkDeliversAndMethod(swap('at commit `549c3c3`', 'at commit `8174e41`')), /committed model records commit 8174e41/);
+  assert.throws(() => checkDeliversAndMethod(swap('at commit `8b60510`, after', 'at commit `8174e41`, after')), /committed model records commit 8174e41/);
   // P14.3: the committed-map caveat against its profiles
   assert.throws(() => checkCostTable(swap('cost 0.92 USD in 11 orchestrator turns', 'cost 0.93 USD in 11 orchestrator turns')), /update cost is total\.costUsd/);
   assert.throws(() => checkCostTable(swap('0.92 USD in 11 orchestrator turns, and', '0.92 USD in 12 orchestrator turns, and')), /update turns are/);
   assert.throws(() => checkCostTable(swap('was 43.7 K tokens', 'was 47.3 K tokens')), /update median context/);
   assert.throws(() => checkCostTable(swap('against 55.2 K for the build', 'against 46.4 K for the build')), /build's median context is the orchestrator medianContext of the run 4/);
   assert.throws(() => checkCostTable(swap('1.65 USD in 16 orchestrator turns)', '1.65 USD in 15 orchestrator turns)')), /build's turns are/);
-  assert.throws(() => checkCostTable(swap('is an update, not a fresh build', 'is a fresh build')), /committed-map caveat/);
+  assert.throws(() => checkCostTable(swap('is a fresh build, not an update', 'is an update')), /committed-map caveat/);
+  assert.throws(() => checkCostTable(swap('it cost 4.49 USD in 7', 'it cost 4.48 USD in 7')), /run 7 and run 6 figures/);
   // BF2.2: the build wording and the update wording both name the commit; neither wording, no commit
-  checkDeliversAndMethod(swap('updated with `/archmap:update` at commit', 'built with `/archmap:build` at commit'));
-  assert.throws(() => checkDeliversAndMethod(swap('updated with `/archmap:update` at commit', 'made at commit')), /names the commit the committed map was built or updated at/);
+  checkDeliversAndMethod(swap('built with `/archmap:build` at commit', 'updated with `/archmap:update` at commit'));
+  assert.throws(() => checkDeliversAndMethod(swap('built with `/archmap:build` at commit', 'made at commit')), /names the commit the committed map was built or updated at/);
 });
 
 test('r6 docs/roadmap.md closes the v1.1 item with a close date and an evidence paragraph, keeps the benchmark item, and the README names the four new kinds and links it', () => {
@@ -706,4 +715,41 @@ test('r13 laying out the committed model seeded with the committed layout reprod
   const [first] = Object.keys(moved.graph.nodes);
   moved.graph.nodes[first].x += 1000;
   await assert.rejects(() => checkCommittedLayoutIsCurrent(`${JSON.stringify(moved, null, 2)}\n`), /re-run it and commit/);
+});
+
+// --- r14: the committed self-map names the project and its public repository (BUG-145-1t1, BUG-146-1t1), at a
+// commit of this history that is not older than the v1.4.0 release (BUG-147-1t1).
+const V140 = '52dec83c32498c1787f740138e0e29ff7770b70a';
+const git = (...args) => spawnSync('git', args, { cwd: ROOT, encoding: 'utf8' });
+const isAncestor = (a, b) => git('merge-base', '--is-ancestor', a, b).status === 0;
+const checkSelfMapCommit = (commit) => {
+  assert.match(commit, /^[0-9a-f]{40}$/, 'the self-map records a full commit');
+  assert.ok(isAncestor(commit, 'HEAD'), `the self-map commit ${commit} is an ancestor of HEAD`);
+  assert.ok(isAncestor(V140, commit), `the self-map commit ${commit} is not older than v1.4.0`);
+};
+const REPO_URL = 'https://github.com/AleksandarBisevac/claude-archmap';
+const checkSelfMapIdentity = (model, html) => {
+  assert.equal(model.meta.project, 'archmap', 'the self-map names its project archmap');
+  assert.equal(model.meta.repoUrl, REPO_URL, 'the self-map links its evidence to the public repository');
+  assert.match(html, /<title>archmap · architecture map<\/title>/, 'the committed viewer title names archmap');
+  assert.ok(html.includes(REPO_URL), 'the committed viewer is rendered from the model that carries repoUrl');
+  const overlay = html.match(/<script\b[^>]*id="archmap-issues"[^>]*>([\s\S]*?)<\/script>/)?.[1].trim() ?? '';
+  assert.ok(['', 'null'].includes(overlay), 'the committed viewer carries no issues overlay');
+};
+
+test('r14 the committed self-map has project archmap and the GitHub repoUrl, and its viewer is rendered from it without an issues overlay', () => {
+  const model = readCommittedModel();
+  const html = readFileSync(join(ROOT, VIEWER), 'utf8');
+  checkSelfMapIdentity(model, html);
+  assert.ok(!model.entities.some((e) => /^sqlite_/i.test(e.name)), 'BUG-154-n05: the catalogue of SQLite is no entity of archmap');
+  assert.throws(() => checkSelfMapIdentity({ ...model, meta: { ...model.meta, project: 'repo' } }, html), /names its project archmap/);
+  assert.throws(() => checkSelfMapIdentity({ ...model, meta: { ...model.meta, repoUrl: undefined } }, html), /links its evidence/);
+  assert.throws(() => checkSelfMapIdentity(model, `${html}<script type="application/json" id="archmap-issues">{"issues":[]}</script>`), /no issues overlay/);
+});
+
+test('r15 the committed self-map commit is an ancestor of HEAD and not older than v1.4.0; the 1.1.0 commit fails the check', (t) => {
+  // a shallow clone (a CI checkout of depth 1) or an export without .git holds no history to ask
+  if (git('rev-parse', '--is-shallow-repository').stdout.trim() !== 'false') return t.skip('needs the full git history');
+  checkSelfMapCommit(readCommittedModel().meta.commit);
+  assert.throws(() => checkSelfMapCommit('549c3c35bb9e0815db4fc2c67b98d8d6b2f3598f'), /not older than v1\.4\.0/);
 });

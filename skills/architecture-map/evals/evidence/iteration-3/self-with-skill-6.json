@@ -1,0 +1,109 @@
+{
+  "rates": {
+    "date": "2026-10-31",
+    "perMillion": {
+      "claude-fable-5-1": {
+        "input": 10,
+        "output": 50,
+        "cacheRead": 0.25,
+        "cacheWrite": 12.5
+      },
+      "claude-opus-5-5": {
+        "input": 4,
+        "output": 20,
+        "cacheRead": 0.2,
+        "cacheWrite": 5
+      },
+      "claude-sonnet-5-5": {
+        "input": 2,
+        "output": 10,
+        "cacheRead": 0.1,
+        "cacheWrite": 2.5
+      },
+      "claude-haiku-5-5": {
+        "input": 0.1,
+        "output": 0.5,
+        "cacheRead": 0.01,
+        "cacheWrite": 0.125
+      }
+    }
+  },
+  "basis": {
+    "byModel": "result-event",
+    "byAgentOutput": "stream-lower-bound"
+  },
+  "byModel": [
+    {
+      "model": "claude-opus-5-5",
+      "turns": 7,
+      "input": 20,
+      "output": 4849,
+      "cacheRead": 324275,
+      "cacheWrite": 54211,
+      "costUsd": 0.43297
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "turns": 53,
+      "input": 106,
+      "output": 24940,
+      "cacheRead": 568508,
+      "cacheWrite": 166974,
+      "costUsd": 0.723898
+    }
+  ],
+  "byAgent": [
+    {
+      "agent": "orchestrator",
+      "turns": 7,
+      "input": 20,
+      "output": 111,
+      "cacheRead": 324275,
+      "cacheWrite": 54211,
+      "medianContext": 58248,
+      "maxContext": 66119,
+      "costUsd": 0.33821
+    },
+    {
+      "agent": "archmap:archmap-explorer",
+      "turns": 46,
+      "input": 92,
+      "output": 912,
+      "cacheRead": 474117,
+      "cacheWrite": 140857,
+      "medianContext": 13481,
+      "maxContext": 23682,
+      "costUsd": 0.408858
+    },
+    {
+      "agent": "archmap:archmap-synthesizer",
+      "turns": 7,
+      "input": 14,
+      "output": 74,
+      "cacheRead": 94391,
+      "cacheWrite": 26117,
+      "medianContext": 17756,
+      "maxContext": 26119,
+      "costUsd": 0.0755
+    }
+  ],
+  "total": {
+    "turns": 60,
+    "input": 126,
+    "output": 29789,
+    "cacheRead": 892783,
+    "cacheWrite": 221185,
+    "costUsd": 1.156868
+  },
+  "reconciliation": {
+    "files": [
+      {
+        "file": "self-with-skill-6.jsonl",
+        "resultEvents": 1,
+        "matchesModelUsage": true,
+        "mismatches": []
+      }
+    ],
+    "matchesModelUsage": true
+  }
+}

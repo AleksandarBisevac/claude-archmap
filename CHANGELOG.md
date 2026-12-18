@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The committed map of this repository is rebuilt with `/archmap:build --profile max` at commit `8b60510`: 114 nodes, 119 edges, 6 entities, 7 sequences and 10 views. It names its project archmap and links its evidence to the source on GitHub (BUG-145-1t1, BUG-146-1t1, BUG-147-1t1).
+
+### Fixed
+
+- A query of a database's own catalogue (`sqlite_master`, `information_schema`, `pg_catalog` and the like) is no longer mapped as a table of the project: the merge makes no entity and no access row from it (BUG-154-n05).
+
 ## [1.4.0] - 2026-12-17
 
 ### Added

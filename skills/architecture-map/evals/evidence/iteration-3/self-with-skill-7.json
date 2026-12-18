@@ -1,0 +1,100 @@
+{
+  "rates": {
+    "date": "2026-10-31",
+    "perMillion": {
+      "claude-fable-5-1": {
+        "input": 10,
+        "output": 50,
+        "cacheRead": 0.25,
+        "cacheWrite": 12.5
+      },
+      "claude-opus-5-5": {
+        "input": 4,
+        "output": 20,
+        "cacheRead": 0.2,
+        "cacheWrite": 5
+      },
+      "claude-sonnet-5-5": {
+        "input": 2,
+        "output": 10,
+        "cacheRead": 0.1,
+        "cacheWrite": 2.5
+      },
+      "claude-haiku-5-5": {
+        "input": 0.1,
+        "output": 0.5,
+        "cacheRead": 0.01,
+        "cacheWrite": 0.125
+      }
+    }
+  },
+  "basis": {
+    "byModel": "result-event",
+    "byAgentOutput": "stream-lower-bound"
+  },
+  "byModel": [
+    {
+      "model": "claude-opus-5-5",
+      "turns": 62,
+      "input": 130,
+      "output": 80809,
+      "cacheRead": 1650780,
+      "cacheWrite": 508660,
+      "costUsd": 4.490156
+    }
+  ],
+  "byAgent": [
+    {
+      "agent": "orchestrator",
+      "turns": 7,
+      "input": 20,
+      "output": 114,
+      "cacheRead": 322215,
+      "cacheWrite": 52644,
+      "medianContext": 58156,
+      "maxContext": 64552,
+      "costUsd": 0.330023
+    },
+    {
+      "agent": "archmap:archmap-explorer",
+      "turns": 49,
+      "input": 98,
+      "output": 503,
+      "cacheRead": 1118132,
+      "cacheWrite": 367747,
+      "medianContext": 19046,
+      "maxContext": 80342,
+      "costUsd": 2.072813
+    },
+    {
+      "agent": "archmap:archmap-synthesizer",
+      "turns": 6,
+      "input": 12,
+      "output": 72,
+      "cacheRead": 210433,
+      "cacheWrite": 88269,
+      "medianContext": 52310,
+      "maxContext": 88271,
+      "costUsd": 0.48492
+    }
+  ],
+  "total": {
+    "turns": 62,
+    "input": 130,
+    "output": 80809,
+    "cacheRead": 1650780,
+    "cacheWrite": 508660,
+    "costUsd": 4.490156
+  },
+  "reconciliation": {
+    "files": [
+      {
+        "file": "self-with-skill-7.jsonl",
+        "resultEvents": 1,
+        "matchesModelUsage": true,
+        "mismatches": []
+      }
+    ],
+    "matchesModelUsage": true
+  }
+}
