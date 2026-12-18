@@ -27,9 +27,10 @@
 // entities, relations and queue edges are made by script. The orchestrating session never holds or cuts JSON.
 // Files come from `git ls-files -co --exclude-standard`; DB files are only listed, never opened.
 // Stack extractors are plug-ins in scripts/lib/prescan/stacks/*.mjs (default export: one extractor
-// or an array), each { id, detect(inventory) -> bool, scans?(inventory) -> bool, extract(files, read) -> fragment }.
+// or an array), each { id, detect(inventory) -> bool, scans?(inventory) -> bool, coveredBy?, extract(files, read) -> fragment }.
 // `detect` names the stack; `scans` runs the extractor without naming it (the node scanners run on any repo that
-// holds .ts or .js code, whatever an area's stack label says).
+// holds .ts or .js code, whatever an area's stack label says; the sql scanner runs on any repo that holds a .sql file,
+// unless the plug-in named by its `coveredBy` (python, which reads .sql files itself) runs).
 // The code it scans is never executed. Output is sorted and carries no timestamps, so two runs
 // over the same tree are byte-identical. Exit 0 ok, 2 usage or unreadable repo.
 // Node >= 18, ESM, zero npm dependencies.
@@ -153,7 +154,9 @@ export async function prescan(repoDir, { scope = '', extractors } = {}) {
   const scopeCut = sc ? sc.length + 1 : 0;
   const codeInv = { ...inv, files: repoStackFiles(inv.files.map((f) => f.slice(scopeCut))).map((f) => (sc ? `${sc}/${f}` : f)) };
   const detected = plugins.filter((p) => p.detect(p.id in STACK_FILE ? codeInv : inv));
-  const active = plugins.filter((p) => detected.includes(p) || (typeof p.scans === 'function' && p.scans(inv)));
+  const ran = (p) => detected.includes(p) || (typeof p.scans === 'function' && p.scans(inv));
+  // `coveredBy`: a plug-in another one already does the work of (sql.mjs: python reads the .sql files itself) stays out beside it
+  const active = plugins.filter((p) => ran(p) && !(p.coveredBy && plugins.some((o) => o.id === p.coveredBy && ran(o))));
   const stacks = [...new Set([...detectStacks(codeInv.files, inv.read), ...detected.map((p) => p.id)])].sort(byCodeUnit);
 
   // Partition relative to the scope directory, then put the scope prefix back on the globs.
@@ -274,6 +277,7 @@ export function areaExtracts(out) {
   const py = x.python ?? {};
   const nb = x['node-backend'] ?? {};
   const ts = x['ts-frontend'] ?? {};
+  const sql = x.sql ?? {};
   const gen = x.generic ?? {};
   const slices = new Map(
     out.areas.map((a) => [
@@ -312,7 +316,7 @@ export function areaExtracts(out) {
   for (const m of py.migrations ?? []) put(m, 'migrations', `${m.revision} ${m.direction} ${m.op} ${m.table ?? '-'} ${at(m).path}:${firstLine(m)}`);
   // SQL in string literals (python strings, js/ts template literals): one row per statement, table and op; a CREATE
   // TABLE with columns is also a declared table, so merge makes its entity with fields like any ORM model
-  for (const t of [...(py.sqlTables ?? []), ...(nb.sqlTables ?? [])]) {
+  for (const t of [...(py.sqlTables ?? []), ...(nb.sqlTables ?? []), ...(sql.sqlTables ?? [])]) {
     put(t, 'sqlTables', `${t.table} ${t.op} ${at(t).path}:${firstLine(t)}`);
     if (t.op === 'ddl' && Array.isArray(t.columns)) {
       put(t, 'tables', { name: t.table, table: t.table, orm: 'sql', fields: t.columns.map(fieldStr), ...where(t), lines: at(t).lines });

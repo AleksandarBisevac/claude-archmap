@@ -42866,16 +42866,20 @@
             "severity": "low",
             "file": "tests/examples.test.mjs:43",
             "issue": "ex4 is marked `todo`, so the gate is green while the clause it asserts is false. A green recorded gate (runId 2026-12-18T17:34:58Z.32f59b) therefore says nothing about the 'self-map unchanged' requirement. Nothing fails if BUG-158-n05 stays open.",
-            "resolution": "Make BUG-158-n05 a fix task that must finish before phase sign-off, and un-todo ex4 in that task. The writer logged BUG-158-n05, BUG-159-n05 and BUG-160-n05 with no fix tasks yet, which findings.md does not accept as resolved.",
-            "fixTask": "P23.14-n05"
+            "resolution": "fixed in P23.14-n05 (6632b01ac901): Make BUG-158-n05 a fix task that must finish before phase sign-off, and un-todo ex4 in that task. The writer logged BUG-158-n05, BUG-159-n05 and BUG-160-n05 with no fix tasks yet, which findings.md does not accept as resolved.",
+            "fixTask": "P23.14-n05",
+            "commit": "6632b01ac901",
+            "status": "fixed"
           },
           {
             "id": "P23-R13",
             "severity": "low",
             "file": "examples/bookshop (src/**, db/migrations/**)",
             "issue": "The writer's own claim says the app has not been type-checked and its SQL has not been run, and that nothing executes it. The readability and correctness of the demo are unverified by any command. I read services/orders.service.ts, payments.service.ts, handlers.ts, payment-provider.ts and 002_orders.sql. They are consistent with each other: `customerEmail` is selected at orders.repository.ts:48, foreign keys point at declared tables, and the OutOfStock rollback path is sound. I found no defect.",
-            "resolution": "Optional: one throwaway typecheck outside the repository before the demo ships. Not a blocker.",
-            "fixTask": "P23.14-n05"
+            "resolution": "fixed in P23.14-n05 (6632b01ac901): Optional: one throwaway typecheck outside the repository before the demo ships. Not a blocker.",
+            "fixTask": "P23.14-n05",
+            "commit": "6632b01ac901",
+            "status": "fixed"
           },
           {
             "id": "P23-R14",
@@ -42890,16 +42894,20 @@
             "severity": "med",
             "file": "tests/examples.test.mjs:52-61",
             "issue": "contradicts task clause: \"prescan already skips examples/ as test data, so the self-map does not change; assert that.\" The premise is false. scripts/lib/prescan/inventory.mjs:73-77 skips `examples` only below a tests, test, __tests__ or fixtures directory (pc18 in tests/prescan-core.test.mjs:657 pins this), so examples/bookshop would be inventoried as product code. The diff therefore does not deliver the fourth tests.add entry, \"prescan's inventory of this repository skips examples/bookshop as test data\". The assertion sits in ex4 as a `todo`. I ran `node --test tests/examples.test.mjs`: pass 4, fail 0, todo 1, and ex4 fails on the 30 bookshop files in the inventory. A failing todo test does not fail `node --test`, so the recorded gate is green while the clause is unmet. The next `/archmap:build` will pull the example into the self-map. Only ex5's text check on the committed files would then turn red.",
-            "resolution": "Settle BUG-158-n05 with the owner, because it changes a released skip rule, adds a public option or moves the app. Then land the fix task. For a root-only skip that means `inventory.mjs` plus a check of pc18, and a changelog entry. Remove the `todo` marker from ex4 in the same task. Until then the task is not done, and a green gate must not be read as the clause delivered.",
-            "fixTask": "P23.14-n05"
+            "resolution": "fixed in P23.14-n05 (6632b01ac901): Settle BUG-158-n05 with the owner, because it changes a released skip rule, adds a public option or moves the app. Then land the fix task. For a root-only skip that means `inventory.mjs` plus a check of pc18, and a changelog entry. Remove the `todo` marker from ex4 in the same task. Until then the task is not done, and a green gate must not be read as the clause delivered.",
+            "fixTask": "P23.14-n05",
+            "commit": "6632b01ac901",
+            "status": "fixed"
           },
           {
             "id": "P23-R16",
             "severity": "low",
             "file": "tests/examples.test.mjs:15-39",
             "issue": "The task's `testsAdded` entry carries no case id, so the drive cannot bind ex1 to ex5 to it. The tests also read files only, so ex1 to ex3 and ex5 check static properties and do not exercise prescan. ex5 is the only guard on the self-map and covers only the committed files. Nothing guards a rebuilt map while BUG-158-n05 is open.",
-            "resolution": "When BUG-158-n05 is fixed, file the case ids against the entries. ex4, without its todo, then covers the rebuilt-map outcome.",
-            "fixTask": "P23.14-n05"
+            "resolution": "fixed in P23.14-n05 (6632b01ac901): When BUG-158-n05 is fixed, file the case ids against the entries. ex4, without its todo, then covers the rebuilt-map outcome.",
+            "fixTask": "P23.14-n05",
+            "commit": "6632b01ac901",
+            "status": "fixed"
           },
           {
             "id": "P23-R17",
@@ -42987,7 +42995,7 @@
             "resolution": "Pin the ts-web fixture's extract to a snapshot or a count per kind, or rely on the golden suite and say so in the case title."
           }
         ],
-        "outcome": "[findings: 28 - 0 high, 3 med, 25 low; 4 with a recorded fix commit]"
+        "outcome": "[findings: 28 - 0 high, 3 med, 25 low; 8 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -46679,7 +46687,7 @@
         {
           "id": "P23.12-n05",
           "title": "Fix BUG-159-n05: tables in .sql migrations are extracted in a repository without Python",
-          "status": "pending",
+          "status": "in_progress",
           "description": "Plain SQL DDL (CREATE TABLE, columns, PRIMARY KEY, REFERENCES and FOREIGN KEY) in .sql files must be extracted whatever the repository's languages, not only when the python extractor is active. Factor the SQL DDL reading out of the python extractor into a language-neutral extractor that runs whenever a .sql file is inventoried, with the same output shape, so a TypeScript or Go service with SQL migrations gets tables, columns and foreign keys. Python repositories keep exactly their current extract (golden outputs unchanged). Use tests/fixtures/repos/bookshop as the TypeScript case once P23.6-n05 has moved it there.",
           "files": [
             "scripts/lib/prescan",
@@ -46706,14 +46714,14 @@
           "dependsOn": [
             "P23.14-n05"
           ],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-18T19:18:11Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -46753,13 +46761,340 @@
               "at": "2026-12-18T17:50:25Z",
               "text": "its section names the committed model as a file; this task does not rebuild or rename it",
               "waives": "docs/design.md"
+            },
+            {
+              "at": "2026-12-18T19:18:13Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-18T19:18:11Z over scope 3194245f944f"
+            },
+            {
+              "at": "2026-12-18T19:23:48Z",
+              "text": "writer session 775c9ba1-4cac-4b08-ab78-23dd0b188ac0 round 0: total_cost_usd=0.5703689000000001 (from its own result; stream P23.12-n05.writer.20261218T191815Z.62583.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T19:27:54Z",
+              "text": "drive mark: measured for the start of 2026-12-18T19:18:11Z: \"2026-12-18T19:27:52Z.02f851:sha256-1df09d45034b86baf478c53baa0b0303\""
+            },
+            {
+              "at": "2026-12-18T19:27:57Z",
+              "text": "drive mark: measured for the start of 2026-12-18T19:18:11Z: \"2026-12-18T19:27:56Z.9016b8:sha256-40eeb6dd7f68709de2ed330ce3002382\""
+            },
+            {
+              "at": "2026-12-18T19:28:02Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-18T19:18:11Z over round {\"at\":\"2026-12-18T19:28:00Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-18T19:28:35Z",
+              "text": "reviewer session 60a8a1f6-ac28-4977-8618-fea93877af43 round 0: total_cost_usd=0.159154 (from its own result; stream P23.12-n05.reviewer.20261218T192804Z.41922.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
             }
           ],
           "bugId": "BUG-159-n05",
           "fixes": [
             "P23-R14",
             "P23-R17"
-          ]
+          ],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.12-n05.20261218T191811Z.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-18T19:18:14Z"
+              },
+              {
+                "basis": "durationMs in session record P23.12-n05.20261218T191811Z.0.jsonl",
+                "kind": "writer",
+                "ms": 330927,
+                "round": 1,
+                "startedAt": "2026-12-18T19:18:15Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T19:23:50Z",
+                "ms": 405,
+                "basis": "selectionMs in run 2026-12-18T19:27:52Z.02f851's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T19:27:52Z.02f851"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T19:23:51Z",
+                "ms": 241251,
+                "basis": "durationMs in run 2026-12-18T19:27:52Z.02f851's record (run-test-gate --record)",
+                "runId": "2026-12-18T19:27:52Z.02f851"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> start of run 2026-12-18T19:27:52Z.02f851",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T19:23:50Z"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.12-n05.20261218T191811Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-18T19:28:03Z"
+              },
+              {
+                "basis": "durationMs in session record P23.12-n05.20261218T191811Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 28517,
+                "round": 1,
+                "startedAt": "2026-12-18T19:28:04Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-18T19:18:11Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-18T19:18:11Z",
+            "dirtyPaths": 2,
+            "record": "71f2e3514b535227dd557a0fb02c168a"
+          },
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261218T191811Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "775c9ba1-4cac-4b08-ab78-23dd0b188ac0",
+              "record": ".claude/state/sessions/drive/P23.12-n05.20261218T191811Z.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.5703689000000001,
+              "stream": ".claude/state/sessions/P23.12-n05.writer.20261218T191815Z.62583.jsonl",
+              "head": "6632b01ac901b582961131f3126ccf6e76c32e42",
+              "startedAt": "2026-12-18T19:18:15Z",
+              "ms": 330927
+            },
+            {
+              "role": "reviewer",
+              "start": "20261218T191811Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "60a8a1f6-ac28-4977-8618-fea93877af43",
+              "record": ".claude/state/sessions/drive/P23.12-n05.20261218T191811Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.159154,
+              "stream": ".claude/state/sessions/P23.12-n05.reviewer.20261218T192804Z.41922.jsonl",
+              "head": "6632b01ac901b582961131f3126ccf6e76c32e42",
+              "startedAt": "2026-12-18T19:28:04Z",
+              "ms": 28517
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-18T19:27:56Z.9016b8",
+            "status": "passed",
+            "durationMs": 124,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no command ran, so nothing here counted a check",
+              "treeMutated": null,
+              "treeBasis": "no command ran, so the tree was not bracketed",
+              "coverage": null,
+              "coverageBasis": "no command ran, so no runner named a path here; the run named above is where that question was asked"
+            },
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:c041282b9176cfcbda823d82166e58b50741fac86ff1e2cd49c1aaa4b2410c96",
+            "verdictSource": "reused",
+            "reusedFrom": {
+              "runId": "2026-12-18T19:27:52Z.02f851",
+              "ts": "2026-12-18T19:27:52Z",
+              "status": "passed"
+            },
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+            "selectionMs": 0,
+            "at": "2026-12-18T19:27:56Z",
+            "machine": "this run had the machine to itself",
+            "repeatedRun": {
+              "runId": "2026-12-18T19:27:52Z.02f851",
+              "startedAt": "2026-12-18T19:23:51Z",
+              "durationMs": 241251,
+              "selectionMs": 405,
+              "status": "passed",
+              "failed": [],
+              "reuseKey": "1:sha256:c041282b9176cfcbda823d82166e58b50741fac86ff1e2cd49c1aaa4b2410c96",
+              "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+              "gateSource": "task",
+              "banners": [
+                "NO OVERLAP WITH THIS WORK"
+              ],
+              "machine": "this run had the machine to itself",
+              "launch": "2026-12-18T19:23:50Z-e3199338",
+              "gateReach": {
+                "gaps": [
+                  {
+                    "path": "scripts/lib/prescan",
+                    "why": "not asked: the affected-test derivation gave no answer for it, so nothing says a suite the gate runs reaches it",
+                    "suites": []
+                  },
+                  {
+                    "path": "scripts/prescan.mjs",
+                    "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                    "suites": [
+                      "tests/fixtures/e2e/fragments/books.json",
+                      "tests/fixtures/e2e/fragments/express.json",
+                      "tests/fixtures/e2e/fragments/queues.json",
+                      "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                      "tests/fixtures/e2e/pipeline/fragments/root.json",
+                      "tests/fixtures/e2e/pipeline/fragments/src.json",
+                      "tests/fixtures/e2e/synth.json",
+                      "tests/fixtures/e2e/update/books.json"
+                    ]
+                  },
+                  {
+                    "path": "tests/prescan-core.test.mjs",
+                    "why": "the affected-test derivation cannot say which suite reaches it",
+                    "suites": [],
+                    "cause": "unrecognised: no arm reads tests/prescan-core.test.mjs - no related listing answered for it, and it is not P [truncated]"
+                  },
+                  {
+                    "path": "tests/prescan-sql.test.mjs",
+                    "why": "the affected-test derivation cannot say which suite reaches it",
+                    "suites": [],
+                    "cause": "unrecognised: no arm reads tests/prescan-sql.test.mjs - no related listing answered for it, and it is not Py [truncated]"
+                  },
+                  {
+                    "path": "examples/bookshop/src/clients/payment-provider.ts",
+                    "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                    "suites": [
+                      "tests/fixtures/e2e/fragments/books.json",
+                      "tests/fixtures/e2e/fragments/express.json",
+                      "tests/fixtures/e2e/fragments/queues.json",
+                      "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                      "tests/fixtures/e2e/pipeline/fragments/root.json",
+                      "tests/fixtures/e2e/pipeline/fragments/src.json",
+                      "tests/fixtures/e2e/synth.json",
+                      "tests/fixtures/e2e/update/books.json"
+                    ]
+                  }
+                ]
+              },
+              "observations": {
+                "ranTotal": null,
+                "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+                "treeMutated": [],
+                "treeBasis": "git described the tree before and after",
+                "coverage": [],
+                "coverageBasis": "the runner named 166 path(s); the work under test declares 5 file(s); 2 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 156 more; declared but not named by the run: examples/bookshop/src/clients/payment-provider.ts, scripts/lib/prescan, scripts/prescan.mjs, tests/prescan-core.test.mjs, tests/prescan-sql.test.mjs; breadth: the run named 17 suite path(s) and this task declares 5 file(s), and 17 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/bench/layout.bench.mjs, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json and 12 more) - this gate asks more than the task changed; that is reported, not refused"
+              },
+              "recorderHeld": true,
+              "via": "cli",
+              "attempt": 1,
+              "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+              "at": "2026-12-18T19:27:52Z",
+              "testedState": {
+                "head": "6632b01",
+                "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+                "scopeDigest": "sha256:a1d9668aaef408ac3859a6cd20dc37b923fd93f0a7ad446a5b319f89e5f02adc",
+                "scopeBasis": "24 declared file(s); 23 read, 1 missing",
+                "scopeListDigest": "sha256:8b85e9727aeee30a561b4b6f3521994f9fb995a53307a4adc2df4c7efaf167d4",
+                "dirtyDigest": "sha256:cc55206062a6ba439046c3bcc79fb486d97ef0e67dcf18c73d0d9808b8fcfaed",
+                "dirtyBasis": "git described the tree before the run; 7 dirty path(s)"
+              },
+              "steps": [
+                {
+                  "name": "test",
+                  "exit": 0,
+                  "ran": null,
+                  "measured": "not-knowable",
+                  "durationMs": 241192,
+                  "suiteReader": "none",
+                  "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+                }
+              ]
+            },
+            "sharedWithRepeated": [
+              "banners",
+              "gateReach",
+              "steps"
+            ],
+            "replacedLaunches": [
+              {
+                "runId": "2026-12-18T19:27:52Z.02f851",
+                "launch": "2026-12-18T19:23:50Z-e3199338",
+                "status": "passed",
+                "at": "2026-12-18T19:27:52Z"
+              }
+            ]
+          },
+          "testEvidence": {
+            "runId": "2026-12-18T19:27:56Z.9016b8",
+            "status": "passed",
+            "at": "2026-12-18T19:27:56Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-18T19:18:11Z",
+            "round": 1,
+            "at": "2026-12-18T19:28:00Z",
+            "scopeDigest": "sha256:a1d9668aaef408ac3859a6cd20dc37b923fd93f0a7ad446a5b319f89e5f02adc",
+            "scope": [
+              "scripts/lib/prescan",
+              "scripts/prescan.mjs",
+              "tests/prescan-core.test.mjs",
+              "tests/prescan-sql.test.mjs",
+              "examples/bookshop/src/clients/payment-provider.ts"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches scripts/lib/prescan/python.mjs, scripts/lib/prescan/sql.mjs, scripts/lib/prescan/stacks/sql.mjs, scripts/prescan.mjs, tests/prescan-sql.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P23.12-n05 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [
+                "tests/prescan-sql.test.mjs: a repository with only .ts and .sql files yields the tables, columns and foreign keys of its migrations, and the python fixture's extract is byte-identical to before"
+              ],
+              "redFirst": {
+                "at": "2026-12-18T19:27:58Z",
+                "basis": "tests/prescan-sql.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+                "head": "6632b01ac901b582961131f3126ccf6e76c32e42",
+                "status": "could-not-prove"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:397c56d5aa93db5c9360e2586b2438db55d9bbcd0492fb9967c32a4a7f03d03d\",\"dirtyDigest\":\"sha256:e5812fdf93a16604cb507e09667da787f59d146c0d320e8b05e072c5aead98f4\",\"dirtyPaths\":{\"scripts/lib/prescan/python.mjs\":\"0ac2c2058be13daf\",\"scripts/lib/prescan/sql.mjs\":\"a71ab208417acfc2\",\"scripts/lib/prescan/stacks/sql.mjs\":\"3d73cc11f9b2ea6e\",\"scripts/prescan.mjs\":\"a621fa566f203bc7\",\"tests/prescan-sql.test.mjs\":\"643815d70564f58b\"},\"head\":\"6632b01\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"examples/bookshop/src/clients/payment-provider.ts\",\"scripts/lib/prescan\",\"scripts/prescan.mjs\",\"tests/prescan-core.test.mjs\",\"tests/prescan-sql.test.mjs\"],\"scopeDigest\":\"sha256:a1d9668aaef408ac3859a6cd20dc37b923fd93f0a7ad446a5b319f89e5f02adc\",\"v\":2}",
+              "writerClaim": "The fix is in, and the related suites pass: 342 tests across `prescan-*`, `merge`, `pipeline`, `examples` and `skill-discovery-refs`. I didn't run the full audit-reporter gate, as instructed. Nothing is committed.\n\n**What changed**\n- **New shared module:** `scripts/lib/prescan/sql.mjs` holds the `.sql` reading that was inside `python.mjs`, as `sqlFileRows`. It also holds a new language-neutral `sql` plug-in, with a one-line shim in `stacks/sql.mjs`.\n- **When it runs:** the plug-in uses `scans`, so it runs whenever a `.sql` file is inventoried and adds no stack label. It keeps only DDL rows (`op: 'ddl'`), with the same row shape as before. I limited it to DDL so dbt models and plain queries in non-Python repos don't turn into inferred tables.\n- **Python repos:** `python.mjs` now calls `sqlFileRows` for its `.sql` files, so its extract is unchanged. `prescan.mjs` leaves the `sql` plug-in out when python runs, through a new `coveredBy: 'python'` property. `areaExtracts` also reads `sql.sqlTables`, so those rows reach the slices that `merge.mjs` uses.\n- **Byte checks:** I compared full prescan output before and after (from a clean checkout of the original commit) for the other fixture repos too.\n  - `python-api` and `node-api` are byte-identical.\n  - `bookshop`, `data-platform` and `mixed-platform` gain only an `extracts.sql` block. `bookshop` gets its 7 tables; the two dbt repos get an empty block.\n\n**Findings:** none to log. The declared path `examples/bookshop/src/clients/payment-provider.ts` is stale: P23.14 already moved it to `tests/fixtures/repos/bookshop/src/clients/payment-provider.ts`, and I didn't touch it.\n\n**Dependants**\n- `scripts/lib/prescan`: changed. It gains `sql.mjs` and `stacks/sql.mjs`, and `python.mjs` imports `sqlFileRows` from `sql.mjs`. The other files are untouched.\n- `docs/architecture/architecture.files.json`, `architecture.model.json` and `archmap.html` (paths into `scripts/lib/prescan` and `scripts/prescan.mjs`): still correct. They are generated records of paths that still exist. The new files will show up when the map is next rebuilt.\n- `scripts/prescan.mjs`: changed. It has the `coveredBy` filter and reads `sql.sqlTables`, and its header comment now documents `coveredBy`.\n- `tests/examples.test.mjs`, `tests/prescan-wiring.test.mjs`, `tests/skill-discovery-refs.test.mjs`: still correct. They pass unchanged; `pw4` only checks the shims for python, ts-frontend and node-backend.\n- `skills/architecture-map/references/stack-containers.md`: still correct. It only mentions the path, and the `containers` plug-in is unchanged.\n- `scripts/pipeline.mjs`, `tests/merge.test.mjs`, `tests/pipeline.test.mjs`: still correct. `merge` and `pipeline` pass unchanged. I didn't change their API.\n- `skills/architecture-map/references/discovery-generic.md`: still correct. Its path mention holds, and the prescan CLI is unchanged.\n- `scripts/lib/prescan/containers.mjs` (basename `prescan.mjs`): still correct, since the file still exists under that name.\n- `tests/prescan-core.test.mjs`: still correct. I didn't change it, and it passes. Adding `tests/prescan-sql.test.mjs` is the only test addition.\n- `tests/prescan-sql.test.mjs`: new. It has four cases:\n  - `sq1`: a `.ts`-plus-`.sql` repo.\n  - `sq2`: the `bookshop` fixture.\n  - `sq3`: the Python repo's whole result is byte-identical with and without the plug-in.\n  - `sq4`: no `.sql` file gives no `sql` extract, and a `.sql` file holding only a query gives no rows.\n- `examples/bookshop/src/clients/payment-provider.ts`: the file is gone, moved by P23.14. `tests/fixtures/repos/bookshop/src/services/payments.service.ts` imports `../clients/payment-provider.ts`, which resolves to the fixture copy, so it is still correct.\n\n{\"1\": {\"delivered\": true, \"file\": \"tests/prescan-sql.test.mjs\", \"line\": 59}}",
+              "diffPaths": [
+                "scripts/lib/prescan/python.mjs",
+                "scripts/lib/prescan/sql.mjs",
+                "scripts/lib/prescan/stacks/sql.mjs",
+                "scripts/prescan.mjs",
+                "tests/prescan-sql.test.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [
+                "tests/prescan-sql.test.mjs: a repository with only .ts and .sql files yields the tables, columns and foreign keys of its migrations, and the python fixture's extract is byte-identical to before - no case id bound (`casesAdded[0]` is absent or not an id)"
+              ],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-18T19:18:11Z",
+            "at": "2026-12-18T19:28:37Z",
+            "return": {
+              "findings": [],
+              "preExisting": [],
+              "intent": {
+                "answer": "matches",
+                "note": "Task clause: 'Factor the SQL DDL reading out of the python extractor into a language-neutral extractor that runs whenever a .sql file is inventoried, with the same output shape'. The diff moves the .sql reading from python.mjs into sqlFileRows in scripts/lib/prescan/sql.mjs. python.mjs now calls it (`const { rows, skipped } = sqlFileRows(path, src)`). A new `sql` plug-in with `scans: (inventory) => inventory.files.some(isSqlFile)` and `detect: () => false` runs on any inventory holding a .sql file. Its rows keep the same shape {table, op:'ddl', columns, evidence}. areaExtracts now reads `sql.sqlTables`, so merge gets the table rows. The sql plug-in keeps only DDL rows; that is a narrowing, but it fits the clause 'Plain SQL DDL ... must be extracted'. Task clause: 'Python repositories keep exactly their current extract'. prescan.mjs filters the plug-in out through `coveredBy: 'python'` when python runs, and sq3 asserts the whole python-api result is byte-identical with and without the sql plug-in. Task clause: 'Use tests/fixtures/repos/bookshop as the TypeScript case'. sq2 does that. node-backend.mjs reads no .sql files (grep found no `.sql` handling there beyond `scanJsSql` on code files), so TS-string and .sql rows don't duplicate. I ran tests/prescan-sql.test.mjs once: 4 of 4 pass. The writer's claim matches the diff: the files it names changed, `coveredBy` is documented in the prescan.mjs header, and its dependant answers hold. The declared examples/bookshop/src/clients/payment-provider.ts is stale (moved by P23.14) and is correctly left untouched.",
+                "missing": [],
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "The executor filed could-not-prove: 'tests/prescan-sql.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths'. That reason holds as stated. No red run was recorded, so I do not upgrade it. Reading sq1 and sq2, both would fail on the unfixed code, which has no extracts.sql. That is a reading, not a run I saw. The declared test entry also has no bound case id (casesAdded absent); that is a drive-side gap.",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project. The question is bounded by tests.gate and does not reach a whole-project run."
+              },
+              "verdict": "clean",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-18T19:18:11Z",
+                "round": 1,
+                "tag": "2026-12-18T19:18:11Z round 1 sha256:52c7cfee1b1e9a4632ae7111945032c160e0c846e7f58320011c68c1f6a0c988",
+                "returnDigest": "sha256:10294d711e55329e52e841ee711bc403800a589e78d02da586476b8686085390"
+              }
+            }
+          }
         },
         {
           "id": "P23.13-n05",
@@ -47106,7 +47441,7 @@
         {
           "id": "P23.14-n05",
           "title": "Move the bookshop demo app to tests/fixtures/repos/bookshop",
-          "status": "in_progress",
+          "status": "done",
           "description": "Owner decision 2026-12-18 ('Premestiti u fixtures (Preporuka)'): git mv examples/bookshop to tests/fixtures/repos/bookshop, which prescan skips as test data, so the self-map never takes it in. Remove the empty examples/ directory. Rework tests/examples.test.mjs: the todo ex4 becomes a real assertion that prescan's inventory of this repository lists tests/fixtures/repos/bookshop under skipped test data (P23-R12, P23-R15), and give the tests case ids the task's tests entry names (P23-R16). P23-R13: add a static check that every REFERENCES in the migrations names a table the migrations declare, and every column a foreign key names exists. Check no other test enumerates tests/fixtures/repos/* in a way the new directory breaks.",
           "files": [
             "examples/bookshop",
@@ -47132,14 +47467,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "6632b01ac901",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches examples/bookshop/.github/workflows/ci.yml, examples/bookshop/Dockerfile, examples/bookshop/README.md, examples/bookshop/db/migrations/001_catalog.sql, examples/bookshop/db/migrations/002_orders.sql, examples/bookshop/db/migrations/003_payments.sql, examples/bookshop/docker-compose.yml, examples/bookshop/package.json, examples/bookshop/src/api/input.ts, examples/bookshop/src/api/routes/books.ts, examples/bookshop/src/api/routes/orders.ts, examples/bookshop/src/api/server.ts, examples/bookshop/src/clients/mail-provider.ts, examples/bookshop/src/clients/payment-provider.ts, examples/bookshop/src/config.ts, examples/bookshop/src/db/pool.ts, examples/bookshop/src/errors.ts, examples/bookshop/src/queues/queues.ts, examples/bookshop/src/repositories/catalog.repository.ts, examples/bookshop/src/repositories/orders.repository.ts, examples/bookshop/src/repositories/payments.repository.ts, examples/bookshop/src/services/catalog.service.ts, examples/bookshop/src/services/orders.service.ts, examples/bookshop/src/services/payments.service.ts, examples/bookshop/src/worker/handlers.ts, examples/bookshop/src/worker/index.ts, examples/bookshop/tsconfig.json, examples/bookshop/web/api.js, examples/bookshop/web/index.html, examples/bookshop/web/main.js, tests/examples.test.mjs, tests/fixtures/repos/bookshop/.github/workflows/ci.yml, tests/fixtures/repos/bookshop/Dockerfile, tests/fixtures/repos/bookshop/README.md, tests/fixtures/repos/bookshop/db/migrations/001_catalog.sql, tests/fixtures/repos/bookshop/db/migrations/002_orders.sql, tests/fixtures/repos/bookshop/db/migrations/003_payments.sql, tests/fixtures/repos/bookshop/docker-compose.yml, tests/fixtures/repos/bookshop/package.json, tests/fixtures/repos/bookshop/src/api/input.ts, tests/fixtures/repos/bookshop/src/api/routes/books.ts, tests/fixtures/repos/bookshop/src/api/routes/orders.ts, tests/fixtures/repos/bookshop/src/api/server.ts, tests/fixtures/repos/bookshop/src/clients/mail-provider.ts, tests/fixtures/repos/bookshop/src/clients/payment-provider.ts, tests/fixtures/repos/bookshop/src/config.ts, tests/fixtures/repos/bookshop/src/db/pool.ts, tests/fixtures/repos/bookshop/src/errors.ts, tests/fixtures/repos/bookshop/src/queues/queues.ts, tests/fixtures/repos/bookshop/src/repositories/catalog.repository.ts, tests/fixtures/repos/bookshop/src/repositories/orders.repository.ts, tests/fixtures/repos/bookshop/src/repositories/payments.repository.ts, tests/fixtures/repos/bookshop/src/services/catalog.service.ts, tests/fixtures/repos/bookshop/src/services/orders.service.ts, tests/fixtures/repos/bookshop/src/services/payments.service.ts, tests/fixtures/repos/bookshop/src/worker/handlers.ts, tests/fixtures/repos/bookshop/src/worker/index.ts, tests/fixtures/repos/bookshop/tsconfig.json, tests/fixtures/repos/bookshop/web/api.js, tests/fixtures/repos/bookshop/web/index.html, tests/fixtures/repos/bookshop/web/main.js; red-first not-attempted. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P23.14-n05 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-18T19:07:29Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-18T19:18:09Z",
+          "verifiedBy": [
+            "tests/examples.test.mjs: ex1-ex5 hold for tests/fixtures/repos/bookshop, ex4 asserts prescan skips it as test data, ex6 asserts every foreign key of the migrations names a declared table and column"
+          ],
           "notes": [
             {
               "at": "2026-12-18T17:49:11Z",
@@ -47246,17 +47583,17 @@
                 "ms": 16517,
                 "round": 1,
                 "startedAt": "2026-12-18T19:17:45Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit 6632b01ac901",
+                "kind": "commit",
+                "ms": 798,
+                "startedAt": "2026-12-18T19:18:08Z"
               }
             ],
             "firstStartedAt": "2026-12-18T19:07:29Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-18T19:07:29Z",
-            "dirtyPaths": 2,
-            "record": "babecbef2029aeffc88fb179d049996c"
-          },
           "sessions": [
             {
               "role": "writer",
@@ -47493,6 +47830,18 @@
                 "returnDigest": "sha256:dda632bcb2b4dfe5f0e2e4136bdbf3efd97da9e60684b7b119ab6b915d50e2d2"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "6632b01ac901",
+            "at": "2026-12-18T19:18:09Z",
+            "basis": "a fix task for P23-R15, P23-R12, P23-R16, P23-R13: the phase review raised the finding, and the fix's own diff was read by the task's reviewer, filed for the round it holds before the close"
+          },
+          "redFirst": {
+            "at": "2026-12-18T19:08:21Z",
+            "basis": "tests.mode regression: only a tdd task owes a red-first proof",
+            "head": "fa08a957cca6dda1cc1769797a9898cf855f1231",
+            "status": "not-attempted"
           }
         },
         {

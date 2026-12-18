@@ -26,6 +26,7 @@
 
 import { byCodeUnit } from './inventory.mjs';
 import { genericRecipe, scanClients, scanDatabases, scanEnvKeys, sqlStatements } from './generic.mjs';
+import { sqlFileRows } from './sql.mjs';
 
 export const KINDS = ['clients', 'entities', 'envKeys', 'httpCalls', 'migrations', 'ormCalls', 'queues', 'routes', 'schemas', 'sqlTables', 'stores'];
 export const MAX_ITEMS = 20000; // per kind: a ceiling against a pathological repo, not a budget (the explorer reads a summary)
@@ -652,28 +653,12 @@ function extractSql(f, acc) {
 }
 
 // The same statements in a .sql file (a schema, a migration or a dump kept beside the code): one row per table, op and
-// statement, a CREATE TABLE with its columns. A file that is not text is not read.
+// statement, a CREATE TABLE with its columns. A file that is not text is not read. The reading is sql.mjs's, shared with
+// the language-neutral extractor.
 function extractSqlFile(path, src, acc) {
-  const starts = [0];
-  for (let i = 0; i < src.length; i++) if (src[i] === '\n') starts.push(i + 1);
-  const lineOf = (off) => {
-    let lo = 0;
-    let hi = starts.length - 1;
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1;
-      if (starts[mid] <= off) lo = mid;
-      else hi = mid - 1;
-    }
-    return lo + 1;
-  };
-  const { statements, skipped } = sqlStatements(src);
+  const { rows, skipped } = sqlFileRows(path, src);
   acc.skipped.sqlTables += skipped;
-  for (const st of statements) {
-    const x = lineOf(st.a);
-    const y = lineOf(Math.max(st.a, st.b - 1));
-    const ev = [{ path, lines: y > x ? `${x}-${y}` : `${x}` }];
-    for (const r of st.refs) acc.sqlTables.push({ ...r, table: clip(r.table), evidence: ev });
-  }
+  acc.sqlTables.push(...rows);
 }
 
 /**
