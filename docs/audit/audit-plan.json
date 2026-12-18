@@ -42886,8 +42886,10 @@
             "severity": "low",
             "file": "docs/audit/audit-plan.json (BUG-159-n05, BUG-160-n05)",
             "issue": "The writer reports that prescan extracts SQL tables only when the repository has Python files, and extracts `fetch` calls only when a frontend framework is detected. These affect the demo's ER and lineage view, the stated reason for this task. I did not verify either claim. Both are open with no fix task.",
-            "resolution": "Turn both into fix tasks before P23.6-n05, which builds the demo map. Otherwise the ER view depends on the explorer agents alone.",
-            "fixTask": "P23.12-n05"
+            "resolution": "fixed in P23.12-n05 (06ecaa358342): Turn both into fix tasks before P23.6-n05, which builds the demo map. Otherwise the ER view depends on the explorer agents alone.",
+            "fixTask": "P23.12-n05",
+            "commit": "06ecaa358342",
+            "status": "fixed"
           },
           {
             "id": "P23-R15",
@@ -42914,8 +42916,10 @@
             "severity": "low",
             "file": "examples/bookshop/src/clients/payment-provider.ts:15",
             "issue": "The demo's lineage and CRUD value depends on prescan extracting tables from `.sql` migrations and `fetch` calls. The writer logged both as open bugs, BUG-159-n05 and BUG-160-n05, with no fix task. If they stay open, the second demo map will show no database lineage, which was the reason the owner asked for this example.",
-            "resolution": "Give BUG-159-n05 and BUG-160-n05 fix tasks and drive them to done, before the phase relies on the bookshop map. P23-R13 (the app is not type-checked and its SQL is not run) stays an accepted low item.",
-            "fixTask": "P23.12-n05"
+            "resolution": "fixed in P23.12-n05 (06ecaa358342): Give BUG-159-n05 and BUG-160-n05 fix tasks and drive them to done, before the phase relies on the bookshop map. P23-R13 (the app is not type-checked and its SQL is not run) stays an accepted low item.",
+            "fixTask": "P23.12-n05",
+            "commit": "06ecaa358342",
+            "status": "fixed"
           },
           {
             "id": "P23-R18",
@@ -42993,9 +42997,16 @@
             "file": "tests/prescan-http.test.mjs:114",
             "issue": "ph3 compares `tsPlugin.extract(files, read)` with `extractTsFrontend(files, read)`. Both run through the changed function, so a regression inside `extractTsFrontend` would pass in both. 'The ts-web fixture's extract is unchanged' is only checked by the non-empty assertion at line 115 and by the golden and examples suites outside this file.",
             "resolution": "Pin the ts-web fixture's extract to a snapshot or a count per kind, or rely on the golden suite and say so in the case title."
+          },
+          {
+            "id": "P23-R29",
+            "severity": "low",
+            "file": "tests/merge.test.mjs:1379-1380",
+            "issue": "The section header comment still says the section covers 'access rows from the ORM and queue rows of the slices'. The diff removes the queue-row access derivation, so the comment is stale. It is cosmetic only.",
+            "resolution": "Batch it into the phase's cosmetic-findings cleanup task. Reword the comment to 'access rows from the ORM rows of the slices'."
           }
         ],
-        "outcome": "[findings: 28 - 0 high, 3 med, 25 low; 8 with a recorded fix commit]"
+        "outcome": "[findings: 29 - 0 high, 3 med, 26 low; 10 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -46687,7 +46698,7 @@
         {
           "id": "P23.12-n05",
           "title": "Fix BUG-159-n05: tables in .sql migrations are extracted in a repository without Python",
-          "status": "in_progress",
+          "status": "done",
           "description": "Plain SQL DDL (CREATE TABLE, columns, PRIMARY KEY, REFERENCES and FOREIGN KEY) in .sql files must be extracted whatever the repository's languages, not only when the python extractor is active. Factor the SQL DDL reading out of the python extractor into a language-neutral extractor that runs whenever a .sql file is inventoried, with the same output shape, so a TypeScript or Go service with SQL migrations gets tables, columns and foreign keys. Python repositories keep exactly their current extract (golden outputs unchanged). Use tests/fixtures/repos/bookshop as the TypeScript case once P23.6-n05 has moved it there.",
           "files": [
             "scripts/lib/prescan",
@@ -46716,14 +46727,16 @@
           ],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "06ecaa358342",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches scripts/lib/prescan/python.mjs, scripts/lib/prescan/sql.mjs, scripts/lib/prescan/stacks/sql.mjs, scripts/prescan.mjs, tests/prescan-sql.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P23.12-n05 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-18T19:18:11Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-18T19:28:40Z",
+          "verifiedBy": [
+            "tests/prescan-sql.test.mjs: a repository with only .ts and .sql files yields the tables, columns and foreign keys of its migrations, and the python fixture's extract is byte-identical to before"
+          ],
           "notes": [
             {
               "at": "2026-12-18T17:45:28Z",
@@ -46839,17 +46852,17 @@
                 "ms": 28517,
                 "round": 1,
                 "startedAt": "2026-12-18T19:28:04Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit 06ecaa358342",
+                "kind": "commit",
+                "ms": 809,
+                "startedAt": "2026-12-18T19:28:38Z"
               }
             ],
             "firstStartedAt": "2026-12-18T19:18:11Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-18T19:18:11Z",
-            "dirtyPaths": 2,
-            "record": "71f2e3514b535227dd557a0fb02c168a"
-          },
           "sessions": [
             {
               "role": "writer",
@@ -47094,6 +47107,18 @@
                 "returnDigest": "sha256:10294d711e55329e52e841ee711bc403800a589e78d02da586476b8686085390"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "06ecaa358342",
+            "at": "2026-12-18T19:28:40Z",
+            "basis": "a fix task for P23-R14, P23-R17, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "at": "2026-12-18T19:27:58Z",
+            "basis": "tests/prescan-sql.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+            "head": "6632b01ac901b582961131f3126ccf6e76c32e42",
+            "status": "could-not-prove"
           }
         },
         {
@@ -47847,7 +47872,7 @@
         {
           "id": "P23.15-n05",
           "title": "Fix BUG-161-n05: a queue named like a table is not mapped as access to that table",
-          "status": "pending",
+          "status": "in_progress",
           "description": "Queue publish and consume lines (Queue/Worker constructors, .add, publish helpers) must only yield queue edges; the access derivation must never match a queue name to an entity of the same name. Repro on tests/fixtures/repos/bookshop: queue orders and table orders.",
           "files": [
             "scripts/merge.mjs",
@@ -47871,14 +47896,14 @@
           "dependsOn": [
             "P23.14-n05"
           ],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-18T19:28:42Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-161-n05",
@@ -47907,8 +47932,312 @@
               "at": "2026-12-18T17:50:29Z",
               "text": "its section names the committed model as a file; this task does not rebuild or rename it",
               "waives": "docs/design.md"
+            },
+            {
+              "at": "2026-12-18T19:28:44Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-18T19:28:42Z over scope 847e74caeb66"
+            },
+            {
+              "at": "2026-12-18T19:32:03Z",
+              "text": "writer session eb990126-20d5-4b00-8c6e-730c2b20aff1 round 0: total_cost_usd=0.9168596000000001 (from its own result; stream P23.15-n05.writer.20261218T192845Z.42891.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T19:36:09Z",
+              "text": "drive mark: measured for the start of 2026-12-18T19:28:42Z: \"2026-12-18T19:36:06Z.a1a78b:sha256-4194f66c9622f6ae517e21f64b488d48\""
+            },
+            {
+              "at": "2026-12-18T19:36:11Z",
+              "text": "drive mark: measured for the start of 2026-12-18T19:28:42Z: \"2026-12-18T19:36:10Z.f20053:sha256-7703eeaeeb948e38f21bd749e568c1ed\""
+            },
+            {
+              "at": "2026-12-18T19:36:16Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-18T19:28:42Z over round {\"at\":\"2026-12-18T19:36:14Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-18T19:36:41Z",
+              "text": "reviewer session 32ed4728-9ec8-499f-ad52-70c16f7b5299 round 0: total_cost_usd=0.13895770000000002 (from its own result; stream P23.15-n05.reviewer.20261218T193618Z.48146.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
             }
-          ]
+          ],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.15-n05.20261218T192842Z.0.jsonl",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T19:28:45Z"
+              },
+              {
+                "basis": "durationMs in session record P23.15-n05.20261218T192842Z.0.jsonl",
+                "kind": "writer",
+                "ms": 194666,
+                "round": 1,
+                "startedAt": "2026-12-18T19:28:45Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T19:32:04Z",
+                "ms": 391,
+                "basis": "selectionMs in run 2026-12-18T19:36:06Z.a1a78b's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T19:36:06Z.a1a78b"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T19:32:05Z",
+                "ms": 241099,
+                "basis": "durationMs in run 2026-12-18T19:36:06Z.a1a78b's record (run-test-gate --record)",
+                "runId": "2026-12-18T19:36:06Z.a1a78b"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> start of run 2026-12-18T19:36:06Z.a1a78b",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-18T19:32:04Z"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.15-n05.20261218T192842Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-18T19:36:17Z"
+              },
+              {
+                "basis": "durationMs in session record P23.15-n05.20261218T192842Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 19768,
+                "round": 1,
+                "startedAt": "2026-12-18T19:36:18Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-18T19:28:42Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-18T19:28:42Z",
+            "dirtyPaths": 2,
+            "record": "05b8870474c0d73515dad2469aebb5e6"
+          },
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261218T192842Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "eb990126-20d5-4b00-8c6e-730c2b20aff1",
+              "record": ".claude/state/sessions/drive/P23.15-n05.20261218T192842Z.0.jsonl",
+              "model": "claude-opus-5-5",
+              "cost": 0.9168596000000001,
+              "stream": ".claude/state/sessions/P23.15-n05.writer.20261218T192845Z.42891.jsonl",
+              "head": "06ecaa358342619e8472a6b61a02c899aad1ad7b",
+              "startedAt": "2026-12-18T19:28:45Z",
+              "ms": 194666
+            },
+            {
+              "role": "reviewer",
+              "start": "20261218T192842Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "32ed4728-9ec8-499f-ad52-70c16f7b5299",
+              "record": ".claude/state/sessions/drive/P23.15-n05.20261218T192842Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.13895770000000002,
+              "stream": ".claude/state/sessions/P23.15-n05.reviewer.20261218T193618Z.48146.jsonl",
+              "head": "06ecaa358342619e8472a6b61a02c899aad1ad7b",
+              "startedAt": "2026-12-18T19:36:18Z",
+              "ms": 19768
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-18T19:36:10Z.f20053",
+            "status": "passed",
+            "durationMs": 129,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no command ran, so nothing here counted a check",
+              "treeMutated": null,
+              "treeBasis": "no command ran, so the tree was not bracketed",
+              "coverage": null,
+              "coverageBasis": "no command ran, so no runner named a path here; the run named above is where that question was asked"
+            },
+            "banners": [],
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:fdb4bff9b0ca1e7c1f213e6640b16f8aeb1deefc29cf698d0db9aeee193ec7d9",
+            "verdictSource": "reused",
+            "reusedFrom": {
+              "runId": "2026-12-18T19:36:06Z.a1a78b",
+              "ts": "2026-12-18T19:36:06Z",
+              "status": "passed"
+            },
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+            "selectionMs": 0,
+            "at": "2026-12-18T19:36:10Z",
+            "machine": "this run had the machine to itself",
+            "repeatedRun": {
+              "runId": "2026-12-18T19:36:06Z.a1a78b",
+              "startedAt": "2026-12-18T19:32:05Z",
+              "durationMs": 241099,
+              "selectionMs": 391,
+              "status": "passed",
+              "failed": [],
+              "reuseKey": "1:sha256:fdb4bff9b0ca1e7c1f213e6640b16f8aeb1deefc29cf698d0db9aeee193ec7d9",
+              "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+              "gateSource": "task",
+              "banners": [],
+              "machine": "this run had the machine to itself",
+              "launch": "2026-12-18T19:32:04Z-187727d4",
+              "gateReach": {
+                "gaps": [
+                  {
+                    "path": "scripts/merge.mjs",
+                    "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                    "suites": [
+                      "tests/fixtures/e2e/fragments/books.json",
+                      "tests/fixtures/e2e/fragments/express.json",
+                      "tests/fixtures/e2e/fragments/queues.json",
+                      "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                      "tests/fixtures/e2e/pipeline/fragments/root.json",
+                      "tests/fixtures/e2e/pipeline/fragments/src.json",
+                      "tests/fixtures/e2e/synth.json",
+                      "tests/fixtures/e2e/update/books.json"
+                    ]
+                  },
+                  {
+                    "path": "tests/merge.test.mjs",
+                    "why": "the affected-test derivation cannot say which suite reaches it",
+                    "suites": [],
+                    "cause": "unrecognised: no arm reads tests/merge.test.mjs - no related listing answered for it, and it is not Python,  [truncated]"
+                  }
+                ]
+              },
+              "observations": {
+                "ranTotal": null,
+                "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+                "treeMutated": [],
+                "treeBasis": "git described the tree before and after",
+                "coverage": [
+                  "scripts/merge.mjs"
+                ],
+                "coverageBasis": "the runner named 166 path(s); the work under test declares 2 file(s); 2 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 156 more; declared but not named by the run: tests/merge.test.mjs; breadth: the run named 17 suite path(s) and this task declares 2 file(s), and 17 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/bench/layout.bench.mjs, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json and 12 more) - this gate asks more than the task changed; that is reported, not refused"
+              },
+              "recorderHeld": true,
+              "via": "cli",
+              "attempt": 1,
+              "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+              "at": "2026-12-18T19:36:06Z",
+              "testedState": {
+                "head": "06ecaa3",
+                "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+                "scopeDigest": "sha256:c646b0301d80dd3f11d3a6e7ddfa3476ab17bb6cf077457cb611550d0419d5f4",
+                "scopeBasis": "2 declared file(s); 2 read, 0 missing",
+                "scopeListDigest": "sha256:9ee576f00dd39c9609f88f9b98e51d663ce5cee261ca3d25710860e6cb2237ac",
+                "dirtyDigest": "sha256:989ec9ffb1365323cc9c5123c417c4af750376cf7ac022376cbabf94ac13f78d",
+                "dirtyBasis": "git described the tree before the run; 4 dirty path(s)"
+              },
+              "steps": [
+                {
+                  "name": "test",
+                  "exit": 0,
+                  "ran": null,
+                  "measured": "not-knowable",
+                  "durationMs": 241040,
+                  "suiteReader": "none",
+                  "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+                }
+              ]
+            },
+            "sharedWithRepeated": [
+              "gateReach",
+              "steps"
+            ],
+            "replacedLaunches": [
+              {
+                "runId": "2026-12-18T19:36:06Z.a1a78b",
+                "launch": "2026-12-18T19:32:04Z-187727d4",
+                "status": "passed",
+                "at": "2026-12-18T19:36:06Z"
+              }
+            ]
+          },
+          "testEvidence": {
+            "runId": "2026-12-18T19:36:10Z.f20053",
+            "status": "passed",
+            "at": "2026-12-18T19:36:10Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-18T19:28:42Z",
+            "round": 1,
+            "at": "2026-12-18T19:36:14Z",
+            "scopeDigest": "sha256:c646b0301d80dd3f11d3a6e7ddfa3476ab17bb6cf077457cb611550d0419d5f4",
+            "scope": [
+              "scripts/merge.mjs",
+              "tests/merge.test.mjs"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches scripts/merge.mjs, tests/merge.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P23.15-n05 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [
+                "tests/merge.test.mjs: a fixture with queue orders and table orders derives no access row from the queue lines and keeps the SQL-derived access rows"
+              ],
+              "redFirst": {
+                "at": "2026-12-18T19:36:13Z",
+                "basis": "tests/merge.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+                "head": "06ecaa358342619e8472a6b61a02c899aad1ad7b",
+                "status": "could-not-prove"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:9f9ca78fb34d410929061b6eeb19fab20bb7a4c5a46256417efdff51a514fac1\",\"dirtyDigest\":\"sha256:70208cf363119b5566bf0158ec30f787d47538faac470404c13d325b8fffebdf\",\"dirtyPaths\":{\"scripts/merge.mjs\":\"65ab5196e0a8a48d\",\"tests/merge.test.mjs\":\"724b548425677195\"},\"head\":\"06ecaa3\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/merge.mjs\",\"tests/merge.test.mjs\"],\"scopeDigest\":\"sha256:c646b0301d80dd3f11d3a6e7ddfa3476ab17bb6cf077457cb611550d0419d5f4\",\"v\":2}",
+              "writerClaim": "BUG-161-n05 is fixed: a queue's publish and consume lines now make queue edges only, never an access row on a table with the same name.\n\n**Cause:** `deriveLayer` in `scripts/merge.mjs` had a pass that looked each queue name up among the entities. A match gave the producer a create and the consumer a read. Running prescan and merge on a copy of the bookshop fixture, with hand-written explorer nodes, gave the two reported rows: `queue-emails orders C` (`queues.ts:20`) and `worker orders R` (`index.ts:8`).\n\n**Fix:** I removed that pass. The extractors only emit broker queues (BullMQ, Celery, Dramatiq, RQ, pika), so a publish line never writes to a table. I also corrected the file's header comment and the derivation note, which now reads \"from the SQL and ORM models\". On the same bookshop run, both false rows are gone and the seven SQL-derived rows are unchanged.\n\n**Tests:**\n- **New `m56`:** covers queue `orders` beside table `orders`. It failed before the fix and passes now.\n- **Changed `m26`:** it asserted the old behaviour on purpose (a table `mail_jobs` got access rows from the queue of that name). It now expects the ORM row and the queue edges only. Maps that relied on those rows will lose them at their next build.\n- **Results:** merge 124, golden 8, pipeline 66 and e2e 10, all passing. I did not run the full gate, as you asked.\n\n**Findings:** the bookshop run also shows the edge `queue-emails -> queue-orders`. That is already logged as BUG-162-n05 and has its own fix task, so I left it alone. I found nothing else that needs logging.\n\n**Dependants of `scripts/merge.mjs`**\n- `scripts/pipeline.mjs`: still correct. It imports only `CAPS`, `EXPLORER_MIN_TOOL_CALLS` and `MONOLITH_LINES`, which are unchanged.\n- `tests/golden.test.mjs`: still correct; it passes, and it merges without extracts, so the removed pass never ran there.\n- `tests/merge.test.mjs`: changed, with `m26` updated and `m56` added.\n- `docs/architecture/architecture.model.json` and `docs/architecture/archmap.html`: still correct as a snapshot of an earlier commit. They quote the old note wording with 0 access rows, and the next build will refresh it.\n- `tests/pipeline.test.mjs`: still correct; it passes unchanged.\n- `skills/architecture-map/evals/README.md`: still correct. It mentions the merge computing entities and relations and the BUG-154 fix, not queue access rows.\n- `assets/viewer/viewer.js`: still correct. It only names `merge.mjs` in a comment about unmapped monoliths.\n\n**Dependants of `tests/merge.test.mjs`**\n- `docs/architecture/architecture.model.json`, `docs/architecture/archmap.html` and `docs/architecture/architecture.files.json`: still correct as snapshots of their recorded commit.\n- `docs/roadmap.md`: still correct. It cites test `m31`, which I did not touch.\n- `tests/e2e.test.mjs`: still correct. `e7` runs the merge suite twice at once, and it passes.\n\n{\"1\": {\"delivered\": true, \"file\": \"tests/merge.test.mjs\", \"line\": 3333}}",
+              "diffPaths": [
+                "scripts/merge.mjs",
+                "tests/merge.test.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [
+                "tests/merge.test.mjs: a fixture with queue orders and table orders derives no access row from the queue lines and keeps the SQL-derived access rows - no case id bound (`casesAdded[0]` is absent or not an id)"
+              ],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-18T19:28:42Z",
+            "at": "2026-12-18T19:36:42Z",
+            "return": {
+              "findings": [
+                {
+                  "id": 1,
+                  "severity": "low",
+                  "file": "tests/merge.test.mjs:1379-1380",
+                  "issue": "The section header comment still says the section covers 'access rows from the ORM and queue rows of the slices'. The diff removes the queue-row access derivation, so the comment is stale. It is cosmetic only.",
+                  "resolution": "Batch it into the phase's cosmetic-findings cleanup task. Reword the comment to 'access rows from the ORM rows of the slices'."
+                }
+              ],
+              "preExisting": [],
+              "intent": {
+                "answer": "matches",
+                "note": "The task says queue publish and consume lines 'must only yield queue edges; the access derivation must never match a queue name to an entity of the same name. Repro ... queue orders and table orders.' The diff deletes the whole `queueSides` pass in `deriveLayer` (scripts/merge.mjs). That pass looked each queue name up with `lookup(name)` and added C for producers and R for consumers. A queue name is now never matched to an entity in the access derivation. Queue edges still come from the earlier `for (const q of queues)` loop and the `l.kind === 'queue'` branch, and I did not change them. Access rows now come only from SQL statements, ORM calls and ORM model declarations. The file header comment and the derivation note ('from the SQL and ORM models') were updated to match. The filed claim describes the diff accurately: the pass removed, m26 changed to expect the ORM row plus queue edges, m56 added. I ran m26 and m56 once and both pass. Dependants: `scripts/pipeline.mjs` imports only constants this diff does not touch. `golden.test.mjs` and `pipeline.test.mjs` are not affected. The docs/architecture snapshots are recorded outputs that the next build refreshes. Its claim that `skills/architecture-map/evals/README.md` and `viewer.js` stay correct is plausible, since neither mentions queue access rows. A grep of the docs and references found no description of queue-derived access rows that would now be wrong. The claim says m26 'asserted the old behaviour on purpose'. The diff confirms it: it expected `mail_jobs C/R` rows, and now expects none. This is a deliberate behaviour change to a released derivation. The task text asks for exactly that, so it needs no owner decision.",
+                "missing": [],
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "The executor's basis holds: 'tests/merge.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths'. Nothing handed shows a red run, so I do not call it proved. Reading m56 against the removed code: the queue `orders` has producer line queues.ts:20 owned by `publisher`, and the entity `orders` exists. The old pass would therefore have added a C row for `publisher` on `orders`, and the `deepEqual` on `model.access` would have failed.",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "`tests.gate` is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project test suite. That is not bounded to a selected set of tests, so the question is not asked."
+              },
+              "verdict": "findings",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-18T19:28:42Z",
+                "round": 1,
+                "tag": "2026-12-18T19:28:42Z round 1 sha256:0e64109cba25272c38bb519f9b4834d4f747fe8094412a305e35b049da0cd380",
+                "returnDigest": "sha256:241c1cfd99b8756ec93e73f8a53c71518a8d56ee4ada4ccc58177b81e7fe0702"
+              }
+            }
+          }
         },
         {
           "id": "P23.16-n05",
@@ -53747,7 +54076,7 @@
     {
       "id": "BUG-159-n05",
       "title": "Tables declared in .sql migrations are not extracted in a repository without Python files",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "med",
       "reportedAt": "2026-12-18T17:30:27Z",
       "reportedBy": null,
@@ -53761,7 +54090,7 @@
         "scripts/lib/prescan/generic.mjs"
       ],
       "taskId": "P23.12-n05",
-      "fixedIn": null,
+      "fixedIn": "06ecaa358342",
       "notes": null
     },
     {

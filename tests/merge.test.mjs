@@ -1424,7 +1424,7 @@ test('m25 a node in a slice container directory gets that container\'s zone, a n
   assert.deepEqual(ids(plain.zones), ['data', 'gateway', 'service']);
 });
 
-test('m26 the ORM table rows and the queue producer and consumer rows of a slice become access rows with evidence at their lines', () => {
+test('m26 the ORM table rows of a slice become access rows with evidence at their lines; its queue rows become queue edges and no access row, also when a table has the name of the queue', () => {
   const fragments = [
     frag('api', { nodes: [node('api-svc', { zone: 'svc', kind: 'service', paths: ['api/**'], evidence: ev('api/main.py') })] }),
     frag('db', {
@@ -1446,10 +1446,9 @@ test('m26 the ORM table rows and the queue producer and consumer rows of a slice
   const model = run(fragments, slices);
   assert.equal(validate(model).ok, true, JSON.stringify(validate(model).findings));
   assert.deepEqual((model.access ?? []).map(rowOf(model)), [
-    'api-svc mail_jobs C api/main.py:31',
     'api-svc orders R api/models.py:5',
-    'worker mail_jobs R jobs/run.py:8',
   ]);
+  assert.deepEqual(model.edges.filter((e) => e.type === 'queue').map((e) => `${e.from} > ${e.to}`), ['api-svc > mail-jobs-queue', 'worker > mail-jobs-queue']);
   assert.equal(JSON.stringify(run([...fragments].reverse(), [...slices].reverse())), JSON.stringify(model), 'input order does not matter');
 });
 
@@ -3328,4 +3327,40 @@ test('m55 a fragment under the tool-call minimum, or with a node no edge touches
   assert.deepEqual(rows(readJson(join(d, 'm.json'))).map((s) => s.area), ['few', 'lone']);
   assert.equal(cli([join(d, 'frags'), '--out', join(d, 'x.json'), '--tool-calls', 'few=x']).status, 2, 'a count that is not a number is a usage error');
   rmSync(d, { recursive: true, force: true });
+});
+
+// BUG-161-n05: a queue `orders` beside a table `orders`, the lines those of tests/fixtures/repos/bookshop
+test('m56 a queue named like a table makes queue edges only: no access row comes from its publish and consume lines, and the access rows of the SQL stay', () => {
+  const fragments = [
+    frag('db', {
+      nodes: [node('shop-db', { zone: 'data', kind: 'store', paths: ['db/**'], evidence: ev('db/migrations/002_orders.sql') })],
+      entities: [{ id: 'orders', store: 'shop-db', name: 'orders', kind: 'table', fields: [{ name: 'id', type: 'integer', pk: true, provenance: 'declared' }] }],
+    }),
+    frag('src', { nodes: [
+      node('publisher', { paths: ['src/queues/**'], evidence: ev('src/queues/queues.ts', '19-21') }),
+      node('repositories', { paths: ['src/repositories/**'], evidence: ev('src/repositories/orders.repository.ts') }),
+      node('worker', { kind: 'job', paths: ['src/worker/**'], evidence: ev('src/worker/index.ts') }),
+    ] }),
+  ];
+  const repo = 'src/repositories/orders.repository.ts';
+  const slices = (queues) => [
+    { area: 'db', stacks: ['sql'], links: [], tables: [], queues: [], sqlTables: ['orders ddl db/migrations/002_orders.sql:9'] },
+    { area: 'src', stacks: ['node-backend'], links: [], tables: [], queues, sqlTables: [`orders insert ${repo}:30`, `orders select ${repo}:48`, `orders update ${repo}:71`] },
+  ];
+  const queues = [{
+    name: 'orders', file: 'src/queues/queues.ts', line: 16,
+    producers: [{ job: 'order-placed', file: 'src/queues/queues.ts', line: 20 }],
+    consumers: [{ handler: 'handleOrderPlaced', file: 'src/worker/index.ts', line: 8 }],
+  }];
+  const run = (q) => merge({ fragments, extracts: slices(q), meta: META }).model;
+  const model = run(queues);
+  assert.deepEqual(validate(model).findings, []);
+  assert.deepEqual(model.access, [
+    { node: 'repositories', entity: 'orders', ops: 'CRU', evidence: ['30', '48', '71'].map((lines) => ({ path: repo, lines })) },
+  ]);
+  assert.deepEqual(model.access, run([]).access, 'the queue changes no access row');
+  assert.deepEqual(
+    model.edges.filter((e) => e.type === 'queue').map((e) => `${e.from} > ${e.to} ${e.evidence.map((x) => `${x.path}:${x.lines}`)}`),
+    ['publisher > orders-queue src/queues/queues.ts:20', 'worker > orders-queue src/worker/index.ts:8'],
+  );
 });

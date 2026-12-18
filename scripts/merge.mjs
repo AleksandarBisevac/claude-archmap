@@ -28,8 +28,8 @@
 // wildcard segment (`match: "wildcard"`), and an import line that names the module by its file name only, make it
 // `inferred`, said in its desc; a call path of wildcards only makes no edge. SQL
 // statements in the slices become access rows (select R, insert C, update U, delete D) of the node owning the file on
-// the entity of that table; so do the slices' ORM models (R, for the code node declaring the model) and, where an
-// entity models a queue, its producers (C) and consumers (R). Declared foreign keys (an entity field's fk, an ORM table's fk=) become `relations[]`.
+// the entity of that table; so do the slices' ORM models (R, for the code node declaring the model). A queue's producer
+// and consumer lines never do, also when a table has the queue's name: they are queue edges only. Declared foreign keys (an entity field's fk, an ORM table's fk=) become `relations[]`.
 // The extracts are prescan's full record, so the script also makes what the explorers used to transcribe: one entity
 // per declared table (its fields with provenance declared, evidence at the declaring file and lines), merged into an
 // explorer's entity of the same table or model name when there is one, its store the store node that owns or covers
@@ -1345,28 +1345,8 @@ function deriveLayer({ nodes, edges, entities, access, relations, slices, repo, 
     addAccess(access, { node, entity, ops: 'R', evidence: [{ path: t.file, lines: String(t.line) }] });
     count.access++;
   }
-  // --- access rows from the queue rows, when an entity models the queue (a job table, a collection): the producer
-  // writes a row of it (C), the consumer reads it (R). A queue with no entity is its queue node and edges only.
-  const queueSides = [];
-  for (const s of slices) {
-    for (const q of list(s.queues)) {
-      if (!isObj(q) || typeof q.name !== 'string' || !q.name) continue;
-      for (const [ops, rows] of [['C', q.producers], ['R', q.consumers]]) {
-        for (const r of list(rows)) {
-          if (isObj(r) && typeof r.file === 'string' && Number.isInteger(r.line) && r.line > 0) queueSides.push({ name: q.name, ops, path: r.file, line: r.line });
-        }
-      }
-    }
-  }
-  queueSides.sort((p, q) => cmp(p.path, q.path) || p.line - q.line || cmp(p.name, q.name) || cmp(p.ops, q.ops));
-  for (const { name, ops, path, line } of queueSides) {
-    const entity = lookup(name);
-    if (entity === null) continue;
-    const node = owner(path);
-    if (node === null || isStore(node)) continue; // the queue edge pass already counts a side no node owns
-    addAccess(access, { node, entity, ops, evidence: [{ path, lines: String(line) }] });
-    count.access++;
-  }
+  // the queue rows give no access row: a queue and a table may share a name (`orders`), and a publish or a consume line
+  // touches the broker, not the table. They are the queue edges above; a table access comes from the SQL or the ORM only.
 
   // --- relations from declared foreign keys: a model field's fk, then an ORM table's fk=
   const hasField = (e, name) => list(e?.fields).some((f) => isObj(f) && f.name === name);
@@ -1446,7 +1426,7 @@ function deriveLayer({ nodes, edges, entities, access, relations, slices, repo, 
       `${tally.stores} store node(s) and ${tally.queues} queue node(s) from the declared tables and queues, ` +
       `${tally.apps ? `${tally.apps} app node(s) from the workspace declaration, ` : ''}` +
       `${tally.platform ? `${tally.platform} node(s) from the container, pipeline, infrastructure and data platform extracts, ` : ''}and derived ` +
-      `${count.edges} edge(s), ${count.access} access row(s) from the SQL, ORM models and queues and ${count.relations} fk relation(s) from the prescan extracts; ` +
+      `${count.edges} edge(s), ${count.access} access row(s) from the SQL and ORM models and ${count.relations} fk relation(s) from the prescan extracts; ` +
       `${skipped.length} link(s) or statement(s) could not be cited or resolved` +
       (carried !== null ? `; ${carriedText(carried)}` : ''),
   };
