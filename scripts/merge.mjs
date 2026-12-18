@@ -35,7 +35,8 @@
 // explorer's entity of the same table or model name when there is one, its store the store node that owns or covers
 // the file, else the area's one store node, else a store node made for the area; one queue node per queue name (an
 // explorer's queue node of that name is the node), and a `queue` edge (async) from the node owning each producer and
-// each consumer to it, at that line. A table that SQL statements in the code name and nothing declares (the schema
+// each consumer to it, at that line; a component that calls an exported helper whose body publishes (one hop, the call in a
+// file that imports the helper's file) gets the same edge, cited at the call. A table that SQL statements in the code name and nothing declares (the schema
 // of a program that creates its database file at runtime lives in its queries) becomes an entity with provenance
 // "inferred", no fields and evidence at the first statement that names it; a database's own catalogue (sqlite_master,
 // information_schema) is no table of the project and makes neither an entity nor an access row. These are not held to
@@ -489,6 +490,95 @@ const splitLoc = (loc) => {
   return m ? { path: m[1], lines: m[2] } : { path: String(loc), lines: null };
 };
 const locText = (e) => `${e.path}:${e.lines}`;
+
+/** The text of `rel` read under `repo`, or null when there is no repo, the path leaves it, or the file cannot be read. */
+function repoText(repo, rel) {
+  if (typeof repo !== 'string' || rel.startsWith('/') || rel.split('/').includes('..')) return null;
+  const root = resolve(repo);
+  const file = resolve(root, rel);
+  if (!file.startsWith(root + sep)) return null;
+  try {
+    return readFileSync(file, 'utf8');
+  } catch {
+    return null;
+  }
+}
+
+const HELPER_DECL = [
+  /^export\s+(?:default\s+)?(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)/,
+  /^export\s+(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*(?:async\s*)?(?:function\b|\([^)]*\)\s*(?::[^=]+)?=>|[A-Za-z_$][\w$]*\s*=>)/,
+  /^(?:async\s+)?def\s+([A-Za-z_]\w*)/,
+];
+const IMPORT_LINE = /^\s*(?:import|from)\b|\brequire\s*\(/;
+const COMMENT_LINE = /^\s*(?:\/\/|\/?\*|#)/;
+const DECL_LINE = /^\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:function|def)\b/;
+const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** The name of the exported function (or module-level python def) whose body holds line `line` (1-based) of `rows`, or null. */
+function helperAt(rows, line) {
+  for (let i = Math.min(line, rows.length) - 1; i >= 0; i--) {
+    const r = rows[i];
+    if (i < line - 1 && (r.trim() === '' || /^\s/.test(r) || COMMENT_LINE.test(r))) continue; // inside the body, or a comment
+    for (const re of HELPER_DECL) {
+      const m = re.exec(r);
+      if (m) return m[1];
+    }
+    if (i < line - 1) return null; // another top-level statement, or the end of the function before
+  }
+  return null;
+}
+
+/**
+ * The calls that reach a queue publish through a helper, one hop and inside the repository: the exported function (or a
+ * module-level python def) whose body holds a producer line, and each line in a file that imports the helper's file, names
+ * the helper in an import line and calls it. Returns [{queue, path, lines, helper}], `path:lines` being the call.
+ */
+function helperCalls(repo, queues, slices) {
+  if (typeof repo !== 'string') return [];
+  const importers = new Map(); // file -> the files that import it
+  const note = (from, to) => {
+    if (!importers.has(to)) importers.set(to, new Set());
+    importers.get(to).add(from);
+  };
+  for (const s of slices) {
+    for (const e of list(s.imports)) {
+      if (typeof e !== 'string') continue;
+      const [from, to] = e.split(' > ');
+      if (from && to) note(from, to);
+    }
+    for (const l of list(s.links)) if (isObj(l) && l.kind === 'import' && typeof l.from === 'string' && typeof l.to === 'string') note(l.from, l.to);
+  }
+  const out = [];
+  const seen = new Set();
+  for (const q of queues) {
+    for (const at of q.producers) {
+      const text = repoText(repo, at.path);
+      const line = parseInt(at.lines, 10);
+      if (text === null || !(line > 0)) continue;
+      const name = helperAt(text.split('\n'), line);
+      if (name === null) continue;
+      const call = new RegExp(`(^|[^\\w$.])${escRe(name)}\\s*\\(`);
+      const named = new RegExp(`(^|[^\\w$])${escRe(name)}([^\\w$]|$)`);
+      for (const from of [...(importers.get(at.path) ?? [])].sort(cmp)) {
+        const src = repoText(repo, from);
+        if (src === null) continue;
+        const rows = src.split('\n');
+        if (!rows.some((r) => IMPORT_LINE.test(r) && named.test(r))) continue;
+        let kept = 0;
+        for (let i = 0; i < rows.length && kept < 3; i++) {
+          const r = rows[i];
+          if (IMPORT_LINE.test(r) || COMMENT_LINE.test(r) || DECL_LINE.test(r) || !call.test(r)) continue;
+          kept++;
+          const key = `${q.id}\u0000${from}\u0000${i + 1}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          out.push({ queue: q, path: from, lines: String(i + 1), helper: name });
+        }
+      }
+    }
+  }
+  return out;
+}
 
 /**
  * The line of the import statement in `from` that names `to`, read as text under `repo`, as {line, exact}; null when
@@ -1411,6 +1501,13 @@ function deriveLayer({ nodes, edges, entities, access, relations, slices, repo, 
         if (from !== q.id && kindOf(nodes.get(from)) !== 'queue') add(from, 'queue', q.id, [at], q.name, { async: true, consume: side === 'consumer' });
       }
     }
+  }
+  // a publish through a helper: the component that calls an exported function whose body publishes (one hop, same repository)
+  // is a producer too, cited at its call. The helper's own file is already the producer above.
+  for (const h of helperCalls(repo, queues, slices)) {
+    const from = componentOwner(h.path) ?? owner(h.path);
+    if (from === null || from === h.queue.id || kindOf(nodes.get(from)) === 'queue') continue;
+    add(from, 'queue', h.queue.id, [{ path: h.path, lines: h.lines }], h.queue.name, { async: true, consume: false });
   }
   for (const key of [...links.keys()].sort(cmp)) {
     const l = links.get(key);

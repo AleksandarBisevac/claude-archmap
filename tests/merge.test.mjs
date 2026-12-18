@@ -3365,6 +3365,34 @@ test('m56 a queue named like a table makes queue edges only: no access row comes
   );
 });
 
+// BUG-164-n05: publishOrderPlaced of tests/fixtures/repos/bookshop, called from orders.service.ts
+test('m57 a call to a publish helper derives an edge from the caller to the queue at the call line', () => {
+  const repo = fileURLToPath(new URL('./fixtures/repos/bookshop/', import.meta.url));
+  const fragments = [
+    frag('src', { nodes: [
+      node('publisher', { paths: ['src/queues/**'], evidence: ev('src/queues/queues.ts', '19-21') }),
+      node('orders-service', { paths: ['src/services/orders.service.ts'], evidence: ev('src/services/orders.service.ts', '20-44') }),
+      node('catalog-service', { paths: ['src/services/catalog.service.ts'], evidence: ev('src/services/catalog.service.ts') }),
+    ] }),
+  ];
+  const queues = [{
+    name: 'orders', file: 'src/queues/queues.ts', line: 16,
+    producers: [{ job: 'order-placed', file: 'src/queues/queues.ts', line: 20 }], consumers: [],
+  }];
+  const extracts = (imports) => [{ area: 'src', stacks: ['node-backend'], links: [], tables: [], queues, imports }];
+  const run = (imports, r = repo) => merge({ fragments, extracts: extracts(imports), repo: r, meta: META }).model;
+  const imports = ['src/services/orders.service.ts > src/queues/queues.ts'];
+  const model = run(imports);
+  assert.deepEqual(validate(model).findings, []);
+  assert.deepEqual(
+    model.edges.filter((e) => e.type === 'queue').map((e) => `${e.from} > ${e.to} ${e.evidence.map((x) => `${x.path}:${x.lines}`)}`),
+    ['orders-service > orders-queue src/services/orders.service.ts:42', 'publisher > orders-queue src/queues/queues.ts:20'],
+  );
+  assert.ok(edgeOf(model, 'orders-service', 'orders-queue', 'queue')[0].async, 'the sender does not wait');
+  // no import of the helper's file, or no repository to read the call from: no edge for the caller
+  for (const m of [run([]), run(imports, null)]) assert.deepEqual(edgeOf(m, 'orders-service', 'orders-queue', 'queue'), []);
+});
+
 // BUG-162: two queue declarations in one file with overlapping evidence ranges
 test('m21e two queue nodes with overlapping evidence in one file produce no edge between them; a publish is the edge of the calling component', () => {
   const frags = [

@@ -26,9 +26,9 @@ carries paths and a few names, never JSON:
 If the summary is missing or empty, say so in `skipped.reasons`, write an otherwise empty fragment, and scan nothing else.
 
 Entities, relations and queue edges are made by script (merge.mjs) from the full extract: one entity per declared table
-with its fields (a model class, or a CREATE TABLE statement in the code), one relation per foreign key, one queue node per
-queue with its producer and consumer edges, and one inferred entity per table that SQL in the code names and nothing
-declares (the summary's `counts.inferredTables` says how many).
+with its fields (model class or CREATE TABLE), one relation per foreign key, one queue node per queue with its
+producer and consumer edges (a caller of an exported publish helper), and one inferred entity per table SQL
+names and nothing declares (the summary's `counts.inferredTables` says how many).
 Never transcribe or re-list the tables, fields or foreign keys the summary lists or shows.
 Do add entities for tables, datasets or collections you find that the summary lacks, each with evidence.
 

@@ -142,6 +142,7 @@ test('a8 the explorer reads the summary, not the full extract, and never transcr
   assert.match(body, /(not|never)[^\n.]*\bfull extract\b/i, 'it does not read the full extract');
   assert.match(body, /(never|do not|don't) transcribe[^\n.]*\btables\b/i, 'tables are not transcribed');
   assert.match(body, /entities, relations and queue edges[^\n.]*\b(script|merge\.mjs)\b/i, 'who makes them is said');
+  assert.match(body, /caller of an exported publish helper/i, 'a publish through a helper is named');
   assert.match(fm.description, /summary/i, 'the description says the explorer starts from the summary');
 });
 
