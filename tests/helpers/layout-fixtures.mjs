@@ -58,7 +58,7 @@ export const hubModel = (lcgSeed = HUB_SEED) => {
   return m;
 };
 
-export const SINGLES = 32; // single-node src/<x> folders of the singles fixture
+const SINGLES = 32; // single-node src/<x> folders of the singles fixture
 export const singlesModel = () => {
   const m = clone(model);
   m.zones = m.zones.filter((z) => ['zb-web', 'zr-release'].includes(z.id));
@@ -290,7 +290,7 @@ export const GROUPED_FIXTURES = {
   corridor: corridorModel,
 };
 
-// The fixtures whose grouped states the tests lay out through layoutGroupState (l19, l20): their states snapshot,
+// The fixtures layoutModel draws no groups for; the tests lay out their grouped states through layoutGroupState: their states snapshot,
 // tests/fixtures/layout/<name>.states.json, holds the collapsed overview and one state per open group of the first view.
 export const STATE_FIXTURES = { spoke: spokeModel, corridor: corridorModel };
 

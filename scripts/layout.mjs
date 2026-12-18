@@ -925,7 +925,7 @@ export function folderGroups(nodes) {
   return { rule: 'node', list: [], of: {} };
 }
 
-const FRAME_PAD = { top: 40, left: 14, right: 14, bottom: 14 };
+export const FRAME_PAD = { top: 40, left: 14, right: 14, bottom: 14 };
 const groupBoxSize = (g) => nodeSize({ title: g.label, sub: [`${g.nodes.length} nodes`] });
 
 // BUG-66-v3w: the packing of a group state (see the note above GROUP_NODES_MIN).
@@ -935,7 +935,7 @@ const groupBoxSize = (g) => nodeSize({ title: g.label, sub: [`${g.nodes.length} 
 export const PACK_W = 1460;
 const PACK_GAP = { x: 28, y: 60 };
 const PACK_ZONE_GAP = { x: 44, y: 56 };
-const LABEL_CHAR = 8.2; // a zone or frame label's width per character (11px capitals with letter spacing draw at 7.0-8.1), so a container is never narrower than its label
+export const LABEL_CHAR = 8.2; // a zone or frame label's width per character (11px capitals with letter spacing draw at 7.0-8.1), so a container is never narrower than its label
 const BOWS = [0, 24, 48, 80, 120]; // the bows a direct line tries, smallest first
 const PORT_STEP = 14; // the lines on one side of a box meet it this far apart where the side allows (BUG-67-v3w) ...
 const PORT_MIN = 5; // ... and never closer than this
@@ -993,15 +993,15 @@ function setRows(rows, gap, centre = false, wide = null, maxW = Infinity) {
 }
 // BUG-77-ng0: how many times a group state is packed and routed again with its gaps widened to their channels' lanes, and the most a
 // single gap grows (ten lanes and their margin)
-const WIDEN_PASSES = 3;
+export const WIDEN_PASSES = 3;
 // BUG-112-ng0: the most passes beyond WIDEN_PASSES a state takes while its chosen drawing still holds a crowding (a badge over another
 // line, a pair of lines on one track) and its last pass still lacks lanes; a state with none takes none
-const WIDEN_EXTRA = 2;
+export const WIDEN_EXTRA = 2;
 const WIDEN_MAX = 132;
 // P20-R7: the most the gaps between rows (and the top and bottom padding) of a state grow in all, as a share of the height of its
 // first packing, so the widening cannot make an open group a multiple of its overview in height (a real map's open states grew to
 // about 1.9x, past what the viewer fits on a screen). The gaps beside boxes in a row are held by the width instead (`maxW`).
-const WIDEN_GROWTH = 0.35;
+export const WIDEN_GROWTH = 0.35;
 // BUG-82-ng0: the caps a cap tighter than WIDEN_GROWTH also tries (the rungs between it and WIDEN_GROWTH), so a tighter cap is never taller
 const GROWTH_STEPS = [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35];
 // BUG-131-ng0: the rungs a cap runs, by construction: the cap is snapped down onto the ladder [0, ...GROWTH_STEPS] (a cap above
@@ -1135,7 +1135,7 @@ function curvePoints(p, q, m) {
 const LINE_CLEAR = 3;
 const OWN_INSET = 0.5;
 // keep.grow is LINE_CLEAR, plus room for the viewer to set the lines of a pair's several relation types PEER_GAP apart
-const PEER_GAP = 9; // the viewer's PEER_GAP
+export const PEER_GAP = 9; // the viewer's PEER_GAP
 const hitsOf = (pts, keep) => {
   const bb = bboxOf(pts);
   return keep.others.filter((r) => polyEnters(pts, r, keep.grow, bb)).length + keep.own.filter((r) => polyEnters(pts, r, -OWN_INSET, bb)).length;
@@ -2646,13 +2646,13 @@ export function crowdingOf(edges, typeN, isGroup) {
 // the points are ranked by the lines and boxes they sit on together, then as above, and a pill's `lines` counts both, so the
 // residue pass moves a line to clear a pill off a box as it does to clear it off another line. A point is the route's (a bowed line's drawn curve, a detour's polyline)
 // at that share of its length, moved across it by the type's offset, as the viewer moves the line.
-const BADGE_H = 17;
+export const BADGE_H = 17;
 const BADGE_CHAR = 6.4;
-const BADGE_GAP = 4;
+export const BADGE_GAP = 4;
 const BADGE_STEP = 0.02;
-const BADGE_SHIFT = 3; // px: a badge may sit this far (or twice) across its line, never off it (BADGE_H / 2 keeps the line under the pill)
+export const BADGE_SHIFT = 3; // px: a badge may sit this far (or twice) across its line, never off it (BADGE_H / 2 keeps the line under the pill)
 const BADGE_SHIFTS = [0, BADGE_SHIFT, -BADGE_SHIFT, 2 * BADGE_SHIFT, -2 * BADGE_SHIFT];
-const badgeWidth = (count) => 10 + BADGE_CHAR * String(count).length; // the viewer's drawAgg pill
+export const badgeWidth = (count) => 10 + BADGE_CHAR * String(count).length; // the viewer's drawAgg pill
 function routeDrawn(route) {
   const s = route.sections[0], b = s.bendPoints ?? [];
   return b.length === 1 ? curvePoints(s.startPoint, s.endPoint, b[0]) : [s.startPoint, ...b, s.endPoint];

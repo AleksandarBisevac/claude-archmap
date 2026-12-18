@@ -38978,14 +38978,44 @@
         "tool": null,
         "model": "sonnet",
         "status": "pending",
-        "findings": []
+        "findings": [
+          {
+            "id": "P22-R1",
+            "severity": "low",
+            "file": "tests/layout.test.mjs:1571-1589,1200-1217,1218-1238",
+            "issue": "The 'path is exercised' guards go beyond the task's 'failing only if no fixture exercises the path at all'. They require a particular result: l45 needs `better > 0` (an extra pass leaves less crowding), l29 needs `split > 0`, and l44 needs `told`, `notFirst` and `notLast` > 0. A correct routing change that leaves no such state would fail them even though the property holds. They are meta-guards that keep the test able to fail, so this is a mild over-pin.",
+            "resolution": "Keep them if the owner wants the discrimination. Otherwise assert only that some state reaches the path and state the discrimination as a separate check. Log this and decide it in the cleanup or fix task."
+          },
+          {
+            "id": "P22-R2",
+            "severity": "low",
+            "file": "tests/layout.test.mjs:372-1597 (writer's claim)",
+            "issue": "The writer reports the layout test file taking about 157 s (l28 43 s, l27 20 s) and says it has no baseline from before the change. This is a cost of running every state of six fixtures through the exhaustive runs. It is not logged, which the findings rule requires.",
+            "resolution": "Log it in the audit manifest. P22.3 or the gate timing should confirm that the runtime is acceptable and that the cache keys (shippedOf, exhaustiveOf, cappedOf) are effective."
+          },
+          {
+            "id": "P22-R3",
+            "severity": "med",
+            "file": "tests/layout.test.mjs:1135-1160 (l27c), 1055-1069 (l27), 1573-1600 (l45)",
+            "issue": "The gate's layout file now takes about 198s, up from about 157s (the writer's own note). Most of the rise comes from running l27c over every state of every fixture, which takes about 58s alone. The writer says the rise has no bug id. The per-fixture loops give the property coverage the task asked for, but they cost wall-clock time. No other part of the diff bounds that cost.",
+            "resolution": "Log the run-time rise as a bug with an id. Then either cut the l27c, l27 and l45 loops to the states that exercise the path, or hand the cost to P22.3 as part of the benchmark split. This is not cosmetic: it changes the gate's bound."
+          },
+          {
+            "id": "P22-R4",
+            "severity": "low",
+            "file": "tests/layout.test.mjs:1573-1600 (l45)",
+            "issue": "l45 ends with `assert.ok(better > 0, ...)`, which requires some state to end with less crowding after an extra pass. The task says the test should fail only if no fixture exercises the path at all. This assertion also fails when extra passes are taken but none of them improves the drawing. A correct routing change could break it, which is the fragility BUG-138-ng0 set out to remove.",
+            "resolution": "Assert the improvement only if it follows from the code (the chosen drawing is the least crowded pass, which the test already checks). Otherwise drop the `better > 0` requirement and keep the `found.length > 0` guard."
+          }
+        ],
+        "outcome": "[findings: 4 - 0 high, 1 med, 3 low; 0 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
         {
           "id": "P22.1",
           "title": "Layout fixtures module and golden snapshots of grouped layouts",
-          "status": "in_progress",
+          "status": "done",
           "description": "No committed output covers the grouped-view code of scripts/layout.mjs (packing, routing, badges, drawing choice): the golden model has 34 nodes, below GROUP_NODES_MIN, and docs/architecture/architecture.layout.json has no grouped view; readme r13 only pins that ungrouped layout. P22 refactors exactly that code, so first pin it. Move the model builders hubModel, spokeModel, prefixModel, singlesModel, corridorModel, erClusters, erHub, erChain, sparseModel and twoZoneModel out of tests/layout.test.mjs into tests/helpers/layout-fixtures.mjs (pure, deterministic, exported; layout.test.mjs imports them, its assertions unchanged). Add a hub variant from a second LCG seed so later invariants run over more than one hub. Commit one snapshot per grouped fixture under tests/fixtures/layout/ (stable key order, newline at end) and a write mode (node tests/helpers/layout-fixtures.mjs --write) that regenerates them. Zero npm dependencies, Node 18. No change to scripts/.",
           "files": [
             "tests/helpers/layout-fixtures.mjs",
@@ -39011,14 +39041,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "db614f98b1c6",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches tests/fixtures/layout/corridor.layout.json, tests/fixtures/layout/corridor.states.json, tests/fixtures/layout/hub-seed2.layout.json, tests/fixtures/layout/hub.layout.json, tests/fixtures/layout/prefix.layout.json, tests/fixtures/layout/singles.layout.json, tests/fixtures/layout/spoke.layout.json, tests/fixtures/layout/spoke.states.json, tests/helpers/layout-fixtures.mjs, tests/layout-golden.test.mjs, tests/layout.test.mjs; red-first not-attempted. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P22.1 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-18T09:29:28Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-18T09:46:34Z",
+          "verifiedBy": [
+            "tests/layout-golden.test.mjs: lg1 for each grouped fixture (hub, spoke, prefix, singles, corridor, plus the hub built from a second LCG seed) layoutModel output equals the committed tests/fixtures/layout/<name>.layout.json byte for byte, and two runs are identical; lg2 the snapshots are rewritten only by running node tests/helpers/layout-fixtures.mjs --write, never by a test"
+          ],
           "timing": {
             "stages": [
               {
@@ -39100,17 +39132,17 @@
                 "ms": 50141,
                 "round": 2,
                 "startedAt": "2026-12-18T09:45:35Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit db614f98b1c6",
+                "kind": "commit",
+                "ms": 788,
+                "startedAt": "2026-12-18T09:46:32Z"
               }
             ],
             "firstStartedAt": "2026-12-18T09:29:28Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-18T09:29:28Z",
-            "dirtyPaths": 0,
-            "record": "12cc4339c4852c0c8c77cf25fa7ffd4b"
-          },
           "notes": [
             {
               "at": "2026-12-18T09:29:30Z",
@@ -39369,12 +39401,23 @@
                 "returnDigest": "sha256:0afed250380870b2d297a625fbe76e56395e8197633a8615df7bfd8ca3ce4134"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "db614f98b1c6",
+            "at": "2026-12-18T09:46:34Z"
+          },
+          "redFirst": {
+            "at": "2026-12-18T09:34:49Z",
+            "basis": "tests.mode regression: only a tdd task owes a red-first proof",
+            "head": "123b6ab4d4e59c4934d9a8f9d47894974c56793e",
+            "status": "not-attempted"
           }
         },
         {
           "id": "P22.2",
           "title": "Fix BUG-138-ng0: layout tests assert invariants over several fixtures",
-          "status": "pending",
+          "status": "in_progress",
           "description": "BUG-138-ng0 (P20-R64): l31 and other layout tests pin exact counts, group ids (src/core, src/shared), state names (administration, core) and per-fixture maxima (HUB_OPEN_*_MAX = 0, HUB_STATE_H_MAX, STATE_H_MAX, SINGLES, L44_STATES) of the one hub fixture, so a correct routing change breaks them. Expected: the gate asserts properties that hold for any grouped input, over all fixtures of tests/helpers/layout-fixtures.mjs; exact bytes are pinned once, by the P22.1 snapshots. Actual: properties are checked only where one fixture happens to show them. Where a test needs a state that exercises a path (pruned-and-kept, extra widening passes), find it by searching the fixtures with the layout own stats and assert the property for every state found, failing only if no fixture exercises the path at all. Keep l43 (searchErWrap on synthetic aspect functions) as is: it specifies the search. Do not touch the CPU and work budgets here (l22, l25, l26, CPU parts of l27/l27b/d/e, l31 probe count): P22.3 moves them. A constant a test now copies may be exported from scripts/layout.mjs (add it to files with the scope verb if needed), with no behaviour change.",
           "files": [
             "tests/layout.test.mjs",
@@ -39399,14 +39442,14 @@
           "dependsOn": [
             "P22.1"
           ],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-18T09:46:36Z",
           "completedAt": null,
           "verifiedBy": [],
           "bugId": "BUG-138-ng0",
@@ -39414,8 +39457,366 @@
             {
               "at": "2026-12-18T09:27:45Z",
               "text": "regression, not tdd: every file BUG-138-ng0 names is a test file (tests/layout.test.mjs), so the defect is in the test itself and a red-first run at HEAD would pass with the fixed test; the gate proves it by the suite running"
+            },
+            {
+              "at": "2026-12-18T09:46:37Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-18T09:46:36Z over scope 131bdd24f16c"
+            },
+            {
+              "at": "2026-12-18T10:00:56Z",
+              "text": "writer session 5f547e80-2f98-4d42-b97e-88473850776a round 0: total_cost_usd=2.3303730000000007 (from its own result; stream P22.2.writer.20261218T094645Z.23350.jsonl, runner exit 0)"
+            },
+            {
+              "at": "2026-12-18T10:05:01Z",
+              "text": "drive mark: measured for the start of 2026-12-18T09:46:36Z: \"2026-12-18T10:05:00Z.077556:sha256-52fe32f59e5fed6ba0b46fe9e86b6c53\""
+            },
+            {
+              "at": "2026-12-18T10:05:06Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-18T09:46:36Z over round {\"at\":\"2026-12-18T10:05:04Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-18T10:06:02Z",
+              "text": "reviewer session 4143be06-265b-4ecd-b629-a15eb33b26ea round 0: total_cost_usd=0.2173754 (from its own result; stream P22.2.reviewer.20261218T100510Z.64529.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T10:06:06Z",
+              "text": "drive mark: reviewSentBack for the start of 2026-12-18T09:46:36Z: {\"findings\":1,\"intent\":\"intent diverges\",\"resumed\":\"5f547e80-2f98-4d42-b97e-88473850776a\",\"said\":\"P22.2's task review (med tests/layout.test.mjs:1047,1133-1157; intent diverges) go to a resume of session 5f547e80-2f98-4d42-b97e-88473850776a (session 5f547e80 was last active 5 min ago; the cache lives 60 min)\"}"
+            },
+            {
+              "at": "2026-12-18T10:11:32Z",
+              "text": "writer session 5f547e80-2f98-4d42-b97e-88473850776a round 0: total_cost_usd=2.7476792000000008 (from its own result; stream P22.2.writer.20261218T100618Z.65192.jsonl, runner exit 0)"
+            },
+            {
+              "at": "2026-12-18T10:11:35Z",
+              "text": "drive mark: spent for the start of 2026-12-18T09:46:36Z: \"2026-12-18T10:05:00Z.077556\""
+            },
+            {
+              "at": "2026-12-18T10:15:35Z",
+              "text": "drive mark: measured for the start of 2026-12-18T09:46:36Z: \"2026-12-18T10:15:33Z.7f66b3:sha256-7dfd800a01d2b6c6e60a3223a7d4e35a\""
+            },
+            {
+              "at": "2026-12-18T10:15:39Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-18T09:46:36Z over round {\"at\":\"2026-12-18T10:15:37Z\",\"round\":2}"
+            },
+            {
+              "at": "2026-12-18T10:16:23Z",
+              "text": "reviewer session 5d45379a-2e95-4886-a1b9-3ad87151ac6a round 0: total_cost_usd=0.1645625 (from its own result; stream P22.2.reviewer.20261218T101543Z.4946.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
             }
-          ]
+          ],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P22.2.20261218T094636Z.0.jsonl",
+                "kind": "wait",
+                "ms": 7000,
+                "startedAt": "2026-12-18T09:46:38Z"
+              },
+              {
+                "basis": "durationMs in session record P22.2.20261218T094636Z.0.jsonl",
+                "kind": "writer",
+                "ms": 846511,
+                "round": 1,
+                "startedAt": "2026-12-18T09:46:45Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T10:00:57Z",
+                "ms": 366,
+                "basis": "selectionMs in run 2026-12-18T10:05:00Z.077556's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T10:05:00Z.077556"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T10:00:58Z",
+                "ms": 242402,
+                "basis": "durationMs in run 2026-12-18T10:05:00Z.077556's record (run-test-gate --record)",
+                "runId": "2026-12-18T10:05:00Z.077556"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P22.2.20261218T094636Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 3000,
+                "startedAt": "2026-12-18T10:05:07Z"
+              },
+              {
+                "basis": "durationMs in session record P22.2.20261218T094636Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 45632,
+                "round": 1,
+                "startedAt": "2026-12-18T10:05:10Z"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P22.2.20261218T094636Z.1.jsonl",
+                "kind": "wait",
+                "ms": 12000,
+                "startedAt": "2026-12-18T10:06:06Z"
+              },
+              {
+                "basis": "durationMs in session record P22.2.20261218T094636Z.1.jsonl",
+                "kind": "writer",
+                "ms": 309358,
+                "round": 1,
+                "startedAt": "2026-12-18T10:06:18Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T10:11:35Z",
+                "ms": 353,
+                "basis": "selectionMs in run 2026-12-18T10:15:33Z.7f66b3's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T10:15:33Z.7f66b3"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T10:11:36Z",
+                "ms": 237328,
+                "basis": "durationMs in run 2026-12-18T10:15:33Z.7f66b3's record (run-test-gate --record)",
+                "runId": "2026-12-18T10:15:33Z.7f66b3"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P22.2.20261218T094636Z.reviewer.1.jsonl",
+                "kind": "wait",
+                "ms": 3000,
+                "startedAt": "2026-12-18T10:15:40Z"
+              },
+              {
+                "basis": "durationMs in session record P22.2.20261218T094636Z.reviewer.1.jsonl",
+                "kind": "reviewer",
+                "ms": 34381,
+                "round": 2,
+                "startedAt": "2026-12-18T10:15:43Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-18T09:46:36Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-18T09:46:36Z",
+            "dirtyPaths": 2,
+            "record": "004414d7684a94fbd68e993036d4b3a3"
+          },
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261218T094636Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "5f547e80-2f98-4d42-b97e-88473850776a",
+              "record": ".claude/state/sessions/drive/P22.2.20261218T094636Z.0.jsonl",
+              "model": "claude-opus-5-5",
+              "cost": 2.3303730000000007,
+              "stream": ".claude/state/sessions/P22.2.writer.20261218T094645Z.23350.jsonl",
+              "head": "db614f98b1c63e84a862a0dab0d36e8e597e6891",
+              "startedAt": "2026-12-18T09:46:45Z",
+              "ms": 846511
+            },
+            {
+              "role": "reviewer",
+              "start": "20261218T094636Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "4143be06-265b-4ecd-b629-a15eb33b26ea",
+              "record": ".claude/state/sessions/drive/P22.2.20261218T094636Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.2173754,
+              "stream": ".claude/state/sessions/P22.2.reviewer.20261218T100510Z.64529.jsonl",
+              "head": "db614f98b1c63e84a862a0dab0d36e8e597e6891",
+              "startedAt": "2026-12-18T10:05:10Z",
+              "ms": 45632
+            },
+            {
+              "role": "writer",
+              "start": "20261218T094636Z",
+              "seq": 1,
+              "round": 0,
+              "sessionId": "5f547e80-2f98-4d42-b97e-88473850776a",
+              "record": ".claude/state/sessions/drive/P22.2.20261218T094636Z.1.jsonl",
+              "model": "claude-opus-5-5",
+              "cost": 2.7476792000000008,
+              "stream": ".claude/state/sessions/P22.2.writer.20261218T100618Z.65192.jsonl",
+              "head": "db614f98b1c63e84a862a0dab0d36e8e597e6891",
+              "startedAt": "2026-12-18T10:06:18Z",
+              "ms": 309358
+            },
+            {
+              "role": "reviewer",
+              "start": "20261218T094636Z",
+              "seq": 1,
+              "round": 0,
+              "sessionId": "5d45379a-2e95-4886-a1b9-3ad87151ac6a",
+              "record": ".claude/state/sessions/drive/P22.2.20261218T094636Z.reviewer.1.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.1645625,
+              "stream": ".claude/state/sessions/P22.2.reviewer.20261218T101543Z.4946.jsonl",
+              "head": "db614f98b1c63e84a862a0dab0d36e8e597e6891",
+              "startedAt": "2026-12-18T10:15:43Z",
+              "ms": 34381
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-18T10:15:33Z.7f66b3",
+            "status": "passed",
+            "durationMs": 237328,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+              "treeMutated": [],
+              "treeBasis": "git described the tree before and after",
+              "coverage": [
+                "tests/helpers/layout-fixtures.mjs"
+              ],
+              "coverageBasis": "the runner named 152 path(s); the work under test declares 3 file(s); 1 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 142 more; declared but not named by the run: scripts/layout.mjs, tests/layout.test.mjs; breadth: the run named 14 suite path(s) and this task declares 3 file(s), and 13 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json, tests/fixtures/layout/corridor.layout.json and 8 more) - this gate asks more than the task changed; that is reported, not refused"
+            },
+            "banners": [],
+            "recorderHeld": true,
+            "gateReach": {
+              "gaps": [
+                {
+                  "path": "tests/layout.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/layout.test.mjs - no related listing answered for it, and it is not Python, [truncated]"
+                },
+                {
+                  "path": "tests/helpers/layout-fixtures.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/helpers/layout-fixtures.mjs - no related listing answered for it, and it is [truncated]"
+                },
+                {
+                  "path": "scripts/layout.mjs",
+                  "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                  "suites": [
+                    "tests/fixtures/e2e/fragments/books.json",
+                    "tests/fixtures/e2e/fragments/express.json",
+                    "tests/fixtures/e2e/fragments/queues.json",
+                    "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                    "tests/fixtures/e2e/pipeline/fragments/root.json",
+                    "tests/fixtures/e2e/pipeline/fragments/src.json",
+                    "tests/fixtures/e2e/synth.json",
+                    "tests/fixtures/e2e/update/books.json"
+                  ]
+                }
+              ]
+            },
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:b552209e9a73f8c33a418ee8837ad39e645c5734727db2971e370577f3b027c1",
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+            "startedAt": "2026-12-18T10:11:36Z",
+            "selectionMs": 353,
+            "at": "2026-12-18T10:15:33Z",
+            "testedState": {
+              "head": "db614f9",
+              "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+              "scopeDigest": "sha256:1f2f7c876d3bdd8b9a1ddd7ef09a75d95221ec30acd8eff0ff63f7998aceb44a",
+              "scopeBasis": "3 declared file(s); 3 read, 0 missing",
+              "scopeListDigest": "sha256:ac49e8e0bbbc2c1fa13e658964a4e505001dd8fc71a18848e52ee188e6d02ddf",
+              "dirtyDigest": "sha256:983bb07aa6a15b956a27bff116ecd3be182d5d5d776bb2088b3d809e553b3bde",
+              "dirtyBasis": "git described the tree before the run; 6 dirty path(s)"
+            },
+            "steps": [
+              {
+                "name": "test",
+                "exit": 0,
+                "ran": null,
+                "measured": "not-knowable",
+                "durationMs": 237267,
+                "suiteReader": "none",
+                "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+              }
+            ],
+            "machine": "this run had the machine to itself"
+          },
+          "testEvidence": {
+            "runId": "2026-12-18T10:15:33Z.7f66b3",
+            "status": "passed",
+            "at": "2026-12-18T10:15:33Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-18T09:46:36Z",
+            "round": 2,
+            "at": "2026-12-18T10:15:37Z",
+            "scopeDigest": "sha256:1f2f7c876d3bdd8b9a1ddd7ef09a75d95221ec30acd8eff0ff63f7998aceb44a",
+            "scope": [
+              "tests/layout.test.mjs",
+              "tests/helpers/layout-fixtures.mjs",
+              "scripts/layout.mjs"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches scripts/layout.mjs, tests/helpers/layout-fixtures.mjs, tests/layout.test.mjs; red-first not-attempted. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P22.2 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [
+                "tests/layout.test.mjs: the grouped-view tests (l11, l20, l21, l23, l24, l27, l27f, l28, l29, l31, l38, l44, l45) run over every grouped fixture of tests/helpers/layout-fixtures.mjs and assert properties - no aggregated line crosses a box that is not its end, no count badge over a box or another badge, each state deterministic and within PACK_W wide, a tighter growth cap never makes a state taller, the drawing chosen has the least crowding of the passes tried, stats.repairs is the kept drawing repairs, heights bounded relative to the overview - instead of exact counts, named group ids or state names of the hub fixture; layout constants (BADGE_H, PEER_GAP, BADGE_GAP, label char width, regular passes) are imported from scripts/layout.mjs, not copied"
+              ],
+              "redFirst": {
+                "at": "2026-12-18T10:00:57Z",
+                "basis": "tests.mode regression: only a tdd task owes a red-first proof",
+                "head": "db614f98b1c63e84a862a0dab0d36e8e597e6891",
+                "status": "not-attempted"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:ac71359d9b1bbd64ae1d6d36b8ab72379dcb15994b1c44970764b3ac4ddc61dd\",\"dirtyDigest\":\"sha256:10b8d7852f3e3a817def2af2f14668cc53eaec608d67c23a80d624ef6c39d11e\",\"dirtyPaths\":{\"scripts/layout.mjs\":\"fb32c91ca28493c5\",\"tests/helpers/layout-fixtures.mjs\":\"18508bed4faf9844\",\"tests/layout.test.mjs\":\"4da5ecf36c402287\"},\"head\":\"db614f9\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/layout.mjs\",\"tests/helpers/layout-fixtures.mjs\",\"tests/layout.test.mjs\"],\"scopeDigest\":\"sha256:1f2f7c876d3bdd8b9a1ddd7ef09a75d95221ec30acd8eff0ff63f7998aceb44a\",\"v\":2}",
+              "writerClaim": "I rewrote `l27c`, so it now runs over every state of every grouped fixture and no longer names any hub states. `tests/layout.test.mjs` passes (52 of 52), and the layout-golden and readme tests pass (24 of 24). This round changed no code outside `tests/layout.test.mjs`, so I didn't re-run the other dependants.\n\n**`l27c` rewrite**\n- For each state it compares the layout drawn through a reused group object with one drawn from scratch. It does this at the shipped cap, at 0.3 and at the off-grid 0.29, in three different cap orders.\n- It also changes each returned result, to check that this doesn't affect the stored runs.\n- It fails for lack of a case only if the caps draw every state of every fixture alike.\n- I broke the run cache on purpose in a scratch copy, and the new test failed as it should.\n- `HUB_CAP_STATES` is now used only by the CPU-bound `l27` check that P22.3 moves.\n\n**Audit manifest:** the gap is logged as BUG-151-1t1, with fix task P22.7-1t1 in phase P22. The rewrite is already in this round, so that task only has to confirm it on the committed tree and close the bug. Logging it changed the plan and created a new, untracked journal file, `docs/audit/journal/2026-12.5f547e80-2f98-4d42-b97e.jsonl`.\n\n**Run time:** the layout test file now takes about 198 seconds, up from about 157 last round. `l27c` took about 58 seconds when run alone. This has no bug id yet.\n\n**Dependants:** last round's answers still hold. `scripts/layout.mjs` and `tests/helpers/layout-fixtures.mjs` did not change this round. The architecture docs refer to `tests/layout.test.mjs` only by name, so they are still correct.\n\nEverything is uncommitted for the drive.\n\n{\"1\": {\"delivered\": true, \"file\": \"tests/layout.test.mjs\", \"line\": 370}}",
+              "diffPaths": [
+                "scripts/layout.mjs",
+                "tests/helpers/layout-fixtures.mjs",
+                "tests/layout.test.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [
+                "tests/layout.test.mjs: the grouped-view tests (l11, l20, l21, l23, l24, l27, l27f, l28, l29, l31, l38, l44, l45) run over every grouped fixture of tests/helpers/layout-fixtures.mjs and assert properties - no aggregated line crosses a box that is not its end, no count badge over a box or another badge, each state deterministic and within PACK_W wide, a tighter growth cap never makes a state taller, the drawing chosen has the least crowding of the passes tried, stats.repairs is the kept drawing repairs, heights bounded relative to the overview - instead of exact counts, named group ids or state names of the hub fixture; layout constants (BADGE_H, PEER_GAP, BADGE_GAP, label char width, regular passes) are imported from scripts/layout.mjs, not copied - no case id bound (`casesAdded[0]` is absent or not an id)"
+              ],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-18T09:46:36Z",
+            "at": "2026-12-18T10:16:24Z",
+            "return": {
+              "findings": [
+                {
+                  "id": 1,
+                  "severity": "med",
+                  "file": "tests/layout.test.mjs:1135-1160 (l27c), 1055-1069 (l27), 1573-1600 (l45)",
+                  "issue": "The gate's layout file now takes about 198s, up from about 157s (the writer's own note). Most of the rise comes from running l27c over every state of every fixture, which takes about 58s alone. The writer says the rise has no bug id. The per-fixture loops give the property coverage the task asked for, but they cost wall-clock time. No other part of the diff bounds that cost.",
+                  "resolution": "Log the run-time rise as a bug with an id. Then either cut the l27c, l27 and l45 loops to the states that exercise the path, or hand the cost to P22.3 as part of the benchmark split. This is not cosmetic: it changes the gate's bound."
+                },
+                {
+                  "id": 2,
+                  "severity": "low",
+                  "file": "tests/layout.test.mjs:1573-1600 (l45)",
+                  "issue": "l45 ends with `assert.ok(better > 0, ...)`, which requires some state to end with less crowding after an extra pass. The task says the test should fail only if no fixture exercises the path at all. This assertion also fails when extra passes are taken but none of them improves the drawing. A correct routing change could break it, which is the fragility BUG-138-ng0 set out to remove.",
+                  "resolution": "Assert the improvement only if it follows from the code (the chosen drawing is the least crowded pass, which the test already checks). Otherwise drop the `better > 0` requirement and keep the `found.length > 0` guard."
+                }
+              ],
+              "preExisting": [],
+              "intent": {
+                "answer": "matches",
+                "note": "I judged the diff in the tree against four task clauses.\n\n(1) \"the gate asserts properties that hold for any grouped input, over all fixtures\". The tests l11, l20, l21, l23, l24, l27, l27c, l27f, l28, l29, l31, l38, l44 and l45 now loop over ALL_STATES or the grouped fixtures. The hub-only names are gone from them: `src/core`, `administration`, `HUB_STATE_H_MAX`, `STATE_H_MAX`, `L44_STATES`, and `SINGLES` (no longer exported from layout-fixtures.mjs; the only other reference is the fixture's own use). The old l45 hub state ids are also gone. The `HUB_OPEN_*_MAX` constants are gone from the rewritten tests. The one left, `HUB_OPEN_CROWD_MAX`, belongs to l26, which the task leaves for P22.3.\n\n(2) \"find [the path-exercising state] by searching the fixtures ... failing only if no fixture exercises the path\". l31 asserts `found.some(keptOverLegacy)` over every fixture state plus the scan. l45 tries caps WIDEN_GROWTH, 0.25 and 0 and asserts `found.length > 0`. This matches the clause, except for the extra `better > 0` in l45 (finding 2).\n\n(3) \"Do not touch the CPU and work budgets\". l22, l25 and l26 are untouched. l27b, l27d and l27e are still hub-based with their CPU bounds. The CPU part of l27 is split into its own test keyed to `HUB_CAP_CPU_MAX_MS`. The l31 probe-count test is kept as `L31_PROBE_MAX`. l43 is untouched.\n\n(4) \"A constant ... may be exported ... with no behaviour change\". scripts/layout.mjs only gains `export` on FRAME_PAD, LABEL_CHAR, WIDEN_PASSES, WIDEN_EXTRA, WIDEN_GROWTH, PEER_GAP, BADGE_H, BADGE_GAP, BADGE_SHIFT and badgeWidth. Behaviour is unchanged.\n\nThe claim says the diff touches the three files and that the gate was green. That matches. Gate run 2026-12-18T10:15:33Z passed, and the stamp covers the same three files. I did not re-run the gate.\n\nDependants: layout-golden.test.mjs, golden, export, readme and issues-overlay tests only import layout.mjs. Adding exports does not change them. layout-fixtures.mjs no longer exports `SINGLES`, and no other file imports it (grep). The architecture docs name tests/layout.test.mjs only by file name, so they are still correct.",
+                "missing": [],
+                "redFirst": "not-attempted",
+                "redFirstBasis": "tests.mode regression: only a tdd task owes a red-first proof (the filed redFirst says this). The basis holds.",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project. The question does not reach a whole-project gate, so I did not ask it."
+              },
+              "verdict": "findings",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-18T09:46:36Z",
+                "round": 2,
+                "tag": "2026-12-18T09:46:36Z round 2 sha256:7d59688e97e647c5f32565942e7a00edab05f9bbdc4e48ec4b9ac77b4e16a97a",
+                "returnDigest": "sha256:2c1093590a0f5547c8e682a2887ea5fe14b110e87745a5b0c3cbcd11ffe60d31"
+              }
+            }
+          }
         },
         {
           "id": "P22.3",
@@ -39582,6 +39983,48 @@
           "startedAt": null,
           "completedAt": null,
           "verifiedBy": []
+        },
+        {
+          "id": "P22.7-1t1",
+          "title": "Fix BUG-151-1t1: l27c checks the run cache over two named states of one hub fixture only",
+          "status": "pending",
+          "description": "BUG-151-1t1: l27c laid out two states of the hub fixture picked by group id, and its overview. Expected: it runs over every state of every grouped fixture, and HUB_CAP_STATES is used only by the CPU-bound l27 check. Actual: two named states and the overview. The rewrite of l27c is already made in the round that fixes BUG-138-ng0 (same file), so this task confirms it on the committed tree and closes the bug; change the test only if that check finds something missing.",
+          "files": [
+            "tests/layout.test.mjs"
+          ],
+          "tests": {
+            "mode": "regression",
+            "add": [
+              "tests/layout.test.mjs: l27c compares, for every state of every grouped fixture, the layout through a reused group object at several caps in several orders with a fresh one, and names no group id"
+            ],
+            "expectRedFirst": false,
+            "gate": [
+              "test"
+            ],
+            "gateBasis": "phase-no-spelling"
+          },
+          "model": "sonnet",
+          "skills": [],
+          "risk": "med",
+          "blockedBy": [],
+          "dependsOn": [],
+          "attempts": 0,
+          "maxAttempts": 3,
+          "commit": null,
+          "outcome": {
+            "technical": null,
+            "descriptive": null
+          },
+          "startedAt": null,
+          "completedAt": null,
+          "verifiedBy": [],
+          "bugId": "BUG-151-1t1",
+          "notes": [
+            {
+              "at": "2026-12-18T10:11:21Z",
+              "text": "regression, not tdd: every file BUG-151-1t1 names is a test file (tests/layout.test.mjs), so the defect is in the test itself and a red-first run at HEAD would pass with the fixed test; the gate proves it by the suite running"
+            }
+          ]
         }
       ],
       "reviewPerTask": "phase",
@@ -39782,7 +40225,8 @@
       "P22.2",
       "P22.3",
       "P22.4",
-      "P22.5"
+      "P22.5",
+      "P22.7-1t1"
     ],
     "assets/viewer/template.html": [
       "P2.3",
@@ -44745,6 +45189,131 @@
       "taskId": null,
       "fixedIn": null,
       "notes": null
+    },
+    {
+      "id": "BUG-145-1t1",
+      "title": "The self-map names its project repo, so the viewer title reads repo - architecture map",
+      "status": "open",
+      "severity": "low",
+      "reportedAt": "2026-12-18T09:58:04Z",
+      "reportedBy": null,
+      "description": "The committed self-map docs/architecture/architecture.model.json has meta.project \"repo\" (the checkout folder name when it was built), so the published viewer title and header say \"repo\" instead of archmap.",
+      "repro": "Read meta.project of docs/architecture/architecture.model.json, open docs/architecture/archmap.html",
+      "expected": "meta.project is archmap and the viewer title names archmap",
+      "actual": "meta.project is repo",
+      "files": [
+        "docs/architecture/architecture.model.json"
+      ],
+      "taskId": null,
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-146-1t1",
+      "title": "The self-map carries no repoUrl, so its evidence does not link to the source",
+      "status": "open",
+      "severity": "low",
+      "reportedAt": "2026-12-18T09:58:05Z",
+      "reportedBy": null,
+      "description": "docs/architecture/architecture.model.json has no meta.repoUrl, so the file:line evidence in the committed viewer is not linked to the files on GitHub, which a public live demo needs.",
+      "repro": "Read meta.repoUrl of docs/architecture/architecture.model.json",
+      "expected": "meta.repoUrl names the public repository and evidence links open the cited lines",
+      "actual": "meta.repoUrl is absent",
+      "files": [
+        "docs/architecture/architecture.model.json"
+      ],
+      "taskId": null,
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-147-1t1",
+      "title": "The committed self-map is built at the 1.1.0 head and is behind the current release",
+      "status": "open",
+      "severity": "med",
+      "reportedAt": "2026-12-18T09:58:07Z",
+      "reportedBy": null,
+      "description": "meta.commit of docs/architecture/architecture.model.json is 549c3c3 (v1.1.0~4); the map has not been rebuilt since, so it misses what 1.2.0-1.4.0 added (scripts/fileindex.mjs, the Explorer) and would show a stale architecture as a live demo.",
+      "repro": "git describe --tags --contains <meta.commit of the self-map>",
+      "expected": "The self-map is refreshed at the release head it is published with",
+      "actual": "The self-map is from before v1.1.0",
+      "files": [
+        "docs/architecture/architecture.model.json",
+        "docs/architecture/architecture.layout.json",
+        "docs/architecture/archmap.html",
+        "docs/architecture/architecture.files.json"
+      ],
+      "taskId": null,
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-148-1t1",
+      "title": "The README does not say what leaves the machine",
+      "status": "open",
+      "severity": "med",
+      "reportedAt": "2026-12-18T09:58:08Z",
+      "reportedBy": null,
+      "description": "README.md has no privacy section: it does not state that the agents send source code to the model, that --db connects to the database named by the user, or that --publish uploads a Claude artifact. The plugin directory review asks a README to describe everything the plugin runs, sends or fetches.",
+      "repro": "grep -i \"privacy\\|leaves\" README.md",
+      "expected": "A section names every path by which code or data leaves the machine, and what stays local",
+      "actual": "No such section; --db and --publish appear only in the commands table",
+      "files": [
+        "README.md"
+      ],
+      "taskId": null,
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-149-1t1",
+      "title": "A plugin directory submission would be held for manual review",
+      "status": "open",
+      "severity": "low",
+      "reportedAt": "2026-12-18T09:58:09Z",
+      "reportedBy": null,
+      "description": "The repo has 753 tracked files (more than 512), non-image files over 256 KiB (assets/viewer/elk.bundled.js at 1.6 MB, minified; several audit JSON files and fixtures) and minified vendored code, each of which holds a community directory submission for a reviewer. The installed plugin may not need all of these files (docs/audit, tests).",
+      "repro": "git ls-files | wc -l; ls -la assets/viewer/elk.bundled.js",
+      "expected": "Either the plugin payload stays under the automatic-review limits or the README and submission explain the vendored minified ELK bundle",
+      "actual": "Submission would be held, with no explanation prepared",
+      "files": [],
+      "taskId": null,
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-150-1t1",
+      "title": "The GitHub repository has no topics, website or social preview, and Pages is off",
+      "status": "open",
+      "severity": "low",
+      "reportedAt": "2026-12-18T09:58:11Z",
+      "reportedBy": null,
+      "description": "gh repo view shows no repository topics and no homepage URL; the social preview is the default card and GitHub Pages is not enabled, so the repo is hard to find and has no live demo link. These are repository settings, changed by the owner.",
+      "repro": "gh repo view --json description,homepageUrl,repositoryTopics",
+      "expected": "Topics, a website pointing at the live demo, a 1280x640 social preview and Pages from GitHub Actions",
+      "actual": "repositoryTopics null, homepageUrl empty, default card, Pages off",
+      "files": [],
+      "taskId": null,
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-151-1t1",
+      "title": "l27c checks the run cache over two named states of one hub fixture only",
+      "status": "in_progress",
+      "severity": "med",
+      "reportedAt": "2026-12-18T10:07:56Z",
+      "reportedBy": null,
+      "description": "The layout test l27c (a state laid out through a reused group object equals the same state laid out afresh) is a correctness test, but it lays out only two states of the hub fixture, picked by group id, and its overview. The other grouped fixtures and states are not checked, and a change that renames or regroups those two groups breaks the test. Raised in the review of the BUG-138-ng0 fix.",
+      "repro": "Read l27c in tests/layout.test.mjs: its states come from HUB_CAP_STATES, two group ids of the hub fixture.",
+      "expected": "l27c runs over every state of every grouped fixture of tests/helpers/layout-fixtures.mjs; HUB_CAP_STATES is used only by the CPU-bound l27 check.",
+      "actual": "l27c runs over two named states and the overview of the hub fixture.",
+      "files": [
+        "tests/layout.test.mjs"
+      ],
+      "taskId": "P22.7-1t1",
+      "fixedIn": null,
+      "notes": null
     }
   ],
   "proposals": [
@@ -44853,6 +45422,43 @@
           },
           "summary": null,
           "tasks": []
+        }
+      }
+    },
+    {
+      "id": "PROP-4-1t1",
+      "name": "GitHub presentation: README, visuals and a live demo on GitHub Pages",
+      "status": "proposed",
+      "origin": "audit-task add-phase --park",
+      "createdISO": "2026-12-18T09:58:33Z",
+      "branch": "audit/p22-quality-layout-tests-as-invari",
+      "benefit": "A visitor to the GitHub repo understands archmap in one screen and can open a live demo: the README opens with a one-line pitch, a link row (Live demo, Install, How it works, Changelog), four badges and a light/dark screenshot of the viewer linked to the demo; a quickstart (install lines, /archmap:build, what it writes and costs); what you get with small screenshots; a dated feature-only comparison; everything the plugin adds incl. always-on tokens; a short cost summary; a privacy section naming what leaves the machine; reference material collapsed or moved. GitHub Pages, deployed by an Actions workflow, serves a small landing page and the refreshed self-map of archmap at the release head with evidence linked to GitHub. Bugs BUG-145-1t1..BUG-150-1t1 are fixed.",
+      "openQuestions": [],
+      "materializedAs": null,
+      "materializedAt": null,
+      "payload": {
+        "phase": {
+          "id": "P23-1t1",
+          "title": "GitHub presentation: README, visuals and a live demo on GitHub Pages",
+          "status": "pending",
+          "description": "Requested by the owner on 2026-12-18 as the last phase after P22: the GitHub docs made highly professional in presentation, usage and marketing, plus a live demo on GitHub Pages; based on a research report (README studies, comparable tools, Claude Code plugin directory rules, GitHub Pages docs). Planned tasks: (1) refresh the self-map at HEAD with meta.project archmap and meta.repoUrl (BUG-145, BUG-146, BUG-147); (2) a capture script on tests/helpers/cdp.mjs that writes docs/media screenshots of the graph (light and dark), ER, sequences and Explorer, a 1280x640 social card and a short demo clip, kept small; (3) site/index.html landing page (relative links, og meta, deep links into map/#er, #sequences, #crud, #file=...) and .github/workflows/pages.yml (actions upload-pages-artifact and deploy-pages, copies the viewer to _site/map/index.html, checks it loads nothing from the network, never deploys the issues overlay; Pages from Actions, not /docs, so docs/audit is not published); (4) README rewrite per the outline, keeping the commands table that tests/readme.test.mjs checks, moving the full cost table to the evals README, adding Privacy (BUG-148) and a note on the vendored minified ELK bundle for directory review (BUG-149); (5) repository settings by the owner, confirmed first: description, website, topics, social preview, Pages source (BUG-150). Repo stays free of client material; zero npm dependencies; offline viewer.",
+          "desiredOutcome": "A visitor to the GitHub repo understands archmap in one screen and can open a live demo: the README opens with a one-line pitch, a link row (Live demo, Install, How it works, Changelog), four badges and a light/dark screenshot of the viewer linked to the demo; a quickstart (install lines, /archmap:build, what it writes and costs); what you get with small screenshots; a dated feature-only comparison; everything the plugin adds incl. always-on tokens; a short cost summary; a privacy section naming what leaves the machine; reference material collapsed or moved. GitHub Pages, deployed by an Actions workflow, serves a small landing page and the refreshed self-map of archmap at the release head with evidence linked to GitHub. Bugs BUG-145-1t1..BUG-150-1t1 are fixed.",
+          "testGate": [
+            "test"
+          ],
+          "blockedBy": [],
+          "baseRef": null,
+          "branch": null,
+          "mergedAt": null,
+          "review": {
+            "tool": null,
+            "model": "sonnet",
+            "status": "pending",
+            "findings": []
+          },
+          "summary": null,
+          "tasks": [],
+          "area": "release"
         }
       }
     }

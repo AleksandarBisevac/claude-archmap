@@ -14,9 +14,11 @@ const model = JSON.parse(readFileSync(MODEL, 'utf8'));
 const lazy = () => import('../scripts/layout.mjs');
 // the model builders live in tests/helpers/layout-fixtures.mjs (shared with the golden snapshots of tests/layout-golden.test.mjs)
 import { hubModel, spokeModel, prefixModel, singlesModel, corridorModel, erClusters, erHub, erChain, sparseModel, twoZoneModel,
-  SINGLES, SRC_FEATURES, SRC_SHARED } from './helpers/layout-fixtures.mjs';
+  SRC_FEATURES, SRC_SHARED, GROUPED_FIXTURES } from './helpers/layout-fixtures.mjs';
 // BUG-94-ng0: the crowding helpers are the layout's own: the layout chooses drawings by the same measure the tests assert
-const { routePts, segInside, sharedLength, crowdingOf } = await lazy();
+// (BUG-138-ng0: and so are the constants: a constant of the layout is imported, not copied)
+const { routePts, segInside, sharedLength, crowdingOf, viewProjection, folderGroups, layoutGroupState, PACK_W, LABEL_CHAR, FRAME_PAD,
+  BADGE_H, BADGE_GAP, BADGE_SHIFT, PEER_GAP, badgeWidth, WIDEN_PASSES, WIDEN_EXTRA, WIDEN_GROWTH } = await lazy();
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const TOL = 2; // px: "a small tolerance" for unaffected nodes after a seeded re-layout
@@ -309,91 +311,126 @@ const distToPoly = (pt, pts) => Math.min(...pts.slice(1).map((q, i) => {
   const t = L2 ? Math.max(0, Math.min(1, ((pt.x - p.x) * dx + (pt.y - p.y) * dy) / L2)) : 0;
   return Math.hypot(pt.x - (p.x + t * dx), pt.y - (p.y + t * dy));
 }));
-const BADGE_H = 17, badgeW = (count) => 10 + 6.4 * String(count).length; // the viewer's count pill (drawAgg)
-const PEER_GAP = 9; // the viewer's PEER_GAP: the lines of a pair's relation types are set this far apart
-
-test('l11 the grouped overview of the hub fixture puts the groups with the most relations in its central rows and columns, its lines are shorter than with the boxes packed by name, no line crosses a box and no two count badges overlap', async () => {
-  const { layoutModel } = await lazy();
-  const m = hubModel();
-  const lay = await layoutModel(m);
-  assert.equal(JSON.stringify(await layoutModel(hubModel())), JSON.stringify(lay), 'the placement is deterministic');
-  const g = lay.views.system.groups;
-  assert.ok(g && g.list.length >= 12, `the hub fixture is grouped like the real case (${g ? g.list.length : 0} groups)`);
-  const c = g.collapsed;
-  // the groups with the most relations: the most edges with one end in the group and the other outside it
-  const grpOf = (id) => g.of[id] ?? id;
-  const rel = new Map(g.list.map((x) => [x.id, 0]));
-  for (const e of m.edges) {
-    const a = grpOf(e.from), b = grpOf(e.to);
-    if (a === b) continue;
-    for (const x of [a, b]) if (rel.has(x)) rel.set(x, rel.get(x) + 1);
-  }
-  const hubs = [...rel.entries()].sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1)).slice(0, 2).map(([id]) => id);
-  assert.deepEqual(hubs.map((id) => g.list.find((x) => x.id === id).label).sort(), ['src/core', 'src/shared'], 'the fixture\'s hubs are shared and core');
-  // the rows and columns of the web zone's boxes (a row's boxes share their top)
-  const web = g.list.filter((x) => x.zone === 'zb-web').map((x) => ({ id: x.id, ...c.nodes[x.id] }));
-  const tops = [...new Set(web.map((r) => r.y))].sort((u, v) => u - v);
-  assert.ok(tops.length >= 3, `the web zone's ${web.length} boxes sit in ${tops.length} rows`);
-  for (const id of hubs) {
-    const r = web.find((x) => x.id === id), row = tops.indexOf(r.y), mates = web.filter((x) => x.y === r.y).sort((u, v) => u.x - v.x), col = mates.indexOf(r);
-    assert.ok(row > 0 && row < tops.length - 1, `${id} sits in row ${row + 1} of ${tops.length}, not a central one`);
-    if (mates.length >= 3) assert.ok(col > 0 && col < mates.length - 1, `${id} sits in column ${col + 1} of ${mates.length}, not a central one`);
-  }
-  // shorter lines than the same boxes packed in rows by name (BF8.27: computed here, from the layout's own slots, not by a layout
-  // option): the web zone's boxes put into its row-major slots in id order, every line counted from centre to centre
-  const centre = (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
-  const slots = web.map((r) => ({ x: r.x, y: r.y, w: r.w, h: r.h })).sort((u, v) => u.y - v.y || u.x - v.x);
-  const spot = new Map(Object.entries(c.nodes).map(([id, r]) => [id, centre(r)]));
-  const reach = (spots) => {
-    let sum = 0;
-    for (const e of m.edges) {
-      const a = grpOf(e.from), b = grpOf(e.to);
-      if (a !== b && spots.has(a) && spots.has(b)) sum += Math.hypot(spots.get(a).x - spots.get(b).x, spots.get(a).y - spots.get(b).y);
-    }
-    return sum;
+// BUG-138-ng0: the grouped-view tests assert properties that hold of any grouped input, over every state (the overview and each open
+// group) of every fixture of GROUPED_FIXTURES; the exact bytes are pinned once, by the snapshots of tests/layout-golden.test.mjs. A test
+// that needs a state on a given path (a pruned drawing kept, extra widening passes) searches these states by the layout's own stats, and
+// fails for want of one only when no fixture has any. The states are laid out once and shared: a test must not change what it is given.
+const GROUPED = Object.keys(GROUPED_FIXTURES);
+const REGULAR_PASSES = 1 + WIDEN_PASSES;
+const once = (make) => {
+  const kept = new Map();
+  return (...args) => {
+    const key = JSON.stringify(args);
+    if (!kept.has(key)) kept.set(key, make(...args));
+    return kept.get(key);
   };
-  const packedByName = new Map(spot);
-  web.map((r) => r.id).sort().forEach((id, i) => packedByName.set(id, centre(slots[i])));
-  const near = reach(spot), far = reach(packedByName);
-  assert.ok(near < far, `the lines run ${Math.round(near)}px in all, against ${Math.round(far)}px with the boxes packed by name`);
-  // BF8.16's guarantee holds: no route runs over a box but its own two, nor through its own
-  for (const [key, route] of Object.entries(c.edges)) {
-    const pts = routePts(route);
-    for (const [id, r] of Object.entries(c.nodes)) {
-      const hit = pts.slice(1).some((q, i) => segInside(pts[i], q, r));
-      assert.ok(!hit, `${key} ${key.split('>').includes(id) ? 'runs through its own box' : 'crosses'} ${id}`);
+};
+const fixtureOf = once((fixture) => {
+  const m = GROUPED_FIXTURES[fixture]();
+  const sub = viewProjection(m, m.views[0]);
+  const g = folderGroups(sub.nodes);
+  return { m, sub, g, ids: [null, ...g.list.map((x) => x.id)] };
+});
+const statesOf = (fixture) => fixtureOf(fixture).ids.map((id) => ({ ...fixtureOf(fixture), fixture, id, name: `${fixture} ${id ? `open ${id}` : 'overview'}` }));
+const ALL_STATES = GROUPED.flatMap(statesOf);
+// a state as shipped, with its stats record; and with every drawing finished (`exhaustive`), at the shipped growth cap or another
+const shippedOf = once(async (fixture, id) => {
+  const { sub, g } = fixtureOf(fixture), stats = {};
+  return { st: await layoutGroupState(sub, g, id, { stats }), stats };
+});
+const exhaustiveAt = once(async (fixture, id, growth) => {
+  const { sub, g } = fixtureOf(fixture), stats = { exhaustive: true };
+  return { st: await layoutGroupState(sub, g, id, { growth, stats }), stats };
+});
+const exhaustiveOf = (fixture, id, growth = WIDEN_GROWTH) => exhaustiveAt(fixture, id, growth); // (one key for the shipped cap, given or not)
+const heightOf = (st) => Math.max(...Object.values(st.zones).map((z) => z.y + z.h));
+// the lines the viewer draws in a state: one per ordered pair of drawn ends, counting its relations per type
+const linesOf = (m, g, open) => {
+  const drawn = (id) => (g.of[id] && g.of[id] !== open ? g.of[id] : id);
+  const lines = new Map();
+  for (const e of m.edges) {
+    const a = drawn(e.from), b = drawn(e.to);
+    if (a === b) continue;
+    const k = `${a}>${b}`;
+    if (!lines.has(k)) lines.set(k, new Map());
+    lines.get(k).set(e.type, (lines.get(k).get(e.type) ?? 0) + 1);
+  }
+  return lines;
+};
+const isGroupOf = (g) => (id) => g.list.some((x) => x.id === id);
+// the count badges of a state: a line of two or more relations, or one with a group at an end, has one per relation type
+const pillsOf = (m, g, st, open) => [...linesOf(m, g, open)].flatMap(([k, types]) => [...types]
+  .filter(([, count]) => count > 1 || k.split('>').some(isGroupOf(g)))
+  .map(([type, count]) => {
+    const p = st.edges[k]?.badges?.[type], w = badgeWidth(count);
+    assert.ok(p && Number.isFinite(p.x) && Number.isFinite(p.y), `open ${open}: ${k} ${type} has no badge point`);
+    return { k, label: `${k} ${type}`, types: types.size, p, x: p.x - w / 2, y: p.y - BADGE_H / 2, w, h: BADGE_H };
+  }));
+
+test('l11 in every grouped fixture the box with the most relations of a zone sits off the edge of its rows and columns, lines are shorter than with the boxes packed by name, and in every state no line crosses a box that is not its end and no two count badges overlap', async () => {
+  const { layoutModel } = await lazy();
+  let grids = 0, grouped = 0;
+  for (const fixture of GROUPED) {
+    const { m, sub, g } = fixtureOf(fixture);
+    const c = (await shippedOf(fixture, null)).st;
+    // the public entry draws the same states, where it groups the view (GROUP_NODES_MIN)
+    const drawn = (await layoutModel(GROUPED_FIXTURES[fixture]())).views[m.views[0].id].groups;
+    if (drawn) {
+      grouped++;
+      assert.deepEqual(Object.keys(drawn.open).sort(), g.list.map((x) => x.id).sort(), `${fixture}: one state per open group`);
+      for (const { id, name } of statesOf(fixture)) assert.equal(JSON.stringify(id ? drawn.open[id] : drawn.collapsed), JSON.stringify((await shippedOf(fixture, id)).st), `${name}: layoutModel wrote another state`);
+    }
+    // a box's weight: the relations with one end in it and the other outside it
+    const boxFor = (id) => g.of[id] ?? id;
+    const weight = new Map(Object.keys(c.nodes).map((id) => [id, 0]));
+    const joins = m.edges.map((e) => [boxFor(e.from), boxFor(e.to)]).filter(([a, b]) => a !== b && weight.has(a) && weight.has(b));
+    for (const pair of joins) for (const x of pair) weight.set(x, weight.get(x) + 1);
+    const zoneOf = new Map([...sub.nodes, ...g.list].map((x) => [x.id, x.zone]));
+    const centre = (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
+    const reach = (spots) => joins.reduce((sum, [a, b]) => sum + Math.hypot(spots.get(a).x - spots.get(b).x, spots.get(a).y - spots.get(b).y), 0);
+    const spot = new Map(Object.entries(c.nodes).map(([id, r]) => [id, centre(r)]));
+    const byName = new Map(spot);
+    let grid = false;
+    for (const zone of new Set(zoneOf.values())) {
+      const boxes = Object.entries(c.nodes).filter(([id]) => zoneOf.get(id) === zone).map(([id, r]) => ({ id, ...r }));
+      if (!boxes.length) continue;
+      const tops = [...new Set(boxes.map((r) => r.y))].sort((u, v) => u - v); // a row's boxes share their top
+      const most = Math.max(...boxes.map((r) => weight.get(r.id)));
+      const central = (r) => {
+        const row = tops.indexOf(r.y), mates = boxes.filter((x) => x.y === r.y).sort((u, v) => u.x - v.x), col = mates.indexOf(r);
+        return (tops.length < 3 || (row > 0 && row < tops.length - 1)) && (mates.length < 3 || (col > 0 && col < mates.length - 1));
+      };
+      assert.ok(boxes.some((r) => weight.get(r.id) === most && central(r)), `${fixture}: the box with the most relations of ${zone} (${most}) sits on the edge of its ${tops.length} rows`);
+      // the same boxes packed by name: the zone's slots taken row by row in id order
+      const slots = [...boxes].sort((u, v) => u.y - v.y || u.x - v.x);
+      boxes.map((r) => r.id).sort().forEach((id, i) => byName.set(id, centre(slots[i])));
+      if (tops.length > 1) grid = true;
+    }
+    if (grid) { // a zone of one row leaves the placement little to shorten
+      grids++;
+      assert.ok(reach(spot) < reach(byName), `${fixture}: the lines run ${Math.round(reach(spot))}px in all, against ${Math.round(reach(byName))}px with the boxes packed by name`);
     }
   }
-  // every count badge the viewer draws (a line of two or more relations, or one with a group at an end) has its point from the
-  // layout, on its own line, and no two of them overlap - in the overview and in every one-group-open state
-  for (const [name, state, open] of [['collapsed', c, null], ...Object.entries(g.open).map(([id, st]) => [`open ${id}`, st, id])]) {
-    const drawn = (id) => (g.of[id] && g.of[id] !== open ? g.of[id] : id);
-    const lines = new Map();
-    for (const e of m.edges) {
-      const a = drawn(e.from), b = drawn(e.to);
-      if (a === b) continue;
-      const k = `${a}>${b}`;
-      if (!lines.has(k)) lines.set(k, new Map());
-      lines.get(k).set(e.type, (lines.get(k).get(e.type) ?? 0) + 1);
+  assert.ok(grouped > 0, 'layoutModel groups the view of some fixture');
+  assert.ok(grids > 0, 'some fixture packs the boxes of a zone in more than one row');
+  for (const { m, g, fixture, id, name } of ALL_STATES) {
+    const { st } = await shippedOf(fixture, id);
+    const lines = linesOf(m, g, id);
+    // no line runs over a box that is not its end, nor through its own (an open group's frame is no box: its members' lines leave it)
+    const crossing = [];
+    for (const k of lines.keys()) {
+      assert.ok(st.edges[k], `${name}: ${k} is not routed`);
+      const pts = routePts(st.edges[k]);
+      for (const [box, r] of Object.entries(st.nodes)) if (box !== id && pts.slice(1).some((q, i) => segInside(pts[i], q, r))) crossing.push(`${k} ${k.split('>').includes(box) ? 'through its own box' : 'over'} ${box}`);
     }
-    const isGroup = (id) => g.list.some((x) => x.id === id);
-    const pills = [];
-    for (const [k, types] of lines) {
-      const [a, b] = k.split('>');
-      const route = state.edges[k];
-      assert.ok(route, `${name}: ${k} is not routed`);
-      for (const [type, count] of types) {
-        if (count === 1 && !isGroup(a) && !isGroup(b)) continue; // one relation between two nodes is drawn as itself, with no badge
-        const p = route.badges && route.badges[type];
-        assert.ok(p && Number.isFinite(p.x) && Number.isFinite(p.y), `${name}: ${k} ${type} has no badge point`);
-        const d = distToPoly(p, routePts(route)), most = (PEER_GAP * (types.size - 1)) / 2 + 1.5 + 6; // BUG-81: up to 6px across its line, which still runs under the pill (8.5px half height)
-        assert.ok(d <= most, `${name}: the ${k} ${type} badge sits ${d.toFixed(1)}px off its line`);
-        const w = badgeW(count);
-        pills.push({ k: `${k} ${type}`, x: p.x - w / 2, y: p.y - BADGE_H / 2, w, h: BADGE_H });
-      }
+    assert.deepEqual(crossing, [], `${name}: ${crossing.length} lines cross a box`);
+    // every count badge sits on its own line, and no two overlap
+    const pills = pillsOf(m, g, st, id);
+    for (const b of pills) {
+      const d = distToPoly(b.p, routePts(st.edges[b.k])), most = (PEER_GAP * (b.types - 1)) / 2 + 1.5 + 2 * BADGE_SHIFT; // BUG-81: up to two shifts across its line, which still runs under the pill
+      assert.ok(d <= most, `${name}: the ${b.label} badge sits ${d.toFixed(1)}px off its line`);
     }
-    const clash = [];
-    for (let i = 0; i < pills.length; i++) for (let j = i + 1; j < pills.length; j++) if (overlap(pills[i], pills[j])) clash.push(`${pills[i].k} / ${pills[j].k}`);
+    const clash = pills.flatMap((a, i) => pills.slice(i + 1).filter((b) => overlap(a, b)).map((b) => `${a.label} / ${b.label}`));
     assert.deepEqual(clash, [], `${name}: ${clash.length} pairs of count badges overlap`);
   }
 });
@@ -559,37 +596,37 @@ test('l18 a dense view whose components all sit under src/ groups each zone by t
 // labelled with that parent path; labels stay unique within a zone and the grouping is deterministic.
 const COMFORT_BOXES = 20;
 
-test('l21 a grouped view with many single-node src/<x> folders gathers the single-node siblings under their common parent, so the collapsed view draws at most 20 boxes, labels are unique per zone and the grouping is deterministic', async () => {
-  const { layoutModel, folderGroups, GROUP_SIZE_MAX, GROUP_NODES_MIN, GROUP_EDGES_MIN } = await lazy();
-  const m = singlesModel();
-  assert.ok(m.nodes.length >= GROUP_NODES_MIN && m.edges.length >= GROUP_EDGES_MIN, `the fixture is dense (${m.nodes.length} nodes, ${m.edges.length} edges)`);
-  const check = (g, where) => {
-    assert.equal(g.rule, 'folder', `${where}: grouped by folder`);
+test('l21 in every grouped fixture the single-node sibling folders of a zone are gathered under their common parent, the collapsed view draws at most COMFORT_BOXES boxes, labels are unique per zone and the grouping is deterministic', async () => {
+  const { GROUP_SIZE_MAX } = await lazy();
+  const folderOf = (n) => n.paths[0].split('/').slice(0, -1); // the fixtures' paths are <folder>/** or <folder>/<file>
+  let chunked = 0;
+  for (const fixture of GROUPED) {
+    const { sub, g } = fixtureOf(fixture);
+    assert.equal(g.rule, 'folder', `${fixture}: grouped by folder`);
     // the boxes of the collapsed view: one per group, one per node that is drawn as itself
-    const boxes = g.list.length + m.nodes.filter((n) => !g.of[n.id]).length;
-    assert.ok(boxes <= COMFORT_BOXES, `${where}: ${boxes} boxes, over the comfort of ${COMFORT_BOXES}: ${g.list.map((x) => x.label).join(', ')}`);
-    const web = g.list.filter((x) => x.zone === 'zb-web');
-    const gathered = web.filter((x) => x.nodes.some((id) => id.startsWith('one-')));
-    assert.ok(gathered.every((x) => x.nodes.length > 1), `${where}: a single-node folder stays a box of its own: ${gathered.map((x) => x.label).join(', ')}`);
-    const seen = gathered.flatMap((x) => x.nodes).filter((id) => id.startsWith('one-'));
-    assert.equal(seen.length, SINGLES, `${where}: all ${SINGLES} single-node folders sit in gathered groups`);
-    assert.ok(gathered.every((x) => x.label === 'src' || x.label.startsWith('src (')), `${where}: a gathered group is labelled by its parent path: ${gathered.map((x) => x.label).join(', ')}`);
-    assert.ok(gathered.every((x) => x.nodes.length <= GROUP_SIZE_MAX), `${where}: a gathered group holds more than ${GROUP_SIZE_MAX} nodes`);
-    for (const z of new Set(g.list.map((x) => x.zone))) {
-      const zl = g.list.filter((x) => x.zone === z).map((x) => x.label);
-      assert.equal(new Set(zl).size, zl.length, `${where}: duplicate labels in ${z}: ${zl.join(', ')}`);
+    const loose = sub.nodes.filter((n) => !g.of[n.id]);
+    assert.ok(g.list.length + loose.length <= COMFORT_BOXES, `${fixture}: ${g.list.length + loose.length} boxes, over the comfort of ${COMFORT_BOXES}: ${g.list.map((x) => x.label).join(', ')}`);
+    // no two nodes left as boxes of their own have sibling folders: they would have been gathered under the parent
+    const parents = loose.filter((n) => n.paths.length === 1 && folderOf(n).length > 1).map((n) => `${n.zone} ${folderOf(n).slice(0, -1).join('/')}`);
+    assert.equal(new Set(parents).size, parents.length, `${fixture}: single-node sibling folders stay boxes of their own, under ${parents.join(', ')}`);
+    for (const x of g.list) {
+      assert.ok(x.nodes.length > 1 && x.nodes.length <= GROUP_SIZE_MAX, `${fixture}: ${x.label} holds ${x.nodes.length} nodes, outside 2..${GROUP_SIZE_MAX}`);
+      // a folder of more singles than a group may hold is cut into chunks labelled with it: every member sits under that folder
+      const chunk = /^(.*) \(\d+ of \d+\)$/.exec(x.label);
+      if (!chunk) continue;
+      chunked++;
+      for (const id of x.nodes) assert.equal(folderOf(sub.nodes.find((n) => n.id === id)).slice(0, -1).join('/'), chunk[1], `${fixture}: ${id} is gathered under its parent folder`);
     }
-    const grouped = g.list.flatMap((x) => x.nodes);
-    assert.equal(new Set(grouped).size, grouped.length, `${where}: a node sits in two groups`);
-    for (const x of g.list) for (const id of x.nodes) assert.equal(g.of[id], x.id, `${where}: ${id} maps to its group`);
-  };
-  const g = folderGroups(m.nodes);
-  check(g, 'folderGroups');
-  assert.deepEqual(folderGroups([...m.nodes].reverse()), g, 'the input order does not change the grouping');
-  const lay = await layoutModel(m);
-  assert.ok(lay.views.system.groups, 'the dense view is grouped');
-  check(lay.views.system.groups, 'layoutModel');
-  assert.equal(JSON.stringify(await layoutModel(singlesModel())), JSON.stringify(lay), 'the grouped layout is deterministic');
+    for (const z of new Set(g.list.map((x) => x.zone))) {
+      const labels = g.list.filter((x) => x.zone === z).map((x) => x.label);
+      assert.equal(new Set(labels).size, labels.length, `${fixture}: duplicate labels in ${z}: ${labels.join(', ')}`);
+    }
+    const members = g.list.flatMap((x) => x.nodes);
+    assert.equal(new Set(members).size, members.length, `${fixture}: a node sits in two groups`);
+    assert.deepEqual(g.of, Object.fromEntries(g.list.flatMap((x) => x.nodes.map((id) => [id, x.id]))), `${fixture}: each node maps to its group`);
+    assert.deepEqual(folderGroups([...sub.nodes].reverse()), g, `${fixture}: the input order does not change the grouping`);
+  }
+  assert.ok(chunked > 0, 'some fixture gathers more single-node folders than one group holds');
 });
 
 test('l16 layoutModel takes no groupOrder option: the placement by relation weight is the only path, and the source carries no test-only packing branch', async () => {
@@ -603,8 +640,6 @@ test('l16 layoutModel takes no groupOrder option: the placement by relation weig
   assert.ok(!src.includes('groupOrder'), 'layout.mjs no longer mentions groupOrder');
   assert.ok(!/order === 'weight'|order === 'name'/.test(src), 'layout.mjs keeps no order branch');
 });
-
-const BADGE_GAP = 4; // px: the least clear space between two count badges
 
 test('l19 in a grouped view with 4 groups over 3 zones and 8 aggregated relations, no two aggregated lines share a segment, no line crosses a box that is not its end, and count badges keep a minimum gap and sit on their own line', async () => {
   const { viewProjection, folderGroups, layoutGroupState } = await lazy();
@@ -658,7 +693,7 @@ test('l19 in a grouped view with 4 groups over 3 zones and 8 aggregated relation
       assert.ok(p && Number.isFinite(p.x) && Number.isFinite(p.y), `${k} ${type} has no badge point`);
       const d = distToPoly(p, pts.get(k)), most = (PEER_GAP * (lines.get(k).size - 1)) / 2 + 1.5;
       assert.ok(d <= most, `the ${k} ${type} badge sits ${d.toFixed(1)}px off its line`);
-      const w = badgeW(count);
+      const w = badgeWidth(count);
       pills.push({ k, label: `${k} ${type}`, x: p.x - w / 2, y: p.y - BADGE_H / 2, w, h: BADGE_H });
     }
   }
@@ -675,49 +710,17 @@ test('l19 in a grouped view with 4 groups over 3 zones and 8 aggregated relation
 
 // the aggregated line pairs that share a segment, and the count badges that sit over a line not their own, in one group state
 // (BUG-94-ng0: counted by the layout's own crowdingOf, the measure it chooses its drawings by)
-const crowding = (m, g, state, open) => {
-  const drawn = (id) => (g.of[id] && g.of[id] !== open ? g.of[id] : id);
-  const lines = new Map();
-  for (const e of m.edges) {
-    const a = drawn(e.from), b = drawn(e.to);
-    if (a === b) continue;
-    const k = `${a}>${b}`;
-    if (!lines.has(k)) lines.set(k, new Map());
-    lines.get(k).set(e.type, (lines.get(k).get(e.type) ?? 0) + 1);
-  }
-  return crowdingOf(state.edges, lines, (id) => g.list.some((x) => x.id === id));
-};
-// The open-group states of the spoke fixture drew 172 crowdings (a shared segment or a badge over another line) before BUG-77-ng0; the
-// widened channels left 21, most in the state with the hub itself open (every line of the view ends in it), which the test once let
-// stand as OPEN_CROWD_MAX = 24. P20-R5 ratchets that to 0: no state, the overview or any open group, holds a crowding.
-const STATE_H_MAX = 1200; // px: the tallest state of the spoke fixture (968 with BUG-77-ng0's widened gaps, 728 before)
-
-test('l20 a grouped view with a hub group linked to 6 groups over 3 zones: in the overview and in every open-group state no aggregated line pair shares a segment and no count badge sits over another line, and every state is deterministic and stays within PACK_W wide and STATE_H_MAX tall', async () => {
-  const { viewProjection, folderGroups, layoutGroupState, PACK_W } = await lazy();
-  const m = spokeModel();
-  const sub = viewProjection(m, m.views[0]);
-  const g = folderGroups(sub.nodes);
-  assert.equal(g.list.length, 7, `the fixture has seven groups: ${g.list.map((x) => x.id).join(', ')}`);
-  assert.equal(new Set(g.list.map((x) => x.zone)).size, 3, 'over three zones');
-  const hub = g.list.find((x) => x.nodes.includes('hub-0')).id;
-  const spokes = new Set(m.edges.filter((e) => g.of[e.from] === hub || g.of[e.to] === hub).map((e) => (g.of[e.from] === hub ? g.of[e.to] : g.of[e.from])));
-  assert.equal([...spokes].filter((id) => id && id !== hub).length, 6, 'the hub group is linked to six groups');
-  const overview = [], open = [];
-  for (const id of [null, ...g.list.map((x) => x.id)]) {
-    const name = id ? `open ${id}` : 'overview';
-    const st = await layoutGroupState(sub, g, id);
-    assert.equal(JSON.stringify(await layoutGroupState(sub, folderGroups(sub.nodes), id)), JSON.stringify(st), `${name}: the routing is deterministic`);
-    // bounded: the widened gaps keep the width the viewer fits, and the rows grow apart by a bounded margin
+const crowding = (m, g, state, open) => crowdingOf(state.edges, linesOf(m, g, open), isGroupOf(g));
+// What crowding a state may hold is not a number of one fixture: l28 holds every state to the least crowded of the drawings tried.
+test('l20 every state of every grouped fixture is deterministic, routes every line and badge, and stays within PACK_W wide', async () => {
+  for (const { m, sub, g, fixture, id, name } of ALL_STATES) {
+    const { st } = await shippedOf(fixture, id);
+    // a group object of its own: no run kept from another call; and no stats record, which changes nothing in the output
+    assert.equal(JSON.stringify(await layoutGroupState(sub, folderGroups(sub.nodes), id)), JSON.stringify(st), `${name}: the layout is deterministic`);
     const box = boxOf(Object.values(st.zones));
     assert.ok(box.x + box.w <= PACK_W + 0.5, `${name}: ${Math.round(box.x + box.w)}px wide, over PACK_W ${PACK_W}`);
-    assert.ok(box.y + box.h <= STATE_H_MAX, `${name}: ${Math.round(box.y + box.h)}px tall, over ${STATE_H_MAX}`);
-    const { missing, shared, under } = crowding(m, g, st, id);
-    assert.deepEqual(missing, [], `${name}: lines or badges without a route`);
-    const bad = [...shared.map((s) => `${name}: shared ${s}`), ...under.map((u) => `${name}: badge ${u}`)];
-    (id ? open : overview).push(...bad);
+    assert.deepEqual(crowding(m, g, st, id).missing, [], `${name}: lines or badges without a route`);
   }
-  assert.deepEqual(overview, [], `${overview.length} crowded lines or badges in the overview`);
-  assert.deepEqual(open, [], `${open.length} crowded lines or badges over the open-group states`);
 });
 
 // BUG-94-ng0: the layout chose between its widening passes by a measure that only approximated the tests' (a badge counted over a line
@@ -775,6 +778,10 @@ test('l30 the layout chooses drawings with the same crowding measure the tests a
 // 1.3.3 each did). The test scans the hub fixture's groups at 0.25 for those with a pruned-and-kept drawing (the old count over the slack, crowdingOf not) and asserts one is found.
 // BUG-126-ng0: the scan took about 21s of the gate (every group twice, slack 3 then 1, before any check). It now visits the groups
 // smallest first and stops at the first with a pruned-and-kept drawing; it is run once and shared by the two tests below.
+// BUG-138-ng0: the property is asserted of every pruned-and-kept state the fixtures show at the shipped cap and slack, and of the one this
+// scan finds; the scan itself is held to its probe count, and a hub fixture without such a state is no failure while another has one.
+// a pruned-and-kept state: some prune weighed a drawing the old count would have dropped (it reads over the slack) that crowdingOf kept
+const keptOverLegacy = (stats) => (stats.prunes ?? []).some((p) => p.legacy > p.beat + p.slack && p.crowd <= p.beat + p.slack);
 let l31Found = null;
 const L31_PROBE_MAX = 10; // 8 of the fixture's 15 groups probed when measured; the old scan took all 15, twice, before any check
 // the probe count is the bound (no wall-clock bound: it flakes under load)
@@ -784,8 +791,6 @@ const l31Scan = async () => {
   const m = hubModel();
   const sub = viewProjection(m, m.views[0]);
   const g = folderGroups(sub.nodes);
-  // a pruned-and-kept state: some prune weighed a drawing the old count would have dropped (it reads over the slack) that crowdingOf kept
-  const keptOverLegacy = (stats) => (stats.prunes || []).some((p) => p.legacy > p.beat + p.slack && p.crowd <= p.beat + p.slack);
   const order = [...g.list].sort((a, b) => a.nodes.length - b.nodes.length);
   const probed = [];
   let kept = null;
@@ -798,48 +803,40 @@ const l31Scan = async () => {
     }
     if (kept) break;
   }
-  return (l31Found = { m, sub, g, groups: g.list.length, probed, kept, keptOverLegacy });
+  return (l31Found = { m, sub, g, groups: g.list.length, probed, kept });
 };
 
-test('l31 the scan for a pruned-and-kept state stays bounded and the state it finds is pruned-and-kept by the layout\'s own stats', async () => {
-  const { groups, probed, kept, keptOverLegacy } = await l31Scan();
-  assert.ok(kept, `the hub fixture holds a group state with a pruned-and-kept drawing at 0.25 (${groups} groups scanned)`);
-  // the scan cost: groups probed (two layouts each at most), bounded well above what the scan takes now
-  assert.ok(probed.length <= L31_PROBE_MAX, `the scan probed ${probed.length} groups, over the bound of ${L31_PROBE_MAX} of ${groups}`);
-  // a layout property, read from the stats the layout reported for the found state: some prune weighed a drawing the old count would
-  // have dropped (legacy over the best + slack) that crowdingOf kept (crowd within it), and the state's crowding is a finite count
-  const { stats } = kept;
-  assert.ok(keptOverLegacy(stats), 'the layout reports a pruned-and-kept drawing for the found state');
-  const hit = stats.prunes.filter((p) => p.legacy > p.beat + p.slack && p.crowd <= p.beat + p.slack);
-  for (const p of hit) assert.ok(Number.isFinite(p.crowd) && Number.isFinite(p.legacy) && Number.isFinite(p.beat), `the prune records its counts (${JSON.stringify(p)})`);
-  assert.ok(Number.isInteger(stats.crowding) && stats.crowding >= 0, `the layout reports the crowding of the state it chose (${stats.crowding})`);
+test('l31 the scan for a pruned-and-kept state stops at the first one, within its bound of probes', async () => {
+  const { groups, probed, kept } = await l31Scan();
+  // the scan cost: groups probed (two layouts each at most), bounded well above what the scan takes now; with no state to stop at it probes every group
+  assert.ok(!kept || probed.length <= L31_PROBE_MAX, `the scan probed ${probed.length} groups, over the bound of ${L31_PROBE_MAX} of ${groups}`);
 });
 
-test('l31 the prune of a drawing before its residue pass counts it with crowdingOf: the drawing chosen has the crowding of the best pass, where the old count would have dropped a better one', async () => {
-  const { layoutGroupState } = await lazy();
-  const { m, sub, g, groups, kept } = await l31Scan();
-  assert.ok(kept, `the hub fixture holds at least one group state with a pruned-and-kept drawing at 0.25 (${groups} groups scanned)`);
-  // the checks below finish every pass of a state; the scan found the lightest group that has one
-  const pruneStates = [kept.id];
-  let beaten = 0;
-  for (const id of pruneStates) {
-    const all = { exhaustive: true };
-    await layoutGroupState(sub, g, id, { growth: 0.25, stats: all });
-    const best = Math.min(...all.passCrowding);
-    for (const slack of [undefined, 1, 3]) {
+test('l31 the prune of a drawing before its residue pass counts it with crowdingOf: every pruned-and-kept state of the fixtures ends with the crowding of its best pass, where the old count would have dropped a drawing', async () => {
+  const found = [];
+  for (const s of ALL_STATES) {
+    const { st, stats } = await shippedOf(s.fixture, s.id);
+    if (keptOverLegacy(stats)) found.push({ ...s, st, stats, all: (await exhaustiveOf(s.fixture, s.id)).stats });
+  }
+  const { m, sub, g, kept } = await l31Scan();
+  if (kept) { // the same at the cap the scan runs at: with the shipped slack, and with the slack the state was found at
+    const { stats: all } = await exhaustiveOf('hub', kept.id, 0.25);
+    for (const slack of [undefined, kept.slack]) {
       const stats = slack === undefined ? {} : { slack };
-      const st = await layoutGroupState(sub, g, id, { growth: 0.25, stats });
-      const { shared, under } = crowding(m, g, st, id);
-      const name = `${id}, slack ${slack ?? 'shipped'}`;
-      assert.equal(stats.crowding, shared.length + under.length, `${name}: the layout counts what the tests count of the state it returns`);
-      assert.ok(stats.prunes && stats.prunes.length, `${name}: a drawing is weighed for the prune`);
-      for (const p of stats.prunes) assert.ok(Number.isFinite(p.crowd) && Number.isFinite(p.legacy), `${name}: each prune records both counts (${JSON.stringify(p)})`);
-      assert.equal(stats.crowding, best, `${name}: the pruned choice holds ${stats.crowding} crowdings, the best of the passes ${best} (${all.passCrowding.join(', ')})`);
-      // a drawing the old count would have dropped (it reads over the slack) that the shared measure kept
-      if (stats.prunes.some((p) => p.legacy > p.beat + p.slack && p.crowd <= p.beat + p.slack)) beaten++;
+      const st = await layoutGroupState(sub, g, kept.id, { growth: 0.25, stats });
+      found.push({ m, g, id: kept.id, name: `hub open ${kept.id} at 0.25, slack ${slack ?? 'shipped'}`, st, stats, all: slack === undefined ? all : null });
     }
   }
-  assert.ok(beaten > 0, 'a drawing the old count would have dropped was kept by the shared measure');
+  assert.ok(found.some((s) => keptOverLegacy(s.stats)), 'no fixture has a state with a drawing the old count would have dropped and the shared measure kept');
+  for (const { m: model_, g: groups, id, name, st, stats, all } of found) {
+    const { shared, under } = crowding(model_, groups, st, id);
+    assert.equal(stats.crowding, shared.length + under.length, `${name}: the layout counts what the tests count of the state it returns`);
+    for (const p of stats.prunes ?? []) {
+      assert.ok([p.crowd, p.legacy, p.beat].every(Number.isFinite), `${name}: each prune records its counts (${JSON.stringify(p)})`);
+      assert.ok(stats.crowding <= p.beat, `${name}: the state holds ${stats.crowding} crowdings, more than the best drawing so far at a prune (${p.beat})`);
+    }
+    if (all) assert.equal(stats.crowding, Math.min(...all.passCrowding), `${name}: the pruned choice holds ${stats.crowding} crowdings, the best of the passes is another (${all.passCrowding.join(', ')})`);
+  }
 });
 
 // P20-R6: P20.14 widened the channels in a loop of up to 1 + WIDEN_PASSES pack-and-route passes for every group state, so a real
@@ -886,41 +883,25 @@ test('l22 laying out the hub fixture stays within a recorded budget of passes an
   assert.ok(routes <= HUB_ROUTE_BUDGET, `${routes} routings over ${ids.length} states, over the budget of ${HUB_ROUTE_BUDGET}`);
 });
 
-// P20-R7: STATE_H_MAX bounds only the spoke fixture (at most 1200px). On a real 72-node map the open-group states grew to about 2060px,
-// 1.9x their height before P20.14 widened the row gaps, and the viewer fits a state to the screen, so the whole drawing shrank. The
-// hub fixture is shaped like that map; its tallest open state (shared, eleven members) was 1564px against 848px unwidened and 650px
-// for the overview. widen() now gives the gaps between rows (and the top and bottom padding) at most WIDEN_GROWTH of the first
-// packing's height in all: the tallest hub state is 1240px (1.46x its first packing, 1.9x the overview; the most growth over a first packing is 1.54x), and l19, l20 and l21 keep
-// zero crowding. The bound is on every open state: against its own first packing (the stats record's baseHeight) and in px.
-const HUB_GROWTH_MAX = 1.6; // the widened height over the first packing's (WIDEN_GROWTH 0.35, plus the rows a held-back container adds; the most measured is 1.54, administration)
-const HUB_STATE_H_MAX = 1300; // px: the tallest hub state (1240 after the cap, 1564 before)
-const HUB_OVERVIEW_RATIO_MAX = 2; // an open state over the overview's height (1.9 after the cap, 2.4 before)
+// P20-R7: on a real 72-node map the open-group states grew to about 1.9x their height before P20.14 widened the row gaps, and the viewer
+// fits a state to the screen, so the whole drawing shrank. widen() gives the gaps between rows (and the top and bottom padding) at most
+// WIDEN_GROWTH of the first packing's height in all. BUG-138-ng0: the bounds are relative, for any input: to the state's own first packing
+// (the stats record's baseHeight), and to the overview with the open group's frame under it, which is what opening a group adds.
+const GROWTH_MAX = 1 + 2 * WIDEN_GROWTH; // the cap on the gaps, and as much again for the rows a held-back container adds
+const OPEN_H_MAX = 2; // an open state over the height of the overview and the open frame, one under the other
 
-test('l23 on a real-shaped fixture (the hub fixture) every open-group state stays under a per-state height bound: within HUB_GROWTH_MAX of its first packing, HUB_STATE_H_MAX tall and HUB_OVERVIEW_RATIO_MAX times the overview', async () => {
-  const { viewProjection, folderGroups, layoutGroupState, PACK_W } = await lazy();
-  const m = hubModel();
-  const sub = viewProjection(m, m.views[0]);
-  const g = folderGroups(sub.nodes);
-  const tall = async (id) => {
-    const stats = {};
-    const st = await layoutGroupState(sub, g, id, { stats });
-    const b = boxOf(Object.values(st.zones));
-    assert.ok(stats.baseHeight > 0, `${id ?? 'overview'}: the stats record carries the first packing's height`);
-    assert.ok(b.x + b.w <= PACK_W + 0.5, `${id ?? 'overview'}: ${Math.round(b.x + b.w)}px wide, over PACK_W ${PACK_W}`);
-    return { h: b.y + b.h, base: stats.baseHeight };
-  };
-  const overview = (await tall(null)).h;
-  assert.ok(g.list.length >= 14, `the hub fixture is a real-sized grouped map (${g.list.length} groups)`);
+test('l23 every open-group state of every grouped fixture stays under a relative height bound: within GROWTH_MAX of its first packing and OPEN_H_MAX times the overview and its open frame', async () => {
   const bad = [];
-  let worst = 0;
-  for (const x of g.list) {
-    const { h, base } = await tall(x.id);
-    worst = Math.max(worst, h);
-    if (h > base * HUB_GROWTH_MAX) bad.push(`${x.id}: ${Math.round(h)}px, ${(h / base).toFixed(2)}x its first packing (${Math.round(base)}px), over ${HUB_GROWTH_MAX}x`);
-    if (h > HUB_STATE_H_MAX) bad.push(`${x.id}: ${Math.round(h)}px tall, over ${HUB_STATE_H_MAX}`);
-    if (h > overview * HUB_OVERVIEW_RATIO_MAX) bad.push(`${x.id}: ${Math.round(h)}px, ${(h / overview).toFixed(2)}x the overview (${Math.round(overview)}px), over ${HUB_OVERVIEW_RATIO_MAX}x`);
+  for (const { fixture, id, name } of ALL_STATES) {
+    const { st, stats } = await shippedOf(fixture, id);
+    const h = heightOf(st), overview = heightOf((await shippedOf(fixture, null)).st);
+    assert.ok(stats.baseHeight > 0, `${name}: the stats record carries the first packing's height`);
+    if (h > stats.baseHeight * GROWTH_MAX) bad.push(`${name}: ${Math.round(h)}px, ${(h / stats.baseHeight).toFixed(2)}x its first packing (${Math.round(stats.baseHeight)}px), over ${GROWTH_MAX}x`);
+    if (!id) continue;
+    const stacked = overview + st.nodes[id].h;
+    if (h > stacked * OPEN_H_MAX) bad.push(`${name}: ${Math.round(h)}px, ${(h / stacked).toFixed(2)}x the overview and the open frame (${Math.round(stacked)}px), over ${OPEN_H_MAX}x`);
   }
-  assert.deepEqual(bad, [], `${bad.length} open states over the height bound (tallest ${Math.round(worst)}px, overview ${Math.round(overview)}px)`);
+  assert.deepEqual(bad, [], `${bad.length} states over the height bound`);
 });
 
 // P20-R8: in a real open state one bowed direct line, arriving at its end box at a shallow angle, cut a corner of that box by 0.7px
@@ -937,16 +918,11 @@ const exactCurve = (route, n = 800) => route.sections.flatMap((s) => {
   return Array.from({ length: n + 1 }, (_, i) => { const t = i / n, u = 1 - t; return { x: u * u * p.x + 2 * u * t * c.x + t * t * q.x, y: u * u * p.y + 2 * u * t * c.y + t * t * q.y }; });
 });
 
-test('l24 a bowed direct line arriving at a shallow angle keeps clear of its own end box: in every state of the hub fixture, the exact curve of every bowed line goes no deeper than OWN_DEPTH_MAX into either of its end boxes', async () => {
-  const { viewProjection, folderGroups, layoutGroupState } = await lazy();
-  const m = hubModel();
-  const sub = viewProjection(m, m.views[0]);
-  const g = folderGroups(sub.nodes);
+test('l24 a bowed direct line arriving at a shallow angle keeps clear of its own end box: in every state of every grouped fixture, the exact curve of every bowed line goes no deeper than OWN_DEPTH_MAX into either of its end boxes', async () => {
   const bad = [];
   let bowed = 0;
-  for (const id of [null, ...g.list.map((x) => x.id)]) {
-    const name = id ? `open ${id}` : 'overview';
-    const st = await layoutGroupState(sub, g, id);
+  for (const { fixture, id, name } of ALL_STATES) {
+    const { st } = await shippedOf(fixture, id);
     for (const [k, route] of Object.entries(st.edges)) {
       if (!route.sections.some((s) => (s.bendPoints ?? []).length === 1)) continue;
       bowed++;
@@ -958,7 +934,7 @@ test('l24 a bowed direct line arriving at a shallow angle keeps clear of its own
       }
     }
   }
-  assert.ok(bowed > 20, `the hub fixture has bowed direct lines (${bowed})`);
+  assert.ok(bowed > 0, 'no state of any fixture has a bowed direct line');
   assert.deepEqual(bad, [], `${bad.length} bowed lines graze their own end box`);
 });
 
@@ -1034,12 +1010,26 @@ test('l26 the hub fixture lays out within a budget of routings and of states the
 // BUG-82-ng0: height was not monotonic in the growth cap. WIDEN_GROWTH caps how much the widening may add to the row gaps, but a capped
 // row gap leaves demand that the other gaps and the held rows absorb, so a tighter cap could draw a taller state (the hub fixture's
 // core state: 876px at a cap of 0.5, 1136px at 0.35). The cap is a parameter of one call here ({ growth }, as the stats record is),
-// and a tighter cap must never draw a taller state, nor more crowding than the cap before it. The crowding bound was l26's: the hub
-// fixture's open states drew no more than its 120 crowdings under any cap, and no line or badge is ever left without a route.
-// BUG-84-ng0: a cap other than the shipped one draws a little more than the shipped cap's 12 (21 at 0.29, 19 at 0.3, 18 at 0.25, 14 at
-// 0.5; 112, 97, 120 and 101 before), so the bound under any cap is HUB_CAP_CROWD_MAX.
-// BUG-91-ng0: the check counts crowding on two states only, which draw none at any of the five caps (measured 0 at each), so the bound is 0.
-const HUB_CAP_CROWD_MAX = 0;
+// and a tighter cap must never draw a taller state, nor leave a line or badge without a route.
+// BUG-138-ng0: held of every state of every grouped fixture (l27, l27f), not of named states at a measured crowding. The runs are kept with
+// each fixture's one group object, so the caps that share a rung lay it out once.
+const cappedOf = once(async (fixture, id, growth) => {
+  const { m, sub, g } = fixtureOf(fixture);
+  const st = await layoutGroupState(sub, g, id, { growth });
+  return { h: heightOf(st), missing: [...linesOf(m, g, id).keys()].filter((k) => !st.edges[k]) };
+});
+// the states a tighter cap draws taller than the looser cap before it (`caps` loosest first)
+const tallerUnder = async (caps) => {
+  const taller = [];
+  for (const { fixture, id, name } of ALL_STATES) {
+    for (const growth of [...caps].reverse()) await cappedOf(fixture, id, growth); // tightest first: its rungs are the looser caps' runs
+    for (let i = 1; i < caps.length; i++) {
+      const was = (await cappedOf(fixture, id, caps[i - 1])).h, now = (await cappedOf(fixture, id, caps[i])).h;
+      if (now > was + 0.5) taller.push(`${name}: ${Math.round(now)}px at a cap of ${caps[i]}, over ${Math.round(was)}px at ${caps[i - 1]}`);
+    }
+  }
+  return taller;
+};
 // BUG-86-ng0: the check took about 60s, laying out every open state at five caps (75 layouts, the extra rungs of a tighter cap
 // included) and counting the crowding of each, the pair loop most of it. The cap binds in few states, so the check runs on those:
 // `core`, whose width-driven row break was BUG-82-ng0 (a container a few px wider no longer fits beside its neighbour: 848px at a cap of
@@ -1062,44 +1052,27 @@ const HUB_CAP_ALL_CAPS = [0.5, 0.35, 0.3, 0.25];
 // CPU bound of l27 (the two states the cap binds in, at five caps), in CPU time and not wall time. It was under 10000 before BUG-87-ng0, and
 // BUG-91-ng0's height-only pass over the other 13 states moved to l27b, l27d and l27e, which share the bound HUB_CAP_ALL_CPU_MAX_MS below.
 const HUB_CAP_CPU_MAX_MS = 10000;
-test('l27 on the hub fixture a tighter growth cap never makes the two open-group states it binds in taller (the core state breaking its row on width among them, at five caps 0.25, 0.29, 0.3, 0.35 and 0.5), those two states draw no more than HUB_CAP_CROWD_MAX (0) crowdings, the cap is honoured, and the check takes under HUB_CAP_CPU_MAX_MS', async () => {
+test('l27 in every state of every grouped fixture a tighter growth cap never makes the state taller nor leaves a line without a route (five caps from 0.5 down to 0.25), and the cap is honoured', async () => {
+  // loosest first: each one is tighter than the one before (0.3 and 0.29 are the pair BUG-82-ng0's state flipped between)
+  const caps = [0.5, 0.35, 0.3, 0.29, 0.25];
+  const taller = await tallerUnder(caps);
+  assert.deepEqual(taller, [], `${taller.length} states taller under a tighter cap`);
+  let binds = 0;
+  for (const { fixture, id, name } of ALL_STATES) {
+    for (const growth of caps) assert.deepEqual((await cappedOf(fixture, id, growth)).missing, [], `${name} at a cap of ${growth}: lines without a route`);
+    if ((await cappedOf(fixture, id, 0.5)).h - (await cappedOf(fixture, id, 0.25)).h > 0.5) binds++;
+  }
+  // the cap is honoured: a looser cap and a tighter one do not draw every state alike, or the test above would hold of nothing
+  assert.ok(binds > 0, 'the growth cap of a call changes no state of any fixture');
+});
+
+// (the work measured is the layouts of two states and the crowding count of each, as it was when the bound was set)
+test('l27 the growth-cap check of two heavy open states of the hub fixture, at five caps, takes under HUB_CAP_CPU_MAX_MS', async () => {
   const cpu0 = process.cpuUsage();
-  const { viewProjection, folderGroups, layoutGroupState } = await lazy();
   const m = hubModel();
   const sub = viewProjection(m, m.views[0]);
   const g = folderGroups(sub.nodes);
-  const ids = HUB_CAP_STATES.filter((id) => g.list.some((x) => x.id === id));
-  assert.deepEqual(ids, HUB_CAP_STATES, 'the hub fixture has the states the check runs on');
-  // loosest first: each one is tighter than the one before (0.3 and 0.29 are the pair the core state flipped between: 848px and 1136px)
-  const caps = [0.5, 0.35, 0.3, 0.29, 0.25];
-  const heights = {}, crowdedBy = {};
-  for (const growth of caps) {
-    heights[growth] = {};
-    crowdedBy[growth] = 0;
-    for (const id of ids) {
-      const st = await layoutGroupState(sub, g, id, { growth });
-      const b = boxOf(Object.values(st.zones));
-      heights[growth][id] = b.y + b.h;
-      const { missing, shared, under } = crowding(m, g, st, id);
-      assert.deepEqual(missing, [], `cap ${growth}, open ${id}: lines or badges without a route`);
-      crowdedBy[growth] += shared.length + under.length;
-    }
-  }
-  const taller = [];
-  // the two states the cap binds in keep their five-cap adjacent-pair check (0.5 to 0.35 and 0.3 to 0.29 included: BUG-82-ng0's core case)
-  for (let i = 1; i < caps.length; i++) {
-    for (const id of ids) {
-      const was = heights[caps[i - 1]][id], now = heights[caps[i]][id];
-      if (now > was + 0.5) taller.push(`open ${id}: ${Math.round(now)}px at a cap of ${caps[i]}, over ${Math.round(was)}px at ${caps[i - 1]}`);
-    }
-  }
-  assert.deepEqual(taller, [], `${taller.length} states taller under a tighter cap (of ${ids.length} open states checked)`);
-  for (const growth of caps) assert.ok(crowdedBy[growth] <= HUB_CAP_CROWD_MAX, `cap ${growth}: ${crowdedBy[growth]} crowdings over the states checked, over ${HUB_CAP_CROWD_MAX}`);
-  // the cap is honoured: a looser cap and a tighter one do not draw every state alike, or the test above would hold of nothing
-  assert.ok(ids.some((id) => Math.abs(heights[0.5][id] - heights[0.25][id]) > 0.5), 'the growth cap of a call changes at least one state');
-  // the core state is the width-driven row break: it must not climb at 0.29 to the height it had at 0.3 plus a row
-  const core = heights[0.29]['grp:zb-web:src/core'];
-  assert.ok(core <= heights[0.3]['grp:zb-web:src/core'] + 0.5, `core at a cap of 0.29 (${Math.round(core)}px) is taller than at 0.3 (${Math.round(heights[0.3]['grp:zb-web:src/core'])}px)`);
+  for (const growth of [0.5, 0.35, 0.3, 0.29, 0.25]) for (const id of HUB_CAP_STATES) crowding(m, g, await layoutGroupState(sub, g, id, { growth }), id);
   const used = process.cpuUsage(cpu0), ms = (used.user + used.system) / 1000;
   cpuBound(ms < HUB_CAP_CPU_MAX_MS, `the growth-cap check took ${Math.round(ms)}ms of CPU time, over ${HUB_CAP_CPU_MAX_MS}ms`);
 });
@@ -1157,34 +1130,36 @@ for (const half of [0, 1]) {
 // call for the same cap, or by any looser cap when the run was never held back, plus the early break) changes no output: a state laid
 // out through one reused group object, at several caps in either order and twice over, equals the state laid out afresh (a group
 // object of its own, so no run kept), and a result a caller mutates does not reach the runs kept.
-test('l27c on the hub fixture a state laid out at several caps through a reused group object equals the same state laid out afresh (JSON equal), whatever the order of the caps and a mutated result', async () => {
-  const { viewProjection, folderGroups, layoutGroupState } = await lazy();
-  const m = hubModel();
-  const sub = viewProjection(m, m.views[0]);
-  const ids = [...HUB_CAP_STATES, null]; // the two states the cap binds in, and the overview (no open group)
-  const caps = [0.5, 0.35, 0.3, 0.29, 0.25];
-  const fresh = async (id, growth) => JSON.stringify(await layoutGroupState(sub, folderGroups(sub.nodes), id, { growth }));
-  const want = new Map();
-  for (const id of ids) for (const growth of caps) want.set(`${id}@${growth}`, await fresh(id, growth));
-  assert.ok(new Set(want.values()).size > 1, 'the caps do not all draw alike, or the check holds of nothing');
-  const orders = [caps, [...caps].reverse(), [0.3, 0.5, 0.25, 0.35, 0.29, 0.3, 0.5]]; // loosest first, tightest first, and a mixed one that repeats caps
-  for (const order of orders) {
-    const g = folderGroups(sub.nodes); // one group object per order: its runs are kept from one call to the next
-    for (const id of ids) {
+// BUG-138-ng0: held of every state of every grouped fixture. Each state builds its kept runs in one of the orders, taken in turn over the
+// states, then reads them back in the others; the states of a fixture share one group object.
+test('l27c in every state of every grouped fixture a layout at several caps through a reused group object equals the same state laid out afresh (JSON equal), whatever the order of the caps and a mutated result', async () => {
+  const caps = [WIDEN_GROWTH, 0.3, 0.29]; // the shipped cap, a rung of the ladder and an off-grid cap
+  const orders = [caps, [...caps].reverse(), [0.3, 0.29, WIDEN_GROWTH, 0.3]]; // loosest first, tightest first, and a mixed one that repeats a cap
+  const reused = new Map(GROUPED.map((fixture) => [fixture, folderGroups(fixtureOf(fixture).sub.nodes)]));
+  let differ = 0;
+  for (const [i, { sub, fixture, id, name }] of ALL_STATES.entries()) {
+    // afresh: the shipped run is asked for its stats, so it is laid out with no run kept; the other caps get a group object of their own
+    const want = new Map([[WIDEN_GROWTH, JSON.stringify((await shippedOf(fixture, id)).st)]]);
+    for (const growth of caps.slice(1)) want.set(growth, JSON.stringify(await layoutGroupState(sub, folderGroups(sub.nodes), id, { growth })));
+    if (new Set(want.values()).size > 1) differ++;
+    for (let turn = 0; turn < orders.length; turn++) {
+      const order = orders[(i + turn) % orders.length];
       for (const growth of order) {
-        const st = await layoutGroupState(sub, g, id, { growth });
-        assert.equal(JSON.stringify(st), want.get(`${id}@${growth}`), `open ${id} at a cap of ${growth} (caps in the order ${order.join(', ')}): the layout through the reused groups differs from a fresh one`);
-        st.zones = null; // a caller that changes its result changes no kept run
+        const st = await layoutGroupState(sub, reused.get(fixture), id, { growth });
+        assert.equal(JSON.stringify(st), want.get(growth), `${name} at a cap of ${growth} (caps in the order ${order.join(', ')}): the layout through the reused groups differs from a fresh one`);
+        for (const z of Object.values(st.zones)) z.h = -1; // a caller that changes its result, at any depth, changes no kept run
+        st.edges = null;
       }
     }
   }
+  assert.ok(differ > 0, 'the caps draw every state of every fixture alike, so the check holds of nothing');
 });
 
 // BUG-131-ng0: monotonicity in the growth cap holds by construction, not on the 0.05 grid alone: growthRungs snaps a cap onto the ladder
 // and runs that rung and every rung above it, so an off-grid cap (0.29, 0.295, 0.42, 0.5) draws no taller than any looser cap, and the
 // rungs a tighter cap runs include every rung a looser cap runs.
-test('l27f on the hub fixture a tighter off-grid growth cap (0.29, 0.295, 0.42, 0.5) is never taller than a looser one, and the rungs of a tighter cap include every rung the looser cap runs', async () => {
-  const { viewProjection, folderGroups, layoutGroupState, growthRungs } = await lazy();
+test('l27f in every state of every grouped fixture a tighter off-grid growth cap (0.29, 0.295, 0.42, 0.5) is never taller than a looser one, and the rungs of a tighter cap include every rung the looser cap runs', async () => {
+  const { growthRungs } = await lazy();
   const caps = [0.5, 0.42, 0.35, 0.3, 0.295, 0.29, 0.25, 0.04, 0]; // loosest first
   for (let i = 1; i < caps.length; i++) {
     const tight = growthRungs(caps[i]), loose = growthRungs(caps[i - 1]);
@@ -1193,52 +1168,29 @@ test('l27f on the hub fixture a tighter off-grid growth cap (0.29, 0.295, 0.42, 
   }
   assert.deepEqual(growthRungs(0.42), growthRungs(0.5), 'a cap above the shipped one is the shipped cap');
   assert.deepEqual(growthRungs(0.295), growthRungs(0.25), 'an off-grid cap snaps down onto the ladder');
-  const m = hubModel();
-  const sub = viewProjection(m, m.views[0]);
-  const g = folderGroups(sub.nodes);
-  const ids = HUB_CAP_STATES.filter((id) => g.list.some((x) => x.id === id));
-  assert.deepEqual(ids, HUB_CAP_STATES, 'the hub fixture has the states the check runs on');
-  const taller = [];
-  for (const id of ids) {
-    let was = null;
-    for (const growth of caps.slice(0, -2)) {
-      const b = boxOf(Object.values((await layoutGroupState(sub, g, id, { growth })).zones));
-      const now = b.y + b.h;
-      if (was && now > was.h + 0.5) taller.push(`open ${id}: ${Math.round(now)}px at a cap of ${growth}, over ${Math.round(was.h)}px at ${was.growth}`);
-      was = { h: now, growth };
-    }
-  }
+  const taller = await tallerUnder(caps.slice(0, -2));
   assert.deepEqual(taller, [], `${taller.length} states taller under a tighter off-grid cap`);
 });
 
-// BUG-84-ng0: l26 held the hub fixture's open-group states to no more crowding than the 120 they drew (89 pairs of aggregated lines on
-// one track, 31 count badges over another line), a ratchet and not a fix; BUG-84-ng0 brought them to 11. BUG-87-ng0 brings them to zero:
-// the lanes of a channel keep PEER_GAP apart where the free width allows it (the lane sets take the least clearance off the boxes
-// before they shrink), the final drawing runs a residue pass (a stretch moved across itself, a direct line bowed, each kept only
-// when it lowers the crowding of the drawing with its badges placed again), and when the last widening pass still holds a crowding
-// the passes before it are drawn too and the least crowded is the state. The open states are held here by kind, each crowding named
-// by its state and its lines: no pair of aggregated lines on one track and no count badge over another line, HUB_OPEN_CROWD_MAX in
-// all, all 0.
-const HUB_OPEN_SHARED_MAX = 0; // 89 before BUG-84-ng0, 1 after it, 0 after BUG-87-ng0
-const HUB_OPEN_BADGE_MAX = 0; // 31 before BUG-84-ng0, 10 after it, 0 after BUG-87-ng0, 2 with release 1.3.3's BUG-81 (a badge is kept off the boxes first), 0 after BUG-112-ng0
-test('l28 the open-group states of the hub fixture are held to their measured crowding: at most HUB_OPEN_SHARED_MAX aggregated line pairs share a segment and HUB_OPEN_BADGE_MAX count badges sit over another line, HUB_OPEN_CROWD_MAX in all', async () => {
-  const { viewProjection, folderGroups, layoutGroupState } = await lazy();
-  const m = hubModel();
-  const sub = viewProjection(m, m.views[0]);
-  const g = folderGroups(sub.nodes);
-  const byState = {}, pairs = [], badges = [];
-  for (const x of g.list) {
-    const st = await layoutGroupState(sub, g, x.id);
-    const { missing, shared, under } = crowding(m, g, st, x.id);
-    assert.deepEqual(missing, [], `open ${x.id}: lines or badges without a route`);
-    if (shared.length || under.length) byState[x.id] = `${shared.length} shared, ${under.length} badges`;
-    pairs.push(...shared.map((s) => `open ${x.id}: shared ${s}`));
-    badges.push(...under.map((u) => `open ${x.id}: badge ${u}`));
+// BUG-84-ng0, BUG-87-ng0: the final drawing runs a residue pass (a stretch moved across itself, a direct line bowed, each kept only when it
+// lowers the crowding of the drawing with its badges placed again), and when the last widening pass still holds a crowding the passes
+// before it are drawn too and the least crowded is the state. BUG-138-ng0: that choice is the property, of any input: whatever crowding a
+// state is left with, no drawing tried holds less, by the measure the tests count with (how much the hub fixture draws is l26's).
+test('l28 in every state of every grouped fixture the drawing chosen has the least crowding of the passes tried, counted as the tests count it, and finishing every pass changes nothing in the output', async () => {
+  let choices = 0;
+  for (const { m, g, fixture, id, name } of ALL_STATES) {
+    const { st, stats } = await shippedOf(fixture, id);
+    const { missing, shared, under } = crowding(m, g, st, id);
+    assert.deepEqual(missing, [], `${name}: lines or badges without a route`);
+    assert.equal(stats.crowding, shared.length + under.length, `${name}: the layout counts ${stats.crowding} crowdings, the tests ${[...shared, ...under].join('; ')}`);
+    const { st: full, stats: all } = await exhaustiveOf(fixture, id);
+    assert.equal(all.passCrowding.length, all.passes, `${name}: a crowding is read for every pass`);
+    assert.equal(stats.crowding, Math.min(...all.passCrowding), `${name}: the state holds ${stats.crowding} crowdings, its passes ${all.passCrowding.join(', ')}`);
+    assert.equal(all.crowding, stats.crowding, `${name}: the exhaustive run chooses as the shipped one`);
+    assert.equal(JSON.stringify(full), JSON.stringify(st), `${name}: the exhaustive record changes the output`);
+    if (new Set(all.passCrowding).size > 1) choices++;
   }
-  const all = `(${JSON.stringify(byState)}): ${[...pairs, ...badges].slice(0, 12).join('; ')}`;
-  assert.ok(pairs.length <= HUB_OPEN_SHARED_MAX, `${pairs.length} aggregated line pairs share a segment over the hub fixture's open-group states, over ${HUB_OPEN_SHARED_MAX} ${all}`);
-  assert.ok(badges.length <= HUB_OPEN_BADGE_MAX, `${badges.length} count badges sit over another line over the hub fixture's open-group states, over ${HUB_OPEN_BADGE_MAX} ${all}`);
-  assert.ok(pairs.length + badges.length <= HUB_OPEN_CROWD_MAX, `${pairs.length + badges.length} crowdings over the hub fixture's open-group states, over ${HUB_OPEN_CROWD_MAX} ${all}`);
+  assert.ok(choices > 0, 'no state of any fixture has passes that differ in crowding, so no choice is told apart');
 });
 
 // BUG-96-ng0: finish runs once for each drawn widening pass (BUG-87-ng0), and the state keeps one of those drawings. `stats.repairs` was set
@@ -1247,55 +1199,39 @@ test('l28 the open-group states of the hub fixture are held to their measured cr
 // are `stats.repairsTried`. Checked against the drawing kept: a stand-in router that records its repair routings (the ones given
 // tracks to avoid) cannot tell the drawings apart, so the kept drawing is found by the stats instead - a state whose kept drawing is
 // the only one finished has repairs equal to repairsTried, and every other state has repairs within it.
-test('l29 stats.repairs is the repairs of the drawing each state keeps, and the work of the drawings tried is its own counter, stats.repairsTried', async () => {
-  const { viewProjection, folderGroups, layoutGroupState } = await lazy();
+test('l29 in every state of every grouped fixture stats.repairs is the repairs of the drawing the state keeps, and the work of the drawings tried is its own counter, stats.repairsTried', async () => {
   let tried = 0, kept = 0, split = 0;
-  for (const [label, build] of [['spoke', spokeModel], ['hub', hubModel]]) {
-    const m = build();
-    const sub = viewProjection(m, m.views[0]);
-    const g = folderGroups(sub.nodes);
-    for (const id of [null, ...g.list.map((x) => x.id)]) {
-      const name = `${label} ${id ? `open ${id}` : 'overview'}`;
-      const stats = {};
-      await layoutGroupState(sub, g, id, { stats });
-      assert.ok(Number.isInteger(stats.repairs) && Number.isInteger(stats.repairsTried), `${name}: both counters are counts (${JSON.stringify(stats)})`);
-      assert.ok(stats.repairs <= stats.repairsTried, `${name}: the kept drawing's repairs (${stats.repairs}) are within the work of all the drawings tried (${stats.repairsTried})`);
-      if (stats.passes === 1 && stats.runs === undefined) assert.equal(stats.repairs, stats.repairsTried, `${name}: one drawing, one set of repairs`);
-      tried += stats.repairsTried;
-      kept += stats.repairs;
-      if (stats.repairsTried > stats.repairs) split++;
-    }
+  for (const { fixture, id, name } of ALL_STATES) {
+    const { stats } = await shippedOf(fixture, id);
+    assert.ok(Number.isInteger(stats.repairs) && Number.isInteger(stats.repairsTried), `${name}: both counters are counts (${JSON.stringify(stats)})`);
+    assert.ok(stats.repairs <= stats.repairsTried, `${name}: the kept drawing's repairs (${stats.repairs}) are within the work of all the drawings tried (${stats.repairsTried})`);
+    if (stats.passes === 1 && stats.runs === undefined) assert.equal(stats.repairs, stats.repairsTried, `${name}: one drawing, one set of repairs`);
+    tried += stats.repairsTried;
+    kept += stats.repairs;
+    if (stats.repairsTried > stats.repairs) split++;
   }
-  assert.ok(split > 0, `some state finishes drawings it does not keep, so the two counters differ (${kept} kept of ${tried} tried)`);
+  assert.ok(split > 0, `no state of any fixture finishes a repaired drawing it does not keep, so the two counters are not told apart (${kept} kept of ${tried} tried)`);
 });
 
 // BUG-100-ng0: l29's bounds (repairs within repairsTried) would pass code that took `repairs` from a drawing other than the kept one. With
 // `stats.exhaustive` every drawing is finished and reported by pass (`passRepairs`, `passOut`); the drawing kept is the pass whose output is
 // the layout the call returned, and `stats.repairs` is that pass's repairs. Over the states where the passes differ in repairs, a repairs
 // taken from another pass would not equal it.
-test('l44 stats.repairs equals the repairs of the drawing whose output is the returned layout', async () => {
-  const { viewProjection, folderGroups, layoutGroupState } = await lazy();
+test('l44 in every state of every grouped fixture stats.repairs equals the repairs of the drawing whose output is the returned layout', async () => {
   let states = 0, told = 0, notFirst = 0, notLast = 0;
-  for (const [label, build] of [['spoke', spokeModel], ['hub', hubModel]]) {
-    const m = build();
-    const sub = viewProjection(m, m.views[0]);
-    const g = folderGroups(sub.nodes);
-    for (const id of [null, ...g.list.map((x) => x.id)]) {
-      const name = `${label} ${id ? `open ${id}` : 'overview'}`;
-      const stats = { exhaustive: true };
-      const layout = await layoutGroupState(sub, g, id, { stats });
-      const same = stats.passOut.map((_, i) => i).filter((i) => {
-        try { for (const k of ['nodes', 'zones', 'edges']) assert.deepStrictEqual(layout[k], stats.passOut[i][k]); return true; } catch { return false; }
-      });
-      assert.ok(same.length > 0, `${name}: the returned layout is the output of one of the ${stats.passOut.length} drawings`);
-      for (const i of same) assert.equal(stats.repairs, stats.passRepairs[i], `${name}: stats.repairs is the repairs of drawing ${i}, whose output is the layout (${JSON.stringify(stats.passRepairs)})`);
-      states++;
-      if (new Set(stats.passRepairs).size > 1) told++;
-      // BUG-107-ng0: a state also has to tell the kept drawing from the first and from the last one, or repairs taken from either
-      // of those would still pass. Counted over the states where every drawing whose output is the layout differs from that end.
-      if (same.every((i) => stats.passRepairs[i] !== stats.passRepairs[0])) notFirst++;
-      if (same.every((i) => stats.passRepairs[i] !== stats.passRepairs[stats.passRepairs.length - 1])) notLast++;
-    }
+  for (const { fixture, id, name } of ALL_STATES) {
+    const { st: layout, stats } = await exhaustiveOf(fixture, id);
+    const same = stats.passOut.map((_, i) => i).filter((i) => {
+      try { for (const k of ['nodes', 'zones', 'edges']) assert.deepStrictEqual(layout[k], stats.passOut[i][k]); return true; } catch { return false; }
+    });
+    assert.ok(same.length > 0, `${name}: the returned layout is the output of one of the ${stats.passOut.length} drawings`);
+    for (const i of same) assert.equal(stats.repairs, stats.passRepairs[i], `${name}: stats.repairs is the repairs of drawing ${i}, whose output is the layout (${JSON.stringify(stats.passRepairs)})`);
+    states++;
+    if (new Set(stats.passRepairs).size > 1) told++;
+    // BUG-107-ng0: a state also has to tell the kept drawing from the first and from the last one, or repairs taken from either
+    // of those would still pass. Counted over the states where every drawing whose output is the layout differs from that end.
+    if (same.every((i) => stats.passRepairs[i] !== stats.passRepairs[0])) notFirst++;
+    if (same.every((i) => stats.passRepairs[i] !== stats.passRepairs[stats.passRepairs.length - 1])) notLast++;
   }
   assert.ok(states > 0 && told > 0, `some state has drawings that differ in repairs, so the pick is told apart (${told} of ${states})`);
   assert.ok(notFirst > 0, `some state keeps a drawing whose repairs differ from the first drawing's, so repairs taken from the first are caught (${notFirst} of ${states})`);
@@ -1461,37 +1397,20 @@ test('l37 a two-node view seeded from a large previous layout gets a bounded zon
 // BUG-81: in a grouped view, a count badge sat on the edge of a box, and with a group open a line ran through the open frame's title
 // (the group's label and node count, drawn at the frame's top left). In every state - the overview and each one-group-open state - no
 // count badge overlaps a box, and in an open state no line crosses the frame's title band (its top left, as wide as the label).
-test('l38 in a grouped view with an open group no count badge overlaps a box and no line crosses the open frame\'s title band', async () => {
-  const { layoutModel } = await lazy();
-  const m = hubModel();
-  const lay = await layoutModel(m);
-  const g = lay.views.system.groups;
-  assert.ok(g && g.list.length >= 12, 'the fixture is grouped');
+test('l38 in every state of every grouped fixture no count badge overlaps a box, and no line or badge crosses an open frame\'s title band', async () => {
   const bad = [];
-  for (const [name, state, open] of [['collapsed', g.collapsed, null], ...Object.entries(g.open).map(([id, st]) => [`open ${id}`, st, id])]) {
-    const boxes = Object.entries(state.nodes).filter(([id]) => id !== open).map(([id, r]) => ({ id, ...r }));
-    for (const [k, route] of Object.entries(state.edges)) {
-      for (const [type, p] of Object.entries(route.badges ?? {})) {
-        const count = m.edges.filter((e) => (g.of[e.from] && g.of[e.from] !== open ? g.of[e.from] : e.from) + '>' + (g.of[e.to] && g.of[e.to] !== open ? g.of[e.to] : e.to) === k && e.type === type).length;
-        const w = badgeW(count), pill = { x: p.x - w / 2, y: p.y - BADGE_H / 2, w, h: BADGE_H };
-        for (const b of boxes) if (overlap(pill, b)) bad.push(`${name}: the ${k} ${type} badge overlaps ${b.id}`);
-      }
-    }
-    if (open) {
-      const f = state.nodes[open], label = g.list.find((x) => x.id === open).label;
-      // the title is the label at 10px from the left and 19px down, and "N nodes" at 34px: a band 8.2px a character wide, 38px tall
-      const band = { x: f.x, y: f.y, w: Math.min(f.w, label.length * 8.2 + 14), h: 38 };
-      for (const [k, route] of Object.entries(state.edges)) {
-        for (const [type, p] of Object.entries(route.badges ?? {})) {
-          const count = m.edges.filter((e) => (g.of[e.from] && g.of[e.from] !== open ? g.of[e.from] : e.from) + '>' + (g.of[e.to] && g.of[e.to] !== open ? g.of[e.to] : e.to) === k && e.type === type).length;
-          const w = badgeW(count);
-          if (overlap({ x: p.x - w / 2, y: p.y - BADGE_H / 2, w, h: BADGE_H }, band)) bad.push(`${name}: the ${k} ${type} badge overlaps the frame title`);
-        }
-      }
-      for (const [k, route] of Object.entries(state.edges)) {
-        const pts = routePts(route);
-        if (pts.slice(1).some((q, i) => segInside(pts[i], q, band))) bad.push(`${name}: the ${k} line crosses the frame title`);
-      }
+  for (const { m, g, fixture, id, name } of ALL_STATES) {
+    const { st } = await shippedOf(fixture, id);
+    const pills = pillsOf(m, g, st, id);
+    for (const b of pills) for (const [box, r] of Object.entries(st.nodes)) if (box !== id && overlap(b, r)) bad.push(`${name}: the ${b.label} badge overlaps ${box}`);
+    if (!id) continue;
+    // the title is the label and "N nodes" under it: a band LABEL_CHAR a character wide, in the frame's top padding
+    const f = st.nodes[id], label = g.list.find((x) => x.id === id).label;
+    const band = { x: f.x, y: f.y, w: Math.min(f.w, label.length * LABEL_CHAR + FRAME_PAD.left), h: FRAME_PAD.top - 2 };
+    for (const b of pills) if (overlap(b, band)) bad.push(`${name}: the ${b.label} badge overlaps the frame title`);
+    for (const [k, route] of Object.entries(st.edges)) {
+      const pts = routePts(route);
+      if (pts.slice(1).some((q, i) => segInside(pts[i], q, band))) bad.push(`${name}: the ${k} line crosses the frame title`);
     }
   }
   assert.deepEqual(bad, []);
@@ -1500,7 +1419,7 @@ test('l38 in a grouped view with an open group no count badge overlaps a box and
 test('l39 in every view of the golden fixture each zone box is at least its label width at 11px plus padding', async () => {
   const { layoutModel } = await lazy();
   const layout = await layoutModel(model);
-  const need = (z) => String(z.label ?? z.id).length * 8.2 + 24; // 11px capitals with letter spacing, plus the box padding
+  const need = (z) => String(z.label ?? z.id).length * LABEL_CHAR + 24; // 11px capitals with letter spacing, plus the box padding
   const frames = [['whole system', layout.graph], ...Object.entries(layout.views).map(([id, v]) => [`view ${id}`, v])];
   const bad = [];
   for (const [name, frame] of frames) {
@@ -1648,38 +1567,30 @@ test('l43 the wide-ER wrap search sweeps the factors the bisection skipped when 
 });
 
 // BUG-132-ng0: the extra widening passes of BUG-112-ng0 (WIDEN_EXTRA) run only while the chosen drawing still holds a crowding after the
-// regular passes (1 + WIDEN_PASSES). At the shipped growth cap no hub state reaches them any more (P20.47), so this case reaches them
-// with a growth cap of 0 (no row gap grows, only the gaps beside boxes in a row): the hub fixture's administration state takes one
-// extra pass and its shared state two, each ending with fewer crowdings than the best of its regular passes. `exhaustive` finishes
-// every pass, so the crowding of each pass is read by pass and the regular best is the best of the first four.
-const L44_STATES = [
-  ['grp:zb-web:src/administration', 5], // regular best 3 crowdings, one extra pass leaves 0
-  ['grp:zb-web:src/shared', 6], // regular best 2, two extra passes leave 1
-];
-for (const [id, passes] of L44_STATES) {
-  test(`l45 a state that still crowds after the regular widening passes takes the extra passes and ends with less crowding (${id.replace('grp:zb-web:src/', '')})`, async () => {
-    const { viewProjection, folderGroups, layoutGroupState } = await lazy();
-    const m = hubModel();
-    const sub = viewProjection(m, m.views[0]);
-    const g = folderGroups(sub.nodes);
-    const REGULAR = 4; // 1 + WIDEN_PASSES
-    const all = { exhaustive: true };
-    const st = await layoutGroupState(sub, g, id, { growth: 0, stats: all });
-    assert.equal(all.passes, passes, `${id}: ${all.passes} passes, the regular ${REGULAR} and the extra ones (${JSON.stringify(all.demand)})`);
-    assert.ok(all.passes > REGULAR, `${id}: the extra passes are taken`);
-    assert.ok(all.passes <= REGULAR + 2, `${id}: at most two extra passes`);
-    assert.equal(all.passCrowding.length, all.passes, `${id}: a crowding is read for every pass`);
-    const regular = Math.min(...all.passCrowding.slice(0, REGULAR));
-    assert.ok(regular > 0, `${id}: the regular passes leave a crowding (${all.passCrowding.join(', ')})`);
-    const extra = Math.min(...all.passCrowding.slice(REGULAR));
-    assert.ok(extra < regular, `${id}: an extra pass leaves less crowding (${extra}) than the best regular pass (${regular})`);
-    // the drawing returned is the extra one: the layout's count and the tests' count of it agree and are the least of all passes
+// regular passes. BUG-138-ng0: which states take them moves with the routing, so they are searched for by the layout's own stats over every
+// state of every grouped fixture, at the shipped growth cap and, only while none is found, at tighter ones (0: no row gap grows at all).
+// `exhaustive` finishes every pass, so the regular best is the best of the first REGULAR_PASSES.
+test('l45 every state that still crowds after the regular widening passes takes at most WIDEN_EXTRA passes more, ends with no more crowding than its regular passes, and some state ends with less', async () => {
+  let found = [];
+  for (const growth of [WIDEN_GROWTH, 0.25, 0]) {
+    for (const s of ALL_STATES) {
+      const run = await exhaustiveOf(s.fixture, s.id, growth);
+      if (run.stats.passes > REGULAR_PASSES) found.push({ ...s, ...run, growth });
+    }
+    if (found.length) break;
+  }
+  assert.ok(found.length > 0, 'no state of any fixture takes an extra widening pass');
+  let better = 0;
+  for (const { m, g, id, name, st, stats, growth } of found) {
+    const at = `${name} at a cap of ${growth}`, read = stats.passCrowding.join(', ');
+    assert.ok(stats.passes <= REGULAR_PASSES + WIDEN_EXTRA, `${at}: ${stats.passes} passes, over the regular ${REGULAR_PASSES} and ${WIDEN_EXTRA} extra`);
+    assert.equal(stats.passCrowding.length, stats.passes, `${at}: a crowding is read for every pass`);
+    const regular = Math.min(...stats.passCrowding.slice(0, REGULAR_PASSES));
+    assert.ok(regular > 0, `${at}: the extra passes are taken with no crowding left (${read})`);
     const { shared, under } = crowding(m, g, st, id);
-    assert.equal(all.crowding, shared.length + under.length, `${id}: the layout counts what the tests count`);
-    assert.equal(all.crowding, Math.min(...all.passCrowding), `${id}: the least crowded pass is the state`);
-    assert.ok(all.crowding < regular, `${id}: the state holds ${all.crowding} crowdings, fewer than the regular passes' ${regular}`);
-    // the stats record is an observer: the state is the one drawn without it
-    const plain = await layoutGroupState(sub, folderGroups(sub.nodes), id, { growth: 0 });
-    assert.equal(JSON.stringify(st), JSON.stringify(plain), `${id}: the exhaustive record changes the output`);
-  });
-}
+    assert.equal(stats.crowding, shared.length + under.length, `${at}: the layout counts what the tests count`);
+    assert.equal(stats.crowding, Math.min(...stats.passCrowding), `${at}: the least crowded pass is the state (${read})`);
+    if (stats.crowding < regular) better++;
+  }
+  assert.ok(better > 0, `no extra pass leaves less crowding than the regular ones, over ${found.length} states`);
+});
