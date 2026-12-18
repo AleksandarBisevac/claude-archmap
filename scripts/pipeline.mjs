@@ -3,7 +3,7 @@
 // script runs everything deterministic between them (docs/design.md D11, SKILL.md "Build flow").
 //
 //   node scripts/pipeline.mjs plan <repo> [--work <dir>] [--out <dir>] [--scope <path>] [--profile max|balanced|economy]
-//        [--issues] [--update [--since <sha>]] [--project <name>] [--generated-at <iso>]
+//        [--issues] [--update [--since <sha>]] [--project <name>] [--generated-at <iso>] [--repo-url <https url>]
 //   node scripts/pipeline.mjs finish --work <dir> [--usage <area>=<tokens>[@<duration>][#<tool calls>] ...] [--allow-missing]
 //   node scripts/pipeline.mjs render --work <dir> [--usage <label>=<tokens>[@<duration>] ...] [--files-cap <n>]
 //   node scripts/pipeline.mjs issues --work <dir> [--usage <label>=<tokens>[@<duration>]] [--anchors a,b]
@@ -151,7 +151,7 @@ class StepError extends Error {
 // arguments
 
 const FLAGS = {
-  plan: { value: ['--work', '--out', '--scope', '--profile', '--since', '--project', '--generated-at'], bool: ['--issues', '--update'], positional: 1 },
+  plan: { value: ['--work', '--out', '--scope', '--profile', '--since', '--project', '--generated-at', '--repo-url'], bool: ['--issues', '--update'], positional: 1 },
   finish: { value: ['--work'], multi: ['--usage'], bool: ['--allow-missing'], positional: 0 },
   render: { value: ['--work', '--files-cap'], multi: ['--usage'], bool: [], positional: 0 },
   issues: { value: ['--work', '--anchors'], multi: ['--usage'], bool: [], positional: 0 },
@@ -358,6 +358,34 @@ function userWorkRoot() {
 function git(repo, args) {
   const r = spawnSync('git', args, { cwd: repo, encoding: 'utf8' });
   return r.status === 0 ? r.stdout.trim() : null;
+}
+
+/**
+ * The repository URL meta.repoUrl takes: https only, no credentials, no query or fragment, trailing slashes dropped.
+ * Returns the normalized URL, or null for anything else.
+ */
+function normalizeRepoUrl(raw) {
+  if (typeof raw !== 'string' || raw.trim() === '') return null;
+  let u;
+  try {
+    u = new URL(raw.trim());
+  } catch {
+    return null;
+  }
+  if (u.protocol !== 'https:' || u.username || u.password || u.search || u.hash || !u.hostname) return null;
+  return `https://${u.host}${u.pathname.replace(/\/+$/, '')}`;
+}
+
+/**
+ * The origin remote of the repo as an https URL to propose, or null. Reads the local git config only; nothing is sent.
+ * An ssh or scp-style remote is rewritten to https; a remote with credentials is refused by normalizeRepoUrl.
+ */
+function originProposal(repo) {
+  const raw = git(repo, ['remote', 'get-url', 'origin']);
+  if (!raw) return null;
+  const scp = /^[\w.-]+@([\w.-]+):(.+?)(?:\.git)?\/?$/.exec(raw);
+  if (scp) return normalizeRepoUrl(`https://${scp[1]}/${scp[2]}`);
+  return normalizeRepoUrl(raw.replace(/^ssh:\/\/[\w.-]+@([^/:]+)(?::\d+)?\//, 'https://$1/').replace(/\.git\/?$/, ''));
 }
 
 // ---------------------------------------------------------------------------
@@ -825,6 +853,11 @@ function plan(o, ctx) {
   const profile = o.profile ?? 'balanced';
   if (!PROFILE_MODELS[profile]) throw new StepError('--profile must be max, balanced or economy');
   if (o.since !== undefined && !o.update) throw new StepError('--since needs --update');
+  let repoUrl = null;
+  if (o.repoUrl !== undefined) {
+    repoUrl = normalizeRepoUrl(o.repoUrl);
+    if (!repoUrl) throw new StepError('--repo-url must be an https URL without credentials, query or fragment');
+  }
   const repo = resolve(repoArg);
   if (!isDir(repo)) throw new StepError(`repo ${repoArg} is not a directory`);
   // subagents write their fragments here, and Claude Code denies a subagent a Write outside the project and the OS
@@ -913,6 +946,14 @@ function plan(o, ctx) {
     if (!report.files?.length) ctx.findings.push('diffmap sees no committed change since meta.commit; uncommitted edits are not seen');
   }
 
+  // without the flag the previous model's repoUrl is kept by merge; when it has none either, the origin remote is
+  // proposed in the output only (read from the local git config, never sent anywhere)
+  let repoUrlProposal = null;
+  if (!repoUrl) {
+    const prevUrl = previous ? readJson(previous, 'previous model')?.meta?.repoUrl : null;
+    if (typeof prevUrl !== 'string' || !prevUrl) repoUrlProposal = originProposal(repo);
+  }
+
   const fileIndex = buildWorkIndex(ctx, { repo, work, commit: indexCommit, scope: o.scope });
 
   mkdirSync(join(work, 'fragments'), { recursive: true });
@@ -937,6 +978,7 @@ function plan(o, ctx) {
     mode: o.update ? 'update' : 'build',
     repo, work, out, scope: o.scope ?? null, profile, issues: !!o.issues,
     project: o.project ?? basename(repo),
+    repoUrl,
     commit: pre.commit ?? null,
     generatedAt: o.generatedAt ?? new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
     previous,
@@ -951,6 +993,8 @@ function plan(o, ctx) {
   const nothing = update?.nothing === true;
   return {
     work, repo, out, mode: state.mode, commit: state.commit, profile, stacks: list(pre.stacks),
+    ...(repoUrl ? { repoUrl } : {}),
+    ...(repoUrlProposal ? { repoUrlProposal: { url: repoUrlProposal, note: `the origin remote; pass --repo-url ${repoUrlProposal} to link evidence to it` } } : {}),
     fileIndex,
     workNote: `subagents must be able to write under ${work}: it is under the OS temp dir, which Claude Code lets a subagent write; a --work outside the project and the OS temp dir is denied`,
     areas: planned,
@@ -1233,6 +1277,7 @@ function mergeArgs(state, { out, previous, synth, digest, areas, toolCalls }) {
     ...(keepSynthContent ? ['--keep-synth-content'] : []),
     ...(toolCalls && Object.keys(toolCalls).length ? ['--tool-calls', Object.keys(toolCalls).sort(cmp).map((a) => `${a}=${toolCalls[a]}`).join(',')] : []),
     '--commit', state.commit ?? 'unknown', '--project', state.project, '--profile', state.profile,
+    ...(state.repoUrl ? ['--repo-url', state.repoUrl] : []),
     '--generated-at', state.generatedAt, '--json',
   ];
 }
@@ -1461,7 +1506,20 @@ function render(o, ctx) {
       writeLedger(work, 'render', [...rows, ...ctx.ledger]);
       return { exitCode: m.exit === 1 ? 1 : 2, conflicts, findings: report.findings.map((f) => `${f.code} ${f.pointer || '/'} ${f.message}`), agents: [], ledger: { total: ledgerSummary(work).total }, next: 'merge refused the synthesizer object: report its findings' };
     }
-  } else if (!existsSync(files.model)) throw new StepError(`no model at ${files.model} to re-render`);
+  } else {
+    if (!existsSync(files.model)) throw new StepError(`no model at ${files.model} to re-render`);
+    // nothing was re-merged, so a --repo-url given to this plan is set on the model here, in meta's own key order
+    const kept = state.repoUrl ? readJson(files.model, 'model') : null;
+    if (kept && isObj(kept.meta) && kept.meta.repoUrl !== state.repoUrl) {
+      const meta = {};
+      for (const [k, v] of Object.entries(kept.meta)) {
+        meta[k] = v;
+        if (k === 'generatedAt') meta.repoUrl = state.repoUrl;
+      }
+      meta.repoUrl = state.repoUrl;
+      writeJson(files.model, { ...kept, meta });
+    }
+  }
 
   const v = validateRun(ctx, state, files.model);
   let exitCode = v.exit === 0 ? 0 : v.exit === 1 ? 1 : 2;
@@ -1635,7 +1693,7 @@ function issuesStep(o, ctx) {
 const STEPS = { plan, finish, render, issues: issuesStep, ledger: ledgerStep };
 const USAGE_TEXT =
   'usage: node scripts/pipeline.mjs plan <repo> [--work <dir>] [--out <dir>] [--scope <path>] [--profile p] [--issues] [--update [--since sha]] ' +
-  '[--project name] [--generated-at iso] | finish --work <dir> [--usage <area>=<tokens>[@<duration>][#<tool calls>] ...] [--allow-missing] | ' +
+  '[--project name] [--generated-at iso] [--repo-url https-url] | finish --work <dir> [--usage <area>=<tokens>[@<duration>][#<tool calls>] ...] [--allow-missing] | ' +
   'render --work <dir> [--usage <label>=<tokens>[@<duration>] ...] [--files-cap <n>] | issues --work <dir> [--usage reviewer=<tokens>[@<duration>]] [--anchors a,b] | ledger --work <dir> [--usage reviewer=<tokens>[@<duration>]]';
 
 export function main(argv) {

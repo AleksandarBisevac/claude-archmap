@@ -42771,8 +42771,10 @@
             "severity": "low",
             "file": "skills/architecture-map/evals/README.md (run 7 bullet); docs/architecture/architecture.model.json meta.sources",
             "issue": "Three modules have no edge: `schema-files`, `schema-model` and `schema-theme`. The schema explorer reported \"no edge at ...\" as a thin fragment and left out the incoming links from merge.mjs:1559, validate.mjs:20 and render.mjs:41, because it treated those callers as another area's. The `elk-bundle` module and the `ci-test-test` job are also isolated. The viewer therefore draws them as disconnected boxes. The other 37 edge-less nodes are section children and are expected.",
-            "resolution": "File a task, or fold it into the BUG-153-n05 early-stopping fix, so the next build links the schema readers to the schema files and the ELK bundle to the render and layout scripts.",
-            "fixTask": "P23.7-n05"
+            "resolution": "fixed in P23.7-n05 (e171ba06f9a9): File a task, or fold it into the BUG-153-n05 early-stopping fix, so the next build links the schema readers to the schema files and the ELK bundle to the render and layout scripts.",
+            "fixTask": "P23.7-n05",
+            "commit": "e171ba06f9a9",
+            "status": "fixed"
           },
           {
             "id": "P23-R2",
@@ -42928,9 +42930,16 @@
             "file": "scripts/pipeline.mjs:1342-1348",
             "issue": "Once finish has written `state.redispatch`, any re-run of finish skips the re-dispatch check, and `again` is empty even if the pairs are the original first-pass ones. A re-run with the first pair after the redispatch state exists goes straight to the synthesizer, so the thin area is silently never sent again. The comment in carryFirstPass says a re-run with the same pair is the first pass, but the state check treats it as the second.",
             "resolution": "Either decide a re-run with the unchanged pair re-prints the re-dispatch (compare against `state.redispatch.usage`), or document in the finish header that the second call, whatever its pairs, ends the once."
+          },
+          {
+            "id": "P23-R22",
+            "severity": "low",
+            "file": "tests/pipeline.test.mjs:2245",
+            "issue": "The new test is titled 'p34 ...', but 'p34' is already the title prefix of the test at tests/pipeline.test.mjs:1244 ('p34 a listed .duckdb file is introspected...'). Two tests share the id, and the last existing id is p61. Anything that reads that prefix, such as a filter, a case-id binding or a human reference, cannot tell them apart. This is cosmetic, because only the title changes. It still needs a logged id, and it joins the phase's cosmetic cleanup task.",
+            "resolution": "Rename the prefix to the next free id (p62 or later). Batch the rename into the phase's cosmetic cleanup task."
           }
         ],
-        "outcome": "[findings: 21 - 0 high, 3 med, 18 low; 0 with a recorded fix commit]"
+        "outcome": "[findings: 22 - 0 high, 3 med, 19 low; 1 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -44951,7 +44960,7 @@
         {
           "id": "P23.7-n05",
           "title": "Fix BUG-153-n05: balanced explorers stop under the tool-call minimum and leave nodes without edges",
-          "status": "in_progress",
+          "status": "done",
           "description": "The explorer brief and the finish step let a fragment through with fewer tool calls than the minimum and with isolated nodes, as warnings only. Make the explorer's own instructions require following each node's imports and callers before it writes (an isolated node must say in its desc why it has no edge), and have finish name the thin areas in its next: line so the orchestrator re-dispatches them once. Also P23-R1: the schema explorer left schema-files, schema-model and schema-theme without edges; the validator and render read them, so those edges must come out of the rule. No LLM run in tests: assert the brief text and the finish output on a fixture fragment.",
           "files": [
             "agents/archmap-explorer.md",
@@ -44979,14 +44988,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "e171ba06f9a9",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches agents/archmap-explorer.md, scripts/pipeline.mjs, skills/architecture-map/evals/README.md, tests/agents.test.mjs, tests/pipeline.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P23.7-n05 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-18T17:50:41Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-18T18:13:09Z",
+          "verifiedBy": [
+            "tests/pipeline.test.mjs: finish on a fragment with tool calls under the minimum and isolated nodes puts a re-dispatch of that area in next:, and a fragment at the minimum does not"
+          ],
           "notes": [
             {
               "at": "2026-12-18T17:18:22Z",
@@ -45137,17 +45148,17 @@
                 "ms": 29302,
                 "round": 2,
                 "startedAt": "2026-12-18T18:12:31Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit e171ba06f9a9",
+                "kind": "commit",
+                "ms": 758,
+                "startedAt": "2026-12-18T18:13:08Z"
               }
             ],
             "firstStartedAt": "2026-12-18T17:50:41Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-18T17:50:41Z",
-            "dirtyPaths": 2,
-            "record": "dd608cfe5a81105ffddc742d10a262a8"
-          },
           "sessions": [
             {
               "role": "writer",
@@ -45398,19 +45409,34 @@
                 "returnDigest": "sha256:c11cc276d0e327a5d5962f7f1bb5bdf8b25136982a985eecc066a63670ad7fa6"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "e171ba06f9a9",
+            "at": "2026-12-18T18:13:09Z",
+            "basis": "a fix task for P23-R1, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "at": "2026-12-18T18:12:26Z",
+            "basis": "tests/pipeline.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+            "head": "bafcf060d299638158f64c2315178db49ea6c96d",
+            "status": "could-not-prove"
           }
         },
         {
           "id": "P23.8-n05",
           "title": "Fix BUG-155-n05: pipeline plan takes --repo-url so a first build links its evidence",
-          "status": "pending",
+          "status": "in_progress",
           "description": "plan accepts --repo-url <url> (https only, no credentials, trailing slash dropped) and passes it to merge.mjs --repo-url, so a first build writes meta.repoUrl and an update can set or change it; without the flag the previous model's repoUrl is kept as now. When the flag is absent and the previous model has none, plan may read the origin remote and propose it in its output, but never sends anything anywhere. P23-R2: the self-map runs had to seed repoUrl by editing the previous model in a clone; with this flag that step is gone.",
           "files": [
             "scripts/pipeline.mjs",
             "skills/architecture-map/SKILL.md",
             "commands/build.md",
             "tests/pipeline.test.mjs",
-            "skills/architecture-map/evals/README.md"
+            "skills/architecture-map/evals/README.md",
+            "README.md",
+            "docs/design.md",
+            "tests/commands.test.mjs"
           ],
           "tests": {
             "mode": "tdd",
@@ -45428,14 +45454,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-18T18:13:11Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -45471,12 +45497,340 @@
               "at": "2026-12-18T17:50:17Z",
               "text": "its section names the committed model as a file; this task does not rebuild or rename it",
               "waives": "docs/design.md"
+            },
+            {
+              "at": "2026-12-18T18:13:13Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-18T18:13:11Z over scope 3b89d56a4b96"
+            },
+            {
+              "at": "2026-12-18T18:18:43Z",
+              "text": "writer session df7098c6-937e-43c4-80b1-13ec89603534 round 0: total_cost_usd=0.4399487 (from its own result; stream P23.8-n05.writer.20261218T181315Z.51146.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T18:26:19Z",
+              "text": "drive mark: measured for the start of 2026-12-18T18:13:11Z: \"2026-12-18T18:26:17Z.b7404f:sha256-b96a468f5c70253f6115c5bc59624de6\""
+            },
+            {
+              "at": "2026-12-18T18:26:25Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-18T18:13:11Z over round {\"at\":\"2026-12-18T18:26:23Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-18T18:26:53Z",
+              "text": "reviewer session 86edf408-00e1-4141-9bfe-1a168381f995 round 0: total_cost_usd=0.1605648 (from its own result; stream P23.8-n05.reviewer.20261218T182627Z.23741.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-18T18:27:18Z",
+              "text": "drive mark: undeclared for the start of 2026-12-18T18:13:11Z: {\"answer\":\"widen\",\"asked\":\"commit\",\"paths\":[\"README.md\",\"docs/design.md\",\"tests/commands.test.mjs\"]}"
+            },
+            {
+              "at": "2026-12-18T18:27:21Z",
+              "text": "drive mark: undeclared for the start of 2026-12-18T18:13:11Z: false"
+            },
+            {
+              "at": "2026-12-18T18:27:24Z",
+              "text": "files widened by README.md, docs/design.md, tests/commands.test.mjs: changed during the attempt and measured by its gate, widened by the answer"
+            },
+            {
+              "at": "2026-12-18T18:27:25Z",
+              "text": "drive mark: scopeAccepted for the start of 2026-12-18T18:13:11Z: {\"scope\":[\"README.md\",\"commands/build.md\",\"docs/design.md\",\"scripts/pipeline.mjs\",\"skills/architecture-map/SKILL.md\",\"skills/architecture-map/evals/README.md\",\"tests/commands.test.mjs\",\"tests/pipeline.test.mjs\"],\"why\":\"changed during the attempt and measured by its gate, widened by the answer\"}"
+            },
+            {
+              "at": "2026-12-18T18:34:59Z",
+              "text": "drive mark: measured for the start of 2026-12-18T18:13:11Z: \"2026-12-18T18:34:57Z.ef8f47:sha256-96ddd56892e38c1cf5a0f2bec9386928\""
             }
           ],
           "bugId": "BUG-155-n05",
           "fixes": [
             "P23-R2"
-          ]
+          ],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.8-n05.20261218T181311Z.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-18T18:13:14Z"
+              },
+              {
+                "basis": "durationMs in session record P23.8-n05.20261218T181311Z.0.jsonl",
+                "kind": "writer",
+                "ms": 326066,
+                "round": 1,
+                "startedAt": "2026-12-18T18:13:15Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T18:18:44Z",
+                "ms": 385,
+                "basis": "selectionMs in run 2026-12-18T18:26:17Z.b7404f's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T18:26:17Z.b7404f"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T18:18:45Z",
+                "ms": 452002,
+                "basis": "durationMs in run 2026-12-18T18:26:17Z.b7404f's record (run-test-gate --record)",
+                "runId": "2026-12-18T18:26:17Z.b7404f"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.8-n05.20261218T181311Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-18T18:26:26Z"
+              },
+              {
+                "basis": "durationMs in session record P23.8-n05.20261218T181311Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 23773,
+                "round": 1,
+                "startedAt": "2026-12-18T18:26:27Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-18T18:27:26Z",
+                "ms": 318,
+                "basis": "selectionMs in run 2026-12-18T18:34:57Z.ef8f47's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-18T18:34:57Z.ef8f47"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-18T18:27:27Z",
+                "ms": 450347,
+                "basis": "durationMs in run 2026-12-18T18:34:57Z.ef8f47's record (run-test-gate --record)",
+                "runId": "2026-12-18T18:34:57Z.ef8f47"
+              }
+            ],
+            "firstStartedAt": "2026-12-18T18:13:11Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-18T18:13:11Z",
+            "dirtyPaths": 2,
+            "record": "7e196f0e21c56d7430be91e985fa78c1"
+          },
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261218T181311Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "df7098c6-937e-43c4-80b1-13ec89603534",
+              "record": ".claude/state/sessions/drive/P23.8-n05.20261218T181311Z.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.4399487,
+              "stream": ".claude/state/sessions/P23.8-n05.writer.20261218T181315Z.51146.jsonl",
+              "head": "e171ba06f9a97aa4cf4703019fd0508ba827f461",
+              "startedAt": "2026-12-18T18:13:15Z",
+              "ms": 326066
+            },
+            {
+              "role": "reviewer",
+              "start": "20261218T181311Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "86edf408-00e1-4141-9bfe-1a168381f995",
+              "record": ".claude/state/sessions/drive/P23.8-n05.20261218T181311Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.1605648,
+              "stream": ".claude/state/sessions/P23.8-n05.reviewer.20261218T182627Z.23741.jsonl",
+              "head": "e171ba06f9a97aa4cf4703019fd0508ba827f461",
+              "startedAt": "2026-12-18T18:26:27Z",
+              "ms": 23773
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-18T18:34:57Z.ef8f47",
+            "status": "passed",
+            "durationMs": 450347,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+              "treeMutated": [],
+              "treeBasis": "git described the tree before and after",
+              "coverage": [
+                "commands/build.md",
+                "docs/design.md",
+                "scripts/pipeline.mjs",
+                "skills/architecture-map/SKILL.md"
+              ],
+              "coverageBasis": "the runner named 163 path(s); the work under test declares 8 file(s); 2 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 153 more; declared but not named by the run: README.md, skills/architecture-map/evals/README.md, tests/commands.test.mjs, tests/pipeline.test.mjs; breadth: the run named 16 suite path(s) and this task declares 8 file(s), and 16 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/bench/layout.bench.mjs, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json and 11 more) - this gate asks more than the task changed; that is reported, not refused"
+            },
+            "banners": [],
+            "recorderHeld": true,
+            "gateReach": {
+              "gaps": [
+                {
+                  "path": "scripts/pipeline.mjs",
+                  "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                  "suites": [
+                    "tests/fixtures/e2e/fragments/books.json",
+                    "tests/fixtures/e2e/fragments/express.json",
+                    "tests/fixtures/e2e/fragments/queues.json",
+                    "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                    "tests/fixtures/e2e/pipeline/fragments/root.json",
+                    "tests/fixtures/e2e/pipeline/fragments/src.json",
+                    "tests/fixtures/e2e/synth.json",
+                    "tests/fixtures/e2e/update/books.json"
+                  ]
+                },
+                {
+                  "path": "skills/architecture-map/SKILL.md",
+                  "why": "no suite reaches it by the affected-test derivation's reading - its recorded listing, its import graph and its walks",
+                  "suites": []
+                },
+                {
+                  "path": "commands/build.md",
+                  "why": "no suite reaches it by the affected-test derivation's reading - its recorded listing, its import graph and its walks",
+                  "suites": []
+                },
+                {
+                  "path": "tests/pipeline.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/pipeline.test.mjs - no related listing answered for it, and it is not Pytho [truncated]"
+                },
+                {
+                  "path": "skills/architecture-map/evals/README.md",
+                  "why": "no suite reaches it by the affected-test derivation's reading - its recorded listing, its import graph and its walks",
+                  "suites": []
+                },
+                {
+                  "path": "README.md",
+                  "why": "no suite reaches it by the affected-test derivation's reading - its recorded listing, its import graph and its walks",
+                  "suites": []
+                },
+                {
+                  "path": "docs/design.md",
+                  "why": "no suite reaches it by the affected-test derivation's reading - its recorded listing, its import graph and its walks",
+                  "suites": []
+                },
+                {
+                  "path": "tests/commands.test.mjs",
+                  "why": "the affected-test derivation cannot say which suite reaches it",
+                  "suites": [],
+                  "cause": "unrecognised: no arm reads tests/commands.test.mjs - no related listing answered for it, and it is not Pytho [truncated]"
+                }
+              ]
+            },
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:e6be1716646377177cec6ef4e24717803c67ed99d90cb3f70688b0f7776fba7f",
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+            "startedAt": "2026-12-18T18:27:27Z",
+            "selectionMs": 318,
+            "at": "2026-12-18T18:34:57Z",
+            "testedState": {
+              "head": "e171ba0",
+              "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+              "scopeDigest": "sha256:9ed340b60e3724c2d7e9ca52f9222c8978067dfbcc752e2726612f4c2410320d",
+              "scopeBasis": "8 declared file(s); 8 read, 0 missing",
+              "scopeListDigest": "sha256:3c722204bd0717dd024ef95dac037f228e28eca29107f70c65b7c629bd5df63f",
+              "dirtyDigest": "sha256:4d8200ff875955f43038b7663429264202ef7290efcf056661262cbe396ccb35",
+              "dirtyBasis": "git described the tree before the run; 10 dirty path(s)"
+            },
+            "steps": [
+              {
+                "name": "test",
+                "exit": 0,
+                "ran": null,
+                "measured": "not-knowable",
+                "durationMs": 450263,
+                "suiteReader": "none",
+                "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+              }
+            ],
+            "machine": "this run had the machine to itself"
+          },
+          "testEvidence": {
+            "runId": "2026-12-18T18:34:57Z.ef8f47",
+            "status": "passed",
+            "at": "2026-12-18T18:34:57Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-18T18:13:11Z",
+            "round": 1,
+            "at": "2026-12-18T18:26:23Z",
+            "scopeDigest": "sha256:aeb9b1a43b5716318c8d9c729987c35c9a48fcabd5dc4dcacf1ad3915d3a2d40",
+            "scope": [
+              "scripts/pipeline.mjs",
+              "skills/architecture-map/SKILL.md",
+              "commands/build.md",
+              "tests/pipeline.test.mjs",
+              "skills/architecture-map/evals/README.md"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches README.md, commands/build.md, docs/design.md, scripts/pipeline.mjs, skills/architecture-map/SKILL.md, skills/architecture-map/evals/README.md, tests/commands.test.mjs, tests/pipeline.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P23.8-n05 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [
+                "tests/pipeline.test.mjs: plan --repo-url writes meta.repoUrl on a first build, rejects a non-https or credentialed URL, and an update without the flag keeps the previous one"
+              ],
+              "redFirst": {
+                "at": "2026-12-18T18:26:21Z",
+                "basis": "tests/pipeline.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+                "head": "e171ba06f9a97aa4cf4703019fd0508ba827f461",
+                "status": "could-not-prove"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:36f19a9567dcef402c0888f760696cbbcdded7fe8f0d42d0edf0926b33ff9994\",\"dirtyDigest\":\"sha256:dc1b9f55cb44518f3196bd58a40e3b9fd64d1d4d115ea3198123eee618123137\",\"dirtyPaths\":{\"README.md\":\"bd4e02222d42a745\",\"commands/build.md\":\"8acc8a706ea1e618\",\"docs/design.md\":\"e6ec6366f7e0cf7d\",\"scripts/pipeline.mjs\":\"17bbfe99de31e19a\",\"skills/architecture-map/SKILL.md\":\"3e967c59e00d7903\",\"skills/architecture-map/evals/README.md\":\"89c85c15ec194961\",\"tests/commands.test.mjs\":\"2ea9c72fe01fe3c2\",\"tests/pipeline.test.mjs\":\"5d814361fbe96375\"},\"head\":\"e171ba0\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"commands/build.md\",\"scripts/pipeline.mjs\",\"skills/architecture-map/SKILL.md\",\"skills/architecture-map/evals/README.md\",\"tests/pipeline.test.mjs\"],\"scopeDigest\":\"sha256:aeb9b1a43b5716318c8d9c729987c35c9a48fcabd5dc4dcacf1ad3915d3a2d40\",\"v\":2}",
+              "writerClaim": "`plan` now takes `--repo-url`, and `tests/pipeline.test.mjs` (65 tests, including the new p34) passes. So do the commands, skill, evals, readme, merge and manifest suites. I did not run the full audit reporter, as instructed.\n\n**Behaviour**\n- **Validation:** `plan --repo-url <url>` accepts https only, with no credentials, query or fragment. It drops trailing slashes and exits 2 on anything else, before it starts a build.\n- **First build and update:** `plan` stores the URL in its state, and `finish` and `render` pass it to `merge.mjs --repo-url`. A first build writes `meta.repoUrl`, and an update with the flag changes it.\n- **No flag:** the previous model's `repoUrl` is kept, as before.\n- **Proposal:** with no flag and no previous URL, `plan` reads the local origin remote and prints it as `repoUrlProposal`. It converts an scp-style or `ssh://` remote to https and refuses one with credentials. It writes nothing to the model and sends nothing.\n- **Extra change in `scripts/pipeline.mjs`:** when an update finds nothing affected, `render` skips the merge. It now patches `meta.repoUrl` into the existing model itself, so setting or changing the URL still works on that path. The test caught this.\n- **Other files:** I added `--repo-url` to `skills/architecture-map/SKILL.md` and `commands/build.md`. The `argument-hint` is also checked verbatim by `tests/commands.test.mjs` and the README command table, and `docs/design.md` lists the same flags, so I updated those too. The evals README sentence saying `pipeline.mjs` has no option for the URL is now past tense and points to the flag.\n\n**Findings:** none were raised beyond the `render` gap above, which I fixed in this task.\n\n**Dependants**\n- `tests/pipeline.test.mjs`: changed. It has the new p34 test, and its other tests are unaffected.\n- `docs/architecture/architecture.model.json`, `archmap.html` and `architecture.files.json`: still correct. They are generated output, I did not regenerate them, and they are not part of this change.\n- `scripts/usage.mjs`: still correct. It does not read the new state field or flag.\n- `site/index.html`: still correct. It does not mention the flag.\n- `tests/commands.test.mjs`: changed. The build `argument-hint` expectation now includes `[--repo-url url]`.\n- `tests/evals.test.mjs`, `tests/merge.test.mjs`, `tests/manifest.test.mjs` and `tests/skill.test.mjs`: still correct. They pass unchanged, and `merge.mjs` already supported `--repo-url`.\n- `tests/readme.test.mjs`: still correct. It passes once the README row carries the new hint.\n- `README.md`: changed. The `/archmap:build` row has the new `argument-hint`.\n- `skills/architecture-map/SKILL.md`: changed. It documents `--repo-url` in the build trigger and the plan step.\n- `commands/build.md`: changed. The `argument-hint` includes `[--repo-url url]`.\n- `skills/architecture-map/evals/README.md`: changed. The note on runs 6 and 7 now says the flag replaces the manual seeding.\n- `.claude/audit.config.json`, `.agents/skills/node/tile.json` and `docs/design.md`: `docs/design.md` changed, since its flag list now includes `--repo-url`. The other two are still correct and unrelated.\n\n```json\n{\"1\": {\"delivered\": true, \"file\": \"tests/pipeline.test.mjs\", \"line\": 2245}}\n```",
+              "diffPaths": [
+                "README.md",
+                "commands/build.md",
+                "docs/design.md",
+                "scripts/pipeline.mjs",
+                "skills/architecture-map/SKILL.md",
+                "skills/architecture-map/evals/README.md",
+                "tests/commands.test.mjs",
+                "tests/pipeline.test.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [
+                "tests/pipeline.test.mjs: plan --repo-url writes meta.repoUrl on a first build, rejects a non-https or credentialed URL, and an update without the flag keeps the previous one - no case id bound (`casesAdded[0]` is absent or not an id)"
+              ],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-18T18:13:11Z",
+            "at": "2026-12-18T18:26:55Z",
+            "return": {
+              "findings": [
+                {
+                  "id": 1,
+                  "severity": "low",
+                  "file": "tests/pipeline.test.mjs:2245",
+                  "issue": "The new test is titled 'p34 ...', but 'p34' is already the title prefix of the test at tests/pipeline.test.mjs:1244 ('p34 a listed .duckdb file is introspected...'). Two tests share the id, and the last existing id is p61. Anything that reads that prefix, such as a filter, a case-id binding or a human reference, cannot tell them apart. This is cosmetic, because only the title changes. It still needs a logged id, and it joins the phase's cosmetic cleanup task.",
+                  "resolution": "Rename the prefix to the next free id (p62 or later). Batch the rename into the phase's cosmetic cleanup task."
+                }
+              ],
+              "preExisting": [],
+              "intent": {
+                "answer": "matches",
+                "note": "Clause 'plan accepts --repo-url <url> (https only, no credentials, trailing slash dropped)': FLAGS.plan adds the flag. normalizeRepoUrl (scripts/pipeline.mjs ~l.364) refuses non-https URLs, credentials, a query, a fragment and an empty host, and strips trailing slashes. A refused URL throws StepError, which exits 2 before any work dir is touched. Clause 'passes it to merge.mjs --repo-url': plan stores state.repoUrl, and mergeArgs adds ['--repo-url', state.repoUrl]. merge.mjs already accepts the flag (l.2842) and writes meta.repoUrl as `meta.repoUrl ?? pm.repoUrl` (l.2781). Clause 'a first build writes meta.repoUrl and an update can set or change it': both paths go through merge, and the test asserts the first build and an update that changes the URL. The diff also patches meta.repoUrl into the existing model on the render path where an update finds nothing affected and merge is skipped. That addition is needed and stays within the clause. Clause 'without the flag the previous model's repoUrl is kept as now': merge's `?? pm.repoUrl` is unchanged, and the test asserts the URL is kept. Clause 'may read the origin remote and propose it in its output, but never sends anything anywhere': originProposal runs `git remote get-url origin` locally. It rewrites scp-style and ssh remotes to https and drops credentialed remotes through normalizeRepoUrl. It only prints repoUrlProposal and writes nothing to the model. The test asserts state.repoUrl is null. The test also asserts that no proposal appears when the previous model already has a URL. Dependants: commands/build.md argument-hint, SKILL.md, README.md, docs/design.md and tests/commands.test.mjs:143 all carry the same new hint, so the verbatim-hint checks stay consistent. The evals README now says the flag replaces the manual seeding. Claim: the executor's `outcome` is generic drive text. The writerClaim matches the diff, including its own dependant answers. It says the nothing-affected render branch was added, and the diff shows that. It also lists README.md, docs/design.md and tests/commands.test.mjs, which are not in the reviewed diff paths but do carry consistent changes.",
+                "missing": [],
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "Executor's redFirst status is could-not-prove: 'tests/pipeline.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths'. That refusal holds, and I echo it. Nothing handed shows the test red. By reading, the first-build assertion `p1.status === 0` and the `repoUrl` checks would fail without the flag, because it is not in FLAGS. I do not treat that as proved.",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project and is not scoped to the task. The question is not asked."
+              },
+              "verdict": "findings",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-18T18:13:11Z",
+                "round": 1,
+                "tag": "2026-12-18T18:13:11Z round 1 sha256:f0ae4c66cf1fe85dc21f832573222ffe1ee64719be1178cbdbd3f5631c2ae5e8",
+                "returnDigest": "sha256:ad346682a0466bcf94d69e75d574acb52007472160bfe5c3d3413a10deb8bb1c"
+              }
+            }
+          }
         },
         {
           "id": "P23.9-n05",
@@ -46254,18 +46608,20 @@
       "startedAt": "2026-12-18T13:10:39Z",
       "drive": {
         "stop": {
-          "at": "2026-12-18T17:42:23Z",
-          "decision": "review-answer",
-          "subject": "P23.5-n05",
-          "basis": "intent diverges",
+          "at": "2026-12-18T18:26:59Z",
+          "decision": "undeclared-change",
+          "subject": "P23.8-n05",
+          "basis": "README.md, docs/design.md, tests/commands.test.mjs (changed during the attempt in the tree its green gate measured; the commit would carry its declared files...",
           "options": [
-            "continue"
+            "widen",
+            "discard",
+            "block"
           ]
         },
         "answer": {
-          "word": "continue",
-          "reason": "Premestiti u fixtures (Preporuka)",
-          "at": "2026-12-18T17:44:46Z"
+          "word": "widen",
+          "reason": "The three files carry the new --repo-url flag where the command's argument hint is mirrored: the README command table, the design note's command list and the commands test that pins the hint. They are consequences of the task, not scope creep.",
+          "at": "2026-12-18T18:27:16Z"
         },
         "signOff": {
           "continued": [
@@ -47372,7 +47728,8 @@
       "P6.4",
       "P7.6",
       "P10.4-2xj",
-      "P20.3"
+      "P20.3",
+      "P23.8-n05"
     ],
     "tests/e2e.test.mjs": [
       "P5.5",
@@ -47443,7 +47800,8 @@
       "P22.3",
       "P22.5",
       "P22.8-1t1",
-      "P22.9-1t1"
+      "P22.9-1t1",
+      "P23.8-n05"
     ],
     "scripts/export.mjs": [
       "P7.1",
@@ -47507,7 +47865,8 @@
       "P20.10-ng0",
       "P23.4",
       "P23.1",
-      "P23.11-n05"
+      "P23.11-n05",
+      "P23.8-n05"
     ],
     "CHANGELOG.md": [
       "P7.6",
@@ -51726,7 +52085,7 @@
     {
       "id": "BUG-153-n05",
       "title": "Balanced-profile explorers stop under the tool-call minimum and leave a third of the nodes without edges",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "med",
       "reportedAt": "2026-12-18T16:05:55Z",
       "reportedBy": null,
@@ -51739,7 +52098,7 @@
         "scripts/pipeline.mjs"
       ],
       "taskId": "P23.7-n05",
-      "fixedIn": null,
+      "fixedIn": "e171ba06f9a9",
       "notes": null
     },
     {

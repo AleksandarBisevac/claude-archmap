@@ -2241,3 +2241,64 @@ test('p61 a partition-changed update keeps the unlocked sequences and views the 
   assert.ok(!(rebuilt.views ?? []).some((v) => v.id === 'stale-view'), 'a plain build drops the unlocked view');
   assert.ok(rebuilt.sequences.some((s) => s.id === 'locked-flow'), 'a plain build keeps the locked one');
 });
+
+test('p34 plan --repo-url writes meta.repoUrl on a first build, rejects a non-https or credentialed URL, and an update without the flag keeps it', () => {
+  const r = fixtureRepo('repourl-repo');
+  const o = join(tmp, 'out-repourl');
+  const common = ['--out', o, '--project', 'node-api', '--generated-at', GENERATED_AT];
+
+  // a refused URL is a usage error (exit 2) and plan starts nothing
+  for (const bad of ['http://github.com/o/r', 'ssh://git@github.com/o/r', 'https://user:token@github.com/o/r', 'https://github.com/o/r?x=1', 'github.com/o/r', '']) {
+    const w = join(tmp, 'work-repourl-bad');
+    const res = step(['plan', r, '--work', w, ...common, '--repo-url', bad]);
+    assert.equal(res.status, 2, `${bad} is refused`);
+    assert.match(res.json.error, /--repo-url/);
+    assert.ok(!existsSync(join(w, 'pipeline.json')), 'a refused URL starts no build');
+  }
+
+  // a first build: the trailing slash is dropped and the URL reaches merge.mjs and the model
+  const w1 = join(tmp, 'work-repourl-1');
+  const p1 = step(['plan', r, '--work', w1, ...common, '--repo-url', 'https://github.com/o/r/']);
+  assert.equal(p1.status, 0, p1.stdout);
+  assert.equal(p1.json.repoUrl, 'https://github.com/o/r');
+  cannedInto(w1);
+  const f1 = step(['finish', '--work', w1]);
+  assert.equal(f1.status, 0, f1.stdout);
+  const margs = f1.json.runs.find((x) => x.script === 'merge.mjs').args;
+  assert.equal(margs[margs.indexOf('--repo-url') + 1], 'https://github.com/o/r');
+  cpSync(SYNTH, join(w1, 'synth.json'));
+  assert.equal(step(['render', '--work', w1]).status, 0);
+  assert.equal(readJson(join(o, 'architecture.model.json')).meta.repoUrl, 'https://github.com/o/r');
+
+  // an update without the flag keeps the previous one
+  writeFileSync(join(r, 'src/books/extra.controller.ts'), "import { Controller, Get } from '@nestjs/common';\n\n@Controller('extra')\nexport class ExtraController {\n  @Get()\n  list() {\n    return [];\n  }\n}\n");
+  git(r, 'add', '-A');
+  git(r, 'commit', '-q', '-m', 'extra');
+  const w2 = join(tmp, 'work-repourl-2');
+  const p2 = step(['plan', r, '--work', w2, '--out', o, '--update', '--generated-at', GENERATED_AT]);
+  assert.equal(p2.status, 0, p2.stdout);
+  assert.equal(p2.json.repoUrl, undefined, 'no flag, nothing set by this plan');
+  assert.equal(p2.json.repoUrlProposal, undefined, 'the previous model has a URL, so none is proposed');
+  cannedInto(w2);
+  assert.equal(step(['finish', '--work', w2]).status, 0);
+  cpSync(SYNTH, join(w2, 'synth.json'));
+  assert.equal(step(['render', '--work', w2]).status, 0);
+  assert.equal(readJson(join(o, 'architecture.model.json')).meta.repoUrl, 'https://github.com/o/r', 'kept');
+
+  // an update with the flag changes it
+  const w3 = join(tmp, 'work-repourl-3');
+  assert.equal(step(['plan', r, '--work', w3, '--out', o, '--update', '--generated-at', GENERATED_AT, '--repo-url', 'https://example.com/x/y']).status, 0);
+  cannedInto(w3);
+  assert.equal(step(['finish', '--work', w3]).status, 0);
+  cpSync(SYNTH, join(w3, 'synth.json'));
+  assert.equal(step(['render', '--work', w3]).status, 0);
+  assert.equal(readJson(join(o, 'architecture.model.json')).meta.repoUrl, 'https://example.com/x/y', 'changed');
+
+  // with no flag and no previous URL, the origin remote is proposed in the output and nothing is written to the model
+  git(r, 'remote', 'add', 'origin', 'git@github.com:acme/shop.git');
+  const w4 = join(tmp, 'work-repourl-4');
+  const p4 = step(['plan', r, '--work', w4, '--out', join(tmp, 'out-repourl-fresh'), '--project', 'node-api', '--generated-at', GENERATED_AT]);
+  assert.equal(p4.status, 0, p4.stdout);
+  assert.equal(p4.json.repoUrlProposal.url, 'https://github.com/acme/shop');
+  assert.equal(readJson(join(w4, 'pipeline.json')).repoUrl, null, 'a proposal is not applied');
+});

@@ -86,7 +86,7 @@ an issues-bearing HTML inside the analysed repo.
 
 ## Build flow
 
-Triggered by `/archmap:build [--issues] [--profile p] [--db dsn] [--scope path] [--publish]`. Read this file once. During
+Triggered by `/archmap:build [--issues] [--profile p] [--db dsn] [--scope path] [--repo-url url] [--publish]`. Read this file once. During
 a build you read no reference, script or agent file and run nothing but the driver steps; the driver runs
 prescan, the partition, the briefs, introspection, merge, validate, layout, render, the issues overlay and the usage
 ledger, and prints one JSON line per step with every script's exit code and findings. A build without `--issues` is
@@ -165,8 +165,12 @@ A refused object, a weak fragment or a reply that is not the three lines is repo
 ### 1. Plan
 
 ```sh
-node "${CLAUDE_PLUGIN_ROOT}/scripts/pipeline.mjs" plan . [--scope <path>] [--profile <p>] [--issues]
+node "${CLAUDE_PLUGIN_ROOT}/scripts/pipeline.mjs" plan . [--scope <path>] [--profile <p>] [--issues] [--repo-url <url>]
 ```
+
+`--repo-url` (https only, no credentials; a trailing slash is dropped) sets `meta.repoUrl` so evidence links to the host, on a
+first build or an update; without it the previous model's value is kept, and when there is none plan proposes the origin
+remote as `repoUrlProposal` and sends nothing.
 
 Exit 0: `work` is the work dir to pass to the later steps, `areas` the partition and `agents` the explorer calls, one per
 area, each reading `<work>/extracts/<area>.summary.json` (the counts and first rows of the full extract

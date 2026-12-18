@@ -65,7 +65,7 @@ What archmap combines that nothing else does:
 .claude-plugin/plugin.json          name archmap, version, description, author, repository, license MIT, keywords
 .claude-plugin/marketplace.json     dev marketplace (source "./") so `/plugin marketplace add <path>` works locally
 commands/
-  build.md    /archmap:build  [--issues] [--profile p] [--db dsn] [--scope path] [--publish]
+  build.md    /archmap:build  [--issues] [--profile p] [--db dsn] [--scope path] [--repo-url url] [--publish]
   update.md   /archmap:update [--issues] [--profile p] [--since sha]
   check.md    /archmap:check                 (script only; exit 0 fresh / 1 stale)
   issues.md   /archmap:issues [--import-audit] [--profile p]

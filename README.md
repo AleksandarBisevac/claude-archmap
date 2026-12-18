@@ -67,7 +67,7 @@ Each row is the `description` and `argument-hint` of the command's file in `comm
 
 | Command | Arguments | What it does |
 | --- | --- | --- |
-| `/archmap:build` | `[--issues] [--profile max\|balanced\|economy] [--db dsn] [--scope path] [--publish]` | Build the evidence-backed architecture map of this repository - model, layout and a self-contained offline HTML viewer in docs/architecture/. |
+| `/archmap:build` | `[--issues] [--profile max\|balanced\|economy] [--db dsn] [--scope path] [--repo-url url] [--publish]` | Build the evidence-backed architecture map of this repository - model, layout and a self-contained offline HTML viewer in docs/architecture/. |
 | `/archmap:check` | none | Check whether the architecture map is behind HEAD. Script only, no analysis and no model run; exit 0 when fresh, 1 when stale. |
 | `/archmap:export` | `mermaid\|plantuml\|svg\|png\|md [--view v]` | Export the architecture model as Mermaid, PlantUML, SVG, PNG or Markdown files, with no analysis and no model run. Exports are clean, with no issues. |
 | `/archmap:issues` | `[--import-audit] [--profile max\|balanced\|economy]` | Review the architecture map for architecture-level issues, optionally importing open audit findings; the overlay is written outside the repository. |

@@ -140,7 +140,7 @@ test('c10 build.md and update.md keep their frontmatter, point at the skill and 
   const want = {
     build: {
       description: 'Build the evidence-backed architecture map of this repository - model, layout and a self-contained offline HTML viewer in docs/architecture/.',
-      'argument-hint': '"[--issues] [--profile max|balanced|economy] [--db dsn] [--scope path] [--publish]"',
+      'argument-hint': '"[--issues] [--profile max|balanced|economy] [--db dsn] [--scope path] [--repo-url url] [--publish]"',
       'allowed-tools': 'Read, Grep, Glob, Bash, Agent, Write, Edit',
     },
     update: {

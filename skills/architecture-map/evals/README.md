@@ -187,8 +187,8 @@ report lists them, and the models of runs 1 to 5 and of run 7 passed `validate.m
   synthesizer output of the run went through `pipeline.mjs finish` and `render` again, with no new agent run: that entity
   and its one access row are gone, every other element is the run's, and the row below has the counts of the committed
   model. Before runs 6 and 7 the previous model in the clone was given the project name `archmap` and the repository
-  URL, as `pipeline.mjs` has no option for the URL; the merge carried the URL into the new model, so its evidence links to
-  GitHub. Against run 5 the map grew from 51 to 114 nodes and from 41 to 119 edges, by both the code added since 1.1.0
+  URL, as `pipeline.mjs` had no option for the URL then (`plan --repo-url` now sets it); the merge carried the URL into
+  the new model, so its evidence links to GitHub. Against run 5 the map grew from 51 to 114 nodes and from 41 to 119 edges, by both the code added since 1.1.0
   and the deeper profile. It shows the jobs of `.github/workflows/ci.yml` as the nodes `ci-test` and `ci-test-test`. The run took 280 seconds and exited 0.
   Its schema explorer left `schema-files`, `schema-model` and `schema-theme` without an edge, though `scripts/merge.mjs`,
   `scripts/validate.mjs` and `scripts/render.mjs` read the schemas: it took those callers for another area's. The
