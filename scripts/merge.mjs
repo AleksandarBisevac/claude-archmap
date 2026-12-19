@@ -476,12 +476,18 @@ const SYNTH_REFUSED = {
 const MAX_EDGE_EVIDENCE = 4;
 const MAX_REASONS = 20;
 const SQL_OPS = { select: 'R', insert: 'C', update: 'U', delete: 'D' };
-// the catalogue a database keeps of itself, queried to introspect it: whole schemas, and the names that need no schema
-const CATALOG_SCHEMAS = new Set(['information_schema', 'pg_catalog', 'performance_schema', 'sys']);
+// the catalogue a database keeps of itself, queried to introspect it: whole schemas, and the names that need no schema.
+// information_schema and pg_catalog are the catalogue of every engine that has them; sys and performance_schema only
+// where the engine makes those names the catalogue (sys: MySQL, SQL Server; performance_schema: MySQL), so a project
+// schema of that name on PostgreSQL is a schema of tables.
+const CATALOG_SCHEMAS = new Set(['information_schema', 'pg_catalog']);
+const ENGINE_SCHEMAS = { sys: ['mysql', 'mssql'], performance_schema: ['mysql'] };
 const CATALOG_TABLE = /^(?:sqlite_(?:master|schema|temp_master|temp_schema|sequence|stat[134])|pg_(?:class|namespace|attribute|attrdef|type|index|indexes|constraint|description|enum|proc|tables|views|matviews|sequences|roles|database|settings|extension|trigger|locks|stat(?:io)?_\w+))$/;
-const isCatalogTable = (name) => {
+/** `engines`: the engines the statement's database may be (a Set), or null when none is known: then every schema counts. */
+const isCatalogTable = (name, engines = null) => {
   const parts = name.toLowerCase().split('.');
-  return parts.slice(0, -1).some((p) => CATALOG_SCHEMAS.has(p)) || CATALOG_TABLE.test(parts.at(-1));
+  const schemaIsCatalog = (p) => CATALOG_SCHEMAS.has(p) || (ENGINE_SCHEMAS[p] !== undefined && (!engines || engines.size === 0 || ENGINE_SCHEMAS[p].some((e) => engines.has(e))));
+  return parts.slice(0, -1).some(schemaIsCatalog) || CATALOG_TABLE.test(parts.at(-1));
 };
 const SQL_TARGETS = new Set(['store', 'database', 'db', 'datastore']); // node kinds an import or an ORM call reaches over sql
 const PROVENANCES = new Set(['declared', 'observed', 'inferred']);
@@ -785,7 +791,7 @@ const rowEvidence = (r) => {
  * cited block, or the very paths; a service also matches the app node that runs the entry point of the Dockerfile it
  * builds) is used as it is, never repeated or rewritten; an update-mode carried node is such a node.
  */
-function makePlatformNodes({ nodes, slices, zoneId }) {
+function makePlatformNodes({ nodes, slices, zoneId, reader = null }) {
   const made = { containers: 0, pipelines: 0, iac: 0, 'data-platform': 0 };
   const links = [];
   const skipped = [];
@@ -837,14 +843,41 @@ function makePlatformNodes({ nodes, slices, zoneId }) {
   // Dockerfile several services build is not used: each may override the command, so the entry point names none of them.
   const builders = new Map();
   for (const s of services) if (isObj(s.build) && typeof s.build.dockerfile === 'string') builders.set(s.build.dockerfile, (builders.get(s.build.dockerfile) ?? 0) + 1);
+  // The entry point is a path in the image: relative to the WORKDIR of the final stage (the image's root without one),
+  // and the files of the image come from the build context. It is resolved to the repo paths it can be: the container
+  // path, then each shorter tail of it (the part of the path the COPY put the context at is dropped), under the context.
+  const workdirOf = (image) => {
+    if (typeof image.workdir === 'string' && image.workdir.startsWith('/')) return posix.normalize(image.workdir);
+    const text = reader === null ? null : reader.text(image.file);
+    const [, a, b = a] = /^(\d+)(?:-(\d+))?$/.exec(String(image.lines)) ?? [];
+    if (text === null || a === undefined) return null;
+    let dir = null;
+    for (const line of text.split('\n').slice(Number(a) - 1, Number(b))) {
+      const m = /^\s*WORKDIR\s+["']?([^\s"']+)/i.exec(line);
+      if (m) dir = posix.normalize(m[1].startsWith('/') || dir === null ? posix.join('/', m[1]) : posix.join(dir, m[1]));
+    }
+    return dir;
+  };
+  const entryPaths = (entry, image, context) => {
+    const container = entry.startsWith('/') ? posix.normalize(entry) : posix.join(workdirOf(image) ?? '/', entry);
+    const parts = container.split('/').filter(Boolean);
+    const under = context ? `${context}/` : '';
+    const out = parts.map((_, i) => under + parts.slice(i).join('/'));
+    return [...new Set(entry.startsWith('/') || entry.startsWith('./') || entry.startsWith('../') ? out : [under + posix.normalize(entry), ...out])];
+  };
   const runsApp = (s) => {
     const dockerfile = isObj(s.build) ? s.build.dockerfile : null;
-    const entry = typeof dockerfile === 'string' && builders.get(dockerfile) === 1 ? images.find((i) => i.file === dockerfile)?.entrypoint : null;
+    const image = typeof dockerfile === 'string' && builders.get(dockerfile) === 1 ? images.find((i) => i.file === dockerfile) : null;
+    const entry = image?.entrypoint;
     if (typeof entry !== 'string' || !entry) return null;
-    const runs = existing.filter((n) =>
-      Number(n.level) === 2 && ['app', 'service'].includes(kindOf(n)) &&
-      (list(n.evidence).some((e) => isObj(e) && e.path === entry) || matchAny(list(n.paths).filter((g) => typeof g === 'string'), entry)));
-    return runs.length === 1 ? runs[0].id : null; // two nodes run it: the entry point does not say which
+    const context = typeof s.build.context === 'string' && s.build.context !== '.' && !s.build.context.startsWith('..') ? s.build.context.replace(/\/+$/, '') : '';
+    for (const path of entryPaths(entry, image, context)) {
+      const runs = existing.filter((n) =>
+        Number(n.level) === 2 && ['app', 'service'].includes(kindOf(n)) &&
+        (list(n.evidence).some((e) => isObj(e) && e.path === path) || matchAny(list(n.paths).filter((g) => typeof g === 'string'), path)));
+      if (runs.length > 0) return runs.length === 1 ? runs[0].id : null; // two nodes run it: the entry point does not say which
+    }
+    return null;
   };
   const built = new Set();
   const serviceNode = new Map(); // `<compose dir>\0<name>` -> node id
@@ -1297,7 +1330,7 @@ function generateFromExtracts({ nodes, entities, slices, placed, zoneId, reader 
   }
 
   // --- containers, pipelines, infrastructure and data platform projects
-  const platform = makePlatformNodes({ nodes, slices, zoneId });
+  const platform = makePlatformNodes({ nodes, slices, zoneId, reader });
   made.platform = Object.values(platform.made).reduce((a, b) => a + b, 0);
   const brokered = queueBrokers({ queues: specs, slices, reader, serviceNode: platform.serviceNode });
   platform.links.push(...brokered.links);
@@ -1515,7 +1548,7 @@ function sameDatabase({ nodes, entities, slices, zones, reader }) {
       ?? one(code.flatMap((e) => urlsIn(textOf(e.path)).map((u) => u.engine)))
       ?? one(code.flatMap((e) => DB_DRIVERS.filter(([, re]) => re.test(textOf(e.path))).map(([k]) => k)))
       ?? one((`${n.id} ${n.title}`.match(DB_WORDS) ?? []).map(engineOf));
-    about.set(n.id, { service, engine, elsewhere: found.has(null), cited: databases.some((d) => cites.some((e) => { const [, a, b = a] = LINES.exec(e.lines); return e.path === d.file && Number(a) <= d.to && Number(b) >= d.from; })) });
+    about.set(n.id, { service, engine, elsewhere: found.has(null), cited: databases.some((d) => cites.some((e) => { const [, a, b = a] = LINES.exec(e.lines); return e.path === d.file && Number(a) <= d.from && Number(b) >= d.to; })) });
   }
 
   // --- the groups: the nodes of one service, then the owner of tables with the connection its queries go through
@@ -1557,7 +1590,7 @@ function sameDatabase({ nodes, entities, slices, zones, reader }) {
   }
   const groups = [...new Set(stores.map((n) => root(n.id)))].map(groupOf).filter((g) => g.length > 1).sort((a, b) => cmp(a[0], b[0]));
   const unread = reader === null && databases.length > 0 && stores.some((n) => about.get(n.id).service === null && groupOf(n.id).length === 1 && list(n.evidence).some((e) => !isCompose.has(e?.path)));
-  const composeNodes = new Set(stores.filter((n) => about.get(n.id).cited).map((n) => n.id)); // the nodes that cite a compose database's block
+  const composeNodes = new Set(stores.filter((n) => about.get(n.id).cited).map((n) => n.id)); // the nodes whose cited range holds a compose database's whole block
   return { groups, unread, composeNodes };
 }
 
@@ -2330,7 +2363,21 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
     .filter(isObj)
     .map(clone)
     .sort((a, b) => cmp(String(a.area ?? ''), String(b.area ?? '')) || cmp(canon(a), canon(b)));
-  for (const s of slices) if (Array.isArray(s.sqlTables)) s.sqlTables = s.sqlTables.filter((row) => !isCatalogTable(String(row).split(/\s/)[0]));
+  // the engine a statement runs on: what the file it is in opens (a URL, a driver), else the compose database images
+  const reader = evidenceReader(repo, meta.commit ?? prev?.meta?.commit);
+  const composeEngines = new Set(slices.flatMap((s) => list(s.services)).map((s) => DB_IMAGE.exec(String(isObj(s) ? s.image ?? '' : ''))).filter(Boolean).map((m) => engineOf(m[1])));
+  const fileEngines = new Map();
+  const enginesOf = (path) => {
+    if (!fileEngines.has(path)) {
+      const text = reader === null || typeof path !== 'string' ? null : reader.text(path);
+      const found = text === null ? new Set() : new Set([...text.matchAll(DB_URL)].map((m) => engineOf(m[1])).concat(DB_DRIVERS.filter(([, re]) => re.test(text)).map(([k]) => k)));
+      fileEngines.set(path, found.size > 0 ? found : composeEngines);
+    }
+    return fileEngines.get(path);
+  };
+  for (const s of slices) {
+    if (Array.isArray(s.sqlTables)) s.sqlTables = s.sqlTables.filter((row) => !isCatalogTable(String(row).split(/\s/)[0], enginesOf(/^\S+\s+\S+\s+(.+):\d+$/.exec(String(row))?.[1])));
+  }
   const stacksOf = new Map(slices.map((s) => [s.area, list(s.stacks).map(String)]));
   const containers = containerZones(slices);
 
@@ -2590,7 +2637,6 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
   // --- evidence the repository cannot back at meta.commit: clamped or dropped here, so validate --repo has nothing
   // to refuse over it. Only what this run's fragments brought; a dropped node or edge takes its references along
   // in the pass below.
-  const reader = evidenceReader(repo, meta.commit ?? prev?.meta?.commit);
   if (reader !== null) {
     const rows = [];
     const nodeArea = new Map();
@@ -3099,7 +3145,7 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
       skipReason(areaOf(origin.edges, id), `self-loop after resolution: edge ${id} ran between two nodes of one database, "${e.from}"`);
     }
     // BUG-167: edges that now share from, to and type are one edge: the first id keeps its own fields and takes the
-    // evidence of the others (and async when any is), and one normalisation row names the edges folded into it.
+    // evidence of the others (async when any is, verified when any is), and one normalisation row names the edges folded into it.
     const same = new Map();
     for (const [id, e] of [...edges].sort((a, b) => cmp(a[0], b[0]))) {
       const k = `${e.from}\u0000${e.type}\u0000${e.to}`;
@@ -3112,6 +3158,7 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
       const edge = edges.get(keep);
       edge.evidence = ids.map((id) => list(edges.get(id).evidence)).reduce(unionEvidence, []);
       if (ids.some((id) => edges.get(id).async === true)) edge.async = true;
+      if (ids.some((id) => edges.get(id).confidence === 'verified')) edge.confidence = 'verified'; // one verified relation makes the edge verified
       for (const id of folded) edges.delete(id);
       for (let i = sources.length - 1; i >= 0; i--) if (isObj(sources[i]) && sources[i].area === 'merge' && sources[i].type === 'normalisation' && sources[i].edge === keep) sources.splice(i, 1);
       sources.push({ area: 'merge', type: 'normalisation', edge: keep, merged: folded, note: `edges ${folded.join(', ')} folded into ${keep}: one edge per from, to and type after the stores were joined` });
@@ -3132,8 +3179,8 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
     }
   }
   // BUG-171: explorers of two areas that report one relation (same from, to and type) under different ids give one edge:
-  // the first id (in id order) keeps its own fields and takes the evidence of the other areas' edges (and async when
-  // any is); one normalisation row of area "merge" names the edges folded into it. Only edges this run's fragments
+  // the first id (in id order) keeps its own fields and takes the evidence of the other areas' edges (async and verified
+  // when any is); one normalisation row of area "merge" names the edges folded into it. Only edges this run's fragments
   // brought are looked at, and only across areas: a second edge of the keeper's own area, or of any area that already
   // had one folded, stays as that explorer wrote it.
   {
@@ -3159,6 +3206,7 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
       const edge = edges.get(keep);
       edge.evidence = [keep, ...folded].map((id) => list(edges.get(id).evidence)).reduce(unionEvidence, []);
       if ([keep, ...folded].some((id) => edges.get(id).async === true)) edge.async = true;
+      if ([keep, ...folded].some((id) => edges.get(id).confidence === 'verified')) edge.confidence = 'verified'; // one verified relation makes the edge verified
       for (const id of folded) edges.delete(id);
       sources.push({ area: 'merge', type: 'normalisation', edge: keep, merged: folded, note: `edges ${folded.join(', ')} folded into ${keep}: one edge per from, to and type across areas` });
     }

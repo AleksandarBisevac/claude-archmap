@@ -3878,3 +3878,102 @@ test('m57m a queue connection naming a host that is no compose broker, or two br
   rmSync(elsewhere.dir, { recursive: true, force: true });
   rmSync(split.dir, { recursive: true, force: true });
 });
+
+// --- merge edge cases from the P23 phase review (R39, R40, R43, R54)
+
+// R39: only a node whose cited range holds the compose database's whole block stands for the compose service
+test('m57n a join\'s compose service node is the one whose evidence holds the compose block, not a node that touches it by a line', async () => {
+  const repo = await shopRepo();
+  const frags = groupFrags(true);
+  // the catalog tables' node also cites the first lines of the postgres block: it overlaps the block, it does not hold it
+  const catalog = frags[1].nodes.find((n) => n.id === 'catalog-schema');
+  catalog.evidence = [...catalog.evidence, { path: COMPOSE_PG.path, lines: '36-37' }];
+  const { model } = shopMerge(repo, { fragments: frags });
+  const [id] = databases(model);
+  assert.equal(databases(model).length, 1);
+  const db = model.nodes.find((n) => n.id === id);
+  assert.equal(db.title, 'PostgreSQL', 'titled after the node that holds the block');
+  assert.equal(db.role, 'The PostgreSQL service of the compose file.');
+  rmSync(repo.dir, { recursive: true, force: true });
+});
+
+// R40: a folded edge is verified when any edge folded into it is
+test('m57o folding an inferred edge and a verified edge keeps verified, in the fold after a store join and in the fold across areas', async () => {
+  const kind = (e) => ({ ...e, confidence: 'inferred' });
+  // across areas: the lowest id is the inferred one
+  const a = node('a', { paths: ['a/**'], evidence: ev('a/a.js') });
+  const b = node('b', { paths: ['b/**'], evidence: ev('b/b.js') });
+  const edge = (id, lines) => ({ id, from: 'a', to: 'b', type: 'deploy', desc: 'a deploys b', confidence: 'verified', evidence: ev('a/a.js', lines) });
+  const across = merge({ fragments: [frag('one', { nodes: [a, b], edges: [kind(edge('a-deploy-b', '1-2'))] }), frag('two', { edges: [edge('b-deployed-by-a', '7-8')] })], meta: META }).model;
+  const folded = across.edges.filter((e) => e.type === 'deploy');
+  assert.equal(folded.length, 1);
+  assert.equal(folded[0].id, 'a-deploy-b');
+  assert.equal(folded[0].confidence, 'verified', 'the inferred keeper took the verified edge\'s confidence');
+  const both = merge({ fragments: [frag('one', { nodes: [a, b], edges: [kind(edge('a-deploy-b', '1-2'))] }), frag('two', { edges: [kind(edge('b-deployed-by-a', '7-8'))] })], meta: META }).model;
+  assert.equal(both.edges.find((e) => e.type === 'deploy').confidence, 'inferred', 'two inferred edges stay inferred');
+  // after a store join: the lowest id (api-deploy-catalog) is inferred
+  const repo = await shopRepo();
+  const frags = groupFrags(true);
+  const deploy = (id, to, lines, confidence) => ({ id, from: 'api', to, type: 'deploy', desc: `api deploys ${to}`, confidence, evidence: ev('docker-compose.yml', lines) });
+  frags[0].edges = [
+    deploy('api-deploy-catalog', 'catalog-schema', '3-5', 'inferred'),
+    deploy('api-deploy-orders', 'orders-schema', '6-8', 'verified'),
+    deploy('api-deploy-payments', 'payments-schema', '9-11', 'inferred'),
+  ];
+  const { model } = shopMerge(repo, { fragments: frags });
+  const deploys = model.edges.filter((e) => e.type === 'deploy');
+  assert.equal(deploys.length, 1, deploys.map((e) => e.id).join());
+  assert.equal(deploys[0].id, 'api-deploy-catalog');
+  assert.equal(deploys[0].confidence, 'verified');
+  rmSync(repo.dir, { recursive: true, force: true });
+});
+
+// R43: the entry point is a path in the image, resolved to the repo before it is compared
+test('m57p a Dockerfile entry point under its WORKDIR or its build context matches the app node that runs it', () => {
+  const slices = (image, build = { context: '.', dockerfile: 'Dockerfile' }, file = 'Dockerfile') => [{
+    area: 'root',
+    images: [{ base: 'node:22-alpine', stages: 1, ports: [], command: `node ${image.entrypoint}`, file, line: 2, lines: '2-10', ...image }],
+    services: [{ name: 'api', build, ports: [], volumes: [], dependsOn: [], envKeys: [], file: 'docker-compose.yml', line: 3, lines: '3-6' }],
+  }];
+  const ids = (extracts, fragments = [runsFrag()]) => merge({ fragments, extracts, meta: META }).model.nodes.map((n) => n.id);
+  // an absolute entry point under the WORKDIR, and a relative one that the WORKDIR puts in the app's directory
+  assert.deepEqual(ids(slices({ entrypoint: '/app/src/api/server.ts', workdir: '/app' })), ['api-server'], 'absolute, under WORKDIR /app');
+  assert.deepEqual(ids(slices({ entrypoint: 'server.ts', workdir: '/app/src/api' })), ['api-server'], 'relative to a WORKDIR deeper in the image');
+  // a build context below the repo root: the image's src/api/server.ts is the repo's services/api/src/api/server.ts
+  const ctx = [runsFrag({ paths: ['services/api/src/**'], evidence: ev('services/api/src/api/server.ts', '1-20') })];
+  assert.deepEqual(ids(slices({ entrypoint: 'src/api/server.ts', file: 'services/api/Dockerfile' }, { context: 'services/api', dockerfile: 'services/api/Dockerfile' }, 'services/api/Dockerfile'), ctx), ['api-server'], 'under the build context');
+  // an entry point elsewhere in the image is no match for the app node, and the service is made
+  assert.deepEqual(ids(slices({ entrypoint: '/opt/other/server.ts', workdir: '/opt/other' })).sort(), ['api', 'api-server']);
+});
+
+test('m57q the WORKDIR of the Dockerfile read at the commit resolves the entry point', async () => {
+  const dir = tmp();
+  mkdirSync(join(dir, 'src', 'api'), { recursive: true });
+  writeFileSync(join(dir, 'Dockerfile'), 'FROM node:22-alpine\nWORKDIR /app/src/api\nCMD ["node", "server.ts"]\n');
+  writeFileSync(join(dir, 'src', 'api', 'server.ts'), Array.from({ length: 20 }, (_, i) => `// line ${i + 1}`).join('\n') + '\n');
+  for (const args of [['init', '-q'], ['add', '-A'], ['commit', '-q', '-m', 'init']]) assert.equal(git(dir, ...args).status, 0);
+  const sha = git(dir, 'rev-parse', 'HEAD').stdout.trim();
+  const extracts = [{
+    area: 'root',
+    images: [{ base: 'node:22-alpine', stages: 1, ports: [], command: 'node server.ts', entrypoint: 'server.ts', file: 'Dockerfile', line: 1, lines: '1-3' }],
+    services: [{ name: 'api', build: { context: '.', dockerfile: 'Dockerfile' }, ports: [], volumes: [], dependsOn: [], envKeys: [], file: 'docker-compose.yml', line: 3, lines: '3-6' }],
+  }];
+  const { model } = merge({ fragments: [runsFrag()], extracts, repo: dir, meta: { ...META, commit: sha } });
+  assert.deepEqual(model.nodes.map((n) => n.id), ['api-server']);
+  rmSync(dir, { recursive: true, force: true });
+});
+
+// R54: sys and performance_schema are a catalogue only on the engines that make them one
+test('m57r a table in a project schema named sys on PostgreSQL is an entity, and on MySQL or SQL Server it is the catalogue', () => {
+  const run = (image) => {
+    const extracts = sqlExtracts();
+    extracts[0].services = [{ name: 'db', image, ports: [], volumes: [], dependsOn: [], envKeys: [], file: 'docker-compose.yml', line: 3, lines: '3-6' }];
+    extracts[0].sqlTables = ['sys.accounts select app/stock.py:30', 'performance_schema.events select app/stock.py:31', 'information_schema.tables select app/stock.py:32', 'pg_class select app/stock.py:33'];
+    const { model } = sqlMerged({ extracts });
+    assert.deepEqual(validate(model).findings, []);
+    return model.entities.map((e) => e.name).filter((n) => n !== 'shelves').sort(); // shelves: the extract's declared table
+  };
+  assert.deepEqual(run('postgres:17'), ['performance_schema.events', 'sys.accounts'], 'a project schema named sys is a schema of tables; information_schema and pg_class stay the catalogue');
+  assert.deepEqual(run('mysql:8'), [], 'MySQL keeps sys and performance_schema as its catalogue');
+  assert.deepEqual(run('mcr.microsoft.com/mssql/server:2022'), ['performance_schema.events'], 'SQL Server\'s catalogue is sys, not performance_schema');
+});
