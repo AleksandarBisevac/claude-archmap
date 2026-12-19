@@ -125,15 +125,24 @@ test('ph3 a repo with a detected frontend keeps its extract: the ts-web fixture 
     'axios DELETE /api/vehicles/{id} src/hooks/useVehicles.ts:15',
     'fetch GET /api/vehicles src/store/vehiclesSlice.ts:9',
   ];
-  for (const [name, frag] of [['extract', tsPlugin.extract(files, read)], ['extractTsFrontend', extractTsFrontend(files, read)]]) {
+  const expectedStores = ['getVehicles', 'addVehicle', 'getDriver', 'useVehicles', 'useVehicle', 'useRetireVehicle', 'useTripStore', 'vehicles'];
+  // detect runs first and its decision is passed to the extract, the way prescan does it (the extract takes it as `detected` instead of
+  // deriving it); a bare extract with no decision, and extractTsFrontend itself, must give the same result
+  const detected = tsPlugin.detect({ files, read });
+  assert.equal(detected, true);
+  const runs = [
+    ['extract after detect', tsPlugin.extract(files, read, { detected })],
+    ['extract', tsPlugin.extract(files, read)],
+    ['extractTsFrontend', extractTsFrontend(files, read)],
+  ];
+  for (const [name, frag] of runs) {
     const counts = Object.fromEntries(Object.keys(expectedCounts).map((k) => [k, Array.isArray(frag[k]) ? frag[k].length : frag[k]]));
     assert.deepEqual(counts, expectedCounts, name);
     assert.deepEqual(frag.apiCalls.map(row), expectedCalls, name);
-    assert.deepEqual(frag.stores.map((x) => x.name ?? x.id ?? x.kind).length, 8, name);
+    assert.deepEqual(frag.stores.map((x) => x.name), expectedStores, name);
     assert.ok(frag.routes.some((r) => r.evidence[0].path === 'src/App.tsx'), `${name}: routes of a frontend are kept`);
     assert.ok(frag.stores.some((x) => x.evidence[0].path === 'src/store/tripStore.ts'), `${name}: stores of a frontend are kept`);
   }
-  assert.ok(tsPlugin.detect({ files, read }));
 });
 
 test('ph4 a frontend file the stack detection leaves out (under a top-level dot-directory) gives the extract the same fetch-calls-only decision as detect, with and without a scope', async () => {

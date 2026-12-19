@@ -71,6 +71,11 @@ const pickView = (id) => `(function(){var t=document.querySelector('#arch-tabs .
 // (the strip cannot hold the tabs from the first whole one to the active, last one). The view is therefore chosen among the tabs that
 // sit whole in the strip at its start, clear of the fade the viewer keeps at the right edge (its 32 px reveal margin), so picking one
 // scrolls nothing: the active tab is whole and no tab is cut. The strip is put back at its start before the picture is taken.
+// R59: on the overview shots, once the view is picked (among the tabs that sit whole in the strip, so the picture is the one that is
+// legible at its zoom), the strip takes the whole width of its bar (the legend goes below it), wraps instead of scrolling and has no
+// fade, so every view tab shows whole in the picture, the last one included: nothing is cut at the strip's right edge. The second row
+// the wrapped tabs and the legend add is paid for by a tighter bar, so the picture keeps its declared height.
+const WHOLE_TABS = `(function(){var s=document.createElement('style');s.textContent='#arch-tabs{flex:1 1 100%!important;flex-wrap:wrap!important;overflow:visible!important;-webkit-mask-image:none!important;mask-image:none!important}.panel-bar{row-gap:2px!important;padding-top:3px!important;padding-bottom:3px!important}';document.head.appendChild(s);var t=document.getElementById('arch-tabs'); if(t){t.scrollLeft=0; t.dispatchEvent(new Event('scroll'));} return true;})()`;
 const RESET_TABS = `(function(){var s=document.getElementById('arch-tabs'); if(s){s.scrollLeft=0; s.dispatchEvent(new Event('scroll'));} return true;})()`;
 const VIEW_IDS = `(function(){var s=document.getElementById('arch-tabs'); s.scrollLeft=0; var a=s.getBoundingClientRect();
   return [].filter.call(s.querySelectorAll('.tab[data-view]'),function(t){var b=t.getBoundingClientRect(); return b.width>0&&b.left>=a.left&&b.right<=a.right-32;}).map(function(t){return t.dataset.view;});})()`;
@@ -144,6 +149,7 @@ async function prepared(chrome, shot, layoutHeight) {
     await page.eval(SETTLE);
     let branch;
     if (shot.prepare === 'overview') await page.eval(pickView(richestView(modelOf(viewer), await page.eval(VIEW_IDS))));
+    if (shot.prepare === 'overview') await page.eval(WHOLE_TABS);
     if (shot.prepare === 'play') await page.eval(PLAY);
     if (shot.prepare === 'data') branch = await page.eval(PICK_DATA);
     if (shot.prepare === 'lineage') branch = await page.eval(PICK_LINEAGE);

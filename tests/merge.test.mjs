@@ -3481,7 +3481,7 @@ test('m56 a queue named like a table makes queue edges only: no access row comes
 
 // BUG-161-n05, on the fixture itself: the prescan of tests/fixtures/repos/bookshop reads its own src/queues/queues.ts (a queue
 // `orders` beside the table `orders`) and src/worker/index.ts, and the merge of that slice makes no access row from them.
-test('m56c the bookshop fixture\'s own queue `orders` and table `orders`: its prescan slice gives queue edges only, and no access row cites the queue or the worker files', async () => {
+test('m56c (BUG-161-n05) the bookshop fixture\'s own queue `orders` and table `orders`: its prescan slice gives queue edges only, and no access row cites the queue or the worker files', async () => {
   const repo = await shopRepo();
   try {
     const queues = repo.slices.flatMap((x) => x.queues ?? []);

@@ -2145,7 +2145,7 @@ test('p60 finish flags a fragment below the explorer tool-call minimum or with i
 
 // BUG-153-n05: a thin fragment was a warning only. finish now has the orchestrator re-dispatch its explorer, once: the
 // calls are in `agents`, the areas in next:, and the synthesizer call comes from the finish after it.
-test('p62 finish on a fragment with tool calls under the minimum and isolated nodes puts a re-dispatch of that area in next: once, and a fragment at the minimum does not', () => {
+test('p62 (BUG-153-n05) finish on a fragment with tool calls under the minimum and isolated nodes puts a re-dispatch of that area in next: once, and a fragment at the minimum does not', () => {
   const w = join(tmp, 'work-redispatch');
   assert.equal(planInto(w).status, 0);
   cannedInto(w);
@@ -2183,7 +2183,7 @@ test('p62 finish on a fragment with tool calls under the minimum and isolated no
   ]);
 });
 
-test('p63 finish re-dispatches a thin area only once, never for an isolated node whose role says why it has no edge, and never on a tool-call count nobody reported', () => {
+test('p63 (BUG-153-n05) finish re-dispatches a thin area only once, never for an isolated node whose role says why it has no edge, and never on a tool-call count nobody reported', () => {
   const w = join(tmp, 'work-redispatch-once');
   assert.equal(planInto(w).status, 0);
   cannedInto(w);

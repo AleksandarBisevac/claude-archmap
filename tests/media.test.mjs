@@ -94,7 +94,7 @@ test('m1c the graph shots are of the view with the most components, then the mos
 
 // R47: that data.png is the CRUD tab of the bookshop map, checked on the capture spec and the viewer it opens, without Chrome
 // (m3 checks the branch the capture reports, and skips without a browser).
-test('m1d the data shot is specified as the CRUD tab of the example map: its spec, the picker in the capture tool and the viewer behind it agree, offline', () => {
+test('m1d (BUG-157-n05) the data shot is specified as the CRUD tab of the example map: its spec, the picker in the capture tool and the viewer behind it agree, offline', () => {
   const shot = SHOTS.find((s) => s.file === 'data.png');
   assert.equal(shot.map, 'bookshop', 'data.png is not taken from the map of the example app');
   assert.equal(shot.hash, '#crud');
