@@ -3,15 +3,14 @@
 //
 // Writes the README / GitHub Pages pictures to docs/media/ from two committed maps: this repository's own
 // (docs/architecture/archmap.html: the graph in a light and a dark colour scheme on its richest overview view, the sequence playing
-// on the graph, the Explorer and a 1280x640 social card) and the map of the fictional example app (tests/fixtures/repos/bookshop/
+// on the graph and the Explorer) and the map of the fictional example app (tests/fixtures/repos/bookshop/
 // docs/architecture/archmap.html: the ER, the CRUD matrix and the lineage of a table, because only a map with a database has them).
 // Each shot opens the viewer at its deep link in a headless Chrome (tests/helpers/cdp.mjs openPage, with its `media` option for
 // prefers-color-scheme), fits the drawing and takes a screenshot of the page from the section's top to the foot of the drawing. No npm
 // package, no network, no external font; Node 18. Both maps are public (this repository's own, and a fictional app), so nothing here
 // is client material. A shot is the same size and shows the same content for one model (animations are off, the player is stepped,
 // never timed); the bytes of a PNG can differ between Chrome builds. The run reports the branch each data shot took.
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { findChromium } from '../scripts/export.mjs';
@@ -24,6 +23,7 @@ export const BOOKSHOP_VIEWER = join(ROOT, 'tests', 'fixtures', 'repos', 'booksho
 const VIEWERS = { self: VIEWER, bookshop: BOOKSHOP_VIEWER };
 export const MEDIA_DIR = join(ROOT, 'docs', 'media');
 export const MAX_BYTES = 600 * 1024;
+// the social card (docs/media/social-card.png, source social-card.svg) is the owner's own design, committed, never captured here
 export const MAX_CARD_BYTES = 1024 * 1024;
 
 const LIGHT = [{ name: 'prefers-color-scheme', value: 'light' }];
@@ -56,7 +56,6 @@ export const SHOTS = [
   { file: 'data.png', map: 'bookshop', hash: '#crud', width: 1600, height: DATA_SHOT_HEIGHT, media: LIGHT, prepare: 'data' },
   { file: 'lineage.png', map: 'bookshop', collapse: true, hash: '#crud', width: 1600, height: 900, media: LIGHT, prepare: 'lineage', foot: 'arch' },
   { file: 'explorer.png', map: 'self', hash: `#file=${EXPLORER_FILE}`, width: 1280, height: 800, media: LIGHT, prepare: 'settle' },
-  { file: 'social-card.png', map: 'self', hash: '#architecture', width: 1280, height: 640, media: LIGHT, prepare: 'card' },
 ];
 
 const CALM = `(function(){var s=document.createElement('style');s.textContent='*,*::before,*::after{transition:none!important;animation:none!important;caret-color:transparent!important}';document.head.appendChild(s);return document.fonts?document.fonts.ready.then(function(){return true;}):true;})()`;
@@ -190,40 +189,6 @@ async function captureViewer(chrome, shot) {
   }
 }
 
-// the graph, cropped: the top of the richest overview's canvas, as wide as the canvas and as high as the card shows of it
-async function graphCrop(chrome) {
-  const shot = { file: 'social-card.png', map: 'self', hash: '#architecture', width: 1600, height: 900, media: LIGHT, prepare: 'overview', collapse: true, foot: 'arch' };
-  const { page } = await prepared(chrome, shot, 900);
-  try {
-    const box = await page.eval(`(function(){window.scrollTo(0,0);var st=document.createElement('style');st.textContent='.zoom,.zoombar,.fig-scale{display:none!important}';document.head.appendChild(st);var r=document.getElementById('arch').parentNode.getBoundingClientRect();return {x:Math.floor(r.left),y:Math.floor(r.top),w:Math.floor(r.width),h:Math.floor(r.height)};})()`);
-    // the card shows the crop at 1152 px wide and 270 px high
-    return await png(page, { x: box.x, y: box.y, width: box.w, height: Math.min(box.h, Math.round(box.w * 270 / 1152)) });
-  } finally { await page.close(); }
-}
-
-export function cardHtml(name, pitch, cropPng) {
-  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><title>${esc(name)}</title><style>
-html,body{margin:0;width:1280px;height:640px;overflow:hidden;background:#0f172a;color:#f8fafc;font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
-.card{position:relative;width:1280px;height:640px;box-sizing:border-box;padding:56px 64px;display:flex;flex-direction:column}
-h1{margin:0;font-size:84px;line-height:1;letter-spacing:-2px}
-p{margin:20px 0 0;max-width:760px;font-size:32px;line-height:1.3;color:#cbd5e1}
-.shot{position:absolute;left:64px;right:64px;bottom:0;height:270px;border-radius:14px 14px 0 0;overflow:hidden;background:#fff;box-shadow:0 -8px 40px rgba(0,0,0,.45);border:1px solid #334155;border-bottom:0}
-.shot img{display:block;width:100%;height:auto}
-</style><body><div class="card"><h1>${esc(name)}</h1><p>${esc(pitch)}</p><div class="shot"><img alt="" src="data:image/png;base64,${cropPng.toString('base64')}"></div></div></body></html>`;
-}
-
-async function captureCard(chrome, shot) {
-  const crop = await graphCrop(chrome);
-  const dir = mkdtempSync(join(tmpdir(), 'archmap-card-'));
-  try {
-    const file = join(dir, 'card.html');
-    writeFileSync(file, cardHtml('archmap', 'Architecture maps of any codebase: one self-contained, evidence-linked HTML file.', crop));
-    const page = await openPage(chrome, pathToFileURL(file).href, { width: shot.width, height: shot.height, media: shot.media });
-    try { await page.eval(SETTLE); return await png(page); } finally { await page.close(); }
-  } finally { rmSync(dir, { recursive: true, force: true }); }
-}
-
 // one line of the run's report; a data shot names the branch it took (crud: the CRUD tab; store: a data store of the graph; lineage)
 export const reportLine = (w) => `${w.file}  ${w.bytes} bytes${w.branch ? `  branch: ${w.branch}` : ''}`;
 
@@ -231,9 +196,8 @@ export async function captureAll(chrome, outDir = MEDIA_DIR) {
   mkdirSync(outDir, { recursive: true });
   const written = [];
   for (const shot of SHOTS) {
-    const { buf, branch } = shot.prepare === 'card' ? { buf: await captureCard(chrome, shot) } : await captureViewer(chrome, shot);
-    const limit = shot.file === 'social-card.png' ? MAX_CARD_BYTES : MAX_BYTES;
-    if (buf.length > limit) throw new Error(`${shot.file} is ${buf.length} bytes, over ${limit}`);
+    const { buf, branch } = await captureViewer(chrome, shot);
+    if (buf.length > MAX_BYTES) throw new Error(`${shot.file} is ${buf.length} bytes, over ${MAX_BYTES}`);
     writeFileSync(join(outDir, shot.file), buf);
     written.push({ file: shot.file, bytes: buf.length, ...(branch ? { branch } : {}) });
   }

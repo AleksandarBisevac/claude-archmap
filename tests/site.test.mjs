@@ -68,6 +68,13 @@ test('s1 site/index.html is self-contained: no external script, style, font or i
   assert.ok(media.length >= 2, 'the hero names no picture from docs/media');
   for (const f of media) assert.ok(existsSync(join(ROOT, 'docs', f)), `${f} is not under docs/media`);
   assert.ok(existsSync(join(ROOT, 'docs', 'media', 'social-card.png')));
+  assert.ok(existsSync(join(ROOT, 'docs', 'media', 'social-card.svg')), 'the social card has no SVG source');
+  assert.equal(meta('property', 'og:image').content, `${SITE_URL}media/social-card.png`);
+  assert.equal(meta('name', 'twitter:image').content, `${SITE_URL}media/social-card.png`);
+  for (const [k, v] of [['property', 'og:image:alt'], ['name', 'twitter:image:alt']]) {
+    const alt = meta(k, v)?.content ?? '';
+    for (const word of ['archmap', 'Trace your architecture back to the code.', 'pipeline.mjs', 'render.mjs', 'archmap.html']) assert.ok(alt.includes(word), `${v} does not mention ${word}`);
+  }
 
   // the content: pitch, install commands, the button, and the project links
   assert.match(page, /<h1[^>]*>[^<]+<\/h1>/);

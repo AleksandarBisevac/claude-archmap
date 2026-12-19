@@ -35,8 +35,9 @@ function readPng(buf, name) {
   return { width, height };
 }
 
-test('m1 tools/capture-media.mjs lists the shots (graph light and dark, ER, sequence playing on the graph, data, lineage, Explorer, social card) with the deep link and size of each, and every committed file under docs/media is one of them', () => {
-  assert.deepEqual(SHOTS.map((s) => s.file), ['graph-light.png', 'graph-dark.png', 'er.png', 'sequence.png', 'data.png', 'lineage.png', 'explorer.png', 'social-card.png']);
+test('m1 tools/capture-media.mjs lists the shots (graph light and dark, ER, sequence playing on the graph, data, lineage, Explorer) with the deep link and size of each, and every committed file under docs/media is one of them or is the social card with its SVG source', () => {
+  assert.deepEqual(SHOTS.map((s) => s.file), ['graph-light.png', 'graph-dark.png', 'er.png', 'sequence.png', 'data.png', 'lineage.png', 'explorer.png']);
+  assert.ok(!SHOTS.some((s) => /social-card/.test(s.file) || s.prepare === 'card'), 'a recapture would overwrite the owner\'s social card design');
   const DEEP_LINK = /^#(architecture|er|crud|sequences|deployment|trust|file=\S+)$/;
   for (const s of SHOTS) {
     assert.match(s.hash, DEEP_LINK, `${s.file}: the viewer deep link is not one the viewer reads`);
@@ -53,11 +54,10 @@ test('m1 tools/capture-media.mjs lists the shots (graph light and dark, ER, sequ
   assert.equal(by['graph-light.png'].prepare, 'overview', 'the graph shots are the richest overview view');
   for (const f of ['er.png', 'data.png', 'lineage.png']) assert.equal(by[f].map, 'bookshop', `${f} is taken from the map of the example app`);
   assert.match(by['explorer.png'].hash, /^#file=/, 'the Explorer shot opens a file row by its deep link');
-  assert.deepEqual([by['social-card.png'].width, by['social-card.png'].height], [1280, 640]);
   assert.equal(new Set(SHOTS.map((s) => s.file)).size, SHOTS.length, 'a file is named twice');
 
   const committed = readdirSync(MEDIA).sort();
-  assert.deepEqual(committed, SHOTS.map((s) => s.file).sort(), 'docs/media holds exactly the files the shot list names');
+  assert.deepEqual(committed, [...SHOTS.map((s) => s.file), 'social-card.png', 'social-card.svg'].sort(), 'docs/media holds exactly the files the shot list names and the social card with its source');
 });
 
 test('m1b the example app has a committed map with the data the ER, CRUD and lineage shots need, and the data shot opens its CRUD tab', () => {
@@ -146,16 +146,29 @@ test('m1e the overview capture applies WHOLE_TABS after the view is picked, and 
   assert.equal(new Function('document', 'Event', `return ${WHOLE_TABS};`)({ ...document, getElementById: () => null }, Event), true);
 });
 
-test('m2 every committed PNG is a valid PNG of the declared size, under 600 KB; the social card is 1280x640 and under 1 MB', () => {
+test('m2 every shot PNG is a valid PNG of the declared size, under 600 KB', () => {
   assert.equal(MAX_BYTES, 600 * 1024);
-  assert.equal(MAX_CARD_BYTES, 1024 * 1024);
   for (const s of SHOTS) {
     const file = join(MEDIA, s.file), buf = readFileSync(file);
     const { width, height } = readPng(buf, s.file);
     assert.deepEqual([width, height], [s.width, s.height], `${s.file} is ${width}x${height}, declared ${s.width}x${s.height}`);
-    const limit = s.file === 'social-card.png' ? MAX_CARD_BYTES : MAX_BYTES;
-    assert.ok(statSync(file).size < limit, `${s.file} is ${buf.length} bytes, limit ${limit}`);
+    assert.ok(statSync(file).size < MAX_BYTES, `${s.file} is ${buf.length} bytes, limit ${MAX_BYTES}`);
   }
+});
+
+test('m2c social-card.png is the committed 1280x640 design under 1 MB with its SVG source beside it, and the capture tool no longer makes it', () => {
+  assert.equal(MAX_CARD_BYTES, 1024 * 1024);
+  const file = join(MEDIA, 'social-card.png'), buf = readFileSync(file);
+  const { width, height } = readPng(buf, 'social-card.png');
+  assert.deepEqual([width, height], [1280, 640]);
+  assert.ok(buf.length < MAX_CARD_BYTES, `social-card.png is ${buf.length} bytes, limit ${MAX_CARD_BYTES}`);
+  const svg = readFileSync(join(MEDIA, 'social-card.svg'), 'utf8');
+  assert.match(svg, /<svg[^>]*\bwidth="1280"[^>]*\bheight="640"/, 'the SVG source is not 1280x640');
+  assert.doesNotMatch(svg, /<text\b|<image\b|<script\b|href=|url\(\s*['"]?https?:/i, 'the SVG source has live text, an image or an external reference');
+  assert.match(svg, /archmap/, 'the SVG source does not carry the card title');
+  assert.equal(SHOTS.some((s) => s.file === 'social-card.png' || s.prepare === 'card'), false, 'the capture tool still makes the social card');
+  const src = readFileSync(join(ROOT, 'tools', 'capture-media.mjs'), 'utf8');
+  assert.doesNotMatch(src, /cardHtml|captureCard|prepare === 'card'/, 'the capture tool keeps the generated card path');
 });
 
 test('m2b the capture tool needs no npm package and no network: it imports only node: modules and files of this repository', () => {

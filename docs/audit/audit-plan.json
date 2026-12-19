@@ -62802,7 +62802,7 @@
         {
           "id": "BF11.1",
           "title": "Fix BUG-178: the landing page declares its own favicon",
-          "status": "in_progress",
+          "status": "done",
           "description": "BUG-178: site/index.html has no link rel=icon, so browsers request https://aleksandarbisevac.github.io/favicon.ico (the user-site root) and log a 404 on the landing page. Add a link rel=icon with an inline SVG data URI (the site stays self-contained, no extra file): a small mark in the owner's new social card palette, dark #090d11 with the accent #58f1cd (for example the '>_' prompt mark of the card). Test it in tests/site.test.mjs.",
           "files": [
             "site/index.html",
@@ -62826,14 +62826,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "d67bc9027c02",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches site/index.html, tests/site.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "BF11.1 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-19T10:05:00Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-19T10:10:44Z",
+          "verifiedBy": [
+            "tests/site.test.mjs: site/index.html declares a link rel=icon whose href is an inline SVG data URI, so no request leaves the project site for /favicon.ico"
+          ],
           "bugId": "BUG-178",
           "timing": {
             "stages": [
@@ -62882,17 +62884,17 @@
                 "ms": 13720,
                 "round": 1,
                 "startedAt": "2026-12-19T10:10:21Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit d67bc9027c02",
+                "kind": "commit",
+                "ms": 897,
+                "startedAt": "2026-12-19T10:10:42Z"
               }
             ],
             "firstStartedAt": "2026-12-19T10:05:00Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-19T10:05:00Z",
-            "dirtyPaths": 2,
-            "record": "3ceb0f496e56f2974af53d4e22ae5b99"
-          },
           "notes": [
             {
               "at": "2026-12-19T10:05:02Z",
@@ -63132,12 +63134,23 @@
                 "returnDigest": "sha256:5cc90c1379af66ed82053ab58d231acbf47d2bd9c7a2dd921bde8149fd64f031"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "deferred",
+            "commit": "d67bc9027c02",
+            "at": "2026-12-19T10:10:44Z"
+          },
+          "redFirst": {
+            "at": "2026-12-19T10:10:15Z",
+            "basis": "tests/site.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+            "head": "63fb60522f842a4b5456a1ba53f69fd8e11a1d8d",
+            "status": "could-not-prove"
           }
         },
         {
           "id": "BF11.2",
           "title": "Social card: the owner's archmap-flow design replaces the generated card",
-          "status": "pending",
+          "status": "in_progress",
           "description": "Owner's request 2026-12-19: the generated social card (a screenshot of the viewer) is replaced by the owner's own design, 'archmap - Trace your architecture back to the code.' (1280x640, dark, teal accent). The files are staged at .claude/state/archmap-flow.png and .claude/state/archmap-flow.svg (gitignored; copy them byte for byte, do not re-render): the PNG becomes docs/media/social-card.png, the SVG becomes docs/media/social-card.svg (its source; text is already converted to paths, no external font or image). tools/capture-media.mjs stops making social-card.png (drop its SHOTS entry and the 'card' prepare path if nothing else uses it), so a recapture cannot overwrite the design. tests/media.test.mjs and tests/site.test.mjs follow: the card is a committed asset of 1280x640 under the size limit, with its SVG source. site/index.html: og:image and twitter:image keep pointing at media/social-card.png; update both image:alt texts to describe the new card (the archmap name, 'Trace your architecture back to the code.', and a flow from pipeline.mjs through render.mjs to archmap.html). Check the PNG by eye.",
           "files": [
             "docs/media/social-card.png",
@@ -63165,16 +63178,372 @@
           "dependsOn": [
             "BF11.1"
           ],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-19T10:10:46Z",
           "completedAt": null,
-          "verifiedBy": []
+          "verifiedBy": [],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record BF11.2.20261219T101046Z.0.jsonl",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-19T10:10:50Z"
+              },
+              {
+                "basis": "durationMs in session record BF11.2.20261219T101046Z.0.jsonl",
+                "kind": "writer",
+                "ms": 67135,
+                "round": 1,
+                "startedAt": "2026-12-19T10:10:50Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-19T10:12:02Z",
+                "ms": 532,
+                "basis": "selectionMs in run 2026-12-19T10:16:10Z.cc8c7e's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-19T10:16:10Z.cc8c7e"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-19T10:12:03Z",
+                "ms": 246123,
+                "basis": "durationMs in run 2026-12-19T10:16:10Z.cc8c7e's record (run-test-gate --record)",
+                "runId": "2026-12-19T10:16:10Z.cc8c7e"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> start of run 2026-12-19T10:16:10Z.cc8c7e",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-19T10:12:02Z"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record BF11.2.20261219T101046Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-19T10:16:23Z"
+              },
+              {
+                "basis": "durationMs in session record BF11.2.20261219T101046Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 19305,
+                "round": 1,
+                "startedAt": "2026-12-19T10:16:24Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-19T10:10:46Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-19T10:10:46Z",
+            "dirtyPaths": 2,
+            "record": "d6f902cca19abffdc557357809177a0a"
+          },
+          "notes": [
+            {
+              "at": "2026-12-19T10:10:49Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-19T10:10:46Z over scope 035914496988"
+            },
+            {
+              "at": "2026-12-19T10:12:00Z",
+              "text": "writer session 640ccfc4-f537-498b-8f64-e08bbaa1eca4 round 0: total_cost_usd=0.2854909 (from its own result; stream BF11.2.writer.20261219T101050Z.56892.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-19T10:16:12Z",
+              "text": "drive mark: measured for the start of 2026-12-19T10:10:46Z: \"2026-12-19T10:16:10Z.cc8c7e:sha256-733187e4662fc8b4b28c9b5491f454d9\""
+            },
+            {
+              "at": "2026-12-19T10:16:16Z",
+              "text": "drive mark: measured for the start of 2026-12-19T10:10:46Z: \"2026-12-19T10:16:14Z.cca3f1:sha256-48c3d0bc2e3f78c218abf85187508660\""
+            },
+            {
+              "at": "2026-12-19T10:16:22Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-19T10:10:46Z over round {\"at\":\"2026-12-19T10:16:19Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-19T10:16:47Z",
+              "text": "reviewer session 9d6274a6-33c4-4e8f-b09b-dbf2eb48e65e round 0: total_cost_usd=0.12829390000000002 (from its own result; stream BF11.2.reviewer.20261219T101624Z.71393.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            }
+          ],
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261219T101046Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "640ccfc4-f537-498b-8f64-e08bbaa1eca4",
+              "record": ".claude/state/sessions/drive/BF11.2.20261219T101046Z.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.2854909,
+              "stream": ".claude/state/sessions/BF11.2.writer.20261219T101050Z.56892.jsonl",
+              "head": "d67bc9027c023e77fff8dbb5dc71b1db13fd0ce3",
+              "startedAt": "2026-12-19T10:10:50Z",
+              "ms": 67135
+            },
+            {
+              "role": "reviewer",
+              "start": "20261219T101046Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "9d6274a6-33c4-4e8f-b09b-dbf2eb48e65e",
+              "record": ".claude/state/sessions/drive/BF11.2.20261219T101046Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.12829390000000002,
+              "stream": ".claude/state/sessions/BF11.2.reviewer.20261219T101624Z.71393.jsonl",
+              "head": "d67bc9027c023e77fff8dbb5dc71b1db13fd0ce3",
+              "startedAt": "2026-12-19T10:16:24Z",
+              "ms": 19305
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-19T10:16:14Z.cca3f1",
+            "status": "passed",
+            "durationMs": 188,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no command ran, so nothing here counted a check",
+              "treeMutated": null,
+              "treeBasis": "no command ran, so the tree was not bracketed",
+              "coverage": null,
+              "coverageBasis": "no command ran, so no runner named a path here; the run named above is where that question was asked"
+            },
+            "banners": [],
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:cdaa0fbf0cb742d42f3982ae4fe14bd9bf4de2799196364aba47444b1d2eb761",
+            "verdictSource": "reused",
+            "reusedFrom": {
+              "runId": "2026-12-19T10:16:10Z.cc8c7e",
+              "ts": "2026-12-19T10:16:10Z",
+              "status": "passed"
+            },
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+            "selectionMs": 0,
+            "at": "2026-12-19T10:16:14Z",
+            "machine": "this run had the machine to itself",
+            "repeatedRun": {
+              "runId": "2026-12-19T10:16:10Z.cc8c7e",
+              "startedAt": "2026-12-19T10:12:03Z",
+              "durationMs": 246123,
+              "selectionMs": 532,
+              "status": "passed",
+              "failed": [],
+              "reuseKey": "1:sha256:cdaa0fbf0cb742d42f3982ae4fe14bd9bf4de2799196364aba47444b1d2eb761",
+              "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+              "gateSource": "task",
+              "banners": [],
+              "machine": "this run had the machine to itself",
+              "launch": "2026-12-19T10:12:02Z-8a1a3e0e",
+              "gateReach": {
+                "gaps": [
+                  {
+                    "path": "docs/media/social-card.png",
+                    "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                    "suites": [
+                      "tests/fixtures/e2e/fragments/books.json",
+                      "tests/fixtures/e2e/fragments/express.json",
+                      "tests/fixtures/e2e/fragments/queues.json",
+                      "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                      "tests/fixtures/e2e/pipeline/fragments/root.json",
+                      "tests/fixtures/e2e/pipeline/fragments/src.json",
+                      "tests/fixtures/e2e/synth.json",
+                      "tests/fixtures/e2e/update/books.json"
+                    ]
+                  },
+                  {
+                    "path": "docs/media/social-card.svg",
+                    "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                    "suites": [
+                      "tests/fixtures/e2e/fragments/books.json",
+                      "tests/fixtures/e2e/fragments/express.json",
+                      "tests/fixtures/e2e/fragments/queues.json",
+                      "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                      "tests/fixtures/e2e/pipeline/fragments/root.json",
+                      "tests/fixtures/e2e/pipeline/fragments/src.json",
+                      "tests/fixtures/e2e/synth.json",
+                      "tests/fixtures/e2e/update/books.json"
+                    ]
+                  },
+                  {
+                    "path": "tools/capture-media.mjs",
+                    "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                    "suites": [
+                      "tests/fixtures/e2e/fragments/books.json",
+                      "tests/fixtures/e2e/fragments/express.json",
+                      "tests/fixtures/e2e/fragments/queues.json",
+                      "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                      "tests/fixtures/e2e/pipeline/fragments/root.json",
+                      "tests/fixtures/e2e/pipeline/fragments/src.json",
+                      "tests/fixtures/e2e/synth.json",
+                      "tests/fixtures/e2e/update/books.json"
+                    ]
+                  },
+                  {
+                    "path": "tests/media.test.mjs",
+                    "why": "the affected-test derivation cannot say which suite reaches it",
+                    "suites": [],
+                    "cause": "unrecognised: no arm reads tests/media.test.mjs - no related listing answered for it, and it is not Python,  [truncated]"
+                  },
+                  {
+                    "path": "tests/site.test.mjs",
+                    "why": "the affected-test derivation cannot say which suite reaches it",
+                    "suites": [],
+                    "cause": "unrecognised: no arm reads tests/site.test.mjs - no related listing answered for it, and it is not Python, p [truncated]"
+                  },
+                  {
+                    "path": "site/index.html",
+                    "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                    "suites": [
+                      "tests/fixtures/e2e/fragments/books.json",
+                      "tests/fixtures/e2e/fragments/express.json",
+                      "tests/fixtures/e2e/fragments/queues.json",
+                      "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                      "tests/fixtures/e2e/pipeline/fragments/root.json",
+                      "tests/fixtures/e2e/pipeline/fragments/src.json",
+                      "tests/fixtures/e2e/synth.json",
+                      "tests/fixtures/e2e/update/books.json"
+                    ]
+                  }
+                ]
+              },
+              "observations": {
+                "ranTotal": null,
+                "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+                "treeMutated": [],
+                "treeBasis": "git described the tree before and after",
+                "coverage": [
+                  "docs/media/social-card.png",
+                  "site/index.html",
+                  "tools/capture-media.mjs"
+                ],
+                "coverageBasis": "the runner named 169 path(s); the work under test declares 6 file(s); 2 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 158 more; declared but not named by the run: docs/media/social-card.svg, tests/media.test.mjs, tests/site.test.mjs; breadth: the run named 17 suite path(s) and this task declares 6 file(s), and 17 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/bench/layout.bench.mjs, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json and 12 more) - this gate asks more than the task changed; that is reported, not refused"
+              },
+              "recorderHeld": true,
+              "via": "cli",
+              "attempt": 1,
+              "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+              "at": "2026-12-19T10:16:10Z",
+              "testedState": {
+                "head": "d67bc90",
+                "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+                "scopeDigest": "sha256:97db871f8e922d7a2edb14578adbe49c80ea27e041bd158529180528298312fc",
+                "scopeBasis": "6 declared file(s); 6 read, 0 missing",
+                "scopeListDigest": "sha256:3eb782d535c2e0b5f5f9100e741c42d21275c10eb6287369eb8e2b847f0d8d31",
+                "dirtyDigest": "sha256:5b413e7e1b36c6952aa94dc47e753da9422f27ae08eb5c25a867c55768285627",
+                "dirtyBasis": "git described the tree before the run; 8 dirty path(s)"
+              },
+              "steps": [
+                {
+                  "name": "test",
+                  "exit": 0,
+                  "ran": null,
+                  "measured": "not-knowable",
+                  "durationMs": 246061,
+                  "suiteReader": "none",
+                  "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+                }
+              ]
+            },
+            "sharedWithRepeated": [
+              "gateReach",
+              "steps"
+            ],
+            "replacedLaunches": [
+              {
+                "runId": "2026-12-19T10:16:10Z.cc8c7e",
+                "launch": "2026-12-19T10:12:02Z-8a1a3e0e",
+                "status": "passed",
+                "at": "2026-12-19T10:16:10Z"
+              }
+            ]
+          },
+          "testEvidence": {
+            "runId": "2026-12-19T10:16:14Z.cca3f1",
+            "status": "passed",
+            "at": "2026-12-19T10:16:14Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-19T10:10:46Z",
+            "round": 1,
+            "at": "2026-12-19T10:16:19Z",
+            "scopeDigest": "sha256:97db871f8e922d7a2edb14578adbe49c80ea27e041bd158529180528298312fc",
+            "scope": [
+              "docs/media/social-card.png",
+              "docs/media/social-card.svg",
+              "tools/capture-media.mjs",
+              "tests/media.test.mjs",
+              "tests/site.test.mjs",
+              "site/index.html"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches docs/media/social-card.png, docs/media/social-card.svg, site/index.html, tests/media.test.mjs, tests/site.test.mjs, tools/capture-media.mjs; red-first not-attempted. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "BF11.2 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [
+                "tests/media.test.mjs: social-card.png is the committed 1280x640 design with its SVG source beside it, and the capture tool's SHOTS no longer make it"
+              ],
+              "redFirst": {
+                "at": "2026-12-19T10:12:02Z",
+                "basis": "tests.mode regression: only a tdd task owes a red-first proof",
+                "head": "d67bc9027c023e77fff8dbb5dc71b1db13fd0ce3",
+                "status": "not-attempted"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:48d734228016ceb38388741250d4ee346414c9aec4be9caa2ead4f6166897727\",\"dirtyDigest\":\"sha256:f40f71846cff7a3fb6a9d309d4af30b07a5fe1f49c6982404a418fc0cb803faf\",\"dirtyPaths\":{\"docs/media/social-card.png\":\"d4b41c461360a998\",\"docs/media/social-card.svg\":\"a9a80d64c14dd2d5\",\"site/index.html\":\"7851a11f1f5eb1d0\",\"tests/media.test.mjs\":\"6a2164fb80a7fd3c\",\"tests/site.test.mjs\":\"0ee75ee27b03e95d\",\"tools/capture-media.mjs\":\"75d41e1b3290dcf4\"},\"head\":\"d67bc90\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"docs/media/social-card.png\",\"docs/media/social-card.svg\",\"site/index.html\",\"tests/media.test.mjs\",\"tests/site.test.mjs\",\"tools/capture-media.mjs\"],\"scopeDigest\":\"sha256:97db871f8e922d7a2edb14578adbe49c80ea27e041bd158529180528298312fc\",\"v\":2}",
+              "writerClaim": "The owner's archmap-flow card now replaces the generated one. `tests/media.test.mjs` and `tests/site.test.mjs` pass together (15 of 15), and I looked at the PNG: dark ground, teal accent, the archmap title and a `pipeline.mjs` → `render.mjs` → `archmap.html` flow.\n\n- **Assets:** I copied the PNG to `docs/media/social-card.png` and the SVG to `docs/media/social-card.svg` byte for byte. The SVG's text is converted to paths, with no external references. Some groups still carry leftover `font-family` styles, which is how the owner exported it, so I left them.\n- **Capture tool:** `tools/capture-media.mjs` no longer has a social-card entry in `SHOTS`. I removed the `'card'` prepare path with `graphCrop`, `cardHtml` and `captureCard`, and the three imports they were the only users of. I kept the exported `MAX_CARD_BYTES`, because the media test uses it for the committed card.\n- **Landing page:** `site/index.html` still points `og:image` and `twitter:image` at `media/social-card.png`. Both `image:alt` texts now name archmap, \"Trace your architecture back to the code.\" and the flow from `pipeline.mjs` through `render.mjs` to `archmap.html`.\n- **Tests:** `m1` now expects `SHOTS` without the card, and `docs/media` to hold the shots plus the card and its SVG. The new `m2c` checks the committed card is a valid 1280x640 PNG under 1 MB with an SVG source that has no live text or external reference. It also checks the capture tool no longer makes the card. In `tests/site.test.mjs` I added checks for the SVG source, the exact image URLs and the alt-text content.\n\nI did not run the full audit suite. I changed no audit files and committed nothing, so `docs/audit/audit-plan.json` and the journal still show as modified from before this session.\n\nDependants:\n- `docs/media/social-card.png`: changed. It is now the owner's design, and it is no longer an output of `tools/capture-media.mjs`. The page, both tests and the tool still reference it by name, and that is correct.\n- `docs/media/social-card.svg`: new file. It is the source of the PNG, and `tests/media.test.mjs` and `tests/site.test.mjs` now name it.\n- `tools/capture-media.mjs`: changed. The card shot and its `'card'` path are gone, and the only importer, `tests/media.test.mjs`, now matches. The `SHOTS`, `MAX_BYTES`, `MAX_CARD_BYTES` and `captureAll` exports it uses are all still there.\n- `tests/media.test.mjs`: changed, as described under Tests.\n- `tests/site.test.mjs`: changed, as described under Tests.\n- `site/index.html`: changed, in both alt texts only. The other dependants of this file are still correct: the image URLs, SITE_URL checks, title, description, links and fixtures it is checked against are untouched. `.github/workflows/pages.yml` already copies `docs/media/` whole, so the SVG is published beside the PNG.\n\n{\"1\": {\"delivered\": true, \"file\": \"tests/media.test.mjs\", \"line\": 160}}",
+              "diffPaths": [
+                "docs/media/social-card.png",
+                "docs/media/social-card.svg",
+                "site/index.html",
+                "tests/media.test.mjs",
+                "tests/site.test.mjs",
+                "tools/capture-media.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [
+                "tests/media.test.mjs: social-card.png is the committed 1280x640 design with its SVG source beside it, and the capture tool's SHOTS no longer make it - no case id bound (`casesAdded[0]` is absent or not an id)"
+              ],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-19T10:10:46Z",
+            "at": "2026-12-19T10:16:48Z",
+            "return": {
+              "findings": [],
+              "preExisting": [],
+              "intent": {
+                "answer": "matches",
+                "note": "Each clause of the task holds against the diff.\n\n(1) Task: \"copy them byte for byte\". `cmp` shows `.claude/state/archmap-flow.png` is identical to `docs/media/social-card.png`, and the staged SVG is identical to `docs/media/social-card.svg`. The SVG is 1280x640 and carries a title and desc. It has no `<text>`, `<image>` or `<script>`, and its only `font-family` hits are leftover styles on groups. The PNG is 198,975 bytes. I viewed it. It is dark with a teal accent. It shows 'archmap', 'Trace your architecture back to the code.', and a flow from pipeline.mjs:1539 through render.mjs:67 to archmap.html.\n\n(2) Task: \"stops making social-card.png (drop its SHOTS entry and the 'card' prepare path if nothing else uses it)\". The SHOTS entry is gone. `graphCrop`, `cardHtml`, `captureCard` and the `'card'` branch in `captureAll` are removed. So are the now-unused `mkdtempSync`, `rmSync` and `tmpdir` imports. A grep of the repo for `cardHtml|captureCard|graphCrop|'card'` finds no other user. `MAX_CARD_BYTES` is kept and the media test imports it. `captureAll` now checks every shot against `MAX_BYTES`.\n\n(3) Task: the tests follow. `m1` now expects SHOTS without the card and asserts that none of them is the card or has `prepare === 'card'`. It expects `docs/media` to hold the shots plus the PNG and the SVG. `m2` is limited to the shots. The new `m2c` checks the PNG is 1280x640 and under 1 MB. It also checks the SVG source is 1280x640 with no live text, image, script or external reference, and that the capture tool source has no card path. `site.test.mjs` adds checks that the SVG exists, that og:image and twitter:image equal `${SITE_URL}media/social-card.png`, and that both alt texts contain the required words.\n\n(4) Task: og:image and twitter:image keep pointing at `media/social-card.png`, and both image:alt texts are updated. Both URLs are unchanged. Both alts now read \"archmap: Trace your architecture back to the code. A flow from pipeline.mjs through render.mjs to archmap.html, on a dark ground with a teal accent.\"\n\nDependants:\n- `docs/media/social-card.png`: changed to the new design. It is still named by the page and both tests, which is correct.\n- `docs/media/social-card.svg`: new, and named by both tests.\n- `tools/capture-media.mjs`: its only importer, `tests/media.test.mjs`, is updated to match.\n- `site/index.html`: only the two alt texts changed.\n\nThe executor's claim describes the diff: the changed files, the removed capture path and imports, and the new assertions all match. The recorded gate run passed.\n\nThe filed `outcome` is a drive-generated placeholder, but the `writerClaim` is accurate.\n\nThe audit-plan and journal modifications in the working tree are not part of this diff. The executor reports they were already modified before the session.",
+                "missing": [],
+                "redFirst": "not-attempted",
+                "redFirstBasis": "redFirst.status is not-attempted. Its basis reads \"tests.mode regression: only a tdd task owes a red-first proof\", so the task owes no red-first proof. I did not run the test.",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`. It runs the whole project's test suite, so the question does not apply."
+              },
+              "verdict": "clean",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-19T10:10:46Z",
+                "round": 1,
+                "tag": "2026-12-19T10:10:46Z round 1 sha256:1040e8a354e045239269320e76208f9329a6039a40efc5e4fb474fdd4b56c598",
+                "returnDigest": "sha256:63e4d728cbfec29681962daa2c083679150ba301dbe8e4a8746a2513fe0cae5d"
+              }
+            }
+          }
         }
       ],
       "reviewPerTask": "phase",
@@ -69212,7 +69581,7 @@
     {
       "id": "BUG-178",
       "title": "The Pages landing page declares no favicon, so browsers request one at the domain root and get 404",
-      "status": "in_progress",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-19T08:44:50Z",
       "reportedBy": null,
@@ -69224,7 +69593,7 @@
         "site/index.html"
       ],
       "taskId": "BF11.1",
-      "fixedIn": null,
+      "fixedIn": "d67bc9027c02",
       "notes": null
     }
   ],
