@@ -42751,7 +42751,7 @@
     {
       "id": "P23",
       "title": "GitHub presentation: README, visuals and a live demo on GitHub Pages",
-      "status": "in_progress",
+      "status": "done",
       "description": "Requested by the owner on 2026-12-18 as the last phase after P22: the GitHub docs made highly professional in presentation, usage and marketing, plus a live demo on GitHub Pages; based on a research report (README studies, comparable tools, Claude Code plugin directory rules, GitHub Pages docs). Planned tasks: (1) refresh the self-map at HEAD with meta.project archmap and meta.repoUrl (BUG-145, BUG-146, BUG-147); (2) a capture script on tests/helpers/cdp.mjs that writes docs/media screenshots of the graph (light and dark), ER, sequences and Explorer, a 1280x640 social card and a short demo clip, kept small; (3) site/index.html landing page (relative links, og meta, deep links into map/#er, #sequences, #crud, #file=...) and .github/workflows/pages.yml (actions upload-pages-artifact and deploy-pages, copies the viewer to _site/map/index.html, checks it loads nothing from the network, never deploys the issues overlay; Pages from Actions, not /docs, so docs/audit is not published); (4) README rewrite per the outline, keeping the commands table that tests/readme.test.mjs checks, moving the full cost table to the evals README, adding Privacy (BUG-148) and a note on the vendored minified ELK bundle for directory review (BUG-149); (5) repository settings by the owner, confirmed first: description, website, topics, social preview, Pages source (BUG-150). Repo stays free of client material; zero npm dependencies; offline viewer.",
       "desiredOutcome": "A visitor to the GitHub repo understands archmap in one screen and can open a live demo: the README opens with a one-line pitch, a link row (Live demo, Install, How it works, Changelog), four badges and a light/dark screenshot of the viewer linked to the demo; a quickstart (install lines, /archmap:build, what it writes and costs); what you get with small screenshots; a dated feature-only comparison; everything the plugin adds incl. always-on tokens; a short cost summary; a privacy section naming what leaves the machine; reference material collapsed or moved. GitHub Pages, deployed by an Actions workflow, serves a small landing page and the refreshed self-map of archmap at the release head with evidence linked to GitHub. Bugs BUG-145-1t1..BUG-150-1t1 are fixed.",
       "testGate": [
@@ -42760,7 +42760,7 @@
       "blockedBy": [],
       "baseRef": "8b605106ccfc0964e8ee04ef107639b990a8f204",
       "branch": "audit/p23-github-presentation-readme-vis",
-      "mergedAt": null,
+      "mergedAt": "2026-12-19T08:33:51Z",
       "review": {
         "tool": null,
         "model": "sonnet",
@@ -62123,37 +62123,6 @@
           "word": "sign-off",
           "reason": "P23 makes the GitHub presentation professional: a rewritten README (hero, quickstart, what you get, comparison, cost, privacy), media of the viewer in light and dark, a social card, a GitHub Pages landing page with two live demos (archmap's own map and a bookshop demo app with a database, under tests/fixtures/repos/bookshop), and a pages workflow. Building the demo exposed and fixed 20 mapping bugs (BUG-153 to BUG-174: merge store joins, queue and broker links, compose and CI job matching, duplicate edges, area references, prescan SQL and fetch extraction, --repo-url, --usage). Every review finding has a fix task or is settled: R51/R52 close when Pages deploys, R74/R75 are the audit plugin limit BUG-177-n05.",
           "at": "2026-12-19T08:29:08Z"
-        },
-        "signOff": {
-          "answersAccepted": {
-            "keys": [
-              "returns/P23/71d27310c979b36549e2debe5625330dff5f4f81.reviewer.json#P23.2#intent diverges",
-              "returns/P23/71d27310c979b36549e2debe5625330dff5f4f81.reviewer.json#P23.3#intent diverges",
-              "returns/P23/71d27310c979b36549e2debe5625330dff5f4f81.reviewer.json#P23.5-n05#intent diverges",
-              "returns/P23/bc0ec972e5bbfa229d12acd474f744acd8f97679.reviewer.json#P23.17-n05#red-first not-proved"
-            ],
-            "reasons": [
-              "Da, potvrdi i objavi (Preporuka)"
-            ],
-            "signatures": [
-              {
-                "key": "returns/P23/71d27310c979b36549e2debe5625330dff5f4f81.reviewer.json#P23.2#intent diverges",
-                "sha256": "8dba5e10f8f60bca465385bf908bb47dd18c51461717a06ac2898236ceb333dc"
-              },
-              {
-                "key": "returns/P23/71d27310c979b36549e2debe5625330dff5f4f81.reviewer.json#P23.3#intent diverges",
-                "sha256": "8dba5e10f8f60bca465385bf908bb47dd18c51461717a06ac2898236ceb333dc"
-              },
-              {
-                "key": "returns/P23/71d27310c979b36549e2debe5625330dff5f4f81.reviewer.json#P23.5-n05#intent diverges",
-                "sha256": "8dba5e10f8f60bca465385bf908bb47dd18c51461717a06ac2898236ceb333dc"
-              },
-              {
-                "key": "returns/P23/bc0ec972e5bbfa229d12acd474f744acd8f97679.reviewer.json#P23.17-n05#red-first not-proved",
-                "sha256": "0053e464d3d3d39047f5fc17ddf50ef6777dce23e9d0e3b439106692b17d7697"
-              }
-            ]
-          }
         }
       },
       "reviewerRecords": [
@@ -62802,7 +62771,8 @@
         "runId": "2026-12-19T08:33:32Z.20d6b6",
         "status": "passed",
         "at": "2026-12-19T08:33:32Z"
-      }
+      },
+      "mergedHead": "8a7b78b87cdea9d395191d1ae6941d6cdd3f97d6"
     }
   ],
   "fileIndex": {
