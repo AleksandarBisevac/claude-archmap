@@ -1022,6 +1022,14 @@ const checkAlwaysOn = (text, evalsReadme = readEvalsReadme()) => {
   const adds = flatten(section(text, 'What it adds'));
   assert.equal(Number(adds.match(/about (\d+) tokens in every session/)?.[1]), Math.round(total / 10) * 10, 'the README states the recorded total, rounded to tens');
   assert.ok(adds.includes('](skills/architecture-map/evals/README.md#always-on-token-cost)'), 'the README links the record');
+  // The measurement names its command, date and versions, and the README names the same two versions.
+  const flat = flatten(record);
+  const measured = flat.match(/estimates `([^`]*plugin details[^`]*)` printed on (\d{4}-\d{2}-\d{2}) for plugin version (\d+\.\d+\.\d+) with Claude Code (\d+\.\d+\.\d+): (\d+) tokens in total/);
+  assert.ok(measured, 'the record names its command, date, plugin version and Claude Code version');
+  assert.equal(Number(measured[5]), total, 'the record states one total');
+  const [, , , pluginVersion, claudeVersion] = measured; // [0] is the match, then command, date
+  assert.match(adds, new RegExp(`plugin version ${pluginVersion.replaceAll('.', '\\.')}\\b`), 'the README names the plugin version of the measurement');
+  assert.match(adds, new RegExp(`Claude Code ${claudeVersion.replaceAll('.', '\\.')}\\b`), 'the README names the Claude Code version of the measurement');
 };
 
 test('r21 the always-on token cost of the README is the total recorded in the evals README, whose rows are the components on disk', () => {
@@ -1031,4 +1039,7 @@ test('r21 the always-on token cost of the README is the total recorded in the ev
   assert.throws(() => checkAlwaysOn(text.replace('about 970 tokens', 'about 500 tokens')), /states the recorded total/);
   assert.throws(() => checkAlwaysOn(text, evals.replace('| `architecture-map` | 310 |', '| `architecture-map` | 110 |')), /rows add up/);
   assert.throws(() => checkAlwaysOn(text, evals.replace('| `update` | 50 |\n', '')), /one row per skill/);
+  assert.throws(() => checkAlwaysOn(text.replace('Code 2.1.352', 'Code 2.0.0')), /Claude Code version of the measurement/);
+  assert.throws(() => checkAlwaysOn(text.replace('plugin version 1.4.0', 'plugin version 1.3.0')), /plugin version of the measurement/);
+  assert.throws(() => checkAlwaysOn(text, evals.replace(/printed on\s+2026-12-18/, 'printed')), /names its command, date/);
 });

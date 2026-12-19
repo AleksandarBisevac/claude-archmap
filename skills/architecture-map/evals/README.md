@@ -347,7 +347,8 @@ states in full:
 
 What the installed plugin adds to every session before anything is run: the names and descriptions of its skill,
 commands and agents. The figures are the estimates `claude --plugin-dir <clone> plugin details archmap` printed on
-2026-12-18 for version 1.4.0 with Claude Code 2.1.352: 972 tokens in total, and per component, rounded by the command:
+2026-12-18 for plugin version 1.4.0 with Claude Code 2.1.352: 972 tokens in total, and per component, rounded by the
+command:
 
 | Component | Always-on tokens |
 | --- | --- |

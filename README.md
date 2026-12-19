@@ -125,9 +125,9 @@ reviewer on Opus; `max` runs all of them on Opus; `economy` runs the explorers o
 - No MCP server and no background process.
 
 **Always-on token cost:** about 970 tokens in every session, for the names and descriptions of the skill, the commands
-and the agents. That is the estimate `claude plugin details archmap` printed for version 1.4.0; the
-[evals README](skills/architecture-map/evals/README.md#always-on-token-cost) records it per component.
-The hook adds only its one line, and only when the map is behind.
+and the agents. That is the estimate `claude plugin details archmap` printed for plugin version 1.4.0 with Claude
+Code 2.1.352; the [evals README](skills/architecture-map/evals/README.md#always-on-token-cost) records it per
+component. The hook adds only its one line, and only when the map is behind.
 
 ## Cost
 
