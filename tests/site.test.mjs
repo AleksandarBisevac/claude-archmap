@@ -82,6 +82,21 @@ test('s1 site/index.html is self-contained: no external script, style, font or i
   assert.ok(hrefs.some((h) => h.startsWith(REPO_URL) && /README|#readme/i.test(h)), 'no link to the README');
 });
 
+test('s1b site/index.html declares a link rel=icon whose href is an inline SVG data URI, so no request leaves the project site for /favicon.ico', () => {
+  const icons = tags(page, 'link').filter((l) => (l.rel || '').toLowerCase().split(/\s+/).includes('icon'));
+  assert.equal(icons.length, 1, 'the page declares no single <link rel="icon">');
+  const href = icons[0].href;
+  assert.match(href, /^data:image\/svg\+xml,/, 'the icon is not an inline SVG data URI');
+  assert.ok(!isAbsolute(href), 'the icon names another address');
+  const svg = decodeURIComponent(href.slice(href.indexOf(',') + 1));
+  assert.match(svg, /^<svg\b[^>]*xmlns='http:\/\/www\.w3\.org\/2000\/svg'/, 'the icon is not an SVG document');
+  assert.match(svg, /<\/svg>$/);
+  // the palette of the social card: dark ground, accent mark
+  assert.match(svg, /#090d11/i, 'the icon lacks the card ground colour');
+  assert.match(svg, /#58f1cd/i, 'the icon lacks the card accent colour');
+  assert.doesNotMatch(svg, /<script|<image|href=|url\(/i, 'the icon loads or runs something');
+});
+
 // the routes a landing page offers under a prefix (map/ or demo/), each a tab of the viewer given, or a file of the repository
 function checkRoutes(prefix, html, want, fileRoot) {
   const links = tags(page, 'a').map((a) => a.href).filter((h) => h.startsWith(`${prefix}#`));
