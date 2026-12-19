@@ -79,7 +79,40 @@ test('m1c the graph shots are of the view with the most components, then the mos
   assert.equal(richestView(model, ['a', 'b', 'c', 'd']), 'd');
   const self = JSON.parse(readFileSync(join(ROOT, 'docs', 'architecture', 'architecture.model.json'), 'utf8'));
   const ids = self.views.filter((v) => v.id !== 'deployment' && v.id !== 'trust').map((v) => v.id);
-  assert.equal(richestView(self, ids), 'system', 'the richest overview of the self-map is its System view');
+  // R46: the property, not the name of the view (the self-map's richest view changes with every rebuild): the view chosen is a graph tab
+  // view, and no other graph tab view has more components, or as many with more relations between them
+  const keyOf = (v) => { const set = new Set(v.nodes ?? []); return [set.size, self.edges.filter((e) => set.has(e.from) && set.has(e.to)).length]; };
+  const chosen = richestView(self, ids);
+  assert.ok(ids.includes(chosen), `the richest view ${chosen} is not among the graph tab views`);
+  const [cn, cr] = keyOf(self.views.find((v) => v.id === chosen));
+  assert.ok(cn > 0, 'the richest view of the self-map has no components');
+  for (const v of self.views.filter((x) => ids.includes(x.id))) {
+    const [n, r] = keyOf(v);
+    assert.ok(n < cn || (n === cn && r <= cr), `view ${v.id} (${n} components, ${r} relations) is richer than the chosen ${chosen} (${cn}, ${cr})`);
+  }
+});
+
+// R47: that data.png is the CRUD tab of the bookshop map, checked on the capture spec and the viewer it opens, without Chrome
+// (m3 checks the branch the capture reports, and skips without a browser).
+test('m1d the data shot is specified as the CRUD tab of the example map: its spec, the picker in the capture tool and the viewer behind it agree, offline', () => {
+  const shot = SHOTS.find((s) => s.file === 'data.png');
+  assert.equal(shot.map, 'bookshop', 'data.png is not taken from the map of the example app');
+  assert.equal(shot.hash, '#crud');
+  assert.equal(shot.prepare, 'data');
+  const html = readFileSync(BOOKSHOP_VIEWER, 'utf8');
+  const tab = html.match(/<[^>]*\bdata-tab="crud"[^>]*>/)?.[0];
+  assert.ok(tab, 'the viewer has no CRUD tab button');
+  assert.doesNotMatch(tab, /\bhidden\b/, 'the CRUD tab button is hidden in the committed viewer, so the data shot falls back to a data store');
+  assert.match(html, /id="navlist"/, 'the picker looks the tab up under #navlist');
+  assert.match(html, /id="crud-wrap"/, 'the CRUD matrix container is missing');
+  assert.match(html, /td class="cell/, 'the CRUD matrix has no cell the shot could select');
+  const model = JSON.parse(readFileSync(join(dirname(BOOKSHOP_VIEWER), 'architecture.model.json'), 'utf8'));
+  assert.ok(model.access.length > 0, 'the example map has no access rows');
+  // the picker the capture runs: it opens the CRUD tab from #navlist and reports the branch 'crud'
+  const src = readFileSync(join(ROOT, 'tools', 'capture-media.mjs'), 'utf8');
+  const pick = src.match(/const PICK_DATA = `([\s\S]*?)`;/)?.[1] ?? '';
+  assert.match(pick, /#navlist \[data-tab="crud"\]/, 'the data picker does not look up the CRUD tab');
+  assert.match(pick, /tab\.click\(\)[\s\S]*return 'crud'/, 'the data picker does not open the CRUD tab and report crud');
 });
 
 test('m2 every committed PNG is a valid PNG of the declared size, under 600 KB; the social card is 1280x640 and under 1 MB', () => {

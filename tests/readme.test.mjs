@@ -766,12 +766,19 @@ const selfMapHistoryVerdict = (isShallowOutput, ci) => {
   return ci ? 'fail' : 'skip';
 };
 
-test('r15 the committed self-map commit is an ancestor of HEAD and not older than v1.4.0; the 1.1.0 commit fails the check', (t) => {
-  const verdict = selfMapHistoryVerdict(git('rev-parse', '--is-shallow-repository').stdout.trim(), process.env.CI);
+// What the r15 test does with a verdict: a 'fail' fails the test itself (not only the helper), a 'skip' is returned to
+// the caller to skip, a 'run' checks the committed commit.
+const runSelfMapHistoryCheck = (isShallowOutput, ci) => {
+  const verdict = selfMapHistoryVerdict(isShallowOutput, ci);
   assert.notEqual(verdict, 'fail', 'CI must check out the full history (fetch-depth: 0 with tags) so r15 runs instead of skipping');
-  if (verdict === 'skip') return t.skip('needs the full git history');
+  if (verdict === 'skip') return 'skip';
   checkSelfMapCommit(readCommittedModel().meta.commit);
   assert.throws(() => checkSelfMapCommit('549c3c35bb9e0815db4fc2c67b98d8d6b2f3598f'), /not older than v1\.4\.0/);
+  return 'run';
+};
+
+test('r15 the committed self-map commit is an ancestor of HEAD and not older than v1.4.0; the 1.1.0 commit fails the check', (t) => {
+  if (runSelfMapHistoryCheck(git('rev-parse', '--is-shallow-repository').stdout.trim(), process.env.CI) === 'skip') t.skip('needs the full git history');
 });
 
 test('r15 fails on a shallow clone when CI is set, and ci.yml\'s checkout has fetch-depth 0', () => {
@@ -780,8 +787,14 @@ test('r15 fails on a shallow clone when CI is set, and ci.yml\'s checkout has fe
   assert.equal(selfMapHistoryVerdict('true', undefined), 'skip', 'a shallow clone still skips r15 outside CI');
   assert.equal(selfMapHistoryVerdict('true', ''), 'skip', 'an empty CI variable is not CI');
   assert.equal(selfMapHistoryVerdict('false', 'true'), 'run', 'a full clone runs r15 in CI');
+  // R26: r15 itself, not only the verdict, fails on a fail verdict, and does not fail on a skip
+  assert.throws(() => runSelfMapHistoryCheck('true', 'true'), /full history/, 'r15 fails on a shallow clone in CI');
+  assert.throws(() => runSelfMapHistoryCheck('', 'true'), /full history/, 'r15 fails on a clone without history in CI');
+  assert.equal(runSelfMapHistoryCheck('true', undefined), 'skip', 'r15 skips on a shallow clone outside CI');
   const ci = readFileSync(join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8');
-  const checkout = ci.match(/uses:\s*actions\/checkout@[^\n]*\n((?:[ \t]+[^\n]*\n?)*)/)?.[1] ?? '';
+  // R25: the step's own lines only; the next step (a line opening with "- ") ends it
+  const checkout = ci.match(/uses:\s*actions\/checkout@[^\n]*\n((?:(?![ \t]*- )[ \t]+[^\n]*\n?)*)/)?.[1] ?? '';
+  assert.doesNotMatch(checkout, /setup-node|node-version/, 'the checkout step captured the step after it');
   assert.match(checkout, /^\s*fetch-depth:\s*0\s*$/m, 'ci.yml checks out with fetch-depth: 0');
   assert.match(checkout, /^\s*fetch-tags:\s*true\s*$/m, 'ci.yml checks out with tags');
 });

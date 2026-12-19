@@ -43023,16 +43023,20 @@
             "severity": "low",
             "file": "scripts/lib/prescan/ts-frontend.mjs:951-955",
             "issue": "The callsOnly decision in `extract` and the stack detection in `prescan.mjs:154-155` use different paths. `detect` runs on `codeInv`, where `repoStackFiles` is applied after the scope prefix is cut. `extract` calls `repoStackFiles(files)` on the full scope-prefixed paths. With a scope set, a top-level dot-directory inside the scope (such as `<scope>/.claude/x.tsx`) can make `extract` see a frontend that `detect` did not. The run is then labelled as having no frontend but gets the full frontend extract. The reverse can also happen. Unscoped runs are not affected, and no test covers a scoped run.",
-            "resolution": "Make `detect` and `extract` share one frontend decision. For example, have `extract` take the scope-cut file list, or record the decision once in `prescan.mjs`. Add a scoped case to `tests/prescan-http.test.mjs`.",
-            "fixTask": "P23.35-n05"
+            "resolution": "fixed in P23.35-n05 (161eba9a1c28): Make `detect` and `extract` share one frontend decision. For example, have `extract` take the scope-cut file list, or record the decision once in `prescan.mjs`. Add a scoped case to `tests/prescan-http.test.mjs`.",
+            "fixTask": "P23.35-n05",
+            "commit": "161eba9a1c28",
+            "status": "fixed"
           },
           {
             "id": "P23-R28",
             "severity": "low",
             "file": "tests/prescan-http.test.mjs:114",
             "issue": "ph3 compares `tsPlugin.extract(files, read)` with `extractTsFrontend(files, read)`. Both run through the changed function, so a regression inside `extractTsFrontend` would pass in both. 'The ts-web fixture's extract is unchanged' is only checked by the non-empty assertion at line 115 and by the golden and examples suites outside this file.",
-            "resolution": "Pin the ts-web fixture's extract to a snapshot or a count per kind, or rely on the golden suite and say so in the case title.",
-            "fixTask": "P23.35-n05"
+            "resolution": "fixed in P23.35-n05 (161eba9a1c28): Pin the ts-web fixture's extract to a snapshot or a count per kind, or rely on the golden suite and say so in the case title.",
+            "fixTask": "P23.35-n05",
+            "commit": "161eba9a1c28",
+            "status": "fixed"
           },
           {
             "id": "P23-R29",
@@ -43349,9 +43353,30 @@
             "file": "tests/prescan-http.test.mjs:104-136",
             "issue": "ph3 calls `tsPlugin.extract` before `tsPlugin.detect`, so it only exercises the fallback path (`detectedFor` unset). The cached path is covered only by ph4's prescan runs.",
             "resolution": "Acceptable, because ph4 covers the cached path. Optionally call detect first in ph3 so it covers both paths."
+          },
+          {
+            "id": "P23-R65",
+            "severity": "low",
+            "file": "tests/merge.test.mjs:3470-3489",
+            "issue": "m56c is the R30 repro of BUG-161 on the bookshop fixture, but nothing shows it failing without the fix. The writer says \"I did not run it against the pre-fix code\" and the task's redFirst is `not-attempted`. The access assertions on `publisher`/`worker` and on `src/(queues|worker)/` evidence would fail if the bug returned. Nothing records that they do.",
+            "resolution": "Before sign-off, check once that m56c fails with the BUG-161 guard removed, for example by running it against the pre-fix `scripts/merge.mjs`. Record the result."
+          },
+          {
+            "id": "P23-R66",
+            "severity": "med",
+            "file": "tests/pipeline.test.mjs:2146-2186",
+            "issue": "contradicts task clause R19: \"pin the BUG-153 test with a case id the drive can bind\". The diff does not touch tests/pipeline.test.mjs. The executor reverted its p62/p63 edits, and its claim reads R19 as the new s2b case in site.test.mjs, which has nothing to do with BUG-153. p62 and p63 already lead their titles with case ids. Nothing in the diff or in the filed return binds those cases to BUG-153-n05. `casesAdded` is `[\"s2b\"]`, and the drive reports no case id bound for the one declared test. R19 is therefore neither delivered nor declared impossible.",
+            "resolution": "Pin p62 and p63 to BUG-153-n05 in a way the drive can bind: declare them in `tests.add` and list them in `casesAdded`. Or close R19 explicitly as already satisfied, with the reason written down. Also make the declared test's case id bindable, so the gap on s2b closes."
+          },
+          {
+            "id": "P23-R67",
+            "severity": "low",
+            "file": "tests/merge.test.mjs:3465-3482",
+            "issue": "The new test m56c (R30) is not listed in `testsAdded` or `tests.add`. The filed return names only the s2b test, so a new test goes unbound and undeclared, with no case id and no red-first status.",
+            "resolution": "Declare m56c, and the other new test m1d (R47), in `tests.add` and `casesAdded` so the drive can bind them."
           }
         ],
-        "outcome": "[findings: 64 - 0 high, 4 med, 60 low; 41 with a recorded fix commit]"
+        "outcome": "[findings: 67 - 0 high, 5 med, 62 low; 43 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -58066,7 +58091,7 @@
         {
           "id": "P23.35-n05",
           "title": "prescan: the fetch-calls-only decision reads the same stack detection as prescan",
-          "status": "in_progress",
+          "status": "done",
           "description": "R27: the callsOnly decision in extract and the stack detection in prescan.mjs:154-155 use different inputs (detect runs on codeInv after repoStackFiles); make extract decide on the same input. R28: ph3 compares tsPlugin.extract with extractTsFrontend, both through the changed function; compare against a fixed expected result.",
           "files": [
             "scripts/lib/prescan/ts-frontend.mjs",
@@ -58092,14 +58117,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "161eba9a1c28",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches scripts/lib/prescan/ts-frontend.mjs, tests/prescan-http.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P23.35-n05 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-19T00:36:46Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-19T00:43:25Z",
+          "verifiedBy": [
+            "tests/prescan-http.test.mjs: a repository whose frontend framework file is excluded by repoStackFiles gets the same callsOnly decision in extract as in detect; ph3 compares against a fixed expected output"
+          ],
           "notes": [
             {
               "at": "2026-12-18T23:56:22Z",
@@ -58213,17 +58240,17 @@
                 "ms": 25834,
                 "round": 1,
                 "startedAt": "2026-12-19T00:42:49Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit 161eba9a1c28",
+                "kind": "commit",
+                "ms": 861,
+                "startedAt": "2026-12-19T00:43:23Z"
               }
             ],
             "firstStartedAt": "2026-12-19T00:36:46Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-19T00:36:46Z",
-            "dirtyPaths": 2,
-            "record": "134d1cdccf5c09139d7bba04d274fd33"
-          },
           "sessions": [
             {
               "role": "writer",
@@ -58461,12 +58488,24 @@
                 "returnDigest": "sha256:4540bd27c3d20de52eea5eb2d77bc3317481d154d2c7b621f6bfbf159f79edb1"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "161eba9a1c28",
+            "at": "2026-12-19T00:43:25Z",
+            "basis": "a fix task for P23-R27, P23-R28, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "at": "2026-12-19T00:42:42Z",
+            "basis": "tests/prescan-http.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+            "head": "84e4deef0c89a46027a0fb2a9f838c1a9a3cc1c8",
+            "status": "could-not-prove"
           }
         },
         {
           "id": "P23.36-n05",
           "title": "Tests: close the assertion gaps the phase review named",
-          "status": "pending",
+          "status": "in_progress",
           "description": "R11: s2 checks that the #file=scripts/pipeline.mjs deep link exists in the checkout, not that it is a row of the committed architecture.files.json; check the index. R25: the regex isolating the checkout step in tests/readme.test.mjs captures the following steps; stop at the next step. R26: the new test exercises only selfMapHistoryVerdict; add a case that r15 itself fails when the verdict is fail. R46: m1c pins the self-map's richest view to 'system', which changes on every rebuild; assert the property it needs instead. R47: data.png's CRUD origin is checked only in m3, which skips without Chrome; check the capture spec offline. R19: pin the BUG-153 test with a case id the drive can bind. R30: add a repro of BUG-161 on the bookshop fixture's own src/queues/queues.ts. R36: m57c asserts only ids; assert the join of the compose service and the connection. R41: m57j covers only deploy edges; add the sql edges from each repository.",
           "files": [
             "tests/site.test.mjs",
@@ -58496,14 +58535,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-19T00:43:27Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -58534,6 +58573,58 @@
               "at": "2026-12-18T23:56:44Z",
               "text": "is the committed demo map, a snapshot built at an earlier commit; an edit to the source changes none of its bytes",
               "waives": "tests/fixtures/repos/bookshop/docs/architecture/architecture.model.json"
+            },
+            {
+              "at": "2026-12-19T00:43:29Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-19T00:43:27Z over scope 7ec937a075dc"
+            },
+            {
+              "at": "2026-12-19T00:49:41Z",
+              "text": "writer session 2f4571ea-b888-474e-829e-d3d2a81afc82 round 0: total_cost_usd=0.7056658 (from its own result; stream P23.36-n05.writer.20261219T004331Z.22230.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-19T00:53:52Z",
+              "text": "drive mark: measured for the start of 2026-12-19T00:43:27Z: \"2026-12-19T00:53:50Z.d9bc54:sha256-f0bae40094a5ae6de8627a5eafabfcaf\""
+            },
+            {
+              "at": "2026-12-19T00:53:56Z",
+              "text": "drive mark: measured for the start of 2026-12-19T00:43:27Z: \"2026-12-19T00:53:54Z.c7a6fe:sha256-518af8c559a03baf251ada89f2c20daf\""
+            },
+            {
+              "at": "2026-12-19T00:54:02Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-19T00:43:27Z over round {\"at\":\"2026-12-19T00:53:59Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-19T00:54:40Z",
+              "text": "reviewer session a4062972-a9a7-4693-a09d-e747af3cf111 round 0: total_cost_usd=0.1862111 (from its own result; stream P23.36-n05.reviewer.20261219T005403Z.98371.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-19T00:54:46Z",
+              "text": "drive mark: reviewSentBack for the start of 2026-12-19T00:43:27Z: {\"findings\":1,\"intent\":\"intent diverges\",\"resumed\":\"2f4571ea-b888-474e-829e-d3d2a81afc82\",\"said\":\"P23.36-n05's task review (med tests/pipeline.test.mjs:2148,2186; intent diverges) go to a resume of session 2f4571ea-b888-474e-829e-d3d2a81afc82 (session 2f4571ea was last active 5 min ago; the cache lives 60 min)\"}"
+            },
+            {
+              "at": "2026-12-19T00:55:00Z",
+              "text": "writer session 2f4571ea-b888-474e-829e-d3d2a81afc82 round 0: total_cost_usd=0.7484645999999999 (from its own result; stream P23.36-n05.writer.20261219T005448Z.99012.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-19T00:55:03Z",
+              "text": "drive mark: spent for the start of 2026-12-19T00:43:27Z: \"2026-12-19T00:53:54Z.c7a6fe\""
+            },
+            {
+              "at": "2026-12-19T00:59:15Z",
+              "text": "drive mark: measured for the start of 2026-12-19T00:43:27Z: \"2026-12-19T00:59:12Z.989c08:sha256-192d74068ea1fde909879e419f5aea44\""
+            },
+            {
+              "at": "2026-12-19T00:59:18Z",
+              "text": "drive mark: measured for the start of 2026-12-19T00:43:27Z: \"2026-12-19T00:59:17Z.b2fb90:sha256-1173802f8add1e837cdab1aa27ac66f2\""
+            },
+            {
+              "at": "2026-12-19T00:59:25Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-19T00:43:27Z over round {\"at\":\"2026-12-19T00:59:22Z\",\"round\":2}"
+            },
+            {
+              "at": "2026-12-19T00:59:57Z",
+              "text": "reviewer session e0005091-da06-49a6-98c1-60c08dd329cc round 0: total_cost_usd=0.1299687 (from its own result; stream P23.36-n05.reviewer.20261219T005926Z.10423.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
             }
           ],
           "fixes": [
@@ -58546,7 +58637,394 @@
             "P23-R30",
             "P23-R36",
             "P23-R41"
-          ]
+          ],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.36-n05.20261219T004327Z.0.jsonl",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-19T00:43:31Z"
+              },
+              {
+                "basis": "durationMs in session record P23.36-n05.20261219T004327Z.0.jsonl",
+                "kind": "writer",
+                "ms": 366561,
+                "round": 1,
+                "startedAt": "2026-12-19T00:43:31Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-19T00:49:43Z",
+                "ms": 491,
+                "basis": "selectionMs in run 2026-12-19T00:53:50Z.d9bc54's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-19T00:53:50Z.d9bc54"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-19T00:49:44Z",
+                "ms": 245854,
+                "basis": "durationMs in run 2026-12-19T00:53:50Z.d9bc54's record (run-test-gate --record)",
+                "runId": "2026-12-19T00:53:50Z.d9bc54"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> start of run 2026-12-19T00:53:50Z.d9bc54",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-19T00:49:43Z"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.36-n05.20261219T004327Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-19T00:54:03Z"
+              },
+              {
+                "basis": "durationMs in session record P23.36-n05.20261219T004327Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 33368,
+                "round": 1,
+                "startedAt": "2026-12-19T00:54:03Z"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.36-n05.20261219T004327Z.1.jsonl",
+                "kind": "wait",
+                "ms": 2000,
+                "startedAt": "2026-12-19T00:54:46Z"
+              },
+              {
+                "basis": "durationMs in session record P23.36-n05.20261219T004327Z.1.jsonl",
+                "kind": "writer",
+                "ms": 9537,
+                "round": 1,
+                "startedAt": "2026-12-19T00:54:48Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-19T00:55:05Z",
+                "ms": 506,
+                "basis": "selectionMs in run 2026-12-19T00:59:12Z.989c08's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-19T00:59:12Z.989c08"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-19T00:55:06Z",
+                "ms": 246587,
+                "basis": "durationMs in run 2026-12-19T00:59:12Z.989c08's record (run-test-gate --record)",
+                "runId": "2026-12-19T00:59:12Z.989c08"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> start of run 2026-12-19T00:59:12Z.989c08",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-19T00:55:05Z"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.36-n05.20261219T004327Z.reviewer.1.jsonl",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-19T00:59:26Z"
+              },
+              {
+                "basis": "durationMs in session record P23.36-n05.20261219T004327Z.reviewer.1.jsonl",
+                "kind": "reviewer",
+                "ms": 27116,
+                "round": 2,
+                "startedAt": "2026-12-19T00:59:26Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-19T00:43:27Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-19T00:43:27Z",
+            "dirtyPaths": 2,
+            "record": "b01e637f5ac8a8f6fc30896f53d22ff1"
+          },
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261219T004327Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "2f4571ea-b888-474e-829e-d3d2a81afc82",
+              "record": ".claude/state/sessions/drive/P23.36-n05.20261219T004327Z.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.7056658,
+              "stream": ".claude/state/sessions/P23.36-n05.writer.20261219T004331Z.22230.jsonl",
+              "head": "161eba9a1c28610931b7bc868d26465968d049de",
+              "startedAt": "2026-12-19T00:43:31Z",
+              "ms": 366561
+            },
+            {
+              "role": "reviewer",
+              "start": "20261219T004327Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "a4062972-a9a7-4693-a09d-e747af3cf111",
+              "record": ".claude/state/sessions/drive/P23.36-n05.20261219T004327Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.1862111,
+              "stream": ".claude/state/sessions/P23.36-n05.reviewer.20261219T005403Z.98371.jsonl",
+              "head": "161eba9a1c28610931b7bc868d26465968d049de",
+              "startedAt": "2026-12-19T00:54:03Z",
+              "ms": 33368
+            },
+            {
+              "role": "writer",
+              "start": "20261219T004327Z",
+              "seq": 1,
+              "round": 0,
+              "sessionId": "2f4571ea-b888-474e-829e-d3d2a81afc82",
+              "record": ".claude/state/sessions/drive/P23.36-n05.20261219T004327Z.1.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.7484645999999999,
+              "stream": ".claude/state/sessions/P23.36-n05.writer.20261219T005448Z.99012.jsonl",
+              "head": "161eba9a1c28610931b7bc868d26465968d049de",
+              "startedAt": "2026-12-19T00:54:48Z",
+              "ms": 9537
+            },
+            {
+              "role": "reviewer",
+              "start": "20261219T004327Z",
+              "seq": 1,
+              "round": 0,
+              "sessionId": "e0005091-da06-49a6-98c1-60c08dd329cc",
+              "record": ".claude/state/sessions/drive/P23.36-n05.20261219T004327Z.reviewer.1.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.1299687,
+              "stream": ".claude/state/sessions/P23.36-n05.reviewer.20261219T005926Z.10423.jsonl",
+              "head": "161eba9a1c28610931b7bc868d26465968d049de",
+              "startedAt": "2026-12-19T00:59:26Z",
+              "ms": 27116
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-19T00:59:17Z.b2fb90",
+            "status": "passed",
+            "durationMs": 169,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no command ran, so nothing here counted a check",
+              "treeMutated": null,
+              "treeBasis": "no command ran, so the tree was not bracketed",
+              "coverage": null,
+              "coverageBasis": "no command ran, so no runner named a path here; the run named above is where that question was asked"
+            },
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:3d90a1dbd962e3aa58b34d3fe65728add1442dfe5e573b81a97a3b27ed63e8b8",
+            "verdictSource": "reused",
+            "reusedFrom": {
+              "runId": "2026-12-19T00:59:12Z.989c08",
+              "ts": "2026-12-19T00:59:12Z",
+              "status": "passed"
+            },
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+            "selectionMs": 1,
+            "at": "2026-12-19T00:59:17Z",
+            "machine": "this run had the machine to itself",
+            "repeatedRun": {
+              "runId": "2026-12-19T00:59:12Z.989c08",
+              "startedAt": "2026-12-19T00:55:06Z",
+              "durationMs": 246587,
+              "selectionMs": 506,
+              "status": "passed",
+              "failed": [],
+              "reuseKey": "1:sha256:3d90a1dbd962e3aa58b34d3fe65728add1442dfe5e573b81a97a3b27ed63e8b8",
+              "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+              "gateSource": "task",
+              "banners": [
+                "NO OVERLAP WITH THIS WORK"
+              ],
+              "machine": "this run had the machine to itself",
+              "launch": "2026-12-19T00:55:05Z-ad0166b1",
+              "gateReach": {
+                "gaps": [
+                  {
+                    "path": "tests/site.test.mjs",
+                    "why": "the affected-test derivation cannot say which suite reaches it",
+                    "suites": [],
+                    "cause": "unrecognised: no arm reads tests/site.test.mjs - no related listing answered for it, and it is not Python, p [truncated]"
+                  },
+                  {
+                    "path": "tests/readme.test.mjs",
+                    "why": "the affected-test derivation cannot say which suite reaches it",
+                    "suites": [],
+                    "cause": "unrecognised: no arm reads tests/readme.test.mjs - no related listing answered for it, and it is not Python, [truncated]"
+                  },
+                  {
+                    "path": "tests/media.test.mjs",
+                    "why": "the affected-test derivation cannot say which suite reaches it",
+                    "suites": [],
+                    "cause": "unrecognised: no arm reads tests/media.test.mjs - no related listing answered for it, and it is not Python,  [truncated]"
+                  },
+                  {
+                    "path": "tests/merge.test.mjs",
+                    "why": "the affected-test derivation cannot say which suite reaches it",
+                    "suites": [],
+                    "cause": "unrecognised: no arm reads tests/merge.test.mjs - no related listing answered for it, and it is not Python,  [truncated]"
+                  },
+                  {
+                    "path": "tests/pipeline.test.mjs",
+                    "why": "the affected-test derivation cannot say which suite reaches it",
+                    "suites": [],
+                    "cause": "unrecognised: no arm reads tests/pipeline.test.mjs - no related listing answered for it, and it is not Pytho [truncated]"
+                  }
+                ]
+              },
+              "observations": {
+                "ranTotal": null,
+                "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+                "treeMutated": [],
+                "treeBasis": "git described the tree before and after",
+                "coverage": [],
+                "coverageBasis": "the runner named 167 path(s); the work under test declares 10 file(s); 2 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 157 more; declared but not named by the run: tests/media.test.mjs, tests/merge.test.mjs, tests/pipeline.test.mjs, tests/readme.test.mjs, tests/site.test.mjs; breadth: the run named 17 suite path(s) and this task declares 10 file(s), and 17 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/bench/layout.bench.mjs, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json and 12 more) - this gate asks more than the task changed; that is reported, not refused"
+              },
+              "recorderHeld": true,
+              "via": "cli",
+              "attempt": 1,
+              "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+              "at": "2026-12-19T00:59:12Z",
+              "testedState": {
+                "head": "161eba9",
+                "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+                "scopeDigest": "sha256:22d11fe265f4e148a85f5c87c286f58a8893f0f18888b17ac8f582aa408e27b5",
+                "scopeBasis": "5 declared file(s); 5 read, 0 missing",
+                "scopeListDigest": "sha256:8606e59b6cd822e0b5128915cf95d2d78646a1ecf0d53261b42e0925e93dc90d",
+                "dirtyDigest": "sha256:d212bee3db4010acc79a84ff0bfc8af85a4ffab23cdc6edb530620df76adee21",
+                "dirtyBasis": "git described the tree before the run; 6 dirty path(s)"
+              },
+              "steps": [
+                {
+                  "name": "test",
+                  "exit": 0,
+                  "ran": null,
+                  "measured": "not-knowable",
+                  "durationMs": 246525,
+                  "suiteReader": "none",
+                  "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+                }
+              ]
+            },
+            "sharedWithRepeated": [
+              "banners",
+              "gateReach",
+              "steps"
+            ],
+            "replacedLaunches": [
+              {
+                "runId": "2026-12-19T00:59:12Z.989c08",
+                "launch": "2026-12-19T00:55:05Z-ad0166b1",
+                "status": "passed",
+                "at": "2026-12-19T00:59:12Z"
+              },
+              {
+                "runId": "2026-12-19T00:53:50Z.d9bc54",
+                "launch": "2026-12-19T00:49:43Z-86b39a21",
+                "status": "passed",
+                "at": "2026-12-19T00:53:50Z"
+              }
+            ]
+          },
+          "testEvidence": {
+            "runId": "2026-12-19T00:59:17Z.b2fb90",
+            "status": "passed",
+            "at": "2026-12-19T00:59:17Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-19T00:43:27Z",
+            "round": 2,
+            "at": "2026-12-19T00:59:22Z",
+            "scopeDigest": "sha256:22d11fe265f4e148a85f5c87c286f58a8893f0f18888b17ac8f582aa408e27b5",
+            "scope": [
+              "tests/site.test.mjs",
+              "tests/readme.test.mjs",
+              "tests/media.test.mjs",
+              "tests/merge.test.mjs",
+              "tests/pipeline.test.mjs",
+              "tests/site.test.mjs",
+              "tests/readme.test.mjs",
+              "tests/media.test.mjs",
+              "tests/pipeline.test.mjs",
+              "tests/merge.test.mjs"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches tests/media.test.mjs, tests/merge.test.mjs, tests/readme.test.mjs, tests/site.test.mjs; red-first not-attempted. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P23.36-n05 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [
+                "tests/site.test.mjs: the #file deep link names a row of the committed Explorer index"
+              ],
+              "redFirst": {
+                "at": "2026-12-19T00:49:42Z",
+                "basis": "tests.mode regression: only a tdd task owes a red-first proof",
+                "head": "161eba9a1c28610931b7bc868d26465968d049de",
+                "status": "not-attempted"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:8cdeddff8d0e7a7ab8403b761d4b9d9e82d72b3f770da6a1d09066514047cb1c\",\"dirtyDigest\":\"sha256:cbf6ea5daa7e5b5fda499183e8f2ab18cc0bd6e5142fabe0707d30359fe86872\",\"dirtyPaths\":{\"tests/media.test.mjs\":\"8ef7526bf257958d\",\"tests/merge.test.mjs\":\"cfef6e506495d6ac\",\"tests/readme.test.mjs\":\"3a8bb36d09477465\",\"tests/site.test.mjs\":\"fe42c80a36490f81\"},\"head\":\"161eba9\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"tests/media.test.mjs\",\"tests/merge.test.mjs\",\"tests/pipeline.test.mjs\",\"tests/readme.test.mjs\",\"tests/site.test.mjs\"],\"scopeDigest\":\"sha256:22d11fe265f4e148a85f5c87c286f58a8893f0f18888b17ac8f582aa408e27b5\",\"v\":2}",
+              "writerClaim": "I reverted the `p62` and `p63` title edits, so `tests/pipeline.test.mjs` is back to its original state. You were right that they bound nothing. Both titles already led with their case ids, and the drive binds on `casesAdded`, not on title wording.\n\nR19 asked for a case id the drive can bind. The one new test the task declares is the site test, which prints its case id as `s2b`, so `casesAdded` is `[\"s2b\"]`. `p62` and `p63` weren't declared in `tests.add`, so I left them unbound. If you want them bound to BUG-153-n05, they need to be declared in `tests.add`, and then `p62` and `p63` would go in `casesAdded`.\n\nI re-ran `tests/site.test.mjs` and all 5 tests pass. I didn't re-run the other suites, because the title revert is the only change since they passed. Nothing is committed. The dependants are unchanged and still correct.\n\nI put `casesAdded` in the same JSON object as the clause entry, since you asked for it in the return.\n\n{\"1\": {\"delivered\": true, \"file\": \"tests/site.test.mjs\", \"line\": 119}, \"casesAdded\": [\"s2b\"]}",
+              "diffPaths": [
+                "tests/media.test.mjs",
+                "tests/merge.test.mjs",
+                "tests/readme.test.mjs",
+                "tests/site.test.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [
+                "tests/site.test.mjs: the #file deep link names a row of the committed Explorer index - no case id bound (`casesAdded[0]` is absent or not an id)"
+              ],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-19T00:43:27Z",
+            "at": "2026-12-19T00:59:58Z",
+            "return": {
+              "findings": [
+                {
+                  "id": 1,
+                  "severity": "med",
+                  "file": "tests/pipeline.test.mjs:2146-2186",
+                  "issue": "contradicts task clause R19: \"pin the BUG-153 test with a case id the drive can bind\". The diff does not touch tests/pipeline.test.mjs. The executor reverted its p62/p63 edits, and its claim reads R19 as the new s2b case in site.test.mjs, which has nothing to do with BUG-153. p62 and p63 already lead their titles with case ids. Nothing in the diff or in the filed return binds those cases to BUG-153-n05. `casesAdded` is `[\"s2b\"]`, and the drive reports no case id bound for the one declared test. R19 is therefore neither delivered nor declared impossible.",
+                  "resolution": "Pin p62 and p63 to BUG-153-n05 in a way the drive can bind: declare them in `tests.add` and list them in `casesAdded`. Or close R19 explicitly as already satisfied, with the reason written down. Also make the declared test's case id bindable, so the gap on s2b closes."
+                },
+                {
+                  "id": 2,
+                  "severity": "low",
+                  "file": "tests/merge.test.mjs:3465-3482",
+                  "issue": "The new test m56c (R30) is not listed in `testsAdded` or `tests.add`. The filed return names only the s2b test, so a new test goes unbound and undeclared, with no case id and no red-first status.",
+                  "resolution": "Declare m56c, and the other new test m1d (R47), in `tests.add` and `casesAdded` so the drive can bind them."
+                }
+              ],
+              "preExisting": [],
+              "intent": {
+                "answer": "diverges",
+                "note": "Seven of the eight clauses I judged are delivered, and the one clause I could not judge is R19; the diff contradicts R19 and misses nothing else. R11: the new s2b reads the committed architecture.files.json into a set of dir/file rows and requires every `map/#file=` link in site/index.html to be one of them. I ran it once and it passes. It would fail if scripts/pipeline.mjs were dropped from the index. R25: the checkout regex now stops at a line opening with `- `, and a negative assertion checks that setup-node is not captured. R26: the r15 body is extracted into `runSelfMapHistoryCheck`, and `assert.throws` shows it fails on fail verdicts and returns 'skip' otherwise. R46: m1c now asserts the property (a graph-tab view that no other view beats on components, then relations) in place of the name 'system'. R47: m1d checks the data.png spec, the viewer's CRUD tab button and `#crud-wrap`, the model's access rows, and PICK_DATA in tools/capture-media.mjs, all offline. R30: m56c uses the bookshop fixture's own queue `orders` beside the table `orders`. R36: m57c now asserts that the compose services stay separate nodes with only their own lines, no table and no join row, while bookshop-db keeps the migration and pool lines. R41: m57j adds sql edges from three repositories, each reading two of the joined stores. Each collapses to one sql edge to the database, and each has a normalisation row. R19 is not delivered: the diff does not touch tests/pipeline.test.mjs, which is the BUG-153 test, and the executor re-reads the clause as s2b (see finding 1). The claim's outcome is generic and names the four files, which matches the diff. The writerClaim says p62 and p63 were reverted, and git status confirms pipeline.test.mjs is unmodified. The listed dependants (readme, site, media, merge and pipeline tests) are only test files whose assertions changed in place. No default or flag changed, so none is broken.",
+                "missing": [],
+                "redFirst": "not-attempted",
+                "redFirstBasis": "The filed redFirst reads 'tests.mode regression: only a tdd task owes a red-first proof', status not-attempted, so the task owes none. That holds.",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project, so the question is not asked."
+              },
+              "verdict": "findings",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-19T00:43:27Z",
+                "round": 2,
+                "tag": "2026-12-19T00:43:27Z round 2 sha256:49254375e8a8902381a9540aa10abbe4cb2ab555d5d319115bf5cad2b882e4f9",
+                "returnDigest": "sha256:e7f901c0c333b34a0fdea82f1ea27e085dce1020c2befd6f4c155affaab9336c"
+              }
+            }
+          }
         },
         {
           "id": "P23.37-n05",

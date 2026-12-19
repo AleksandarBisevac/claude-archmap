@@ -3479,6 +3479,29 @@ test('m56 a queue named like a table makes queue edges only: no access row comes
   );
 });
 
+// BUG-161-n05, on the fixture itself: the prescan of tests/fixtures/repos/bookshop reads its own src/queues/queues.ts (a queue
+// `orders` beside the table `orders`) and src/worker/index.ts, and the merge of that slice makes no access row from them.
+test('m56c the bookshop fixture\'s own queue `orders` and table `orders`: its prescan slice gives queue edges only, and no access row cites the queue or the worker files', async () => {
+  const repo = await shopRepo();
+  try {
+    const queues = repo.slices.flatMap((x) => x.queues ?? []);
+    assert.ok(queues.some((q) => q.name === 'orders' && q.file === 'src/queues/queues.ts'), 'the prescan found the queue `orders` in the fixture');
+    assert.ok(queues.some((q) => q.name === 'orders' && q.consumers.some((c) => c.file === 'src/worker/index.ts')), 'and the worker that consumes it');
+    const fragments = [...shopFrags(), frag('async', { nodes: [
+      node('publisher', { paths: ['src/queues/**'], evidence: ev('src/queues/queues.ts', '15-16') }),
+      node('worker', { kind: 'job', paths: ['src/worker/**'], evidence: ev('src/worker/index.ts', '1-8') }),
+    ] })];
+    const { model } = shopMerge(repo, { fragments });
+    const rows = model.access.filter((a) => a.entity === 'orders');
+    assert.ok(rows.length > 0, 'the SQL still gives the orders table its access rows');
+    assert.deepEqual(model.access.filter((a) => a.node === 'publisher' || a.node === 'worker'), [], 'no access row for the publisher or the worker');
+    for (const a of model.access) for (const e of a.evidence) assert.ok(!/^src\/(queues|worker)\//.test(e.path), `an access row cites ${e.path}`);
+    const queueEdges = model.edges.filter((e) => e.type === 'queue');
+    assert.ok(queueEdges.some((e) => e.evidence.some((x) => x.path === 'src/queues/queues.ts')), 'the publish line is a queue edge');
+    assert.ok(queueEdges.some((e) => e.evidence.some((x) => x.path === 'src/worker/index.ts')), 'the consume line is a queue edge');
+  } finally { rmSync(repo.dir, { recursive: true, force: true }); }
+});
+
 // BUG-164-n05: publishOrderPlaced of tests/fixtures/repos/bookshop, called from orders.service.ts
 test('m56b a call to a publish helper derives an edge from the caller to the queue at the call line', () => {
   const repo = fileURLToPath(new URL('./fixtures/repos/bookshop/', import.meta.url));
@@ -3683,13 +3706,34 @@ test('m57c a connection that could be either of two databases joins neither; one
     change('docker-compose.yml', 'command: node src/worker/index.ts\n    environment:\n      DATABASE_URL: postgres://bookshop:placeholder@postgres:', 'command: node src/worker/index.ts\n    environment:\n      DATABASE_URL: postgres://bookshop:placeholder@standby:');
     change('docker-compose.yml', '      - ./db/migrations:/docker-entrypoint-initdb.d:ro\n', '');
   });
-  assert.ok(databases(shopMerge(either).model).includes('postgres'));
-  assert.ok(databases(shopMerge(either).model).includes('standby'));
+  // R36: not only the ids: the join itself. The connection (the pool, the migrations) is one node that owns the tables, and the
+  // compose services that it could not be told from stay nodes of their own, with their own lines, no table and no join row.
+  const apart = (m, services) => {
+    const { model, renames } = m;
+    const node = (id) => model.nodes.find((n) => n.id === id);
+    const holds = (id, e) => node(id).evidence.some((x) => x.path === e.path && x.lines === e.lines);
+    for (const e of [MIGRATION, POOL]) assert.ok(holds('bookshop-db', e), `bookshop-db keeps ${e.path}:${e.lines}`);
+    assert.ok(!holds('bookshop-db', COMPOSE_PG), 'the compose service is not folded into the database of the code');
+    assert.deepEqual(tablesOf(model, 'bookshop-db'), TABLES);
+    for (const id of services) {
+      assert.equal(tablesOf(model, id).length, 0, `${id} owns no table`);
+      assert.ok(node(id).evidence.every((e) => e.path === 'docker-compose.yml'), `${id} keeps only its compose lines`);
+      assert.ok(!renames.some((r) => r.area === 'merge' && (r.from === id || r.to === id)), `${id} is not joined into another store`);
+      assert.ok(!model.meta.sources.some((x) => x.area === 'merge' && x.type === 'normalisation' && (x.node === id || (x.joined ?? []).includes(id))), `no join row names ${id}`);
+    }
+    assert.ok(holds('postgres', COMPOSE_PG), 'the compose service keeps its own lines');
+  };
+  const eitherMerge = shopMerge(either);
+  assert.ok(databases(eitherMerge.model).includes('postgres'));
+  assert.ok(databases(eitherMerge.model).includes('standby'));
+  apart(eitherMerge, ['postgres', 'standby']);
   const other = await shopRepo(({ change }) => {
     change('docker-compose.yml', '@postgres:5432/bookshop', '@postgres:5432/billing');
     change('docker-compose.yml', '      - ./db/migrations:/docker-entrypoint-initdb.d:ro\n', '');
   });
-  assert.ok(databases(shopMerge(other).model).includes('postgres'));
+  const otherMerge = shopMerge(other);
+  assert.ok(databases(otherMerge.model).includes('postgres'));
+  apart(otherMerge, ['postgres']);
   for (const r of [either, other]) rmSync(r.dir, { recursive: true, force: true });
 });
 
@@ -3808,9 +3852,24 @@ test('m57j deploy edges to three joined stores collapse to one edge carrying the
     deploy('api-deploy-orders', 'orders-schema', '6-8'),
     deploy('api-deploy-payments', 'payments-schema', '9-11'),
   ];
+  // R41: the sql edges of the repositories, each of which reads two of the stores that are joined, collapse the same way
+  const repos = [['catalog', 'catalog-schema', 'payments-schema'], ['orders', 'orders-schema', 'catalog-schema'], ['payments', 'payments-schema', 'orders-schema']];
+  const REPO_LINES = ['5-6', '8-9'];
+  frags[0].nodes.push(...repos.map(([r]) => node(`${r}-repository`, { paths: [`src/repositories/${r}.repository.ts`], evidence: ev(`src/repositories/${r}.repository.ts`, '1-2') })));
+  frags[0].edges.push(...repos.flatMap(([r, ...stores]) => stores.map((to, i) => sqlTo(`${r}-repository-sql-${to}`, `${r}-repository`, to, `src/repositories/${r}.repository.ts`, REPO_LINES[i]))));
   const { model } = shopMerge(repo, { fragments: frags });
   const [db] = databases(model);
   assert.equal(databases(model).length, 1);
+  for (const [r] of repos) {
+    const path = `src/repositories/${r}.repository.ts`;
+    const sql = model.edges.filter((e) => e.from === `${r}-repository` && e.to === db && e.type === 'sql');
+    assert.equal(sql.length, 1, `${r}-repository: ${sql.map((e) => e.id).join()}`);
+    assert.equal(model.edges.filter((e) => e.from === `${r}-repository` && e.type === 'sql').length, 1, `${r}-repository has one sql edge, to the database`);
+    for (const lines of REPO_LINES) assert.ok(sql[0].evidence.some((x) => x.path === path && x.lines === lines), `keeps ${path}:${lines}`);
+    const sqlRow = model.meta.sources.find((x) => x.area === 'merge' && x.type === 'normalisation' && x.edge === sql[0].id);
+    assert.ok(sqlRow, `a normalisation row names the surviving sql edge of ${r}-repository`);
+    assert.equal(sqlRow.merged.length, 1);
+  }
   const deploys = model.edges.filter((e) => e.from === 'api' && e.to === db && e.type === 'deploy');
   assert.equal(deploys.length, 1, deploys.map((e) => e.id).join());
   assert.equal(model.edges.filter((e) => e.type === 'deploy').length, 1);

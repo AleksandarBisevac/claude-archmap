@@ -114,6 +114,22 @@ test('s2 every deep link site/index.html offers into map/ or demo/ names a route
   assert.ok(model.entities.length >= 5, 'the bookshop map has fewer than five entities');
 });
 
+// R11: the viewer's Explorer opens #file= from the committed file index, so a file of the checkout that is not a row of
+// architecture.files.json (unlisted, skipped, renamed) would land on nothing.
+test('s2b the #file deep link names a row of the committed Explorer index', () => {
+  const index = JSON.parse(read('docs/architecture/architecture.files.json'));
+  const rows = new Set();
+  for (const dir of index.dirs) for (const f of dir.f) rows.add(dir.d ? `${dir.d}/${f[0]}` : f[0]);
+  const links = tags(page, 'a').map((a) => a.href).filter((h) => h.startsWith('map/#file='));
+  assert.ok(links.length > 0, 'no map/#file= deep link');
+  for (const h of links) {
+    const path = decodeURIComponent(h.slice('map/#file='.length));
+    assert.ok(rows.has(path), `#file=${path} is not a row of docs/architecture/architecture.files.json`);
+  }
+  // the check is not vacuous: a path the index does not list is told apart
+  assert.ok(!rows.has('scripts/not-a-file.mjs'));
+});
+
 // The check step of the workflow: the node script of its heredoc, run on a viewer file.
 function checkScript() {
   const m = /node - <<'NODE'\n([\s\S]*?)\n\s*NODE\n/.exec(workflow);
