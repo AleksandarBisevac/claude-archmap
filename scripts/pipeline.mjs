@@ -1264,9 +1264,6 @@ function mergeArgs(state, { out, previous, synth, digest, areas, toolCalls }) {
   // update mode: the diffmap report plan kept, so merge carries what the commit did not touch (absent from a work dir
   // an older plan made: merge then replaces the affected areas wholesale, as before)
   const changed = areas && state.mode === 'update' && existsSync(join(w, 'diffmap.json')) ? join(w, 'diffmap.json') : null;
-  // an update with no --areas is still an update: the synthesizer was told to write only what it touched, so merge must
-  // not drop the previous sequences and views it did not rewrite
-  const keepSynthContent = state.mode === 'update' && !areas;
   return [
     join(w, 'fragments'), '--out', out,
     ...(previous ? ['--previous', previous] : []),
@@ -1275,7 +1272,6 @@ function mergeArgs(state, { out, previous, synth, digest, areas, toolCalls }) {
     ...(digest ? ['--digest', digest] : []),
     ...(areas ? ['--areas', areas.join(',')] : []),
     ...(changed ? ['--changed', changed] : []),
-    ...(keepSynthContent ? ['--keep-synth-content'] : []),
     ...(toolCalls && Object.keys(toolCalls).length ? ['--tool-calls', Object.keys(toolCalls).sort(cmp).map((a) => `${a}=${toolCalls[a]}`).join(',')] : []),
     '--commit', state.commit ?? 'unknown', '--project', state.project, '--profile', state.profile,
     ...(state.repoUrl ? ['--repo-url', state.repoUrl] : []),
@@ -1315,6 +1311,9 @@ function redispatchable(model, areas) {
     && (t.toolCalls < t.minimum || list(t.isolated).some((id) => !/\bno edge:/i.test(roles.get(id) ?? ''))));
 }
 
+/** Whether an area's usage pair is not the one recorded: a missing pair counts as changed. */
+const pairChanged = (now, row) => !now || ['tokens', 'durationMs', 'toolCalls'].some((k) => now[k] !== row[k]);
+
 /**
  * The figures of the finish before a re-dispatch, put under this one's: an area that was not sent again keeps its row;
  * one that was takes this call's pair, and its first pass is returned as a ledger row of its own. The same pair given
@@ -1326,7 +1325,7 @@ function carryFirstPass(prior, usage) {
     const now = usage.get(area);
     if (!prior.areas.includes(area)) {
       if (!now) usage.set(area, row);
-    } else if (!now || ['tokens', 'durationMs', 'toolCalls'].some((k) => now[k] !== row[k])) {
+    } else if (pairChanged(now, row)) {
       rows.push({ ...row, label: `${area} (first pass)` });
     }
   }
@@ -1439,10 +1438,14 @@ function finish(o, ctx) {
     counts, ...done, thin: thinRows(mj),
     validate: { command: v.command, exit: v.exit, evidenceChecked: v.evidence === 'checked' },
   };
-  const again = state.redispatch ? [] : redispatchable(mj, state.areas);
+  // the once is per build, and it is spent by the explorers' second pass, not by the first finish that asked for it: a
+  // re-run with the first pass's pairs unchanged (after a transient error, before the areas were sent again) asks again
+  const prior = state.redispatch;
+  const sentAgain = prior && prior.areas.some((a) => pairChanged(usage.get(a), prior.usage?.[a] ?? {}));
+  const again = sentAgain ? [] : redispatchable(mj, state.areas);
   if (again.length) {
     // plan writes the state anew, so the once is per build
-    writeJson(statePath(work), { ...state, redispatch: { areas: again.map((t) => t.area), usage: Object.fromEntries(usage) } });
+    if (!prior) writeJson(statePath(work), { ...state, redispatch: { areas: again.map((t) => t.area), usage: Object.fromEntries(usage) } });
     return {
       ...result,
       agents: again.map((t) => explorerCall(t.area, join(work, 'briefs', `${t.area}.md`), overrideFor(state.profile, 'explorer'), thinReason(t))),

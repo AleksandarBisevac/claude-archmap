@@ -2226,6 +2226,38 @@ test('p63 finish re-dispatches a thin area only once, never for an isolated node
   assert.doesNotMatch(unknown.json.next, /re-dispatch/);
 });
 
+// P23-R18, R21: the once of the re-dispatch is spent by the second pass (new usage pairs), not by the finish that asked
+// for it: a re-run with the first pass's pairs, before the explorers were sent again, prints the calls again.
+test('p63b finish re-run with the unchanged first-pass pairs prints the thin areas\' explorer calls again, and with their new pairs goes on to the synthesizer; mergeArgs has no dead keepSynthContent', () => {
+  const w = join(tmp, 'work-redispatch-rerun');
+  assert.equal(planInto(w).status, 0);
+  cannedInto(w);
+  const pairs = ['--usage', 'src=34.5k@62s#14', '--usage', 'prisma=12000@30s#4', '--usage', 'root=8100#8'];
+  for (const round of [1, 2, 3]) {
+    const r = step(['finish', '--work', w, ...pairs]);
+    assert.equal(r.status, 0, r.stdout);
+    assert.match(r.json.next, /re-dispatch[^\n]*\bprisma\b/, `run ${round}: ${r.json.next}`);
+    assert.deepEqual(r.json.agents.map((a) => a.subagent_type), ['archmap-explorer'], `run ${round}`);
+    assert.ok(r.json.agents[0].prompt.includes(join(w, 'briefs', 'prisma.md')), `run ${round}`);
+  }
+  // only the thin area's pair, unchanged, is the same first pass
+  const only = step(['finish', '--work', w, '--usage', 'prisma=12000@30s#4']);
+  assert.match(only.json.next, /re-dispatch/);
+  const explorers = ledgerRows(w).filter((x) => x.phase === 'explorer').map((x) => x.label);
+  assert.ok(!explorers.includes('prisma (first pass)'), 'a re-run of the first pass is not a second pass in the ledger');
+  // the areas were sent again: new pairs, on to the synthesizer
+  const second = step(['finish', '--work', w, '--usage', 'prisma=9000@20s#6']);
+  assert.equal(second.status, 0, second.stdout);
+  assert.doesNotMatch(second.json.next, /re-dispatch/);
+  assert.deepEqual(second.json.agents.map((a) => a.subagent_type), ['archmap-synthesizer']);
+  // and a re-run of that second pass does not send them a third time
+  const rerun = step(['finish', '--work', w, '--usage', 'prisma=9000@20s#6']);
+  assert.deepEqual(rerun.json.agents.map((a) => a.subagent_type), ['archmap-synthesizer']);
+
+  const src = readFileSync(new URL('../scripts/pipeline.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /keepSynthContent|keep-synth-content/, 'mergeArgs carries no dead keepSynthContent branch');
+});
+
 test('p64 every explorer brief, trimmed to the last rung or not, asks to follow each node\'s imports and callers before the Write, other areas included, and a node without an edge to say why in its role', async () => {
   const { BRIEF_TRIMS, coverageFloor, explorerBrief } = await import('../scripts/pipeline.mjs');
   const input = {

@@ -42955,8 +42955,10 @@
             "severity": "med",
             "file": "skills/architecture-map/SKILL.md:180-198",
             "issue": "scripts/pipeline.mjs finish now returns explorer re-dispatch calls in `agents` and a re-dispatch `next:` for thin areas. SKILL.md step 3 still says exit 0 means `agents` holds the synthesizer call, and step 4 says to dispatch 'the one call in finish's `agents`'. commands/build.md and commands/update.md also describe 'one dispatch message after finish'. An orchestrator that follows SKILL.md would send an explorer call as if it were the synthesizer, or skip the re-dispatch. The task asks for the orchestrator to re-dispatch once, but the document the orchestrator reads does not say so.",
-            "resolution": "Update SKILL.md steps 3 and 4 and the two command docs: read `next:` and `agents`, dispatch explorer calls once per build, run finish again for those areas, and dispatch the synthesizer only when `agents` holds it. The executor filed this as BUG-165-n05 / fix task P23.19-n05, which is pending. It must land before this ships.",
-            "fixTask": "P23.31-n05"
+            "resolution": "fixed in P23.31-n05 (40dccced32e9): Update SKILL.md steps 3 and 4 and the two command docs: read `next:` and `agents`, dispatch explorer calls once per build, run finish again for those areas, and dispatch the synthesizer only when `agents` holds it. The executor filed this as BUG-165-n05 / fix task P23.19-n05, which is pending. It must land before this ships.",
+            "fixTask": "P23.31-n05",
+            "commit": "40dccced32e9",
+            "status": "fixed"
           },
           {
             "id": "P23-R21",
@@ -42971,8 +42973,10 @@
             "severity": "low",
             "file": "tests/pipeline.test.mjs:2245",
             "issue": "The new test is titled 'p34 ...', but 'p34' is already the title prefix of the test at tests/pipeline.test.mjs:1244 ('p34 a listed .duckdb file is introspected...'). Two tests share the id, and the last existing id is p61. Anything that reads that prefix, such as a filter, a case-id binding or a human reference, cannot tell them apart. This is cosmetic, because only the title changes. It still needs a logged id, and it joins the phase's cosmetic cleanup task.",
-            "resolution": "Rename the prefix to the next free id (p62 or later). Batch the rename into the phase's cosmetic cleanup task.",
-            "fixTask": "P23.31-n05"
+            "resolution": "fixed in P23.31-n05 (40dccced32e9): Rename the prefix to the next free id (p62 or later). Batch the rename into the phase's cosmetic cleanup task.",
+            "fixTask": "P23.31-n05",
+            "commit": "40dccced32e9",
+            "status": "fixed"
           },
           {
             "id": "P23-R23",
@@ -42987,8 +42991,10 @@
             "severity": "low",
             "file": "skills/architecture-map/SKILL.md:312; CHANGELOG.md:110; scripts/merge.mjs:110,2688",
             "issue": "Docs and comments now contradict the code. SKILL.md line 312 and CHANGELOG.md line 110 say `plan --update` 'briefs every area', reports `partitionChanged` and merges without `--areas`. The `merge.mjs` comments at lines 110 and 2688 describe a 'partition-changed update'. The diff removed the `partitionChanged` field and that behaviour. The changelog also has no Fixed entry for BUG-156. The skill text is read by the model that drives the plugin, so it may look for a field that is gone.",
-            "resolution": "Update the SKILL.md line, the CHANGELOG entry (add a BUG-156 Fixed line) and the `merge.mjs` comments in the phase's cosmetic cleanup task. Log them with an id.",
-            "fixTask": "P23.31-n05"
+            "resolution": "fixed in P23.31-n05 (40dccced32e9): Update the SKILL.md line, the CHANGELOG entry (add a BUG-156 Fixed line) and the `merge.mjs` comments in the phase's cosmetic cleanup task. Log them with an id.",
+            "fixTask": "P23.31-n05",
+            "commit": "40dccced32e9",
+            "status": "fixed"
           },
           {
             "id": "P23-R25",
@@ -43027,8 +43033,10 @@
             "severity": "low",
             "file": "tests/merge.test.mjs:1379-1380",
             "issue": "The section header comment still says the section covers 'access rows from the ORM and queue rows of the slices'. The diff removes the queue-row access derivation, so the comment is stale. It is cosmetic only.",
-            "resolution": "Batch it into the phase's cosmetic-findings cleanup task. Reword the comment to 'access rows from the ORM rows of the slices'.",
-            "fixTask": "P23.31-n05"
+            "resolution": "fixed in P23.31-n05 (40dccced32e9): Batch it into the phase's cosmetic-findings cleanup task. Reword the comment to 'access rows from the ORM rows of the slices'.",
+            "fixTask": "P23.31-n05",
+            "commit": "40dccced32e9",
+            "status": "fixed"
           },
           {
             "id": "P23-R30",
@@ -43051,8 +43059,10 @@
             "severity": "low",
             "file": "tests/merge.test.mjs:3399",
             "issue": "The new test title 'm33d ...' reuses the id of the existing test at tests/merge.test.mjs:2019 ('m33d the digest counts the nodes with no edge ...'). Two tests now share one m-id, so a reference to m33d is ambiguous. The suite passes, and I found no assertion on id uniqueness.",
-            "resolution": "Rename the new test to an unused id (m33e, say). This is a cosmetic finding, so it joins the phase's cleanup task.",
-            "fixTask": "P23.31-n05"
+            "resolution": "fixed in P23.31-n05 (40dccced32e9): Rename the new test to an unused id (m33e, say). This is a cosmetic finding, so it joins the phase's cleanup task.",
+            "fixTask": "P23.31-n05",
+            "commit": "40dccced32e9",
+            "status": "fixed"
           },
           {
             "id": "P23-R33",
@@ -43075,8 +43085,10 @@
             "severity": "low",
             "file": "skills/architecture-map/references/model-schema.md:36",
             "issue": "The diff adds two `meta.sources` row shapes that the schema reference does not list. One is {area:'merge', type:'normalisation', node, joined[], note}. The other is {area:'merge', type:'normalisation', check:'same-database', status:'skipped', note}. The `sources` row lists `normalisation` only with `view`. The executor named this gap in its writerClaim but did not log it. The file is outside the task's files.",
-            "resolution": "Log it with an id. It changes no behaviour, so it joins the phase's cosmetic cleanup task. Add the two row shapes to the `sources` description in model-schema.md.",
-            "fixTask": "P23.31-n05"
+            "resolution": "fixed in P23.31-n05 (40dccced32e9): Log it with an id. It changes no behaviour, so it joins the phase's cosmetic cleanup task. Add the two row shapes to the `sources` description in model-schema.md.",
+            "fixTask": "P23.31-n05",
+            "commit": "40dccced32e9",
+            "status": "fixed"
           },
           {
             "id": "P23-R36",
@@ -43091,16 +43103,20 @@
             "severity": "low",
             "file": "tests/merge.test.mjs:3369",
             "issue": "The new test's id `m57` is already used by 'm57 a compose postgres, the pg pool and the owner of the migrations are one store node' (line 3484). Two tests now share one id, so a name filter such as `--test-name-pattern m57` selects both. The sibling ids m57b..m57h already follow the existing m57.",
-            "resolution": "Cosmetic. Give it a unique id (for example `m56b`, next to m56, or a free number). It joins the phase's cosmetic cleanup task and needs no fix task of its own.",
-            "fixTask": "P23.31-n05"
+            "resolution": "fixed in P23.31-n05 (40dccced32e9): Cosmetic. Give it a unique id (for example `m56b`, next to m56, or a free number). It joins the phase's cosmetic cleanup task and needs no fix task of its own.",
+            "fixTask": "P23.31-n05",
+            "commit": "40dccced32e9",
+            "status": "fixed"
           },
           {
             "id": "P23-R38",
             "severity": "low",
             "file": "scripts/merge.mjs:39",
             "issue": "The header comment line added for the helper-call edge is one very long line that runs on into the existing 'A table that SQL statements...' sentence. This is a comment-only readability problem.",
-            "resolution": "Cosmetic. Re-wrap the header sentence in the cleanup task.",
-            "fixTask": "P23.31-n05"
+            "resolution": "fixed in P23.31-n05 (40dccced32e9): Cosmetic. Re-wrap the header sentence in the cleanup task.",
+            "fixTask": "P23.31-n05",
+            "commit": "40dccced32e9",
+            "status": "fixed"
           },
           {
             "id": "P23-R39",
@@ -43131,8 +43147,10 @@
             "severity": "low",
             "file": "scripts/merge.mjs:780-786",
             "issue": "Cosmetic: the doc comment of makePlatformNodes lists how an explorer node is matched (same id or title, cited block, paths). It does not mention the new fallback that matches a service to the app node running its Dockerfile's entry point. The rule is described only in the inline BUG-168 comment.",
-            "resolution": "Add a clause to the function doc comment. Batch it into the phase's cosmetic cleanup task.",
-            "fixTask": "P23.31-n05"
+            "resolution": "fixed in P23.31-n05 (40dccced32e9): Add a clause to the function doc comment. Batch it into the phase's cosmetic cleanup task.",
+            "fixTask": "P23.31-n05",
+            "commit": "40dccced32e9",
+            "status": "fixed"
           },
           {
             "id": "P23-R43",
@@ -43147,8 +43165,10 @@
             "severity": "low",
             "file": "scripts/merge.mjs:2639",
             "issue": "Cosmetic: `const namedOwner =(area, e, caller) => {` is missing the space before `(`, which the rest of the file does not do. The diff introduced it when the `holder` helper was inserted above.",
-            "resolution": "Add the space (`namedOwner = (`). It changes no behaviour, so it goes in the phase's cosmetic cleanup task.",
-            "fixTask": "P23.31-n05"
+            "resolution": "fixed in P23.31-n05 (40dccced32e9): Add the space (`namedOwner = (`). It changes no behaviour, so it goes in the phase's cosmetic cleanup task.",
+            "fixTask": "P23.31-n05",
+            "commit": "40dccced32e9",
+            "status": "fixed"
           },
           {
             "id": "P23-R45",
@@ -43178,8 +43198,10 @@
             "severity": "low",
             "file": "docs/media/data.png",
             "issue": "The data picture is the page from the section top down to the bottom of the viewport. The lower third shows the 'Coverage and sources' tables, which sell nothing, and the matrix does not fill the frame. The ER and lineage shots use foot-of-drawing framing. The data shot has no 'foot', so it does not.",
-            "resolution": "Give the data shot a foot at the CRUD detail panel, or crop it above the coverage section. Cosmetic: batch it into the cleanup task.",
-            "fixTask": "P23.31-n05"
+            "resolution": "fixed in P23.31-n05 (40dccced32e9): Give the data shot a foot at the CRUD detail panel, or crop it above the coverage section. Cosmetic: batch it into the cleanup task.",
+            "fixTask": "P23.31-n05",
+            "commit": "40dccced32e9",
+            "status": "fixed"
           },
           {
             "id": "P23-R49",
@@ -43194,8 +43216,10 @@
             "severity": "low",
             "file": "README.md:131-140",
             "issue": "The cost summary's 'Update of this repository's map: three runs 0.80 to 1.16 USD' includes run 6. That run left 18 of 47 nodes without an edge and was not committed (evals README row). The README row gives no hint of that, so 1.16 USD reads as a cost of a good update. The writer's own note says the caveat is only in the evals README.",
-            "resolution": "Add a short note to the summary row or the paragraph under it, such as 'one of the three left nodes without an edge', and link the evals README caveat.",
-            "fixTask": "P23.31-n05"
+            "resolution": "fixed in P23.31-n05 (40dccced32e9): Add a short note to the summary row or the paragraph under it, such as 'one of the three left nodes without an edge', and link the evals README caveat.",
+            "fixTask": "P23.31-n05",
+            "commit": "40dccced32e9",
+            "status": "fixed"
           },
           {
             "id": "P23-R51",
@@ -43249,16 +43273,20 @@
             "severity": "low",
             "file": "skills/architecture-map/references/model-schema.md:158",
             "issue": "P23.15-n05 deletes the access rows derived from queue producers (C) and consumers (R) where an entity models the queue (scripts/merge.mjs, the `queueSides` block). The model-schema reference still lists \"from the queue producers (C) and consumers (R) where an entity models the queue\" as a source of access rows. Line 36 of the same file also lists only the older normalisation row shapes. P23.17 and P23.21 add rows keyed by `node` (with `joined`), `edge` (with `merged`) and `check: same-database` (status skipped). Those rows are undocumented.",
-            "resolution": "Drop the queue clause at model-schema.md:158. Add the three new normalisation row shapes to the `sources` description at line 36. This is a doc-only fix, so it can join the phase's cosmetic cleanup task.",
-            "fixTask": "P23.31-n05"
+            "resolution": "fixed in P23.31-n05 (40dccced32e9): Drop the queue clause at model-schema.md:158. Add the three new normalisation row shapes to the `sources` description at line 36. This is a doc-only fix, so it can join the phase's cosmetic cleanup task.",
+            "fixTask": "P23.31-n05",
+            "commit": "40dccced32e9",
+            "status": "fixed"
           },
           {
             "id": "P23-R58",
             "severity": "low",
             "file": "tools/capture-media.mjs:66-69,148 (docs/media/graph-light.png, graph-dark.png)",
             "issue": "RESET_TABS puts the tab strip back at scrollLeft=0, so the first tab is whole, as the task asked. But the active 'System' tab is now scrolled out of sight. In both graph pictures no tab is highlighted, so a reader cannot tell which view is shown. 'Prescan co…' is still faded at the right edge, behind the legend chips. The writer states this trade-off in its claim. It is a cosmetic quality gap, not a breach of the clause (no tab is cut on the left).",
-            "resolution": "Join the phase's cosmetic cleanup task. Either pick a view that sits among the first tabs, or scroll the strip so the active tab is whole and the tab on the left is not cut.",
-            "fixTask": "P23.31-n05"
+            "resolution": "fixed in P23.31-n05 (40dccced32e9): Join the phase's cosmetic cleanup task. Either pick a view that sits among the first tabs, or scroll the strip so the active tab is whole and the tab on the left is not cut.",
+            "fixTask": "P23.31-n05",
+            "commit": "40dccced32e9",
+            "status": "fixed"
           },
           {
             "id": "P23-R59",
@@ -43268,7 +43296,7 @@
             "resolution": "Cosmetic, so it goes to the phase's cleanup task. Either accept the fade as intended viewer behaviour and say so in the close reason, or capture with the strip's overflow tab hidden or the viewport widened until all tabs fit."
           }
         ],
-        "outcome": "[findings: 59 - 0 high, 4 med, 55 low; 17 with a recorded fix commit]"
+        "outcome": "[findings: 59 - 0 high, 4 med, 55 low; 31 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -56211,7 +56239,7 @@
         {
           "id": "P23.31-n05",
           "title": "Cleanup: cosmetic findings of P23, third batch (phase review)",
-          "status": "in_progress",
+          "status": "done",
           "description": "Cosmetic findings of the P23 phase review; each finding's issue and resolution are on the phase's review record. R20: commands/build.md:12 and commands/update.md:12 still say one dispatch message after finish; say finish may first return the thin areas' explorer calls once. R24: scripts/merge.mjs comments at about 115 and 3329 still describe a partition-changed update, and CHANGELOG Unreleased has no line for BUG-156-n05. R22, R32, R37: duplicate test ids (p34 in tests/pipeline.test.mjs, m33d and m57 in tests/merge.test.mjs): renumber the new ones, titles only. R29, R38, R42, R44: stale or run-on comments and a missing space in scripts/merge.mjs. R35, R57: skills/architecture-map/references/model-schema.md lacks the two new meta.sources normalisation row shapes and still lists queue producer/consumer access rows. R50: README cost row 'Update ... 0.80 to 1.16 USD' needs a note that one of the three runs left nodes without an edge, linking the evals README caveat. R58: graph-light/dark shots show no active tab; pick a view among the first tabs or scroll so the active tab is whole and none is cut; check by eye. R48: data.png shows the Coverage tables in its lower third; crop to the CRUD matrix and its evidence panel. No assertion changes beyond renamed test titles.",
           "files": [
             "commands/build.md",
@@ -56253,13 +56281,13 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "40dccced32e9",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches CHANGELOG.md, README.md, commands/build.md, commands/update.md, docs/media/data.png, docs/media/graph-dark.png, docs/media/graph-light.png, scripts/merge.mjs, skills/architecture-map/references/model-schema.md, tests/merge.test.mjs, tests/pipeline.test.mjs, tools/capture-media.mjs; red-first not-attempted. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P23.31-n05 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-18T23:57:04Z",
-          "completedAt": null,
+          "completedAt": "2026-12-19T00:07:51Z",
           "verifiedBy": [],
           "notes": [
             {
@@ -56420,17 +56448,17 @@
                 "ms": 28342,
                 "round": 1,
                 "startedAt": "2026-12-19T00:07:13Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit 40dccced32e9",
+                "kind": "commit",
+                "ms": 870,
+                "startedAt": "2026-12-19T00:07:50Z"
               }
             ],
             "firstStartedAt": "2026-12-18T23:57:04Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-18T23:57:04Z",
-            "dirtyPaths": 2,
-            "record": "bf493547133bd0af8b0772184f27b342"
-          },
           "sessions": [
             {
               "role": "writer",
@@ -56784,12 +56812,24 @@
                 "returnDigest": "sha256:b6014e54530391ce89d6b1b8e3fb888aaf6563f8e79f878b10d71a14e5f7c0ab"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "40dccced32e9",
+            "at": "2026-12-19T00:07:51Z",
+            "basis": "a fix task for P23-R20, P23-R24, P23-R22, P23-R32, P23-R37, P23-R29, P23-R38, P23-R42, P23-R44, P23-R35, P23-R57, P23-R50, P23-R58, P23-R48: the phase review raised the finding, and the fix's own diff was read by the task's reviewer, filed for the round it holds before the close"
+          },
+          "redFirst": {
+            "at": "2026-12-19T00:02:51Z",
+            "basis": "tests.mode gate-only: only a tdd task owes a red-first proof",
+            "head": "2a6122c03d315cbc1e9cf27cf6a11a49c83cc717",
+            "status": "not-attempted"
           }
         },
         {
           "id": "P23.32-n05",
           "title": "pipeline finish: a re-run before the thin areas were sent again re-prints their calls",
-          "status": "pending",
+          "status": "in_progress",
           "description": "R18, R21: once finish has written state.redispatch, a re-run of finish with the unchanged first-pass pairs (after a transient error, before the explorers were sent again) skips the re-dispatch and goes to the synthesizer without a word. Key the guard on whether the re-dispatched areas' usage pairs differ from the recorded first pass, so the second pass is the one with new pairs. R23: mergeArgs still computes keepSynthContent = state.mode === 'update' && !areas, dead since finish and render always pass --areas in update; remove it and its stale comment.",
           "files": [
             "scripts/pipeline.mjs",
@@ -56813,14 +56853,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-19T00:07:53Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -56851,13 +56891,312 @@
               "at": "2026-12-18T23:56:37Z",
               "text": "is the committed demo map, a snapshot built at an earlier commit; an edit to the source changes none of its bytes",
               "waives": "tests/fixtures/repos/bookshop/docs/architecture/architecture.model.json"
+            },
+            {
+              "at": "2026-12-19T00:07:56Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-19T00:07:53Z over scope 1bad5d4f03c5"
+            },
+            {
+              "at": "2026-12-19T00:10:52Z",
+              "text": "writer session 581d8056-72ff-4436-b488-c15f8ecccad3 round 0: total_cost_usd=0.2328215 (from its own result; stream P23.32-n05.writer.20261219T000757Z.55437.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-19T00:15:03Z",
+              "text": "drive mark: measured for the start of 2026-12-19T00:07:53Z: \"2026-12-19T00:15:01Z.f450a2:sha256-93ecae191d2d48f907ffdf6f7aa36222\""
+            },
+            {
+              "at": "2026-12-19T00:15:06Z",
+              "text": "drive mark: measured for the start of 2026-12-19T00:07:53Z: \"2026-12-19T00:15:05Z.41e095:sha256-443e3c748a2a76ae7415685efc2d86dd\""
+            },
+            {
+              "at": "2026-12-19T00:15:12Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-19T00:07:53Z over round {\"at\":\"2026-12-19T00:15:10Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-19T00:15:41Z",
+              "text": "reviewer session 30d599d7-0dad-4a84-9f46-cc6dfc2e340f round 0: total_cost_usd=0.1221943 (from its own result; stream P23.32-n05.reviewer.20261219T001514Z.83483.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
             }
           ],
           "fixes": [
             "P23-R18",
             "P23-R21",
             "P23-R23"
-          ]
+          ],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.32-n05.20261219T000753Z.0.jsonl",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-19T00:07:57Z"
+              },
+              {
+                "basis": "durationMs in session record P23.32-n05.20261219T000753Z.0.jsonl",
+                "kind": "writer",
+                "ms": 171500,
+                "round": 1,
+                "startedAt": "2026-12-19T00:07:57Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-19T00:10:53Z",
+                "ms": 470,
+                "basis": "selectionMs in run 2026-12-19T00:15:01Z.f450a2's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-19T00:15:01Z.f450a2"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-19T00:10:54Z",
+                "ms": 246108,
+                "basis": "durationMs in run 2026-12-19T00:15:01Z.f450a2's record (run-test-gate --record)",
+                "runId": "2026-12-19T00:15:01Z.f450a2"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> start of run 2026-12-19T00:15:01Z.f450a2",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-19T00:10:53Z"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.32-n05.20261219T000753Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-19T00:15:13Z"
+              },
+              {
+                "basis": "durationMs in session record P23.32-n05.20261219T000753Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 24168,
+                "round": 1,
+                "startedAt": "2026-12-19T00:15:14Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-19T00:07:53Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-19T00:07:53Z",
+            "dirtyPaths": 2,
+            "record": "a3e70f582601e9678fd2c1d5cfd82da0"
+          },
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261219T000753Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "581d8056-72ff-4436-b488-c15f8ecccad3",
+              "record": ".claude/state/sessions/drive/P23.32-n05.20261219T000753Z.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.2328215,
+              "stream": ".claude/state/sessions/P23.32-n05.writer.20261219T000757Z.55437.jsonl",
+              "head": "40dccced32e902005ff7bbc1956293fa38a97c83",
+              "startedAt": "2026-12-19T00:07:57Z",
+              "ms": 171500
+            },
+            {
+              "role": "reviewer",
+              "start": "20261219T000753Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "30d599d7-0dad-4a84-9f46-cc6dfc2e340f",
+              "record": ".claude/state/sessions/drive/P23.32-n05.20261219T000753Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.1221943,
+              "stream": ".claude/state/sessions/P23.32-n05.reviewer.20261219T001514Z.83483.jsonl",
+              "head": "40dccced32e902005ff7bbc1956293fa38a97c83",
+              "startedAt": "2026-12-19T00:15:14Z",
+              "ms": 24168
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-19T00:15:05Z.41e095",
+            "status": "passed",
+            "durationMs": 162,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no command ran, so nothing here counted a check",
+              "treeMutated": null,
+              "treeBasis": "no command ran, so the tree was not bracketed",
+              "coverage": null,
+              "coverageBasis": "no command ran, so no runner named a path here; the run named above is where that question was asked"
+            },
+            "banners": [],
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:dfd8d9afbadd0f93f1200cef0497c600d22f4ae6af207c25027b878ba921b672",
+            "verdictSource": "reused",
+            "reusedFrom": {
+              "runId": "2026-12-19T00:15:01Z.f450a2",
+              "ts": "2026-12-19T00:15:01Z",
+              "status": "passed"
+            },
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+            "selectionMs": 0,
+            "at": "2026-12-19T00:15:05Z",
+            "machine": "this run had the machine to itself",
+            "repeatedRun": {
+              "runId": "2026-12-19T00:15:01Z.f450a2",
+              "startedAt": "2026-12-19T00:10:54Z",
+              "durationMs": 246108,
+              "selectionMs": 470,
+              "status": "passed",
+              "failed": [],
+              "reuseKey": "1:sha256:dfd8d9afbadd0f93f1200cef0497c600d22f4ae6af207c25027b878ba921b672",
+              "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+              "gateSource": "task",
+              "banners": [],
+              "machine": "this run had the machine to itself",
+              "launch": "2026-12-19T00:10:53Z-3e72da47",
+              "gateReach": {
+                "gaps": [
+                  {
+                    "path": "scripts/pipeline.mjs",
+                    "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                    "suites": [
+                      "tests/fixtures/e2e/fragments/books.json",
+                      "tests/fixtures/e2e/fragments/express.json",
+                      "tests/fixtures/e2e/fragments/queues.json",
+                      "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                      "tests/fixtures/e2e/pipeline/fragments/root.json",
+                      "tests/fixtures/e2e/pipeline/fragments/src.json",
+                      "tests/fixtures/e2e/synth.json",
+                      "tests/fixtures/e2e/update/books.json"
+                    ]
+                  },
+                  {
+                    "path": "tests/pipeline.test.mjs",
+                    "why": "the affected-test derivation cannot say which suite reaches it",
+                    "suites": [],
+                    "cause": "unrecognised: no arm reads tests/pipeline.test.mjs - no related listing answered for it, and it is not Pytho [truncated]"
+                  }
+                ]
+              },
+              "observations": {
+                "ranTotal": null,
+                "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+                "treeMutated": [],
+                "treeBasis": "git described the tree before and after",
+                "coverage": [
+                  "scripts/pipeline.mjs",
+                  "scripts/pipeline.mjs"
+                ],
+                "coverageBasis": "the runner named 167 path(s); the work under test declares 4 file(s); 2 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 157 more; declared but not named by the run: tests/pipeline.test.mjs; breadth: the run named 17 suite path(s) and this task declares 4 file(s), and 17 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/bench/layout.bench.mjs, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json and 12 more) - this gate asks more than the task changed; that is reported, not refused"
+              },
+              "recorderHeld": true,
+              "via": "cli",
+              "attempt": 1,
+              "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+              "at": "2026-12-19T00:15:01Z",
+              "testedState": {
+                "head": "40dccce",
+                "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+                "scopeDigest": "sha256:6ac935c718a81f3d115e9924806cc1c25744f40ab4888b0e013cf97a339c0de8",
+                "scopeBasis": "2 declared file(s); 2 read, 0 missing",
+                "scopeListDigest": "sha256:ee7a7322bf79de4180d6b3751b9fbd8d899f36a594a5e1d9ece7d37a1a0f5867",
+                "dirtyDigest": "sha256:b57c033cb7ba42790df656b0da9c39c1e0cfc25293463a2cfe3643f69d298e1f",
+                "dirtyBasis": "git described the tree before the run; 4 dirty path(s)"
+              },
+              "steps": [
+                {
+                  "name": "test",
+                  "exit": 0,
+                  "ran": null,
+                  "measured": "not-knowable",
+                  "durationMs": 246047,
+                  "suiteReader": "none",
+                  "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+                }
+              ]
+            },
+            "sharedWithRepeated": [
+              "gateReach",
+              "steps"
+            ],
+            "replacedLaunches": [
+              {
+                "runId": "2026-12-19T00:15:01Z.f450a2",
+                "launch": "2026-12-19T00:10:53Z-3e72da47",
+                "status": "passed",
+                "at": "2026-12-19T00:15:01Z"
+              }
+            ]
+          },
+          "testEvidence": {
+            "runId": "2026-12-19T00:15:05Z.41e095",
+            "status": "passed",
+            "at": "2026-12-19T00:15:05Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-19T00:07:53Z",
+            "round": 1,
+            "at": "2026-12-19T00:15:10Z",
+            "scopeDigest": "sha256:6ac935c718a81f3d115e9924806cc1c25744f40ab4888b0e013cf97a339c0de8",
+            "scope": [
+              "scripts/pipeline.mjs",
+              "tests/pipeline.test.mjs",
+              "scripts/pipeline.mjs",
+              "tests/pipeline.test.mjs"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches scripts/pipeline.mjs, tests/pipeline.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P23.32-n05 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [
+                "tests/pipeline.test.mjs: finish run twice with the unchanged first-pass usage pairs prints the thin areas' explorer calls both times; with their new pairs it goes on to the synthesizer; mergeArgs carries no dead keepSynthContent branch"
+              ],
+              "redFirst": {
+                "at": "2026-12-19T00:15:08Z",
+                "basis": "tests/pipeline.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+                "head": "40dccced32e902005ff7bbc1956293fa38a97c83",
+                "status": "could-not-prove"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:71bd1117d3735dc1bd1c4bb855ac6194e01f311e3d918b8c019f20d46af595b1\",\"dirtyDigest\":\"sha256:db5238841c3a412654c5984b9574125f8c56c97ee8f1b7f0f36096d80633b4c0\",\"dirtyPaths\":{\"scripts/pipeline.mjs\":\"c5b2d2d608440933\",\"tests/pipeline.test.mjs\":\"2fa64da8c63ae75c\"},\"head\":\"40dccce\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/pipeline.mjs\",\"tests/pipeline.test.mjs\"],\"scopeDigest\":\"sha256:6ac935c718a81f3d115e9924806cc1c25744f40ab4888b0e013cf97a339c0de8\",\"v\":2}",
+              "writerClaim": "`finish` now prints the thin areas' explorer calls again when it is re-run with their first-pass usage pairs unchanged. `tests/pipeline.test.mjs` passes: 68 of 68, including the new test. I did not run the audit reporter suite, as instructed. The changes are uncommitted.\n\n- **Re-run guard (R18, R21):** the guard in `finish` in `scripts/pipeline.mjs` now compares the re-dispatched areas' usage pairs with `state.redispatch.usage`. If none differ, it prints the same explorer calls and leaves the recorded state alone. If one differs, it goes on to the synthesizer. I pulled the pair comparison out into one helper, `pairChanged`, which `carryFirstPass` also uses, so the ledger and the guard decide \"same pair\" the same way.\n- **Missing pair counts as changed:** a re-run that passes no pair for a re-dispatched area goes on to the synthesizer. That matches how `carryFirstPass` already treated it.\n- **Dead branch (R23):** I removed `keepSynthContent` and its comment from `mergeArgs`.\n- **New test:** `p63b` reruns `finish` with the unchanged first-pass pairs three times, then with only the thin area's unchanged pair. Each run prints the explorer call, and the ledger gets no \"(first pass)\" row. With new pairs it goes to the synthesizer, and a re-run of that second pass does not send the areas a third time. It also checks that the source no longer contains `keepSynthContent` or `--keep-synth-content`.\n\n**Dependants:**\n- `tests/pipeline.test.mjs` (import of `scripts/pipeline.mjs`): still correct. The existing re-dispatch tests p62 and p63 pass unchanged, because their second pass always uses new pairs.\n- `docs/architecture/architecture.model.json`, `docs/architecture/archmap.html`, `docs/architecture/architecture.files.json` (path and basename references): still correct. They only name the files, and no path, export or signature changed.\n- `scripts/usage.mjs`, `site/index.html`: still correct. The `--usage` format and the `finish` and `render` command lines are the same.\n- `tests/commands.test.mjs`, `tests/evals.test.mjs`, `tests/merge.test.mjs`: still correct. `mergeArgs` no longer has a `--keep-synth-content` branch, but `finish` and `render` always pass `--areas` in update mode, so that flag was never emitted. The flag stays in `merge.mjs`, which I did not touch.\n- `scripts/pipeline.mjs` and `tests/pipeline.test.mjs` as the listed targets: changed as described above.\n\n```json\n{\"1\": {\"delivered\": true, \"file\": \"tests/pipeline.test.mjs\", \"line\": 2243}}\n```",
+              "diffPaths": [
+                "scripts/pipeline.mjs",
+                "tests/pipeline.test.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [
+                "tests/pipeline.test.mjs: finish run twice with the unchanged first-pass usage pairs prints the thin areas' explorer calls both times; with their new pairs it goes on to the synthesizer; mergeArgs carries no dead keepSynthContent branch - no case id bound (`casesAdded[0]` is absent or not an id)"
+              ],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-19T00:07:53Z",
+            "at": "2026-12-19T00:15:43Z",
+            "return": {
+              "findings": [],
+              "preExisting": [],
+              "intent": {
+                "answer": "matches",
+                "note": "Clause R18/R21: \"Key the guard on whether the re-dispatched areas' usage pairs differ from the recorded first pass, so the second pass is the one with new pairs.\" The diff at scripts/pipeline.mjs:~1443 does this. `sentAgain = prior && prior.areas.some((a) => pairChanged(usage.get(a), prior.usage?.[a] ?? {}))`, and `again = sentAgain ? [] : redispatchable(...)`. A re-run with unchanged first-pass pairs prints the explorer calls again, and the recorded state is not rewritten (`if (!prior) writeJson(...)`). New pairs make `sentAgain` true, so the run goes to the synthesizer. A re-run of that second pass also goes to the synthesizer, because its pairs still differ from the recorded first pass. `pairChanged` is shared with `carryFirstPass`, so the ledger and the guard agree on what counts as the same pair. Clause R23: `keepSynthContent` and its stale comment are gone from `mergeArgs`. `grep` finds no `keepSynthContent` or `keep-synth-content` in `scripts/`. `merge.mjs` and its m54d test keep the flag, which is outside this task. The executor's claim matches the diff. The dependants it lists as still correct hold: no path, export or signature changed, and `finish` and `render` always pass `--areas` in update mode, so the removed branch never fired. Two edge behaviours are judgement calls, not defects. A missing pair for a re-dispatched area counts as changed, as `carryFirstPass` already did. Changing any one re-dispatched area's pair spends the once for all of them.",
+                "missing": [],
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "The executor's basis is \"tests/pipeline.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths\". Nothing handed shows a red run. By reading, p63b would fail on the old code: the second `finish` in the loop would find `state.redispatch` set, skip the re-dispatch and print the synthesizer call, and the source `doesNotMatch` would match `keepSynthContent`. I did not watch it fail. No case id is bound to the tests.add entry, which the drive already named.",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "`tests.gate` is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project, so the question is not asked."
+              },
+              "verdict": "clean",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-19T00:07:53Z",
+                "round": 1,
+                "tag": "2026-12-19T00:07:53Z round 1 sha256:ab17349be7f7c44c5b549aeb2b203c83a797d3872b1e55eef896603308237227",
+                "returnDigest": "sha256:87aaabe81d7773dca5f8ec8321fa96dcaf175ecb173381753dec00791f924c4f"
+              }
+            }
+          }
         },
         {
           "id": "P23.33-n05",
