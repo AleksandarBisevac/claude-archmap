@@ -1640,7 +1640,12 @@ function deriveLayer({ nodes, edges, entities, access, relations, slices, repo, 
           skipped.push(`queue ${q.name} ${side} ${locText(at)}: no node owns ${at.path}`);
           continue;
         }
-        if (from !== q.id && kindOf(nodes.get(from)) !== 'queue') add(from, 'queue', q.id, [at], q.name, { async: true, consume: side === 'consumer' });
+        if (kindOf(nodes.get(from)) === 'queue') {
+          // no component covers the file: only queue nodes own it, and a queue node is no producer or consumer of a queue
+          skipped.push(`queue ${q.name} ${side} ${locText(at)}: no component owns ${at.path}, only queue nodes`);
+          continue;
+        }
+        add(from, 'queue', q.id, [at], q.name, { async: true, consume: side === 'consumer' });
       }
     }
   }
@@ -1655,8 +1660,10 @@ function deriveLayer({ nodes, edges, entities, access, relations, slices, repo, 
     const l = links.get(key);
     const a = splitLoc(l.from);
     const b = splitLoc(l.to);
-    const from = owner(a.path);
-    const to = owner(b.path);
+    // an http or queue link starts and ends at a component: in a file two queue nodes share, the plain owner can be a queue
+    const ownerOfLink = l.kind === 'http' || l.kind === 'queue' ? (p) => componentOwner(p) ?? owner(p) : owner;
+    const from = ownerOfLink(a.path);
+    const to = ownerOfLink(b.path);
     const what = `${l.kind} ${l.from} > ${l.to}`;
     if (from === null || to === null) {
       skipped.push(`${what}: no node owns ${from === null ? a.path : b.path}`);

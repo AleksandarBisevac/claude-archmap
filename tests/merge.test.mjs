@@ -3538,6 +3538,39 @@ test('m21e two queue nodes with overlapping evidence in one file produce no edge
   assert.ok(edgeOf(model, 'api-svc', 'orders-queue', 'queue').length === 1, 'the calling component publishes to the queue');
 });
 
+test('m21f a publish line in a file owned only by queue nodes is a skipped reason, and a queue link in a file two queue nodes share starts at the component', () => {
+  const queueNodes = [
+    node('orders-queue', { zone: 'data', kind: 'queue', title: 'orders', paths: ['queues/queues.ts'], evidence: ev('queues/queues.ts', '10-22') }),
+    node('emails-queue', { zone: 'data', kind: 'queue', title: 'emails', paths: ['queues/queues.ts'], evidence: ev('queues/queues.ts', '12-26') }),
+  ];
+  const queues = [{ name: 'orders', file: 'queues/queues.ts', line: 12, producers: [{ job: 'order-placed', file: 'queues/queues.ts', line: 20 }], consumers: [] }];
+  const run = (componentPaths, links) => merge({
+    fragments: [
+      frag('api', { nodes: [
+        node('api-svc', { zone: 'svc', kind: 'service', paths: componentPaths }),
+        node('worker-svc', { zone: 'svc', kind: 'service', paths: ['worker/**'] }),
+      ] }),
+      frag('queues', { nodes: queueNodes }),
+    ],
+    extracts: [{ area: 'queues', stacks: ['node-backend'], tables: [], queues, links }],
+    meta: META,
+  }).model;
+  const queueIds = new Set(queueNodes.map((n) => n.id));
+  const reasons = (model) => model.meta.sources.flatMap((r) => r.skipped?.reasons ?? []);
+
+  // no component covers the file: the publish line is dropped, with a reason, and no edge starts at a queue node
+  const bare = run(['api/**'], []);
+  assert.deepEqual(bare.edges.filter((e) => queueIds.has(e.from)).map((e) => `${e.from} > ${e.to}`), []);
+  assert.ok(reasons(bare).some((r) => /^queue orders producer .*queues\/queues\.ts.*only queue nodes/.test(r)), `a skipped reason names the line: ${JSON.stringify(reasons(bare))}`);
+
+  // a component covers the file too: a queue-kind link in it starts at the component, not at a queue node
+  const link = { kind: 'queue', dir: 'out', from: 'queues/queues.ts:20', to: 'worker/jobs.ts:5', via: 'orders', other: 'api' };
+  const shared = run(['api/**', 'queues/**'], [link]);
+  assert.deepEqual(shared.edges.filter((e) => queueIds.has(e.from)).map((e) => `${e.from} > ${e.to}`), [], 'no edge starts at a queue node');
+  assert.equal(edgeOf(shared, 'api-svc', 'orders-queue', 'queue').length, 1, 'the component is the sender');
+  assert.equal(edgeOf(shared, 'worker-svc', 'orders-queue', 'queue').length, 1, 'the worker is the receiver');
+});
+
 test('m33e an import to a queue file that a broader component glob also covers still resolves to the queue node and is a queue edge', () => {
   const repo = tmp();
   mkdirSync(join(repo, 'api'), { recursive: true });
