@@ -43248,8 +43248,10 @@
             "severity": "low",
             "file": "README.md:127-129",
             "issue": "The 'about 970 tokens' always-on cost cites the output of `claude plugin details archmap` for 1.4.0 (Claude Code 2.1.352). No tracked file, evidence profile or test holds that figure, and the writer admits 'No test re-derives it'. It is a number nobody can check from the repo, in a README that otherwise has every figure checked against evidence. It also goes stale when the descriptions change.",
-            "resolution": "Record the measurement in a tracked evidence file and have a README test compare the figure against it. Or give it as a dated, versioned observation that a test pins to the plugin version.",
-            "fixTask": "P23.37-n05"
+            "resolution": "fixed in P23.37-n05 (7eb86f722d9f): Record the measurement in a tracked evidence file and have a README test compare the figure against it. Or give it as a dated, versioned observation that a test pins to the plugin version.",
+            "fixTask": "P23.37-n05",
+            "commit": "7eb86f722d9f",
+            "status": "fixed"
           },
           {
             "id": "P23-R50",
@@ -43280,8 +43282,10 @@
             "severity": "low",
             "file": "skills/architecture-map/evals/README.md:340-362; README.md:126-130; tests/readme.test.mjs (r21)",
             "issue": "The always-on figures (972 tokens in total, with per-component rows) are attributed to `claude --plugin-dir <clone> plugin details archmap` run on 2026-12-18 with Claude Code 2.1.352. Nothing in the repo or the test can verify that. r21 only checks that the README matches the recorded total, that the rows add up, and that the rows match the components on disk. The README's \"about 970 tokens\" therefore rests on a transcription I could not check.",
-            "resolution": "Keep the claim, but state in the record that it is a manual measurement. Re-measure it when the plugin version changes.",
-            "fixTask": "P23.37-n05"
+            "resolution": "fixed in P23.37-n05 (7eb86f722d9f): Keep the claim, but state in the record that it is a manual measurement. Re-measure it when the plugin version changes.",
+            "fixTask": "P23.37-n05",
+            "commit": "7eb86f722d9f",
+            "status": "fixed"
           },
           {
             "id": "P23-R54",
@@ -43408,9 +43412,30 @@
             "file": "tests/readme.test.mjs:1035-1042",
             "issue": "The check only compares the README's versions with the record's own text. It does not compare them with .claude-plugin/plugin.json (1.4.0), so a plugin version bump leaves the 'plugin version 1.4.0' measurement stale and the gate stays green. The writer said it left this out on purpose. The task text does not ask for a plugin.json comparison, so I count this as a limit and not a divergence.",
             "resolution": "Optionally compare the record's plugin version with plugin.json, or let the release checklist remind the owner to re-measure. Nothing blocks this task."
+          },
+          {
+            "id": "P23-R69",
+            "severity": "low",
+            "file": "scripts/merge.mjs:852",
+            "issue": "The new `if ('workdir' in image) return null;` branch is unreachable on the real path. prescan.mjs:348 builds each platform row with `compact`, which drops null values, so a Dockerfile with no WORKDIR or a `$` WORKDIR reaches merge with no `workdir` key. Merge then falls back to the reader. The claim says merge no longer re-reads the Dockerfile when the key is present but null. That holds only for hand-built fixtures, never for prescan output. The test at tests/merge.test.mjs:4008 also never goes through prescan. For a `WORKDIR $APP` Dockerfile, prescan correctly emits null, but the reader fallback's regex `[^\\s\"']+` takes `$APP` as a literal directory and joins it to `/$APP`. That wrong path is not matched against any repo node, so the effect is small.",
+            "resolution": "Either keep null in the platform row for `workdir`, or have workdirOf skip a `$` value in the fallback. Add a case that runs prescan output (compacted) through merge."
+          },
+          {
+            "id": "P23-R70",
+            "severity": "low",
+            "file": "skills/architecture-map/references/stack-containers.md",
+            "issue": "The dockerfiles row now carries `workdir`, but the reference doc was not updated. The executor reported this as finding 1 and said it has no bug id. Under the findings rule, a finding with no id is not done. This is cosmetic, so it belongs in the phase's cleanup task.",
+            "resolution": "Log it, add it to the phase's cosmetic cleanup task, and add `workdir` to the dockerfiles row description."
+          },
+          {
+            "id": "P23-R71",
+            "severity": "low",
+            "file": "tests/prescan-containers.test.mjs:80-89",
+            "issue": "The diff edits ct2, which deep-equals the Dockerfile rows, to add `workdir`. That file is not in `tests.add` or the declared scope, and the stamp scope omits it. The edit is needed, but the filed `testsAdded` and stamp scope do not cover it. No test exercises the new WORKDIR logic in containers.mjs (relative WORKDIR joins, inheritance from a parent stage, `$` giving null) beyond the two ct2 values.",
+            "resolution": "Add containers cases for a relative WORKDIR, a stage that inherits its parent's WORKDIR, and a `$` WORKDIR. Declare the file in the task scope."
           }
         ],
-        "outcome": "[findings: 68 - 0 high, 5 med, 63 low; 52 with a recorded fix commit]"
+        "outcome": "[findings: 71 - 0 high, 5 med, 66 low; 54 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -59089,7 +59114,7 @@
         {
           "id": "P23.37-n05",
           "title": "README: the always-on token figure rests on a tracked measurement a test checks",
-          "status": "in_progress",
+          "status": "done",
           "description": "R49, R53: the 'about 970 tokens' always-on figure cites claude plugin details output that no tracked file holds and no test re-derives. Record the measurement (command, date, plugin version, Claude Code version, per-component rows) in skills/architecture-map/evals/README.md, and have tests/readme.test.mjs compare the README figure with it.",
           "files": [
             "README.md",
@@ -59117,14 +59142,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "7eb86f722d9f",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches README.md, skills/architecture-map/evals/README.md, tests/readme.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P23.37-n05 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-19T01:08:30Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-19T01:15:57Z",
+          "verifiedBy": [
+            "tests/readme.test.mjs: the README's always-on token figure equals the total in the tracked measurement and names its plugin and Claude Code versions"
+          ],
           "notes": [
             {
               "at": "2026-12-18T23:56:26Z",
@@ -59238,17 +59265,17 @@
                 "ms": 18363,
                 "round": 1,
                 "startedAt": "2026-12-19T01:15:28Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit 7eb86f722d9f",
+                "kind": "commit",
+                "ms": 885,
+                "startedAt": "2026-12-19T01:15:56Z"
               }
             ],
             "firstStartedAt": "2026-12-19T01:08:30Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-19T01:08:30Z",
-            "dirtyPaths": 2,
-            "record": "1ef327d69520d109c28393640277f24d"
-          },
           "sessions": [
             {
               "role": "writer",
@@ -59471,12 +59498,24 @@
                 "returnDigest": "sha256:146aff85c0c5ad49821bfa71f2199c418670d7ad3ad06fd9d64f88aea524f978"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "7eb86f722d9f",
+            "at": "2026-12-19T01:15:57Z",
+            "basis": "a fix task for P23-R49, P23-R53, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "at": "2026-12-19T01:15:22Z",
+            "basis": "tests/readme.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+            "head": "4e834223c0be51e0c1f1bb43cdff6a08b99012dc",
+            "status": "could-not-prove"
           }
         },
         {
           "id": "P23.38-n05",
           "title": "merge and prescan: entry-point tails, the unused workdir input, and an explicit fetch-calls decision",
-          "status": "pending",
+          "status": "in_progress",
           "description": "R61: entryPaths tries every shorter tail of the container path down to the bare file name, so a tail such as server.ts can bind a service to an unrelated root-level node; stop at tails the COPY destination explains, or at two segments. R60: image.workdir is read by workdirOf but prescan's containers.mjs never emits it; have prescan emit the Dockerfile WORKDIR on its image rows, or drop the branch. R63: the callsOnly decision reaches extract through a WeakMap keyed on the read function; pass it explicitly from prescan.mjs to extract.",
           "files": [
             "scripts/merge.mjs",
@@ -59484,7 +59523,8 @@
             "scripts/lib/prescan/ts-frontend.mjs",
             "scripts/prescan.mjs",
             "scripts/lib/prescan/containers.mjs",
-            "tests/prescan-http.test.mjs"
+            "tests/prescan-http.test.mjs",
+            "tests/prescan-containers.test.mjs"
           ],
           "tests": {
             "mode": "tdd",
@@ -59503,14 +59543,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-19T01:16:00Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -59553,13 +59593,489 @@
               "at": "2026-12-19T01:09:13Z",
               "text": "is the committed demo map, a snapshot built at an earlier commit; an edit to the source changes none of its bytes",
               "waives": "tests/fixtures/repos/bookshop/docs/architecture/architecture.model.json"
+            },
+            {
+              "at": "2026-12-19T01:16:02Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-19T01:16:00Z over scope 7a066d63a0a6"
+            },
+            {
+              "at": "2026-12-19T01:21:44Z",
+              "text": "writer session b03803a7-dcd7-42ca-8535-d81bf1dfb052 round 0: total_cost_usd=0.4400159 (from its own result; stream P23.38-n05.writer.20261219T011604Z.24038.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-19T01:26:03Z",
+              "text": "drive mark: measured for the start of 2026-12-19T01:16:00Z: \"2026-12-19T01:26:00Z.4b9d1a:sha256-01009718301fcd3cef6da43c66882906\""
+            },
+            {
+              "at": "2026-12-19T01:26:06Z",
+              "text": "drive mark: measured for the start of 2026-12-19T01:16:00Z: \"2026-12-19T01:26:04Z.e027b5:sha256-a585c370f7b26d5b6e2115875307fc44\""
+            },
+            {
+              "at": "2026-12-19T01:26:12Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-19T01:16:00Z over round {\"at\":\"2026-12-19T01:26:09Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-19T01:26:49Z",
+              "text": "reviewer session b628dd80-f9b2-4c6d-ae61-a10ab074e0c7 round 0: total_cost_usd=0.18409689999999998 (from its own result; stream P23.38-n05.reviewer.20261219T012614Z.58262.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-19T01:26:50Z",
+              "text": "drive mark: reviewerReturnRefused for the start of 2026-12-19T01:16:00Z: {\"refusal\":\"`intent.answer` is `matches` but `intent.note` quotes no clause of the task's own description - note: \\\"R61: the diff adds `.filter((_, i) => i === 0 || parts.length - i >= 2)` in `entryPaths` (merge.mjs:865). That matches the task's 'or at two segments' option. The claim describes it accurately, including the disclosed gap for relative entries (finding 1). R60: the diff takes the 'emit' option. containers.mjs now emits `workdir`. It is the absolute WORKDIR of the final stage, with relative values joined, inherited from the parent stage, and null when there is none or the value holds `$`. `workdirOf` uses `image.workdir`, and when the key is present but null it no longer re-reads the Dockerfile. The row flattening in prescan.mjs:348 passes `...rest` through, so the key reaches merge. If `compact` drops nulls, merge falls back to the reader, which is still correct. R63: the WeakMap `detectedFor` is removed and `detect` is stateless. prescan.mjs:187 passes `{ detected: detected.includes(p) }`. A bare `extract` still derives the decision from `repoStackFiles`. Other plug-ins ignore the third argument. The claim's dependant answers hold against the diff. The one gap is the unfiled doc follow-up.\\\"; description: \\\"R61: entryPaths tries every shorter tail of the container path down to the bare file name, so a tail such as server.ts can bind a service to an unrelated root-level node; stop at tails the COPY destination explains, or at two segments. R60: image.workdir is read by workdirOf but prescan's containers.mjs never emits it; have prescan emit the Dockerfile WORKDIR on its image rows, or drop the branch. R63: the callsOnly decision reaches extract through a WeakMap keyed on the read function; pass it explicitly from prescan.mjs to extract.\\\"\",\"session\":\"b628dd80-f9b2-4c6d-ae61-a10ab074e0c7\"}"
+            },
+            {
+              "at": "2026-12-19T01:27:03Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-19T01:16:00Z over round {\"at\":\"2026-12-19T01:26:09Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-19T01:27:39Z",
+              "text": "reviewer session 525306ef-dfd4-4d7d-813e-e45d666ed5bb round 0: total_cost_usd=0.17308880000000001 (from its own result; stream P23.38-n05.reviewer.20261219T012705Z.58964.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-19T01:28:00Z",
+              "text": "drive mark: undeclared for the start of 2026-12-19T01:16:00Z: {\"answer\":\"widen\",\"asked\":\"commit\",\"paths\":[\"tests/prescan-containers.test.mjs\"]}"
+            },
+            {
+              "at": "2026-12-19T01:28:04Z",
+              "text": "drive mark: undeclared for the start of 2026-12-19T01:16:00Z: false"
+            },
+            {
+              "at": "2026-12-19T01:28:07Z",
+              "text": "files widened by tests/prescan-containers.test.mjs: changed during the attempt and measured by its gate, widened by the answer"
+            },
+            {
+              "at": "2026-12-19T01:28:08Z",
+              "text": "drive mark: scopeAccepted for the start of 2026-12-19T01:16:00Z: {\"scope\":[\"scripts/lib/prescan/containers.mjs\",\"scripts/lib/prescan/ts-frontend.mjs\",\"scripts/merge.mjs\",\"scripts/prescan.mjs\",\"tests/merge.test.mjs\",\"tests/prescan-containers.test.mjs\",\"tests/prescan-http.test.mjs\"],\"why\":\"changed during the attempt and measured by its gate, widened by the answer\"}"
+            },
+            {
+              "at": "2026-12-19T01:32:38Z",
+              "text": "drive mark: measured for the start of 2026-12-19T01:16:00Z: \"2026-12-19T01:32:35Z.066e73:sha256-72d3069886afafb4e590736c3833158f\""
+            },
+            {
+              "at": "2026-12-19T01:32:41Z",
+              "text": "drive mark: measured for the start of 2026-12-19T01:16:00Z: \"2026-12-19T01:32:39Z.4b09d7:sha256-eb9b3f58a9f0d0cd73de7327c89f6be2\""
             }
           ],
           "fixes": [
             "P23-R60",
             "P23-R61",
             "P23-R63"
-          ]
+          ],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.38-n05.20261219T011600Z.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-19T01:16:03Z"
+              },
+              {
+                "basis": "durationMs in session record P23.38-n05.20261219T011600Z.0.jsonl",
+                "kind": "writer",
+                "ms": 336602,
+                "round": 1,
+                "startedAt": "2026-12-19T01:16:04Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-19T01:21:46Z",
+                "ms": 525,
+                "basis": "selectionMs in run 2026-12-19T01:26:00Z.4b9d1a's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-19T01:26:00Z.4b9d1a"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-19T01:21:47Z",
+                "ms": 253070,
+                "basis": "durationMs in run 2026-12-19T01:26:00Z.4b9d1a's record (run-test-gate --record)",
+                "runId": "2026-12-19T01:26:00Z.4b9d1a"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> start of run 2026-12-19T01:26:00Z.4b9d1a",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-19T01:21:46Z"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.38-n05.20261219T011600Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-19T01:26:13Z"
+              },
+              {
+                "basis": "durationMs in session record P23.38-n05.20261219T011600Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 31165,
+                "round": 1,
+                "startedAt": "2026-12-19T01:26:14Z"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.38-n05.20261219T011600Z.reviewer.1.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-19T01:27:04Z"
+              },
+              {
+                "basis": "durationMs in session record P23.38-n05.20261219T011600Z.reviewer.1.jsonl",
+                "kind": "reviewer",
+                "ms": 30569,
+                "round": 2,
+                "startedAt": "2026-12-19T01:27:05Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-19T01:28:25Z",
+                "ms": 405,
+                "basis": "selectionMs in run 2026-12-19T01:32:35Z.066e73's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-19T01:32:35Z.066e73"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-19T01:28:26Z",
+                "ms": 248985,
+                "basis": "durationMs in run 2026-12-19T01:32:35Z.066e73's record (run-test-gate --record)",
+                "runId": "2026-12-19T01:32:35Z.066e73"
+              }
+            ],
+            "firstStartedAt": "2026-12-19T01:16:00Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-19T01:16:00Z",
+            "dirtyPaths": 2,
+            "record": "57c671f582f0b566a2c7d5c8b043d5a3"
+          },
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261219T011600Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "b03803a7-dcd7-42ca-8535-d81bf1dfb052",
+              "record": ".claude/state/sessions/drive/P23.38-n05.20261219T011600Z.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.4400159,
+              "stream": ".claude/state/sessions/P23.38-n05.writer.20261219T011604Z.24038.jsonl",
+              "head": "7eb86f722d9fea41958a1f756160c94a25308986",
+              "startedAt": "2026-12-19T01:16:04Z",
+              "ms": 336602
+            },
+            {
+              "role": "reviewer",
+              "start": "20261219T011600Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "b628dd80-f9b2-4c6d-ae61-a10ab074e0c7",
+              "record": ".claude/state/sessions/drive/P23.38-n05.20261219T011600Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.18409689999999998,
+              "stream": ".claude/state/sessions/P23.38-n05.reviewer.20261219T012614Z.58262.jsonl",
+              "head": "7eb86f722d9fea41958a1f756160c94a25308986",
+              "startedAt": "2026-12-19T01:26:14Z",
+              "ms": 31165
+            },
+            {
+              "role": "reviewer",
+              "start": "20261219T011600Z",
+              "seq": 1,
+              "round": 0,
+              "sessionId": "525306ef-dfd4-4d7d-813e-e45d666ed5bb",
+              "record": ".claude/state/sessions/drive/P23.38-n05.20261219T011600Z.reviewer.1.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.17308880000000001,
+              "stream": ".claude/state/sessions/P23.38-n05.reviewer.20261219T012705Z.58964.jsonl",
+              "head": "7eb86f722d9fea41958a1f756160c94a25308986",
+              "startedAt": "2026-12-19T01:27:05Z",
+              "ms": 30569
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-19T01:32:39Z.4b09d7",
+            "status": "passed",
+            "durationMs": 180,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no command ran, so nothing here counted a check",
+              "treeMutated": null,
+              "treeBasis": "no command ran, so the tree was not bracketed",
+              "coverage": null,
+              "coverageBasis": "no command ran, so no runner named a path here; the run named above is where that question was asked"
+            },
+            "banners": [],
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:088cc9e0d5eea3d357998f855fa7797948593226c428607e207b2089ad3a4ae3",
+            "verdictSource": "reused",
+            "reusedFrom": {
+              "runId": "2026-12-19T01:32:35Z.066e73",
+              "ts": "2026-12-19T01:32:35Z",
+              "status": "passed"
+            },
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+            "selectionMs": 1,
+            "at": "2026-12-19T01:32:39Z",
+            "machine": "this run had the machine to itself",
+            "repeatedRun": {
+              "runId": "2026-12-19T01:32:35Z.066e73",
+              "startedAt": "2026-12-19T01:28:26Z",
+              "durationMs": 248985,
+              "selectionMs": 405,
+              "status": "passed",
+              "failed": [],
+              "reuseKey": "1:sha256:088cc9e0d5eea3d357998f855fa7797948593226c428607e207b2089ad3a4ae3",
+              "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+              "gateSource": "task",
+              "banners": [],
+              "machine": "this run had the machine to itself",
+              "launch": "2026-12-19T01:28:10Z-a5c1ddfb",
+              "gateReach": {
+                "gaps": [
+                  {
+                    "path": "scripts/merge.mjs",
+                    "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                    "suites": [
+                      "tests/fixtures/e2e/fragments/books.json",
+                      "tests/fixtures/e2e/fragments/express.json",
+                      "tests/fixtures/e2e/fragments/queues.json",
+                      "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                      "tests/fixtures/e2e/pipeline/fragments/root.json",
+                      "tests/fixtures/e2e/pipeline/fragments/src.json",
+                      "tests/fixtures/e2e/synth.json",
+                      "tests/fixtures/e2e/update/books.json"
+                    ]
+                  },
+                  {
+                    "path": "tests/merge.test.mjs",
+                    "why": "the affected-test derivation cannot say which suite reaches it",
+                    "suites": [],
+                    "cause": "unrecognised: no arm reads tests/merge.test.mjs - no related listing answered for it, and it is not Python,  [truncated]"
+                  },
+                  {
+                    "path": "scripts/lib/prescan/ts-frontend.mjs",
+                    "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                    "suites": [
+                      "tests/fixtures/e2e/fragments/books.json",
+                      "tests/fixtures/e2e/fragments/express.json",
+                      "tests/fixtures/e2e/fragments/queues.json",
+                      "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                      "tests/fixtures/e2e/pipeline/fragments/root.json",
+                      "tests/fixtures/e2e/pipeline/fragments/src.json",
+                      "tests/fixtures/e2e/synth.json",
+                      "tests/fixtures/e2e/update/books.json"
+                    ]
+                  },
+                  {
+                    "path": "scripts/prescan.mjs",
+                    "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                    "suites": [
+                      "tests/fixtures/e2e/fragments/books.json",
+                      "tests/fixtures/e2e/fragments/express.json",
+                      "tests/fixtures/e2e/fragments/queues.json",
+                      "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                      "tests/fixtures/e2e/pipeline/fragments/root.json",
+                      "tests/fixtures/e2e/pipeline/fragments/src.json",
+                      "tests/fixtures/e2e/synth.json",
+                      "tests/fixtures/e2e/update/books.json"
+                    ]
+                  },
+                  {
+                    "path": "scripts/lib/prescan/containers.mjs",
+                    "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                    "suites": [
+                      "tests/fixtures/e2e/fragments/books.json",
+                      "tests/fixtures/e2e/fragments/express.json",
+                      "tests/fixtures/e2e/fragments/queues.json",
+                      "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                      "tests/fixtures/e2e/pipeline/fragments/root.json",
+                      "tests/fixtures/e2e/pipeline/fragments/src.json",
+                      "tests/fixtures/e2e/synth.json",
+                      "tests/fixtures/e2e/update/books.json"
+                    ]
+                  },
+                  {
+                    "path": "tests/prescan-http.test.mjs",
+                    "why": "the affected-test derivation cannot say which suite reaches it",
+                    "suites": [],
+                    "cause": "unrecognised: no arm reads tests/prescan-http.test.mjs - no related listing answered for it, and it is not P [truncated]"
+                  },
+                  {
+                    "path": "tests/prescan-containers.test.mjs",
+                    "why": "the affected-test derivation cannot say which suite reaches it",
+                    "suites": [],
+                    "cause": "unrecognised: no arm reads tests/prescan-containers.test.mjs - no related listing answered for it, and it is [truncated]"
+                  }
+                ]
+              },
+              "observations": {
+                "ranTotal": null,
+                "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+                "treeMutated": [],
+                "treeBasis": "git described the tree before and after",
+                "coverage": [
+                  "scripts/merge.mjs"
+                ],
+                "coverageBasis": "the runner named 167 path(s); the work under test declares 7 file(s); 2 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 157 more; declared but not named by the run: scripts/lib/prescan/containers.mjs, scripts/lib/prescan/ts-frontend.mjs, scripts/prescan.mjs, tests/merge.test.mjs, tests/prescan-containers.test.mjs and 1 more; breadth: the run named 17 suite path(s) and this task declares 7 file(s), and 17 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/bench/layout.bench.mjs, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json and 12 more) - this gate asks more than the task changed; that is reported, not refused"
+              },
+              "recorderHeld": true,
+              "via": "cli",
+              "attempt": 1,
+              "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+              "at": "2026-12-19T01:32:35Z",
+              "testedState": {
+                "head": "7eb86f7",
+                "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+                "scopeDigest": "sha256:158dd08d3a5309e23479afeb9875101b38806db88b5b0534e5ce31fd32943991",
+                "scopeBasis": "7 declared file(s); 7 read, 0 missing",
+                "scopeListDigest": "sha256:62c93bd7b0b07f849e9d7148907de7729bca43851645a9d0839bb80aa7591b02",
+                "dirtyDigest": "sha256:83b90ca92ad170de52ba02a71c743c411ca1532cd15b3379aa28b0a9e96de552",
+                "dirtyBasis": "git described the tree before the run; 9 dirty path(s)"
+              },
+              "steps": [
+                {
+                  "name": "test",
+                  "exit": 0,
+                  "ran": null,
+                  "measured": "not-knowable",
+                  "durationMs": 248912,
+                  "suiteReader": "none",
+                  "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+                }
+              ]
+            },
+            "sharedWithRepeated": [
+              "gateReach",
+              "steps"
+            ],
+            "replacedLaunches": [
+              {
+                "runId": "2026-12-19T01:32:35Z.066e73",
+                "launch": "2026-12-19T01:28:10Z-a5c1ddfb",
+                "status": "passed",
+                "at": "2026-12-19T01:32:35Z"
+              },
+              {
+                "runId": "2026-12-19T01:26:00Z.4b9d1a",
+                "launch": "2026-12-19T01:21:46Z-050e07ce",
+                "status": "passed",
+                "at": "2026-12-19T01:26:00Z"
+              }
+            ]
+          },
+          "testEvidence": {
+            "runId": "2026-12-19T01:32:39Z.4b09d7",
+            "status": "passed",
+            "at": "2026-12-19T01:32:39Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-19T01:16:00Z",
+            "round": 2,
+            "at": "2026-12-19T01:32:44Z",
+            "scopeDigest": "sha256:158dd08d3a5309e23479afeb9875101b38806db88b5b0534e5ce31fd32943991",
+            "scope": [
+              "scripts/merge.mjs",
+              "tests/merge.test.mjs",
+              "scripts/lib/prescan/ts-frontend.mjs",
+              "scripts/prescan.mjs",
+              "scripts/lib/prescan/containers.mjs",
+              "tests/prescan-http.test.mjs",
+              "tests/prescan-containers.test.mjs"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches scripts/lib/prescan/containers.mjs, scripts/lib/prescan/ts-frontend.mjs, scripts/merge.mjs, scripts/prescan.mjs, tests/merge.test.mjs, tests/prescan-containers.test.mjs, tests/prescan-http.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P23.38-n05 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [
+                "tests/merge.test.mjs: a Dockerfile entry point whose bare file name matches an unrelated root node binds no service to it",
+                "tests/prescan-http.test.mjs: extract takes the callsOnly decision as an argument, and a detect on one file set followed by extract on another uses the decision it is given"
+              ],
+              "redFirst": {
+                "at": "2026-12-19T01:26:08Z",
+                "basis": "tests/merge.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths; tests/prescan-http.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+                "head": "7eb86f722d9fea41958a1f756160c94a25308986",
+                "status": "could-not-prove"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:9c03875b74ecb2fbc854d943c4793331d5a98b5a3bb59fcf733c86ea816a3105\",\"dirtyDigest\":\"sha256:e7af02b26ab29336bb5a198f40d1560f94e06ddaf0c3070bcfea48e8ca63398a\",\"dirtyPaths\":{\"scripts/lib/prescan/containers.mjs\":\"d138feb22faffa2e\",\"scripts/lib/prescan/ts-frontend.mjs\":\"80a48cf386202e85\",\"scripts/merge.mjs\":\"deb6833a7a3f1aea\",\"scripts/prescan.mjs\":\"6f471d1612977eb8\",\"tests/merge.test.mjs\":\"bba5936758d46e3c\",\"tests/prescan-containers.test.mjs\":\"bc71b37ee1bba76b\",\"tests/prescan-http.test.mjs\":\"647b6da43298908b\"},\"head\":\"7eb86f7\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/lib/prescan/containers.mjs\",\"scripts/lib/prescan/ts-frontend.mjs\",\"scripts/merge.mjs\",\"scripts/prescan.mjs\",\"tests/merge.test.mjs\",\"tests/prescan-http.test.mjs\"],\"scopeDigest\":\"sha256:a0c49f9817769b0b85bcffa46c516cd1530827f944f87668be4d1eba12bc22bc\",\"v\":2}",
+              "writerClaim": "All three changes are in, and the tests I ran pass. I did not run the full phase gate, which the drive runs itself.\n\nI ran `tests/merge.test.mjs`, `tests/prescan-http.test.mjs`, `tests/prescan-containers.test.mjs`, `tests/prescan-ts-frontend.test.mjs` and `tests/prescan.test.mjs`. Then I ran golden, pipeline, prescan-pipelines, prescan-data-platform, prescan-iac and e2e: 114 of 114 passed.\n\n- **R61, merge:** `entryPaths` in `scripts/merge.mjs` now keeps the full container path and any shorter tail of at least two segments. A bare file name like `server.ts` no longer binds a service to an unrelated root node.\n- **R60, prescan:** `scripts/lib/prescan/containers.mjs` now puts `workdir` on each Dockerfile row. It is the absolute WORKDIR of the final stage: relative ones join the one before it, a stage inherits its parent's, and it is null when there is none or it uses a `$` variable.\n  - `workdirOf` in merge uses that value. When the row has the key but it is null, merge no longer re-reads the Dockerfile. Older extracts without the key still use the reader fallback.\n- **R63, prescan:** `scripts/prescan.mjs` now calls `p.extract(inv.files, inv.read, { detected: detected.includes(p) })`. The WeakMap in `scripts/lib/prescan/ts-frontend.mjs` is gone, and `detect` is stateless. A bare `extract` with no decision still derives it from the repo's code files.\n\nOne edit went outside the declared files. `tests/prescan-containers.test.mjs` (ct2) deep-equals the Dockerfile rows, so I added the new `workdir` values there (`/srv` and `/app`).\n\nFindings, none logged in the manifest yet:\n1. `skills/architecture-map/references/stack-containers.md` should say that `dockerfiles` rows now carry `workdir`. The bash write guard blocked my edit because it is outside this task's scope, so I reverted it. It needs its own cosmetic fix task or a scope widening, and has no bug id yet.\n2. A relative entry point is still tried as written under the build context, for example `server.ts` at the context root. I left it because the author wrote that path. The COPY-destination part of R61 is not implemented; only the two-segment floor is.\n\nEach dependant below is \"still correct\" unless it says otherwise:\n- `scripts/prescan.mjs` (and `scripts/pipeline.mjs`, `tests/pipeline.test.mjs`, `tests/merge.test.mjs`): changed, only in what `extract` receives. Other plug-ins ignore the new third argument, and the pipeline tests passed. The header comment now documents it.\n- `docs/architecture/architecture.model.json`, `archmap.html`, `architecture.files.json`: still correct, as these are generated descriptions of the repo and the same paths exist.\n- `skills/architecture-map/references/discovery-generic.md`: still correct, because its entrypoint prose doesn't touch the changed code.\n- `scripts/lib/prescan/containers.mjs`: changed. Its rows gain `workdir`, and `data-platform.mjs`, `pipelines.mjs` and `stacks/containers.mjs` keep passing in their tests.\n- `skills/architecture-map/references/stack-containers.md`: now incomplete, as in finding 1.\n- `tests/prescan-containers.test.mjs`: changed, ct2 updated.\n- `scripts/merge.mjs`: changed, as in R61 and R60 above. `tests/golden.test.mjs` and the pipeline tests are green, and `assets/viewer/viewer.js` and the evals README don't depend on entry-point resolution.\n- `tests/merge.test.mjs`: m57p and m57q still hold, and I added m57p2.\n- `docs/roadmap.md`, `tests/e2e.test.mjs`: still correct.\n- `scripts/lib/prescan/ts-frontend.mjs`: changed. `detect` is stateless, and `stacks/ts-frontend.mjs` just re-exports it. The reference doc and the ts-web fixture README describe behaviour that is unchanged, and `tests/prescan-ts-frontend.test.mjs` passes.\n- `tests/prescan-http.test.mjs`: no tracked file names it. I added ph5.\n\n{\"1\": {\"delivered\": true, \"file\": \"tests/merge.test.mjs\", \"line\": 4008}, \"2\": {\"delivered\": true, \"file\": \"tests/prescan-http.test.mjs\", \"line\": 178}}",
+              "diffPaths": [
+                "scripts/lib/prescan/containers.mjs",
+                "scripts/lib/prescan/ts-frontend.mjs",
+                "scripts/merge.mjs",
+                "scripts/prescan.mjs",
+                "tests/merge.test.mjs",
+                "tests/prescan-containers.test.mjs",
+                "tests/prescan-http.test.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [
+                "tests/merge.test.mjs: a Dockerfile entry point whose bare file name matches an unrelated root node binds no service to it - no case id bound (`casesAdded[0]` is absent or not an id)",
+                "tests/prescan-http.test.mjs: extract takes the callsOnly decision as an argument, and a detect on one file set followed by extract on another uses the decision it is given - no case id bound (`casesAdded[1]` is absent or not an id)"
+              ],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps",
+              "reboundByDrive": {
+                "act": "widen: the declared files grew by tests/prescan-containers.test.mjs after the writer's claim was filed",
+                "by": "drive-phase.py",
+                "at": "2026-12-19T01:32:43Z",
+                "head": "7eb86f722d9fea41958a1f756160c94a25308986",
+                "from": "sha256:a0c49f9817769b0b85bcffa46c516cd1530827f944f87668be4d1eba12bc22bc",
+                "round": 1,
+                "why": "the drive moved the declared-work digest, not the writer: the files the claim was filed over still hash to its digest in the tree the writer wrote"
+              }
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-19T01:16:00Z",
+            "at": "2026-12-19T01:27:40Z",
+            "return": {
+              "findings": [
+                {
+                  "id": 1,
+                  "severity": "low",
+                  "file": "scripts/merge.mjs:852",
+                  "issue": "The new `if ('workdir' in image) return null;` branch is unreachable on the real path. prescan.mjs:348 builds each platform row with `compact`, which drops null values, so a Dockerfile with no WORKDIR or a `$` WORKDIR reaches merge with no `workdir` key. Merge then falls back to the reader. The claim says merge no longer re-reads the Dockerfile when the key is present but null. That holds only for hand-built fixtures, never for prescan output. The test at tests/merge.test.mjs:4008 also never goes through prescan. For a `WORKDIR $APP` Dockerfile, prescan correctly emits null, but the reader fallback's regex `[^\\s\"']+` takes `$APP` as a literal directory and joins it to `/$APP`. That wrong path is not matched against any repo node, so the effect is small.",
+                  "resolution": "Either keep null in the platform row for `workdir`, or have workdirOf skip a `$` value in the fallback. Add a case that runs prescan output (compacted) through merge."
+                },
+                {
+                  "id": 2,
+                  "severity": "low",
+                  "file": "skills/architecture-map/references/stack-containers.md",
+                  "issue": "The dockerfiles row now carries `workdir`, but the reference doc was not updated. The executor reported this as finding 1 and said it has no bug id. Under the findings rule, a finding with no id is not done. This is cosmetic, so it belongs in the phase's cleanup task.",
+                  "resolution": "Log it, add it to the phase's cosmetic cleanup task, and add `workdir` to the dockerfiles row description."
+                },
+                {
+                  "id": 3,
+                  "severity": "low",
+                  "file": "tests/prescan-containers.test.mjs:80-89",
+                  "issue": "The diff edits ct2, which deep-equals the Dockerfile rows, to add `workdir`. That file is not in `tests.add` or the declared scope, and the stamp scope omits it. The edit is needed, but the filed `testsAdded` and stamp scope do not cover it. No test exercises the new WORKDIR logic in containers.mjs (relative WORKDIR joins, inheritance from a parent stage, `$` giving null) beyond the two ct2 values.",
+                  "resolution": "Add containers cases for a relative WORKDIR, a stage that inherits its parent's WORKDIR, and a `$` WORKDIR. Declare the file in the task scope."
+                }
+              ],
+              "preExisting": [],
+              "intent": {
+                "answer": "matches",
+                "note": "R61 asks: \"stop at tails the COPY destination explains, or at two segments\". The diff takes the second option: `.filter((_, i) => i === 0 || parts.length - i >= 2)` in entryPaths. I traced both cases in the new test. `/app/server.ts` gives only `app/server.ts`, so a root `server.ts` node is not bound. `/app/src/server.ts` still gives `src/server.ts`, so a related node still binds. A relative entry such as `server.ts` is still tried as written under the build context. That is the author's own path, and the executor disclosed it. The COPY-destination option is not implemented, which the task allows. R60 asks: \"have prescan emit the Dockerfile WORKDIR on its image rows, or drop the branch\". The diff emits it. containers.mjs adds `workdir`, taken from the final stage. Relative values join the earlier one, a stage inherits its parent's, and the value is null for none or a `$`. Merge uses it. The claim that merge does not re-read the Dockerfile when the key is null is wrong for the real pipeline, because `compact` drops null (finding 1). The outcome is still correct, because merge falls back to the reader. R63 asks: \"pass it explicitly from prescan.mjs to extract\". The diff does this. prescan.mjs:187 calls `p.extract(inv.files, inv.read, { detected: detected.includes(p) })`. The WeakMap is gone and `detect` is stateless. A bare extract still derives the decision from `repoStackFiles`. No other plug-in under scripts/ reads a third argument. The dependants hold: pipeline.mjs and the other plug-ins are unchanged in contract. The only unrecorded gap is the stack-containers.md doc, finding 2.",
+                "missing": [],
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "The executor's recorded `could-not-prove` holds. Its basis, verbatim: \"no command to run it is given - no declared command names it, and none is a single command known to take suite paths\". I did not run either test. By reading, m57p2 would fail on the old code, because the bare `server.ts` tail would bind the service to `root-server` and leave only that node. ph5 would also fail on the old code, because the old extract ignored its third argument, so `{detected: true}` would still give zero routes. Neither was seen red.",
+                "inheritedTests": "none-found",
+                "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, which runs the whole project, so the bounded question is not asked. By reading, the tests on the changed path that I opened (m57p and m57q in tests/merge.test.mjs, ct2 in tests/prescan-containers.test.mjs, ph1-ph4 in tests/prescan-http.test.mjs) assert on the behaviour they name. I found no swallowing try, empty filter or does-not-raise case."
+              },
+              "verdict": "findings",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-19T01:16:00Z",
+                "round": 1,
+                "tag": "2026-12-19T01:16:00Z round 1 sha256:ed72cd05b731f225f6e782778cfa1b976f9cb6fb57ca4463fd7e86f4e00e5df1",
+                "returnDigest": "sha256:968362811c050373dc9f977231d8376fa847ae7fe08148be88c68757b02a0b23"
+              }
+            }
+          }
         },
         {
           "id": "P23.39-n05",
@@ -59662,18 +60178,20 @@
       "startedAt": "2026-12-18T13:10:39Z",
       "drive": {
         "stop": {
-          "at": "2026-12-19T01:00:06Z",
-          "decision": "review-answer",
-          "subject": "P23.36-n05",
-          "basis": "intent diverges",
+          "at": "2026-12-19T01:27:45Z",
+          "decision": "undeclared-change",
+          "subject": "P23.38-n05",
+          "basis": "tests/prescan-containers.test.mjs (changed during the attempt in the tree its green gate measured; the commit would carry its declared files alone)",
           "options": [
-            "continue"
+            "widen",
+            "discard",
+            "block"
           ]
         },
         "answer": {
-          "word": "continue",
-          "reason": "Nastavi + mali popravak (Preporuka)",
-          "at": "2026-12-19T01:08:25Z"
+          "word": "widen",
+          "reason": "tests/prescan-containers.test.mjs pins the Dockerfile rows prescan emits; the task has prescan emit the WORKDIR (R60), so ct2's expected rows gain the workdir field. A consequence of the task, not scope creep.",
+          "at": "2026-12-19T01:27:58Z"
         },
         "signOff": {
           "continued": [
@@ -61940,7 +62458,8 @@
     ],
     "tests/prescan-containers.test.mjs": [
       "P13.1",
-      "P13.19-exy"
+      "P13.19-exy",
+      "P23.38-n05"
     ],
     "scripts/lib/prescan/pipelines.mjs": [
       "P13.2"

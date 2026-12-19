@@ -8,10 +8,11 @@
 // `image` and `build` are as written (a build context and its Dockerfile are made repo-relative against the compose file,
 // unless they hold a ${variable} or a URL); `envKeys` are the NAMES of the environment entries and of the keys in the
 // env_file files the repo holds, never a value. A Dockerfile (Dockerfile, Dockerfile.*, *.Dockerfile) gives one `dockerfile`
-// per file: { base, stages, ports: [{port, protocol}], command, entrypoint, evidence } read from the FINAL stage (a stage
+// per file: { base, stages, ports: [{port, protocol}], command, entrypoint, workdir, evidence } read from the FINAL stage (a stage
 // that starts FROM an earlier stage inherits its exposed ports, entrypoint and cmd, as the image does). `base` is the
 // image of the final stage as written (an ARG stays `${NAME}`), `command` the ENTRYPOINT then CMD words, `entrypoint` the
-// file that command runs (a script or an interpreter's first file argument), else null.
+// file that command runs (a script or an interpreter's first file argument), else null; `workdir` the absolute WORKDIR the
+// final stage ends in (relative ones joined to the one before, a stage inheriting its parent's), null with none or a ${variable}.
 // Every item carries evidence: [{path, lines}] ("12" or "12-14": the service block, or the final stage). Items are sorted by
 // path then line; each kind has a ceiling (MAX_ITEMS: the extract is the full record), and what it drops is counted in
 // `truncated`. A recognised shape whose value cannot be resolved statically (a service that is a YAML alias or holds a
@@ -476,6 +477,7 @@ function extractDockerfile(path, text, acc) {
         ports: parent ? parent.ports.slice() : [],
         entrypoint: parent ? parent.entrypoint : null,
         cmd: parent ? parent.cmd : null,
+        workdir: parent ? parent.workdir : null,
         start: ins.start,
         end: ins.end,
       };
@@ -493,6 +495,9 @@ function extractDockerfile(path, text, acc) {
       cur.cmd = null; // a new ENTRYPOINT clears the CMD
     } else if (ins.keyword === 'CMD') {
       cur.cmd = commandOf(ins.args);
+    } else if (ins.keyword === 'WORKDIR') {
+      const dir = shellWords(ins.args)[0]?.replace(/^["']|["']$/g, '');
+      if (dir && !dir.includes('$')) cur.workdir = posix.normalize(dir.startsWith('/') || cur.workdir === null ? posix.join('/', dir) : posix.join(cur.workdir, dir));
     }
   }
   if (!stages.length) {
@@ -507,6 +512,7 @@ function extractDockerfile(path, text, acc) {
     ports: last.ports.slice(0, MAX_NESTED),
     command: tokens.length ? clip(tokens.join(' ')) : null,
     entrypoint: entryFile(tokens),
+    workdir: last.workdir === null ? null : clip(last.workdir),
     evidence: [{ path, lines: range(last.start, last.end) }],
   });
 }

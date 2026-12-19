@@ -77,6 +77,7 @@ test('ct2 Dockerfiles: base image, exposed ports and the entrypoint file of the 
       ports: [{ port: '8000', protocol: 'tcp' }, { port: '8443', protocol: 'tcp' }],
       command: './docker-entrypoint.sh uvicorn app.main:app --host 0.0.0.0',
       entrypoint: 'docker-entrypoint.sh',
+      workdir: '/srv',
       evidence: ev('api/Dockerfile', '1-8'),
     },
     {
@@ -85,6 +86,7 @@ test('ct2 Dockerfiles: base image, exposed ports and the entrypoint file of the 
       ports: [{ port: '3000', protocol: 'tcp' }],
       command: 'node server.js',
       entrypoint: 'server.js',
+      workdir: '/app',
       evidence: ev('web/Dockerfile', '7-12'),
     },
   ]);

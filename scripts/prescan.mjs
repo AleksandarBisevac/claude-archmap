@@ -27,7 +27,7 @@
 // entities, relations and queue edges are made by script. The orchestrating session never holds or cuts JSON.
 // Files come from `git ls-files -co --exclude-standard`; DB files are only listed, never opened.
 // Stack extractors are plug-ins in scripts/lib/prescan/stacks/*.mjs (default export: one extractor
-// or an array), each { id, detect(inventory) -> bool, scans?(inventory) -> bool, coveredBy?, extract(files, read) -> fragment }.
+// or an array), each { id, detect(inventory) -> bool, scans?(inventory) -> bool, coveredBy?, extract(files, read, { detected }) -> fragment }; `detected` is whether the plug-in's own `detect` fired.
 // `detect` names the stack; `scans` runs the extractor without naming it (the node scanners run on any repo that
 // holds .ts or .js code, whatever an area's stack label says; the sql scanner runs on any repo that holds a .sql file,
 // unless the plug-in named by its `coveredBy` (python, which reads .sql files itself) runs).
@@ -184,7 +184,7 @@ export async function prescan(repoDir, { scope = '', extractors } = {}) {
   const extracts = { generic };
   for (const p of active) {
     try {
-      extracts[p.id] = await p.extract(inv.files, inv.read);
+      extracts[p.id] = await p.extract(inv.files, inv.read, { detected: detected.includes(p) });
     } catch (e) {
       extracts[p.id] = { error: String(e?.message ?? e) };
     }

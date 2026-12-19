@@ -4005,6 +4005,22 @@ test('m57p a Dockerfile entry point under its WORKDIR or its build context match
   assert.deepEqual(ids(slices({ entrypoint: '/opt/other/server.ts', workdir: '/opt/other' })).sort(), ['api', 'api-server']);
 });
 
+test('m57p2 a Dockerfile entry point whose bare file name matches an unrelated root node binds no service to it', () => {
+  const extracts = [{
+    area: 'root',
+    images: [{ base: 'node:22-alpine', stages: 1, ports: [], command: 'node /app/server.ts', entrypoint: '/app/server.ts', workdir: '/app', file: 'Dockerfile', line: 2, lines: '2-10' }],
+    services: [{ name: 'api', build: { context: '.', dockerfile: 'Dockerfile' }, ports: [], volumes: [], dependsOn: [], envKeys: [], file: 'docker-compose.yml', line: 3, lines: '3-6' }],
+  }];
+  // an app node at the repo root that happens to be named server.ts: the tail `server.ts` of /app/server.ts is no evidence of it
+  const unrelated = frag('root', { coverage: ['*'], nodes: [node('root-server', { kind: 'app', paths: ['server.ts'], evidence: ev('server.ts', '1-20') })] });
+  const { model } = merge({ fragments: [unrelated], extracts, meta: META });
+  assert.deepEqual(model.nodes.map((n) => n.id).sort(), ['api', 'root-server'], 'the service is made, not bound to the root node');
+  // the tail with two segments still binds: /app/src/server.ts is src/server.ts in the repo
+  const related = frag('root', { coverage: ['*'], nodes: [node('src-server', { kind: 'app', paths: ['src/**'], evidence: ev('src/server.ts', '1-20') })] });
+  const bound = merge({ fragments: [related], extracts: [{ ...extracts[0], images: [{ ...extracts[0].images[0], entrypoint: '/app/src/server.ts' }] }], meta: META }).model;
+  assert.deepEqual(bound.nodes.map((n) => n.id), ['src-server']);
+});
+
 test('m57q the WORKDIR of the Dockerfile read at the commit resolves the entry point', async () => {
   const dir = tmp();
   mkdirSync(join(dir, 'src', 'api'), { recursive: true });

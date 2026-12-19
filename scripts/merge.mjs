@@ -846,8 +846,10 @@ function makePlatformNodes({ nodes, slices, zoneId, reader = null }) {
   // The entry point is a path in the image: relative to the WORKDIR of the final stage (the image's root without one),
   // and the files of the image come from the build context. It is resolved to the repo paths it can be: the container
   // path, then each shorter tail of it (the part of the path the COPY put the context at is dropped), under the context.
+  // A tail keeps two segments at least: a bare file name would bind the service to an unrelated node at the repo root.
   const workdirOf = (image) => {
     if (typeof image.workdir === 'string' && image.workdir.startsWith('/')) return posix.normalize(image.workdir);
+    if ('workdir' in image) return null; // prescan read the Dockerfile and found no WORKDIR in the final stage
     const text = reader === null ? null : reader.text(image.file);
     const [, a, b = a] = /^(\d+)(?:-(\d+))?$/.exec(String(image.lines)) ?? [];
     if (text === null || a === undefined) return null;
@@ -862,7 +864,7 @@ function makePlatformNodes({ nodes, slices, zoneId, reader = null }) {
     const container = entry.startsWith('/') ? posix.normalize(entry) : posix.join(workdirOf(image) ?? '/', entry);
     const parts = container.split('/').filter(Boolean);
     const under = context ? `${context}/` : '';
-    const out = parts.map((_, i) => under + parts.slice(i).join('/'));
+    const out = parts.map((_, i) => under + parts.slice(i).join('/')).filter((_, i) => i === 0 || parts.length - i >= 2);
     return [...new Set(entry.startsWith('/') || entry.startsWith('./') || entry.startsWith('../') ? out : [under + posix.normalize(entry), ...out])];
   };
   const runsApp = (s) => {

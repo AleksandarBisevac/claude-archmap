@@ -161,3 +161,24 @@ test('ph4 a frontend file the stack detection leaves out (under a top-level dot-
   assert.deepEqual(alone.routes, []);
   assert.equal(alone.apiCalls.length, 1);
 });
+
+test('ph5 extract takes the fetch-calls-only decision as an argument: a detect on one file set then an extract on another uses the decision it is given', () => {
+  const ui = '.claude/ui/App.tsx';
+  const uiSrc = [
+    "import { Route, Routes } from 'react-router-dom';",
+    'export const App = () => <Routes><Route path="/panel" element={<div />} /></Routes>;',
+    '',
+  ].join('\n');
+  const svc = "export const ping = () => fetch('https://mail.example.invalid/v1/ping');\n";
+  const src = { [ui]: uiSrc, 'svc/notify.js': svc };
+  const read = (p) => src[p] ?? null;
+  const files = Object.keys(src);
+  // a detect on a file set that holds a frontend, then an extract on another set with the same read: the detect leaves no state behind
+  assert.equal(tsPlugin.detect({ files: ['src/App.tsx', 'package.json'], read: () => 'react-router-dom' }), true);
+  assert.equal(tsPlugin.extract(files, read, { detected: false }).routes.length, 0, 'detected false: calls only');
+  assert.equal(tsPlugin.extract(files, read, { detected: false }).apiCalls.length, 1);
+  assert.ok(tsPlugin.extract(files, read, { detected: true }).routes.length > 0, 'detected true: the frontend extract, whatever the files say');
+  // the other order: a detect that said false, an extract that is told true
+  assert.equal(tsPlugin.detect({ files: ['svc/notify.js'], read }), false);
+  assert.ok(tsPlugin.extract(files, read, { detected: true }).routes.length > 0);
+});
