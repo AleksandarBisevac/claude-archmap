@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync, rmSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Case ids (m1, m2, ...) lead every title so the suite prints them first.
@@ -4064,6 +4064,37 @@ test('m57q2 a compacted prescan row of a Dockerfile with no WORKDIR, or a $ WORK
     assert.deepEqual(ids(older), ['api-server'], 'a row with no workdir key reads the Dockerfile at the commit');
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+// R78: an image row with no workdir key (an older extract) is resolved from the Dockerfile at the commit, and workdirOf
+// skips a WORKDIR holding $ (the variable is not known) and joins a relative one onto the absolute one before it
+test('m57q3 an older image row with no workdir key resolves a $ WORKDIR from the image root, and an absolute then a relative WORKDIR under it', () => {
+  const run = (dockerfile, entrypoint, appFile) => {
+    const dir = tmp();
+    writeFileSync(join(dir, 'Dockerfile'), dockerfile);
+    mkdirSync(dirname(join(dir, appFile)), { recursive: true });
+    writeFileSync(join(dir, appFile), Array.from({ length: 20 }, (_, i) => `// line ${i + 1}`).join('\n') + '\n');
+    for (const args of [['init', '-q'], ['add', '-A'], ['commit', '-q', '-m', 'init']]) assert.equal(git(dir, ...args).status, 0);
+    const sha = git(dir, 'rev-parse', 'HEAD').stdout.trim();
+    const extracts = [{
+      area: 'root',
+      images: [{ base: 'node:22-alpine', stages: 1, ports: [], command: `node ${entrypoint}`, entrypoint, file: 'Dockerfile', line: 1, lines: `1-${dockerfile.trimEnd().split('\n').length}` }],
+      services: [{ name: 'web', build: { context: '.', dockerfile: 'Dockerfile' }, ports: [], volumes: [], dependsOn: [], envKeys: [], file: 'docker-compose.yml', line: 3, lines: '3-6' }],
+    }];
+    assert.ok(!('workdir' in extracts[0].images[0]), 'the row has no workdir key');
+    const fragments = [frag('root', { coverage: ['*'], nodes: [node('the-app', { kind: 'app', paths: [appFile], evidence: ev(appFile, '1-20') })] })];
+    const ids = merge({ fragments, extracts, repo: dir, meta: { ...META, commit: sha } }).model.nodes.map((n) => n.id).sort();
+    rmSync(dir, { recursive: true, force: true });
+    return ids;
+  };
+  // WORKDIR $APP_HOME is skipped: ./server.ts is the image root's /server.ts, which is the app node's server.ts. Were the
+  // $ one taken as a directory, the path would be /$APP_HOME/server.ts and bind no node
+  assert.deepEqual(run('FROM node:22-alpine\nWORKDIR $APP_HOME\nCMD ["node", "./server.ts"]\n', './server.ts', 'server.ts'), ['the-app'], 'a $ WORKDIR is not a directory: the entry point resolves from the image root');
+  assert.deepEqual(run('FROM node:22-alpine\nWORKDIR ${APP_HOME}\nCMD ["node", "./server.ts"]\n', './server.ts', 'server.ts'), ['the-app'], 'the braced form is skipped too');
+  // WORKDIR /srv then a relative WORKDIR app is /srv/app (not /app), so server.ts is srv/app/server.ts in the image
+  assert.deepEqual(run('FROM node:22-alpine\nWORKDIR /srv\nWORKDIR app\nCMD ["node", "server.ts"]\n', 'server.ts', 'srv/app/server.ts'), ['the-app'], 'a relative WORKDIR is joined onto the absolute one before it');
+  // the control: the same Dockerfile does not bind a node that lives at the repo's server.ts
+  assert.deepEqual(run('FROM node:22-alpine\nWORKDIR /srv\nWORKDIR app\nCMD ["node", "server.ts"]\n', 'server.ts', 'other/server.ts'), ['the-app', 'web'], 'an unrelated node is not bound');
 });
 
 // R54: sys and performance_schema are a catalogue only on the engines that make them one
