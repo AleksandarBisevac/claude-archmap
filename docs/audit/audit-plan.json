@@ -43135,16 +43135,20 @@
             "severity": "low",
             "file": "scripts/merge.mjs:1377,2895",
             "issue": "The 'compose service node' is any joined store node that cites a compose database block. `cited` counts any overlap of a node's evidence with a block's lines. `members.find` then takes the first such node, and the survivor is first in `members`. A table-group node that cites the compose block (for example the mounted init-scripts lines) would be picked as the service. The survivor would then keep its own table-group title and role, which is the bug this task fixes. The diff has no case for it, and m57i's compose node owns no tables. The `cited` expression also copies the `block` test at lines 1337-1342 inline.",
-            "resolution": "Prefer a compose-citing node that owns no tables (`!(owned.get(n.id) > 0)`). Fall back to the generic 'Database' title and role when every compose-citing node owns tables. Reuse the existing `block` predicate instead of repeating it, and add a case where a table owner cites the compose block.",
-            "fixTask": "P23.34-n05"
+            "resolution": "fixed in P23.34-n05 (84e4deef0c89): Prefer a compose-citing node that owns no tables (`!(owned.get(n.id) > 0)`). Fall back to the generic 'Database' title and role when every compose-citing node owns tables. Reuse the existing `block` predicate instead of repeating it, and add a case where a table owner cites the compose block.",
+            "fixTask": "P23.34-n05",
+            "commit": "84e4deef0c89",
+            "status": "fixed"
           },
           {
             "id": "P23-R40",
             "severity": "low",
             "file": "scripts/merge.mjs:2178-2190",
             "issue": "The fold keeps the lowest-id edge's own fields and unions only `evidence` and `async`. `confidence` is not reconciled. If the lowest-id edge is `inferred` and a folded edge was `verified`, the survivor stays `inferred` while holding the verified edge's evidence. The reverse also happens: a `verified` survivor can absorb evidence from an `inferred` edge. No test covers mixed confidence. The task only asks for the evidence of the others, so this is a gap and not a contradiction.",
-            "resolution": "Decide the rule and pin it with a case. For example, the survivor takes the strongest confidence among the folded edges, or the folded edge's confidence is named in the normalisation note.",
-            "fixTask": "P23.34-n05"
+            "resolution": "fixed in P23.34-n05 (84e4deef0c89): Decide the rule and pin it with a case. For example, the survivor takes the strongest confidence among the folded edges, or the folded edge's confidence is named in the normalisation note.",
+            "fixTask": "P23.34-n05",
+            "commit": "84e4deef0c89",
+            "status": "fixed"
           },
           {
             "id": "P23-R41",
@@ -43169,8 +43173,10 @@
             "severity": "low",
             "file": "scripts/merge.mjs:838-845",
             "issue": "The entry point is the path as written in the Dockerfile, not resolved against the build context or WORKDIR. It is compared exactly with node evidence or paths, which are repo-relative. A service built from a subdirectory Dockerfile whose entry is `src/server.ts` could match an unrelated root-level app node that cites `src/server.ts`. The other direction is safe: a mismatch falls back to the old behaviour of making the service. The risk is narrow, and the single-builder and single-match guards limit it. No test covers a subdirectory Dockerfile.",
-            "resolution": "Either resolve the entry against the build context, or add a test pinning the intended behaviour for a Dockerfile in a subdirectory.",
-            "fixTask": "P23.34-n05"
+            "resolution": "fixed in P23.34-n05 (84e4deef0c89): Either resolve the entry against the build context, or add a test pinning the intended behaviour for a Dockerfile in a subdirectory.",
+            "fixTask": "P23.34-n05",
+            "commit": "84e4deef0c89",
+            "status": "fixed"
           },
           {
             "id": "P23-R44",
@@ -43260,8 +43266,10 @@
             "severity": "low",
             "file": "scripts/merge.mjs:473-476",
             "issue": "isCatalogTable drops every table whose schema part is sys, information_schema, pg_catalog or performance_schema. A project table in a schema named sys or performance_schema is dropped from entities and access rows with no skipped reason. m23c asserts that nothing of the catalogue is left, so the silent drop is pinned as intended.",
-            "resolution": "Keep the schema list, but record the count of dropped catalogue rows in the derivation row's skipped block so the drop is visible. Alternatively limit the bare 'sys' schema to names that SQL Server's catalogue actually has.",
-            "fixTask": "P23.34-n05"
+            "resolution": "fixed in P23.34-n05 (84e4deef0c89): Keep the schema list, but record the count of dropped catalogue rows in the derivation row's skipped block so the drop is visible. Alternatively limit the bare 'sys' schema to names that SQL Server's catalogue actually has.",
+            "fixTask": "P23.34-n05",
+            "commit": "84e4deef0c89",
+            "status": "fixed"
           },
           {
             "id": "P23-R55",
@@ -43320,9 +43328,30 @@
             "file": "scripts/merge.mjs:861-866",
             "issue": "`entryPaths` also tries every shorter tail of the container path, down to the bare file name. The first tail that matches any app or service node decides. A short tail such as `server.ts` can bind a service to an unrelated root-level node. Two matches at one level give null, which limits the damage. Nothing tests this.",
             "resolution": "Add a negative test for a bare-tail collision. Optionally stop at a tail of at least two segments, or only drop leading segments that the COPY destination explains."
+          },
+          {
+            "id": "P23-R62",
+            "severity": "low",
+            "file": "tests/prescan-http.test.mjs:~130",
+            "issue": "The assertion `frag.stores.map((x) => x.name ?? x.id ?? x.kind).length === 8` only repeats the `stores: 8` count that `expectedCounts` already checks. It would pass for any 8 stores, and the map is dead code.",
+            "resolution": "Drop it, or assert the expected store names or paths. This is cosmetic: it changes no behaviour."
+          },
+          {
+            "id": "P23-R63",
+            "severity": "low",
+            "file": "scripts/lib/prescan/ts-frontend.mjs:948-967",
+            "issue": "The decision reaches extract through a WeakMap keyed on the identity of the inventory's `read` function, an implicit link. If a caller reuses one `read` for a detect on one file set and then an extract on another, extract takes the stale result. In prescan.mjs:156 and :187, detect and extract do share `inv.read`, so the real path is correct. The executor names this limit itself. The explicit fix is to pass the decision as an argument to `extract`, which needs a change in prescan.mjs.",
+            "resolution": "Pass the detect decision explicitly from prescan.mjs to `extract` in a later task, or document the WeakMap contract in prescan.mjs next to the call at :187."
+          },
+          {
+            "id": "P23-R64",
+            "severity": "low",
+            "file": "tests/prescan-http.test.mjs:104-136",
+            "issue": "ph3 calls `tsPlugin.extract` before `tsPlugin.detect`, so it only exercises the fallback path (`detectedFor` unset). The cached path is covered only by ph4's prescan runs.",
+            "resolution": "Acceptable, because ph4 covers the cached path. Optionally call detect first in ph3 so it covers both paths."
           }
         ],
-        "outcome": "[findings: 61 - 0 high, 4 med, 57 low; 37 with a recorded fix commit]"
+        "outcome": "[findings: 64 - 0 high, 4 med, 60 low; 41 with a recorded fix commit]"
       },
       "summary": null,
       "tasks": [
@@ -57627,7 +57656,7 @@
         {
           "id": "P23.34-n05",
           "title": "merge: join, fold, entry point and catalogue edge cases from the phase review",
-          "status": "in_progress",
+          "status": "done",
           "description": "R39: the compose service node of a join is any joined node whose evidence overlaps a compose database block by any line; require the cited range to hold the block. R40: the BUG-167/171 fold keeps the lowest-id edge's confidence; take verified when any folded edge is verified. R43: the Dockerfile entry point is compared as written, not resolved against the build context or WORKDIR; resolve it. R54: isCatalogTable drops every table in a schema named sys, information_schema, pg_catalog or performance_schema; drop a sys or performance_schema table only where the engine makes those names the catalogue (MySQL, SQL Server).",
           "files": [
             "scripts/merge.mjs",
@@ -57653,14 +57682,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "84e4deef0c89",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches scripts/merge.mjs, tests/merge.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P23.34-n05 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-19T00:23:01Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-19T00:36:44Z",
+          "verifiedBy": [
+            "tests/merge.test.mjs: a join's compose node is the one whose evidence holds the compose block; folding an inferred and a verified edge keeps verified; a Dockerfile entry point under WORKDIR matches the app node; a table in a project schema named sys on PostgreSQL is an entity"
+          ],
           "notes": [
             {
               "at": "2026-12-18T23:56:20Z",
@@ -57776,17 +57807,17 @@
                 "ms": 54650,
                 "round": 1,
                 "startedAt": "2026-12-19T00:35:40Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit 84e4deef0c89",
+                "kind": "commit",
+                "ms": 875,
+                "startedAt": "2026-12-19T00:36:42Z"
               }
             ],
             "firstStartedAt": "2026-12-19T00:23:01Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-19T00:23:01Z",
-            "dirtyPaths": 2,
-            "record": "528db44bb95b71e9ed7ac9f2e15a02de"
-          },
           "sessions": [
             {
               "role": "writer",
@@ -58018,12 +58049,24 @@
                 "returnDigest": "sha256:4f2e4d1965f4851f74ff1b0a1a0aa4e7b9c12ddeca79dcf4d6eb68381c434bfa"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "84e4deef0c89",
+            "at": "2026-12-19T00:36:44Z",
+            "basis": "a fix task for P23-R39, P23-R40, P23-R43, P23-R54, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "at": "2026-12-19T00:35:34Z",
+            "basis": "tests/merge.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+            "head": "d73af0d44ea8178f870c6b420d42968f1a0acbe7",
+            "status": "could-not-prove"
           }
         },
         {
           "id": "P23.35-n05",
           "title": "prescan: the fetch-calls-only decision reads the same stack detection as prescan",
-          "status": "pending",
+          "status": "in_progress",
           "description": "R27: the callsOnly decision in extract and the stack detection in prescan.mjs:154-155 use different inputs (detect runs on codeInv after repoStackFiles); make extract decide on the same input. R28: ph3 compares tsPlugin.extract with extractTsFrontend, both through the changed function; compare against a fixed expected result.",
           "files": [
             "scripts/lib/prescan/ts-frontend.mjs",
@@ -58047,14 +58090,14 @@
           "risk": "low",
           "blockedBy": [],
           "dependsOn": [],
-          "attempts": 0,
+          "attempts": 1,
           "maxAttempts": 3,
           "commit": null,
           "outcome": {
             "technical": null,
             "descriptive": null
           },
-          "startedAt": null,
+          "startedAt": "2026-12-19T00:36:46Z",
           "completedAt": null,
           "verifiedBy": [],
           "notes": [
@@ -58093,12 +58136,332 @@
               "at": "2026-12-18T23:56:42Z",
               "text": "is the committed demo map, a snapshot built at an earlier commit; an edit to the source changes none of its bytes",
               "waives": "tests/fixtures/repos/bookshop/docs/architecture/architecture.model.json"
+            },
+            {
+              "at": "2026-12-19T00:36:48Z",
+              "text": "drive stop: handed out the executor (session) for the start of 2026-12-19T00:36:46Z over scope fe3fb8fe0573"
+            },
+            {
+              "at": "2026-12-19T00:38:21Z",
+              "text": "writer session 74a70193-4e82-4fff-b59c-fa70a5ee589d round 0: total_cost_usd=0.3315232 (from its own result; stream P23.35-n05.writer.20261219T003650Z.3180.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
+            },
+            {
+              "at": "2026-12-19T00:42:38Z",
+              "text": "drive mark: measured for the start of 2026-12-19T00:36:46Z: \"2026-12-19T00:42:35Z.c82f22:sha256-45f04ab3681a780c671685cabdfe135c\""
+            },
+            {
+              "at": "2026-12-19T00:42:41Z",
+              "text": "drive mark: measured for the start of 2026-12-19T00:36:46Z: \"2026-12-19T00:42:39Z.adc2af:sha256-e77c77607b8bd733476c80801c61f141\""
+            },
+            {
+              "at": "2026-12-19T00:42:47Z",
+              "text": "drive stop: handed out the reviewer (session) for the start of 2026-12-19T00:36:46Z over round {\"at\":\"2026-12-19T00:42:44Z\",\"round\":1}"
+            },
+            {
+              "at": "2026-12-19T00:43:18Z",
+              "text": "reviewer session 2573eda3-338c-4348-bbaf-37c15953f11d round 0: total_cost_usd=0.10047499999999998 (from its own result; stream P23.35-n05.reviewer.20261219T004249Z.21585.jsonl, runner exit 0); declared skill(s) never invoked through the Skill tool: node"
             }
           ],
           "fixes": [
             "P23-R27",
             "P23-R28"
-          ]
+          ],
+          "timing": {
+            "stages": [
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.35-n05.20261219T003646Z.0.jsonl",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-19T00:36:50Z"
+              },
+              {
+                "basis": "durationMs in session record P23.35-n05.20261219T003646Z.0.jsonl",
+                "kind": "writer",
+                "ms": 88594,
+                "round": 1,
+                "startedAt": "2026-12-19T00:36:50Z"
+              },
+              {
+                "kind": "selection",
+                "startedAt": "2026-12-19T00:38:23Z",
+                "ms": 475,
+                "basis": "selectionMs in run 2026-12-19T00:42:35Z.c82f22's record (run-test-gate --record), ending at its startedAt",
+                "runId": "2026-12-19T00:42:35Z.c82f22"
+              },
+              {
+                "kind": "gate",
+                "startedAt": "2026-12-19T00:38:24Z",
+                "ms": 250804,
+                "basis": "durationMs in run 2026-12-19T00:42:35Z.c82f22's record (run-test-gate --record)",
+                "runId": "2026-12-19T00:42:35Z.c82f22"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> start of run 2026-12-19T00:42:35Z.c82f22",
+                "kind": "wait",
+                "ms": 0,
+                "startedAt": "2026-12-19T00:38:23Z"
+              },
+              {
+                "basis": "hand-out stamped by the drive -> startedAt in session record P23.35-n05.20261219T003646Z.reviewer.0.jsonl",
+                "kind": "wait",
+                "ms": 1000,
+                "startedAt": "2026-12-19T00:42:48Z"
+              },
+              {
+                "basis": "durationMs in session record P23.35-n05.20261219T003646Z.reviewer.0.jsonl",
+                "kind": "reviewer",
+                "ms": 25834,
+                "round": 1,
+                "startedAt": "2026-12-19T00:42:49Z"
+              }
+            ],
+            "firstStartedAt": "2026-12-19T00:36:46Z"
+          },
+          "reviewPerTask": "phase",
+          "startSnapshot": {
+            "attempt": 1,
+            "startedAt": "2026-12-19T00:36:46Z",
+            "dirtyPaths": 2,
+            "record": "134d1cdccf5c09139d7bba04d274fd33"
+          },
+          "sessions": [
+            {
+              "role": "writer",
+              "start": "20261219T003646Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "74a70193-4e82-4fff-b59c-fa70a5ee589d",
+              "record": ".claude/state/sessions/drive/P23.35-n05.20261219T003646Z.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.3315232,
+              "stream": ".claude/state/sessions/P23.35-n05.writer.20261219T003650Z.3180.jsonl",
+              "head": "84e4deef0c89a46027a0fb2a9f838c1a9a3cc1c8",
+              "startedAt": "2026-12-19T00:36:50Z",
+              "ms": 88594
+            },
+            {
+              "role": "reviewer",
+              "start": "20261219T003646Z",
+              "seq": 0,
+              "round": 0,
+              "sessionId": "2573eda3-338c-4348-bbaf-37c15953f11d",
+              "record": ".claude/state/sessions/drive/P23.35-n05.20261219T003646Z.reviewer.0.jsonl",
+              "model": "claude-sonnet-5-5",
+              "cost": 0.10047499999999998,
+              "stream": ".claude/state/sessions/P23.35-n05.reviewer.20261219T004249Z.21585.jsonl",
+              "head": "84e4deef0c89a46027a0fb2a9f838c1a9a3cc1c8",
+              "startedAt": "2026-12-19T00:42:49Z",
+              "ms": 25834
+            }
+          ],
+          "lastRun": {
+            "runId": "2026-12-19T00:42:39Z.adc2af",
+            "status": "passed",
+            "durationMs": 170,
+            "failed": [],
+            "observations": {
+              "ranTotal": null,
+              "countsBasis": "no command ran, so nothing here counted a check",
+              "treeMutated": null,
+              "treeBasis": "no command ran, so the tree was not bracketed",
+              "coverage": null,
+              "coverageBasis": "no command ran, so no runner named a path here; the run named above is where that question was asked"
+            },
+            "gateSource": "task",
+            "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+            "reuseKey": "1:sha256:bd2bfd86c1c6eb8edd62542d8c80ddb1c21ae8dee78c8f010e5a7ef29028f051",
+            "verdictSource": "reused",
+            "reusedFrom": {
+              "runId": "2026-12-19T00:42:35Z.c82f22",
+              "ts": "2026-12-19T00:42:35Z",
+              "status": "passed"
+            },
+            "attempt": 1,
+            "via": "cli",
+            "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+            "selectionMs": 0,
+            "at": "2026-12-19T00:42:39Z",
+            "machine": "this run had the machine to itself",
+            "repeatedRun": {
+              "runId": "2026-12-19T00:42:35Z.c82f22",
+              "startedAt": "2026-12-19T00:38:24Z",
+              "durationMs": 250804,
+              "selectionMs": 475,
+              "status": "passed",
+              "failed": [],
+              "reuseKey": "1:sha256:bd2bfd86c1c6eb8edd62542d8c80ddb1c21ae8dee78c8f010e5a7ef29028f051",
+              "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+              "gateSource": "task",
+              "banners": [
+                "NO OVERLAP WITH THIS WORK"
+              ],
+              "machine": "this run had the machine to itself",
+              "launch": "2026-12-19T00:38:23Z-1cb0943a",
+              "gateReach": {
+                "gaps": [
+                  {
+                    "path": "scripts/lib/prescan/ts-frontend.mjs",
+                    "why": "the affected-test derivation selects suites for it, and the gate runs none of them",
+                    "suites": [
+                      "tests/fixtures/e2e/fragments/books.json",
+                      "tests/fixtures/e2e/fragments/express.json",
+                      "tests/fixtures/e2e/fragments/queues.json",
+                      "tests/fixtures/e2e/pipeline/fragments/prisma.json",
+                      "tests/fixtures/e2e/pipeline/fragments/root.json",
+                      "tests/fixtures/e2e/pipeline/fragments/src.json",
+                      "tests/fixtures/e2e/synth.json",
+                      "tests/fixtures/e2e/update/books.json"
+                    ]
+                  },
+                  {
+                    "path": "tests/prescan-http.test.mjs",
+                    "why": "the affected-test derivation cannot say which suite reaches it",
+                    "suites": [],
+                    "cause": "unrecognised: no arm reads tests/prescan-http.test.mjs - no related listing answered for it, and it is not P [truncated]"
+                  }
+                ]
+              },
+              "observations": {
+                "ranTotal": null,
+                "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+                "treeMutated": [],
+                "treeBasis": "git described the tree before and after",
+                "coverage": [],
+                "coverageBasis": "the runner named 167 path(s); the work under test declares 4 file(s); 2 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 157 more; declared but not named by the run: scripts/lib/prescan/ts-frontend.mjs, tests/prescan-http.test.mjs; breadth: the run named 17 suite path(s) and this task declares 4 file(s), and 17 of them are suites the task neither declares nor is named after (e2e/fixtures, tests/bench/layout.bench.mjs, tests/fixtures, tests/fixtures/cost/expected.json, tests/fixtures/glob-cases.json and 12 more) - this gate asks more than the task changed; that is reported, not refused"
+              },
+              "recorderHeld": true,
+              "via": "cli",
+              "attempt": 1,
+              "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+              "at": "2026-12-19T00:42:35Z",
+              "testedState": {
+                "head": "84e4dee",
+                "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+                "scopeDigest": "sha256:0db53908f151fbcdfb7c98014db6b84aa971ffa54dd432984bb7075d44042a66",
+                "scopeBasis": "2 declared file(s); 2 read, 0 missing",
+                "scopeListDigest": "sha256:55db68d9c4dc843cc09c147e51c1fde2bc1c663906b08841c0a5ac9f0937d4ac",
+                "dirtyDigest": "sha256:1766488afec5ed1dacebe99f5618416fe1382ebc234381c739e3a4cd17938971",
+                "dirtyBasis": "git described the tree before the run; 4 dirty path(s)"
+              },
+              "steps": [
+                {
+                  "name": "test",
+                  "exit": 0,
+                  "ran": null,
+                  "measured": "not-knowable",
+                  "durationMs": 250743,
+                  "suiteReader": "none",
+                  "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+                }
+              ]
+            },
+            "sharedWithRepeated": [
+              "banners",
+              "gateReach",
+              "steps"
+            ],
+            "replacedLaunches": [
+              {
+                "runId": "2026-12-19T00:42:35Z.c82f22",
+                "launch": "2026-12-19T00:38:23Z-1cb0943a",
+                "status": "passed",
+                "at": "2026-12-19T00:42:35Z"
+              }
+            ]
+          },
+          "testEvidence": {
+            "runId": "2026-12-19T00:42:39Z.adc2af",
+            "status": "passed",
+            "at": "2026-12-19T00:42:39Z"
+          },
+          "writerClaim": {
+            "start": "2026-12-19T00:36:46Z",
+            "round": 1,
+            "at": "2026-12-19T00:42:44Z",
+            "scopeDigest": "sha256:0db53908f151fbcdfb7c98014db6b84aa971ffa54dd432984bb7075d44042a66",
+            "scope": [
+              "scripts/lib/prescan/ts-frontend.mjs",
+              "tests/prescan-http.test.mjs",
+              "scripts/lib/prescan/ts-frontend.mjs",
+              "tests/prescan-http.test.mjs"
+            ],
+            "outdatesRun": null,
+            "return": {
+              "gates": {},
+              "outcome": {
+                "technical": "Filed by the drive at the writer's green gate: the diff touches scripts/lib/prescan/ts-frontend.mjs, tests/prescan-http.test.mjs; red-first could-not-prove. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+                "descriptive": "P23.35-n05 written by a headless writer session and filed by the drive"
+              },
+              "testsAdded": [
+                "tests/prescan-http.test.mjs: a repository whose frontend framework file is excluded by repoStackFiles gets the same callsOnly decision in extract as in detect; ph3 compares against a fixed expected output"
+              ],
+              "redFirst": {
+                "at": "2026-12-19T00:42:42Z",
+                "basis": "tests/prescan-http.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths",
+                "head": "84e4deef0c89a46027a0fb2a9f838c1a9a3cc1c8",
+                "status": "could-not-prove"
+              },
+              "stamp": "audit-stamp: {\"content\":\"sha256:0031b2e038fcde1608cf10026e246b4092d2d57a3252c7c63f7fc7b73a530b30\",\"dirtyDigest\":\"sha256:a9207244a92bbc3c33e1a6963c498a3e83041d63b8be4783e596fb659b304e47\",\"dirtyPaths\":{\"scripts/lib/prescan/ts-frontend.mjs\":\"110c9b84b8bb5284\",\"tests/prescan-http.test.mjs\":\"075ec49e9939a036\"},\"head\":\"84e4dee\",\"manifest\":\"docs/audit/audit-plan.json\",\"scope\":[\"scripts/lib/prescan/ts-frontend.mjs\",\"tests/prescan-http.test.mjs\"],\"scopeDigest\":\"sha256:0db53908f151fbcdfb7c98014db6b84aa971ffa54dd432984bb7075d44042a66\",\"v\":2}",
+              "writerClaim": "The fetch-calls-only decision in extract now follows the same stack detection that prescan ran. All 138 tests in `tests/prescan-*.test.mjs` pass. I did not run the full suite, which the drive does.\n\n**Cause.** `prescan.mjs` runs `detect` on `codeInv`, which has the scope cut and `repoStackFiles` applied. `extract` is handed `inv.files` and re-ran `repoStackFiles` on it. With `--scope pkg`, a file like `pkg/.claude/ui/App.tsx` no longer starts with a dot-directory. So extract saw a frontend that detect had excluded, and it returned routes and stores for a repo detected as having no frontend.\n\n**Fix, in `scripts/lib/prescan/ts-frontend.mjs`.** `plugin.detect` records its result in a `WeakMap` keyed by the inventory's `read` function. prescan gives `detect` and `extract` the same `read`, so `plugin.extract` reuses that result. When `detect` was never called, it falls back to the old `repoStackFiles` check.\n\nThe `read` key is an indirect link. I used it because `prescan.mjs` isn't one of the declared files. Passing the decision as a third argument to `extract` would be more explicit. That change needs `prescan.mjs`, so I did not make it.\n\n**Tests, in `tests/prescan-http.test.mjs`.**\n- **ph3** now compares both `tsPlugin.extract` and `extractTsFrontend` against fixed expected counts and the 11 expected API-call rows. It also checks that `src/App.tsx` routes and `src/store/tripStore.ts` stores are kept.\n- **ph4 (new)** runs prescan on a repo whose only frontend file is under `.claude/`, at the root and under `--scope pkg`. It expects no `ts-frontend` stack and only the fetch call in the extract. It also checks a bare `tsPlugin.extract` call. I confirmed ph4 fails against the original `ts-frontend.mjs` and passes with the fix.\n\n**Dependants:**\n- `scripts/lib/prescan/stacks/ts-frontend.mjs` (import): still correct. It re-exports the default plugin, and the plugin's interface and `extractTsFrontend` are unchanged.\n- `docs/architecture/architecture.model.json`, `docs/architecture/archmap.html` and `docs/architecture/architecture.files.json`: still correct. They only reference the file's path or basename, and no model or schema content changed.\n- `skills/architecture-map/references/stack-ts-frontend.md`: still correct. It describes the extractor's outputs, and these are unchanged for repos with a detected frontend.\n- `tests/fixtures/repos/ts-web/README.md`: still correct. The fixture is unchanged and ph3 asserts its output.\n- `tests/prescan-ts-frontend.test.mjs`: still correct. It passes in the run above.\n- `tests/prescan-http.test.mjs`: changed. ph3 was rewritten against fixed expected values and ph4 was added. No tracked file depends on it.\n\nFindings: none raised, so there is nothing to log.\n\n{\"1\": {\"delivered\": true, \"file\": \"tests/prescan-http.test.mjs\", \"line\": 119}}",
+              "diffPaths": [
+                "scripts/lib/prescan/ts-frontend.mjs",
+                "tests/prescan-http.test.mjs"
+              ],
+              "reproofs": [],
+              "testsAddGaps": [
+                "tests/prescan-http.test.mjs: a repository whose frontend framework file is excluded by repoStackFiles gets the same callsOnly decision in extract as in detect; ph3 compares against a fixed expected output - no case id bound (`casesAdded[0]` is absent or not an id)"
+              ],
+              "testsAddUnchecked": [],
+              "casesAddedBasis": "absent: a writer session names no case per tests.add entry, and the drive binds no printed label to an entry by itself; every entry is listed among the gaps"
+            }
+          },
+          "reviewerRecord": {
+            "start": "2026-12-19T00:36:46Z",
+            "at": "2026-12-19T00:43:19Z",
+            "return": {
+              "findings": [
+                {
+                  "id": 1,
+                  "severity": "low",
+                  "file": "tests/prescan-http.test.mjs:~130",
+                  "issue": "The assertion `frag.stores.map((x) => x.name ?? x.id ?? x.kind).length === 8` only repeats the `stores: 8` count that `expectedCounts` already checks. It would pass for any 8 stores, and the map is dead code.",
+                  "resolution": "Drop it, or assert the expected store names or paths. This is cosmetic: it changes no behaviour."
+                },
+                {
+                  "id": 2,
+                  "severity": "low",
+                  "file": "scripts/lib/prescan/ts-frontend.mjs:948-967",
+                  "issue": "The decision reaches extract through a WeakMap keyed on the identity of the inventory's `read` function, an implicit link. If a caller reuses one `read` for a detect on one file set and then an extract on another, extract takes the stale result. In prescan.mjs:156 and :187, detect and extract do share `inv.read`, so the real path is correct. The executor names this limit itself. The explicit fix is to pass the decision as an argument to `extract`, which needs a change in prescan.mjs.",
+                  "resolution": "Pass the detect decision explicitly from prescan.mjs to `extract` in a later task, or document the WeakMap contract in prescan.mjs next to the call at :187."
+                },
+                {
+                  "id": 3,
+                  "severity": "low",
+                  "file": "tests/prescan-http.test.mjs:104-136",
+                  "issue": "ph3 calls `tsPlugin.extract` before `tsPlugin.detect`, so it only exercises the fallback path (`detectedFor` unset). The cached path is covered only by ph4's prescan runs.",
+                  "resolution": "Acceptable, because ph4 covers the cached path. Optionally call detect first in ph3 so it covers both paths."
+                }
+              ],
+              "preExisting": [],
+              "intent": {
+                "answer": "matches",
+                "note": "R27 asks: 'make extract decide on the same input' as the stack detection in prescan.mjs:154-155. I read scripts/prescan.mjs:155-156 and :187. Detect runs on `codeInv`, which has the scope cut and repoStackFiles applied. Extract is handed `inv.files` and the same `inv.read`. The diff makes `plugin.detect` record its result in a WeakMap keyed by `inventory.read`, and `plugin.extract` reads it: `detectedFor.get(read) ?? detectStacks(repoStackFiles(files), read)...`. Extract therefore takes the exact decision of the detect that preceded it. That closes the scoped case: `pkg/.claude/ui/App.tsx` no longer starts with a dot-directory, so the old re-derivation saw a frontend. With no prior detect, extract falls back to the old behaviour. R28 asks that ph3 compare 'against a fixed expected result' and not extract against extractTsFrontend. ph3 now checks both entry points against fixed counts and 11 literal API-call rows, plus route and store path checks. The one exception is the redundant store-count assertion in finding 1. The new ph4 covers the root and scope cases and a bare extract. The executor's claim matches the diff. It says the fix is in ts-frontend.mjs and that ph3 and ph4 were changed. It flags the `read`-identity coupling honestly. I could not verify its claim that ph4 fails on the old code. By reading, the scope case would fail before the fix, because extract's own repoStackFiles re-run keeps `pkg/.claude/...`. Dependants: stacks/ts-frontend.mjs only re-exports the default plugin, whose interface is unchanged. The model, html, files.json, md and fixture README references are by path only. Their answers hold.",
+                "missing": [],
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "The filed redFirst is could-not-prove, with the basis \"tests/prescan-http.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths\". The basis holds. The executor's remark that ph4 fails on the old code is prose, not a recorded command and exit code, so it is not proved. The tests.add entry also has no bound case id (`casesAdded[0]` is absent), which the drive named.",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`. That runs the whole project's test directory, so the question does not apply."
+              },
+              "verdict": "findings",
+              "tasks": [],
+              "reviewedRecord": {
+                "start": "2026-12-19T00:36:46Z",
+                "round": 1,
+                "tag": "2026-12-19T00:36:46Z round 1 sha256:89b68795c655366236c68b5159727e23b2c255c87717a635a1c478400bc4742d",
+                "returnDigest": "sha256:4540bd27c3d20de52eea5eb2d77bc3317481d154d2c7b621f6bfbf159f79edb1"
+              }
+            }
+          }
         },
         {
           "id": "P23.36-n05",

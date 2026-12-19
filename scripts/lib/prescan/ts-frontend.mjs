@@ -945,14 +945,26 @@ export function extractTsFrontend(files, read, { callsOnly = false } = {}) {
   return Object.fromEntries(Object.keys(out).sort(byCodeUnit).map((k) => [k, out[k]]));
 }
 
+// What `detect` decided, per inventory `read` function: the pre-scan hands its detect and its extract the same `read`, so the
+// extract takes the decision of the detect it followed (made on the repo's code files, scope and tooling dirs applied) and
+// never re-derives it from a file list that still holds those files.
+const detectedFor = new WeakMap();
+
 const plugin = {
   id: 'ts-frontend',
-  detect: (inventory) => detectStacks(inventory.files, inventory.read ?? (() => null)).includes('ts-frontend'),
+  detect: (inventory) => {
+    const read = inventory.read ?? (() => null);
+    const found = detectStacks(inventory.files, read).includes('ts-frontend');
+    if (inventory.read) detectedFor.set(inventory.read, found);
+    return found;
+  },
   // a repo with .ts or .js code and no detected frontend still has outbound calls (a browser client on plain JS, a Node
   // service calling a provider): the extract then holds only those, matched to routes like a frontend's calls
   scans: (inventory) => inventory.files.some((p) => SOURCE.test(p) && !NOT_SOURCE.test(p)),
   extract: (files, read) =>
-    extractTsFrontend(files, read, { callsOnly: !detectStacks(repoStackFiles(files), read).includes('ts-frontend') }),
+    extractTsFrontend(files, read, {
+      callsOnly: !(detectedFor.get(read) ?? detectStacks(repoStackFiles(files), read).includes('ts-frontend')),
+    }),
 };
 
 export default plugin;

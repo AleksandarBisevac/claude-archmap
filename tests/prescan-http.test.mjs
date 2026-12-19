@@ -110,8 +110,54 @@ test('ph3 a repo with a detected frontend keeps its extract: the ts-web fixture 
     });
   const files = walk().sort();
   const read = (p) => readFileSync(join(dir, p), 'utf8');
-  const full = extractTsFrontend(files, read);
-  assert.deepEqual(tsPlugin.extract(files, read), full);
-  assert.ok(full.routes.length > 0 && full.stores.length > 0 && full.apiCalls.length > 0);
+  // a fixed expected result, not the output of the function under test: both entry points must give it
+  const expectedCounts = { apiCalls: 11, clients: 0, envKeys: 1, routes: 19, scanned: 21, stores: 8 };
+  const expectedCalls = [
+    'rtk-query GET /api/vehicles src/api/fleetApi.ts:10',
+    'rtk-query POST /api/vehicles src/api/fleetApi.ts:14',
+    'rtk-query GET /api/drivers/{id} src/api/fleetApi.ts:18',
+    'fetch GET /api/drivers src/api/http.ts:8',
+    'axios POST /api/vehicles/{vehicleId}/driver src/api/http.ts:13',
+    'fetch POST /api/telemetry src/api/http.ts:17',
+    'axios PUT /api/status src/api/http.ts:21',
+    'axios GET /api/vehicles src/hooks/useVehicles.ts:5',
+    'axios GET /api/vehicles/{id} src/hooks/useVehicles.ts:9',
+    'axios DELETE /api/vehicles/{id} src/hooks/useVehicles.ts:15',
+    'fetch GET /api/vehicles src/store/vehiclesSlice.ts:9',
+  ];
+  for (const [name, frag] of [['extract', tsPlugin.extract(files, read)], ['extractTsFrontend', extractTsFrontend(files, read)]]) {
+    const counts = Object.fromEntries(Object.keys(expectedCounts).map((k) => [k, Array.isArray(frag[k]) ? frag[k].length : frag[k]]));
+    assert.deepEqual(counts, expectedCounts, name);
+    assert.deepEqual(frag.apiCalls.map(row), expectedCalls, name);
+    assert.deepEqual(frag.stores.map((x) => x.name ?? x.id ?? x.kind).length, 8, name);
+    assert.ok(frag.routes.some((r) => r.evidence[0].path === 'src/App.tsx'), `${name}: routes of a frontend are kept`);
+    assert.ok(frag.stores.some((x) => x.evidence[0].path === 'src/store/tripStore.ts'), `${name}: stores of a frontend are kept`);
+  }
   assert.ok(tsPlugin.detect({ files, read }));
+});
+
+test('ph4 a frontend file the stack detection leaves out (under a top-level dot-directory) gives the extract the same fetch-calls-only decision as detect, with and without a scope', async () => {
+  const uiFiles = {
+    '.claude/ui/App.tsx': [
+      "import { Route, Routes } from 'react-router-dom';",
+      'export const App = () => <Routes><Route path="/panel" element={<div />} /></Routes>;',
+      '',
+    ].join('\n'),
+  };
+  const svc = { 'svc/notify.js': "export const ping = () => fetch('https://mail.example.invalid/v1/ping');\n" };
+  // the same repo at its root and as a sub-directory of a monorepo scanned with --scope
+  for (const [label, prefix, scope] of [['root', '', ''], ['scope', 'pkg/', 'pkg']]) {
+    const files = Object.fromEntries(Object.entries({ ...uiFiles, ...svc }).map(([k, v]) => [prefix + k, v]));
+    const out = await prescan(makeRepo({ 'README.md': 'x\n', ...files }), { scope });
+    assert.ok(!out.stacks.includes('ts-frontend'), `${label}: the dot-directory adds no frontend stack: ${out.stacks}`);
+    const ts = out.extracts['ts-frontend'];
+    assert.deepEqual(ts.apiCalls.map(row), [`fetch GET https://mail.example.invalid/v1/ping ${prefix}svc/notify.js:1`], label);
+    for (const k of ['routes', 'stores', 'clients', 'envKeys']) assert.deepEqual(ts[k], [], `${label}: ${k}`);
+  }
+  // called on its own, with no detect before it, the extract decides on the repo's code files the same way
+  const bare = { files: ['.claude/ui/App.tsx', 'svc/notify.js'], read: (p) => ({ ...uiFiles, ...svc })[p] ?? null };
+  assert.equal(tsPlugin.detect({ files: bare.files.filter((f) => !f.startsWith('.claude/')), read: () => null }), false);
+  const alone = tsPlugin.extract(bare.files, bare.read);
+  assert.deepEqual(alone.routes, []);
+  assert.equal(alone.apiCalls.length, 1);
 });
