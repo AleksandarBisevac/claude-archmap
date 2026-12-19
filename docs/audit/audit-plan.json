@@ -62794,10 +62794,17 @@
       "review": {
         "tool": null,
         "model": "sonnet",
-        "status": "pending",
-        "findings": []
+        "status": "passed",
+        "findings": [],
+        "outcome": "phase review filed at head 5fbb9076f5a0",
+        "readReturns": [
+          {
+            "return": "returns/BF11/5fbb9076f5a0a2f6d8fcbf59f3f908427e6ae38c.reviewer.json",
+            "sha256": "c678e4e9542364718d2b583fe1b62f9e50f315efe86c16dee5de55ea2d2349d2"
+          }
+        ]
       },
-      "summary": null,
+      "summary": "BF11 fixes BUG-178 (the landing page declares an inline SVG favicon in the new card palette, so no request leaves the project site) and, on the owner's request of 2026-12-19, replaces the generated social card with the owner's archmap-flow design: docs/media/social-card.png and its SVG source, copied byte for byte; the capture tool no longer makes the card, and the site's og and twitter alt texts describe it.",
       "tasks": [
         {
           "id": "BF11.1",
@@ -63136,9 +63143,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "d67bc9027c02",
-            "at": "2026-12-19T10:10:44Z"
+            "at": "2026-12-19T10:22:05Z",
+            "return": "returns/BF11/5fbb9076f5a0a2f6d8fcbf59f3f908427e6ae38c.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "The filed status is could-not-prove, with the basis verbatim: \"tests/site.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths\". The basis holds: no red run is recorded. Reading only: before the fix the page has no rel=icon link, so `icons.length === 1` in s1b would fail. I did not watch it fail.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no path selector, so it runs the whole project's tests."
           },
           "redFirst": {
             "at": "2026-12-19T10:10:15Z",
@@ -63150,7 +63162,7 @@
         {
           "id": "BF11.2",
           "title": "Social card: the owner's archmap-flow design replaces the generated card",
-          "status": "in_progress",
+          "status": "done",
           "description": "Owner's request 2026-12-19: the generated social card (a screenshot of the viewer) is replaced by the owner's own design, 'archmap - Trace your architecture back to the code.' (1280x640, dark, teal accent). The files are staged at .claude/state/archmap-flow.png and .claude/state/archmap-flow.svg (gitignored; copy them byte for byte, do not re-render): the PNG becomes docs/media/social-card.png, the SVG becomes docs/media/social-card.svg (its source; text is already converted to paths, no external font or image). tools/capture-media.mjs stops making social-card.png (drop its SHOTS entry and the 'card' prepare path if nothing else uses it), so a recapture cannot overwrite the design. tests/media.test.mjs and tests/site.test.mjs follow: the card is a committed asset of 1280x640 under the size limit, with its SVG source. site/index.html: og:image and twitter:image keep pointing at media/social-card.png; update both image:alt texts to describe the new card (the archmap name, 'Trace your architecture back to the code.', and a flow from pipeline.mjs through render.mjs to archmap.html). Check the PNG by eye.",
           "files": [
             "docs/media/social-card.png",
@@ -63180,14 +63192,16 @@
           ],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "5fbb9076f5a0",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches docs/media/social-card.png, docs/media/social-card.svg, site/index.html, tests/media.test.mjs, tests/site.test.mjs, tools/capture-media.mjs; red-first not-attempted. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "BF11.2 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-19T10:10:46Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-19T10:16:52Z",
+          "verifiedBy": [
+            "tests/media.test.mjs: social-card.png is the committed 1280x640 design with its SVG source beside it, and the capture tool's SHOTS no longer make it"
+          ],
           "timing": {
             "stages": [
               {
@@ -63235,17 +63249,17 @@
                 "ms": 19305,
                 "round": 1,
                 "startedAt": "2026-12-19T10:16:24Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit 5fbb9076f5a0",
+                "kind": "commit",
+                "ms": 942,
+                "startedAt": "2026-12-19T10:16:50Z"
               }
             ],
             "firstStartedAt": "2026-12-19T10:10:46Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-19T10:10:46Z",
-            "dirtyPaths": 2,
-            "record": "d6f902cca19abffdc557357809177a0a"
-          },
           "notes": [
             {
               "at": "2026-12-19T10:10:49Z",
@@ -63543,11 +63557,201 @@
                 "returnDigest": "sha256:63e4d728cbfec29681962daa2c083679150ba301dbe8e4a8746a2513fe0cae5d"
               }
             }
+          },
+          "intentCheck": {
+            "commit": "5fbb9076f5a0",
+            "at": "2026-12-19T10:22:05Z",
+            "return": "returns/BF11/5fbb9076f5a0a2f6d8fcbf59f3f908427e6ae38c.reviewer.json",
+            "answer": "matches",
+            "redFirst": "not-attempted",
+            "redFirstBasis": "The filed status is not-attempted, with the basis verbatim: \"tests.mode regression: only a tdd task owes a red-first proof\". The task owes none, so the word holds.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no path selector, so it runs the whole project's tests."
+          },
+          "redFirst": {
+            "at": "2026-12-19T10:12:02Z",
+            "basis": "tests.mode regression: only a tdd task owes a red-first proof",
+            "head": "d67bc9027c023e77fff8dbb5dc71b1db13fd0ce3",
+            "status": "not-attempted"
           }
         }
       ],
       "reviewPerTask": "phase",
-      "startedAt": "2026-12-19T10:05:00Z"
+      "startedAt": "2026-12-19T10:05:00Z",
+      "drive": {
+        "stop": {
+          "at": "2026-12-19T10:17:29Z",
+          "decision": "triage",
+          "subject": "BF11",
+          "basis": "the phase review returned `clean`; no finding open",
+          "options": [
+            "sign-off",
+            "fix",
+            "carry",
+            "leave",
+            "accept",
+            "decline",
+            "re-review"
+          ]
+        },
+        "answer": {
+          "word": "sign-off",
+          "reason": "BF11 fixes BUG-178 (the landing page declares an inline SVG favicon in the new card palette, so no request leaves the project site) and, on the owner's request of 2026-12-19, replaces the generated social card with the owner's archmap-flow design: docs/media/social-card.png and its SVG source, copied byte for byte; the capture tool no longer makes the card, and the site's og and twitter alt texts describe it.",
+          "at": "2026-12-19T10:17:44Z"
+        }
+      },
+      "reviewerRecords": [
+        {
+          "head": "5fbb9076f5a0a2f6d8fcbf59f3f908427e6ae38c",
+          "at": "2026-12-19T10:17:27Z",
+          "return": {
+            "skillsInvoked": [
+              "archmap-review"
+            ],
+            "findings": [],
+            "preExisting": [],
+            "intent": {
+              "answer": "matches",
+              "note": "The phase diff matches its desiredOutcome. BF11.1 adds a single `<link rel=\"icon\" type=\"image/svg+xml\">` to site/index.html with an inline percent-encoded SVG data URI in #090d11 and #58f1cd, so no /favicon.ico request leaves the project site. BF11.2 replaces docs/media/social-card.png with the owner's 1280x640 design and adds docs/media/social-card.svg as its source (no `<text>`, no external refs). It removes the social-card SHOTS entry and the `card` path (graphCrop, cardHtml, captureCard and their three now-unused imports) from tools/capture-media.mjs, and updates both image:alt texts. og:image and twitter:image still point at media/social-card.png. The remaining imports in capture-media.mjs are all still used. Both writerClaims describe the diffs accurately.",
+              "missing": [],
+              "redFirst": "not-attempted",
+              "redFirstBasis": "Phase-level: mode phase carries no red-first of its own. Per-task grades are in `tasks`.",
+              "inheritedTests": "not-asked",
+              "inheritedTestsBasis": "tests.gate for both tasks is `node --test --test-reporter=./tests/audit-reporter.mjs`. It has no file selector, so node's test runner selects the whole project's tests."
+            },
+            "verdict": "clean",
+            "tasks": [
+              {
+                "id": "BF11.1",
+                "commit": "d67bc9027c02",
+                "answer": "matches",
+                "note": "Task clause: \"Add a link rel=icon with an inline SVG data URI (the site stays self-contained, no extra file): a small mark in the owner's new social card palette, dark #090d11 with the accent #58f1cd\". The diff adds one `<link rel=\"icon\" type=\"image/svg+xml\" href=\"data:image/svg+xml,...\">` with a #090d11 rounded square and a '>_' prompt mark stroked in #58f1cd. The existing s1 check that every <link> is non-absolute still holds, because a data: URI is not an absolute address. The new test s1b asserts exactly one rel=icon link, a data:image/svg+xml href, a non-absolute address, a well-formed SVG, both palette colours, and no script, image, href or url(. The writerClaim (icon placement, encoding, test content, dependants) matches the diff.",
+                "missing": [],
+                "redFirst": "could-not-prove",
+                "redFirstBasis": "The filed status is could-not-prove, with the basis verbatim: \"tests/site.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths\". The basis holds: no red run is recorded. Reading only: before the fix the page has no rel=icon link, so `icons.length === 1` in s1b would fail. I did not watch it fail.",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no path selector, so it runs the whole project's tests."
+              },
+              {
+                "id": "BF11.2",
+                "commit": "5fbb9076f5a0",
+                "answer": "matches",
+                "note": "Task clauses: \"copy them byte for byte\"; \"tools/capture-media.mjs stops making social-card.png (drop its SHOTS entry and the 'card' prepare path)\"; \"og:image and twitter:image keep pointing at media/social-card.png; update both image:alt texts ... (the archmap name, 'Trace your architecture back to the code.', and a flow from pipeline.mjs through render.mjs to archmap.html)\"; \"tests ... follow\". The diff matches each clause:\n- The PNG is 1280x640 and 198975 bytes, under the 1 MB limit. The SVG sits beside it. I did not byte-compare them against the staged .claude/state files.\n- The SHOTS entry and the card code are gone from tools/capture-media.mjs.\n- Both alt texts name archmap, the tagline, and pipeline.mjs, render.mjs and archmap.html.\n- m1 now expects docs/media to hold the shots plus the card and its SVG.\n- m2c checks the PNG's size and dimensions, the SVG's dimensions and its lack of live text or external refs, and that capture-media.mjs no longer makes the card.\n- site.test.mjs checks the SVG source, the exact image URLs and the alt words.\nThe writerClaim matches the diff. Its remark about leftover font-family styles in the SVG is true (7 occurrences). It is harmless, because there are no `<text>` elements.",
+                "missing": [],
+                "redFirst": "not-attempted",
+                "redFirstBasis": "The filed status is not-attempted, with the basis verbatim: \"tests.mode regression: only a tdd task owes a red-first proof\". The task owes none, so the word holds.",
+                "inheritedTests": "not-asked",
+                "inheritedTestsBasis": "The gate `node --test --test-reporter=./tests/audit-reporter.mjs` has no path selector, so it runs the whole project's tests."
+              }
+            ],
+            "shown": [
+              {
+                "id": "BF11.1",
+                "commit": "d67bc9027c02"
+              },
+              {
+                "id": "BF11.2",
+                "commit": "5fbb9076f5a0"
+              }
+            ]
+          }
+        }
+      ],
+      "lastRun": {
+        "runId": "2026-12-19T10:22:00Z.d7fe15",
+        "status": "passed",
+        "durationMs": 197,
+        "failed": [],
+        "observations": {
+          "ranTotal": null,
+          "countsBasis": "no command ran, so nothing here counted a check",
+          "treeMutated": null,
+          "treeBasis": "no command ran, so the tree was not bracketed",
+          "coverage": null,
+          "coverageBasis": "no command ran, so no runner named a path here; the run named above is where that question was asked"
+        },
+        "banners": [],
+        "gateSource": "phase",
+        "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+        "reuseKey": "1:sha256:fb8751bf9f284a158377a479f582b03b063d9b934117a272ab52cbf18bf9aa28",
+        "verdictSource": "reused",
+        "reusedFrom": {
+          "runId": "2026-12-19T10:21:58Z.a7e1aa",
+          "ts": "2026-12-19T10:21:58Z",
+          "status": "passed"
+        },
+        "via": "cli",
+        "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+        "selectionMs": 3,
+        "at": "2026-12-19T10:22:00Z",
+        "machine": "this run had the machine to itself",
+        "repeatedRun": {
+          "runId": "2026-12-19T10:21:58Z.a7e1aa",
+          "startedAt": "2026-12-19T10:17:49Z",
+          "durationMs": 248953,
+          "selectionMs": 260,
+          "status": "passed",
+          "failed": [],
+          "reuseKey": "1:sha256:fb8751bf9f284a158377a479f582b03b063d9b934117a272ab52cbf18bf9aa28",
+          "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+          "gateSource": "phase",
+          "banners": [],
+          "machine": "this run had the machine to itself",
+          "launch": "2026-12-19T10:17:47Z-efb84f5a",
+          "observations": {
+            "ranTotal": null,
+            "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+            "treeMutated": [],
+            "treeBasis": "git described the tree before and after",
+            "coverage": [
+              "docs/media/social-card.png",
+              "site/index.html",
+              "tools/capture-media.mjs"
+            ],
+            "coverageBasis": "the runner named 169 path(s); the work under test declares 6 file(s); 2 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 158 more; declared but not named by the run: docs/media/social-card.svg, tests/media.test.mjs, tests/site.test.mjs"
+          },
+          "recorderHeld": true,
+          "via": "cli",
+          "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+          "at": "2026-12-19T10:21:58Z",
+          "testedState": {
+            "head": "5fbb907",
+            "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+            "scopeDigest": "sha256:97db871f8e922d7a2edb14578adbe49c80ea27e041bd158529180528298312fc",
+            "scopeBasis": "6 declared file(s); 6 read, 0 missing",
+            "scopeListDigest": "sha256:3eb782d535c2e0b5f5f9100e741c42d21275c10eb6287369eb8e2b847f0d8d31",
+            "dirtyDigest": "sha256:857db58b9cd6067437b66c45476695fbf0aeea5f02bc41ec83fe007734be4ef9",
+            "dirtyBasis": "git described the tree before the run; 2 dirty path(s)"
+          },
+          "steps": [
+            {
+              "name": "test",
+              "exit": 0,
+              "ran": null,
+              "measured": "not-knowable",
+              "durationMs": 248889,
+              "suiteReader": "none",
+              "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+            }
+          ]
+        },
+        "sharedWithRepeated": [
+          "steps"
+        ],
+        "replacedLaunches": [
+          {
+            "runId": "2026-12-19T10:21:58Z.a7e1aa",
+            "launch": "2026-12-19T10:17:47Z-efb84f5a",
+            "status": "passed",
+            "at": "2026-12-19T10:21:58Z"
+          }
+        ]
+      },
+      "testEvidence": {
+        "runId": "2026-12-19T10:22:00Z.d7fe15",
+        "status": "passed",
+        "at": "2026-12-19T10:22:00Z"
+      }
     }
   ],
   "fileIndex": {
