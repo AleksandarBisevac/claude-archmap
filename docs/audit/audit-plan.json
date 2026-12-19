@@ -42764,7 +42764,7 @@
       "review": {
         "tool": null,
         "model": "sonnet",
-        "status": "pending",
+        "status": "passed",
         "findings": [
           {
             "id": "P23-R1",
@@ -43211,7 +43211,9 @@
             "severity": "low",
             "file": "docs/media/graph-light.png, docs/media/graph-dark.png (tools/capture-media.mjs, the 'overview' prepare step)",
             "issue": "The graph shots are taken after the System view tab is clicked. The view-tab strip stays scrolled sideways, so the first tab is clipped to 'uild driver and the scripts it runs'. This is the hero picture of the README and the landing page, so the clipped tab is visible in the marketing shot.",
-            "resolution": "Scroll the tab strip back to its start (scrollLeft = 0) before the frame step. Cosmetic: batch it into the phase's cleanup task."
+            "resolution": "Scroll the tab strip back to its start (scrollLeft = 0) before the frame step. Cosmetic: batch it into the phase's cleanup task.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P23-R46",
@@ -43268,14 +43270,18 @@
             "severity": "low",
             "file": "README.md:5-6, 14-20",
             "issue": "The hero link row and the linked picture point at https://aleksandarbisevac.github.io/claude-archmap/, which returned 404 when the writer checked. Pages is not deployed by this diff. The first screen of the README has a dead primary link until the Pages task lands.",
-            "resolution": "Confirm that a later phase task deploys Pages before the phase signs off. Do not release the README alone."
+            "resolution": "Confirm that a later phase task deploys Pages before the phase signs off. Do not release the README alone.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P23-R52",
             "severity": "low",
             "file": "README.md:5,10-17",
             "issue": "The link row's \"Live demo\" and the hero picture both point to https://aleksandarbisevac.github.io/claude-archmap/. I fetched it and got HTTP 404. .github/workflows/pages.yml exists in the tree, but the site is not deployed yet. The executor's writerClaim says this 404 has no bug id. The task text and r16 require this exact URL, so the diff is right to use it. Until Pages is deployed, the first link on the page is dead.",
-            "resolution": "Log the 404 as a bug with an id. Fix it in the Pages task: set the repository's Pages source to GitHub Actions and run pages.yml on main. Re-check that the URL returns 200 before phase sign-off."
+            "resolution": "Log the 404 as a bug with an id. Fix it in the Pages task: set the repository's Pages source to GitHub Actions and run pages.yml on main. Re-check that the URL returns 200 before phase sign-off.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P23-R53",
@@ -43302,7 +43308,9 @@
             "severity": "low",
             "file": "docs/media/graph-light.png",
             "issue": "The hero shot, which is the README and landing-page picture (graph-dark.png has the same capture path), shows the view-tab strip clipped at its left edge ('uild driver and the scripts it runs'). The drawing is fitted at 65%, so labels are small. Only the shot's size and PNG validity are asserted (media.test m2), not its content, so nothing would catch this.",
-            "resolution": "Scroll the tab strip to its start before capture, or crop it out. Add a capture-time check that the active tab strip is not scrolled. This is a cosmetic image retake, so batch it into the phase cleanup task."
+            "resolution": "Scroll the tab strip to its start before capture, or crop it out. Add a capture-time check that the active tab strip is not scrolled. This is a cosmetic image retake, so batch it into the phase cleanup task.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P23-R56",
@@ -43489,7 +43497,9 @@
             "severity": "low",
             "file": "docs/audit (filed claim)",
             "issue": "The filed claim does not describe the diff. writerClaim covers only tests/media.test.mjs (the m1d title and 'test body is unchanged'). It says nothing about the R59 recapture, R62 store names, R64 or R65. The outcome text is generic ('filed by the drive'). The testsAdded wording for p62, p63 and m1d describes tests that this task only retitled, not added. No casesAdded ids are bound for any of the three entries (R19 and R67 asked for that binding).",
-            "resolution": "The writer re-files a claim listing each change (the p62, p63, m56c and m1d titles, the ph3 edits, the capture change and PNG recapture) and the R65 result. Bind casesAdded to the three entries."
+            "resolution": "The writer re-files a claim listing each change (the p62, p63, m56c and m1d titles, the ph3 edits, the capture change and PNG recapture) and the R65 result. Bind casesAdded to the three entries.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P23-R75",
@@ -43526,27 +43536,47 @@
             "severity": "low",
             "file": "scripts/merge.mjs:853-861",
             "issue": "The R69 fallback change (`m && !m[1].includes('$')`) is the task's second option, \"skip a $ value in the fallback\". No test reaches it. m57q2's `$` case goes through the prescan-compacted `workdir: null` row and never reaches the fallback. Its older-extract control row uses a Dockerfile with a plain WORKDIR. Deleting the `$` guard would leave every test green.",
-            "resolution": "Add a merge case with a row that has no `workdir` key, read at a commit whose Dockerfile holds `WORKDIR ${APP_HOME}`. Assert the entry point resolves to `/server.ts` and binds no app node. This is a small test addition.",
-            "fixTask": "P23.41-n05"
+            "resolution": "fixed in P23.41-n05 (542820632414): Add a merge case with a row that has no `workdir` key, read at a commit whose Dockerfile holds `WORKDIR ${APP_HOME}`. Assert the entry point resolves to `/server.ts` and binds no app node. This is a small test addition.",
+            "fixTask": "P23.41-n05",
+            "commit": "542820632414",
+            "status": "fixed"
           },
           {
             "id": "P23-R79",
             "severity": "low",
             "file": "tests/prescan-http.test.mjs:149-167",
             "issue": "The new ph3b test does not exercise any changed code. The diff to ph3 is a comment only, and `extract(..., {detected})` in ts-frontend.mjs:956 is untouched. The test would pass on the unfixed code, so it pins existing behaviour rather than a fix. This is acceptable because the task asked for a `detected: false` case, but it can never be seen red.",
-            "resolution": "Leave as a regression pin. Optionally state in the task note that it is a characterization test."
+            "resolution": "Leave as a regression pin. Optionally state in the task note that it is a characterization test.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           },
           {
             "id": "P23-R80",
             "severity": "low",
             "file": "docs/audit/audit-plan.json",
             "issue": "The writer's note says R68-R77 were \"not filed in the audit manifest\" and are tracked only under this task's ids. `.claude/rules/findings.md` requires each finding to carry an id.",
-            "resolution": "Make sure the drive's triage holds R68, R69, R70, R71, R72, R73, R76 and R77 with ids and a fixed status that points at this commit."
+            "resolution": "Make sure the drive's triage holds R68, R69, R70, R71, R72, R73, R76 and R77 with ids and a fixed status that points at this commit.",
+            "status": "accepted-open",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           }
         ],
-        "outcome": "[findings: 80 - 0 high, 6 med, 74 low; 72 with a recorded fix commit]"
+        "outcome": "phase review filed at head bc0ec972e5bb [findings: 80 - 0 high, 6 med, 74 low; 73 with a recorded fix commit]",
+        "readReturns": [
+          {
+            "return": "returns/P23/2a6122c03d315cbc1e9cf27cf6a11a49c83cc717.reviewer.json",
+            "sha256": "02dc7cec342942474360864625f8b41fb9daac3e7012ab520c2099ff5d0ea49f"
+          },
+          {
+            "return": "returns/P23/71d27310c979b36549e2debe5625330dff5f4f81.reviewer.json",
+            "sha256": "8dba5e10f8f60bca465385bf908bb47dd18c51461717a06ac2898236ceb333dc"
+          },
+          {
+            "return": "returns/P23/bc0ec972e5bbfa229d12acd474f744acd8f97679.reviewer.json",
+            "sha256": "0053e464d3d3d39047f5fc17ddf50ef6777dce23e9d0e3b439106692b17d7697"
+          }
+        ]
       },
-      "summary": null,
+      "summary": "P23 makes the GitHub presentation professional: a rewritten README (hero, quickstart, what you get, comparison, cost, privacy), media of the viewer in light and dark, a social card, a GitHub Pages landing page with two live demos (archmap's own map and a bookshop demo app with a database, under tests/fixtures/repos/bookshop), and a pages workflow. Building the demo exposed and fixed 20 mapping bugs (BUG-153 to BUG-174: merge store joins, queue and broker links, compose and CI job matching, duplicate edges, area references, prescan SQL and fetch extraction, --repo-url, --usage). Every review finding has a fix task or is settled: R51/R52 close when Pages deploys, R74/R75 are the audit plugin limit BUG-177-n05. Reviewer answers accepted: Da, potvrdi i objavi (Preporuka) Per-task reviewer answers continued over: P23.2 intent diverges: Demo aplikacija (Preporuka); P23.5-n05 intent diverges: Premestiti u fixtures (Preporuka); P23.36-n05 intent diverges: Nastavi + mali popravak (Preporuka)",
       "tasks": [
         {
           "id": "P23.1",
@@ -44187,9 +44217,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "c88e9f981b55",
-            "at": "2026-12-18T16:48:06Z"
+            "at": "2026-12-19T08:33:45Z",
+            "return": "returns/P23/71d27310c979b36549e2debe5625330dff5f4f81.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "'tests/readme.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths'. The writer says m23c failed before the fix, but that is prose with no command or exit code.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate `node --test --test-reporter=./tests/audit-reporter.mjs` runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-18T16:43:13Z",
@@ -44620,9 +44655,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "56c06be811e5",
-            "at": "2026-12-18T17:03:28Z"
+            "at": "2026-12-19T08:33:45Z",
+            "return": "returns/P23/71d27310c979b36549e2debe5625330dff5f4f81.reviewer.json",
+            "answer": "diverges",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "'tests/media.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths'.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-18T16:58:41Z",
@@ -44959,9 +44999,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "a6b96ba56415",
-            "at": "2026-12-18T17:25:43Z"
+            "at": "2026-12-19T08:33:45Z",
+            "return": "returns/P23/71d27310c979b36549e2debe5625330dff5f4f81.reviewer.json",
+            "answer": "diverges",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "'tests/site.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths'.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-18T17:25:00Z",
@@ -45435,9 +45480,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "5a0be2510831",
-            "at": "2026-12-18T22:54:21Z"
+            "at": "2026-12-19T08:33:45Z",
+            "return": "returns/P23/71d27310c979b36549e2debe5625330dff5f4f81.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "'tests/readme.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths'.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-18T22:53:27Z",
@@ -45877,9 +45927,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "bafcf060d299",
-            "at": "2026-12-18T17:42:21Z"
+            "at": "2026-12-19T08:33:45Z",
+            "return": "returns/P23/71d27310c979b36549e2debe5625330dff5f4f81.reviewer.json",
+            "answer": "diverges",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "'tests/examples.test.mjs: no command to run it is given - no declared command names it, and none is a single command known to take suite paths'.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-18T17:36:25Z",
@@ -47797,9 +47852,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "ffb7f957e00f",
-            "at": "2026-12-18T18:47:56Z"
+            "at": "2026-12-19T08:33:45Z",
+            "return": "returns/P23/71d27310c979b36549e2debe5625330dff5f4f81.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Filed could-not-prove: no command to run tests/pipeline.test.mjs is given.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate `node --test --test-reporter=./tests/audit-reporter.mjs` runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-18T18:47:12Z",
@@ -49480,9 +49540,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "fa08a957cca6",
-            "at": "2026-12-18T19:07:27Z"
+            "at": "2026-12-19T08:33:45Z",
+            "return": "returns/P23/71d27310c979b36549e2debe5625330dff5f4f81.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Filed could-not-prove: no command to run tests/prescan-http.test.mjs is given.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-18T19:06:42Z",
@@ -50269,9 +50334,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "2f74e13715f4",
-            "at": "2026-12-18T19:36:46Z"
+            "at": "2026-12-19T08:33:45Z",
+            "return": "returns/P23/71d27310c979b36549e2debe5625330dff5f4f81.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Filed could-not-prove: no command to run tests/merge.test.mjs is given.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-18T19:36:13Z",
@@ -50791,9 +50861,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "23309f142ef2",
-            "at": "2026-12-18T19:51:49Z"
+            "at": "2026-12-19T08:33:45Z",
+            "return": "returns/P23/71d27310c979b36549e2debe5625330dff5f4f81.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Filed could-not-prove: no command to run tests/merge.test.mjs is given.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-18T19:51:05Z",
@@ -51223,9 +51298,14 @@
             "status": "could-not-prove"
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "f6b9e44",
-            "at": "2026-12-19T02:03:03Z"
+            "at": "2026-12-19T08:33:45Z",
+            "return": "returns/P23/bc0ec972e5bbfa229d12acd474f744acd8f97679.reviewer.json",
+            "answer": "matches",
+            "redFirst": "not-proved",
+            "redFirstBasis": "No executor return is filed, so there is no recorded failing command or exit code for the new tests. A green gate run alone (runId 2026-12-18T20:16:42Z.badc44, test exit 0) does not show them red.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs`, a whole-project run, so the answer is not-asked."
           }
         },
         {
@@ -51700,9 +51780,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "095bcd6606bd",
-            "at": "2026-12-18T20:39:11Z"
+            "at": "2026-12-19T08:33:45Z",
+            "return": "returns/P23/71d27310c979b36549e2debe5625330dff5f4f81.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Filed could-not-prove: no command to run tests/merge.test.mjs is given.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-18T20:38:19Z",
@@ -52064,9 +52149,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "794ee9bc1083",
-            "at": "2026-12-18T20:45:59Z"
+            "at": "2026-12-19T08:33:45Z",
+            "return": "returns/P23/71d27310c979b36549e2debe5625330dff5f4f81.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Filed could-not-prove: no command to run tests/skill.test.mjs is given.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-18T20:45:22Z",
@@ -52449,9 +52539,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "61cd5bb9f440",
-            "at": "2026-12-18T20:59:49Z"
+            "at": "2026-12-19T08:33:45Z",
+            "return": "returns/P23/71d27310c979b36549e2debe5625330dff5f4f81.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Filed could-not-prove: no command to run tests/merge.test.mjs is given.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-18T20:59:10Z",
@@ -52843,9 +52938,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "338dffe55d8f",
-            "at": "2026-12-18T21:07:58Z"
+            "at": "2026-12-19T08:33:45Z",
+            "return": "returns/P23/71d27310c979b36549e2debe5625330dff5f4f81.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Filed could-not-prove: no command to run tests/merge.test.mjs is given.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-18T21:07:15Z",
@@ -53235,9 +53335,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "6b9b27c48f68",
-            "at": "2026-12-18T21:16:55Z"
+            "at": "2026-12-19T08:33:45Z",
+            "return": "returns/P23/71d27310c979b36549e2debe5625330dff5f4f81.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Filed could-not-prove: no command to run tests/merge.test.mjs is given.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-18T21:15:57Z",
@@ -53620,9 +53725,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "8df13092dac0",
-            "at": "2026-12-18T21:27:35Z"
+            "at": "2026-12-19T08:33:45Z",
+            "return": "returns/P23/71d27310c979b36549e2debe5625330dff5f4f81.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Filed could-not-prove: no command to run tests/merge.test.mjs is given.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-18T21:26:52Z",
@@ -54105,9 +54215,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "4786f0271728",
-            "at": "2026-12-18T21:39:31Z"
+            "at": "2026-12-19T08:33:45Z",
+            "return": "returns/P23/71d27310c979b36549e2debe5625330dff5f4f81.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Filed could-not-prove: no command to run tests/merge.test.mjs is given.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-18T21:38:57Z",
@@ -54484,9 +54599,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "299f44821886",
-            "at": "2026-12-18T21:49:23Z"
+            "at": "2026-12-19T08:33:45Z",
+            "return": "returns/P23/71d27310c979b36549e2debe5625330dff5f4f81.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Filed could-not-prove: no command to run tests/merge.test.mjs is given.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-18T21:48:42Z",
@@ -54861,9 +54981,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "bb6684591444",
-            "at": "2026-12-18T22:02:02Z"
+            "at": "2026-12-19T08:33:45Z",
+            "return": "returns/P23/71d27310c979b36549e2debe5625330dff5f4f81.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Filed could-not-prove: no command to run tests/merge.test.mjs is given.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-18T22:01:17Z",
@@ -55238,9 +55363,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "7b799d8eef69",
-            "at": "2026-12-18T22:14:02Z"
+            "at": "2026-12-19T08:33:45Z",
+            "return": "returns/P23/71d27310c979b36549e2debe5625330dff5f4f81.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Filed redFirst.status could-not-prove: \"no command to run it is given - no declared command names it, and none is a single command known to take suite paths\". Read alone, the `deepEqual(..., [])` pipeline-node assertion would fail on the unfixed code.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no path, so the gate runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-18T22:13:31Z",
@@ -55611,9 +55741,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "5c466acbe6b2",
-            "at": "2026-12-18T22:21:17Z"
+            "at": "2026-12-19T08:33:45Z",
+            "return": "returns/P23/71d27310c979b36549e2debe5625330dff5f4f81.reviewer.json",
+            "answer": "matches",
+            "redFirst": "could-not-prove",
+            "redFirstBasis": "Filed redFirst.status could-not-prove: \"no command to run it is given - no declared command names it, and none is a single command known to take suite paths\". Read alone, the exit-0 assertion would fail on the unfixed code.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "tests.gate is `node --test --test-reporter=./tests/audit-reporter.mjs` with no path, so the gate runs the whole project."
           },
           "redFirst": {
             "at": "2026-12-18T22:20:48Z",
@@ -56555,9 +56690,14 @@
             }
           },
           "intentCheck": {
-            "answer": "deferred",
             "commit": "2a6122c03d31",
-            "at": "2026-12-18T23:53:35Z"
+            "at": "2026-12-19T08:33:45Z",
+            "return": "returns/P23/2a6122c03d315cbc1e9cf27cf6a11a49c83cc717.reviewer.json",
+            "answer": "matches",
+            "redFirst": "not-attempted",
+            "redFirstBasis": "tests.mode gate-only: only a tdd task owes a red-first proof. The task added no tests.",
+            "inheritedTests": "not-asked",
+            "inheritedTestsBasis": "The gate `node --test --test-reporter=./tests/audit-reporter.mjs` runs the whole project, so the question is not asked."
           },
           "redFirst": {
             "at": "2026-12-18T23:27:40Z",
@@ -61557,7 +61697,7 @@
         {
           "id": "P23.41-n05",
           "title": "Test the Dockerfile-reading fallback of workdirOf with a $ WORKDIR",
-          "status": "in_progress",
+          "status": "done",
           "description": "R78: workdirOf's fallback (scripts/merge.mjs:853-861) reads the Dockerfile when the image row carries no workdir key and skips a WORKDIR holding $; no test reaches it, since m57q2's $ case goes through the compacted workdir: null row. Add a merge test with an image row without the workdir key and a repo reader whose Dockerfile has WORKDIR $APP_HOME, and one with an absolute then a relative WORKDIR. Test only; merge.mjs does not change.",
           "files": [
             "tests/merge.test.mjs",
@@ -61582,14 +61722,16 @@
           "dependsOn": [],
           "attempts": 1,
           "maxAttempts": 3,
-          "commit": null,
+          "commit": "542820632414",
           "outcome": {
-            "technical": null,
-            "descriptive": null
+            "technical": "Filed by the drive at the writer's green gate: the diff touches tests/merge.test.mjs; red-first not-attempted. The session's last message is kept in writerClaim as the writer's claim, not a verdict: the recorded gate and the reviewer grade the work.",
+            "descriptive": "P23.41-n05 written by a headless writer session and filed by the drive"
           },
           "startedAt": "2026-12-19T02:23:03Z",
-          "completedAt": null,
-          "verifiedBy": [],
+          "completedAt": "2026-12-19T02:29:37Z",
+          "verifiedBy": [
+            "tests/merge.test.mjs: an image row with no workdir key (an older extract) whose Dockerfile at the commit has WORKDIR $APP_HOME resolves its entry point from the image root, and one with WORKDIR /srv then a relative WORKDIR app resolves under /srv/app"
+          ],
           "notes": [
             {
               "at": "2026-12-19T02:22:59Z",
@@ -61705,17 +61847,17 @@
                 "ms": 18062,
                 "round": 2,
                 "startedAt": "2026-12-19T02:29:10Z"
+              },
+              {
+                "basis": "commit-task-work.py's own 1 run(s), timed by the drive and added up, commit 542820632414",
+                "kind": "commit",
+                "ms": 917,
+                "startedAt": "2026-12-19T02:29:35Z"
               }
             ],
             "firstStartedAt": "2026-12-19T02:23:03Z"
           },
           "reviewPerTask": "phase",
-          "startSnapshot": {
-            "attempt": 1,
-            "startedAt": "2026-12-19T02:23:03Z",
-            "dirtyPaths": 2,
-            "record": "e7c7bba3ecef6bf74bd40ae39a52518d"
-          },
           "sessions": [
             {
               "role": "writer",
@@ -61943,6 +62085,18 @@
                 "returnDigest": "sha256:f8206e125155ee630514090b16a712ca1f1f9fe7caa59e4d0c45d27d36e303bd"
               }
             }
+          },
+          "intentCheck": {
+            "answer": "not-asked",
+            "commit": "542820632414",
+            "at": "2026-12-19T02:29:37Z",
+            "basis": "a fix task for P23-R78, every finding it fixes raised low and its gate never red: it closes on its own green gate, and no re-review is owed"
+          },
+          "redFirst": {
+            "at": "2026-12-19T02:24:08Z",
+            "basis": "tests.mode regression: only a tdd task owes a red-first proof",
+            "head": "bc0ec972e5bbfa229d12acd474f744acd8f97679",
+            "status": "not-attempted"
           }
         }
       ],
@@ -61951,28 +62105,55 @@
       "startedAt": "2026-12-18T13:10:39Z",
       "drive": {
         "stop": {
-          "at": "2026-12-19T02:28:58Z",
-          "decision": "no-reviewer-return",
-          "subject": "P23.41-n05",
-          "basis": "decide no-reviewer-return P23.41-n05: the reviewer was dispatched and filed no return for this start",
+          "at": "2026-12-19T08:29:00Z",
+          "decision": "triage",
+          "subject": "P23",
+          "basis": "the phase review returned `clean`; no finding open",
           "options": [
-            "redispatch",
-            "not-asked"
+            "sign-off",
+            "fix",
+            "carry",
+            "leave",
+            "accept",
+            "decline",
+            "re-review"
           ]
         },
         "answer": {
-          "word": "redispatch",
-          "reason": "The reviewer returned nothing; ask it again.",
-          "at": "2026-12-19T02:29:05Z"
+          "word": "sign-off",
+          "reason": "P23 makes the GitHub presentation professional: a rewritten README (hero, quickstart, what you get, comparison, cost, privacy), media of the viewer in light and dark, a social card, a GitHub Pages landing page with two live demos (archmap's own map and a bookshop demo app with a database, under tests/fixtures/repos/bookshop), and a pages workflow. Building the demo exposed and fixed 20 mapping bugs (BUG-153 to BUG-174: merge store joins, queue and broker links, compose and CI job matching, duplicate edges, area references, prescan SQL and fetch extraction, --repo-url, --usage). Every review finding has a fix task or is settled: R51/R52 close when Pages deploys, R74/R75 are the audit plugin limit BUG-177-n05.",
+          "at": "2026-12-19T08:29:08Z"
         },
         "signOff": {
-          "continued": [
-            "P23.2 intent diverges: Demo aplikacija (Preporuka)",
-            "P23.5-n05 intent diverges: Premestiti u fixtures (Preporuka)",
-            "P23.36-n05 intent diverges: Nastavi + mali popravak (Preporuka)"
-          ],
-          "reviewHead": "bc0ec972e5bbfa229d12acd474f744acd8f97679",
-          "findingsAt": "71d27310c979b36549e2debe5625330dff5f4f81"
+          "answersAccepted": {
+            "keys": [
+              "returns/P23/71d27310c979b36549e2debe5625330dff5f4f81.reviewer.json#P23.2#intent diverges",
+              "returns/P23/71d27310c979b36549e2debe5625330dff5f4f81.reviewer.json#P23.3#intent diverges",
+              "returns/P23/71d27310c979b36549e2debe5625330dff5f4f81.reviewer.json#P23.5-n05#intent diverges",
+              "returns/P23/bc0ec972e5bbfa229d12acd474f744acd8f97679.reviewer.json#P23.17-n05#red-first not-proved"
+            ],
+            "reasons": [
+              "Da, potvrdi i objavi (Preporuka)"
+            ],
+            "signatures": [
+              {
+                "key": "returns/P23/71d27310c979b36549e2debe5625330dff5f4f81.reviewer.json#P23.2#intent diverges",
+                "sha256": "8dba5e10f8f60bca465385bf908bb47dd18c51461717a06ac2898236ceb333dc"
+              },
+              {
+                "key": "returns/P23/71d27310c979b36549e2debe5625330dff5f4f81.reviewer.json#P23.3#intent diverges",
+                "sha256": "8dba5e10f8f60bca465385bf908bb47dd18c51461717a06ac2898236ceb333dc"
+              },
+              {
+                "key": "returns/P23/71d27310c979b36549e2debe5625330dff5f4f81.reviewer.json#P23.5-n05#intent diverges",
+                "sha256": "8dba5e10f8f60bca465385bf908bb47dd18c51461717a06ac2898236ceb333dc"
+              },
+              {
+                "key": "returns/P23/bc0ec972e5bbfa229d12acd474f744acd8f97679.reviewer.json#P23.17-n05#red-first not-proved",
+                "sha256": "0053e464d3d3d39047f5fc17ddf50ef6777dce23e9d0e3b439106692b17d7697"
+              }
+            ]
+          }
         }
       },
       "reviewerRecords": [
@@ -62513,7 +62694,115 @@
             ]
           }
         }
-      ]
+      ],
+      "lastRun": {
+        "runId": "2026-12-19T08:33:32Z.20d6b6",
+        "status": "passed",
+        "durationMs": 185,
+        "failed": [],
+        "observations": {
+          "ranTotal": null,
+          "countsBasis": "no command ran, so nothing here counted a check",
+          "treeMutated": null,
+          "treeBasis": "no command ran, so the tree was not bracketed",
+          "coverage": null,
+          "coverageBasis": "no command ran, so no runner named a path here; the run named above is where that question was asked"
+        },
+        "banners": [],
+        "gateSource": "phase",
+        "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+        "reuseKey": "1:sha256:4327d0d3436c42877253b1e9b19088721d22efe91ed10c6e898eb89c4f65aed6",
+        "verdictSource": "reused",
+        "reusedFrom": {
+          "runId": "2026-12-19T08:33:29Z.03d252",
+          "ts": "2026-12-19T08:33:29Z",
+          "status": "passed"
+        },
+        "via": "cli",
+        "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+        "selectionMs": 27,
+        "at": "2026-12-19T08:33:32Z",
+        "machine": "this run had the machine to itself",
+        "repeatedRun": {
+          "runId": "2026-12-19T08:33:29Z.03d252",
+          "startedAt": "2026-12-19T08:29:18Z",
+          "durationMs": 250978,
+          "selectionMs": 342,
+          "status": "passed",
+          "failed": [],
+          "reuseKey": "1:sha256:4327d0d3436c42877253b1e9b19088721d22efe91ed10c6e898eb89c4f65aed6",
+          "gateDigest": "sha256:aca7730160d7f5b38b09a3e503bcfa676f4e92a69dc07d315c6e4f4845e2fe37",
+          "gateSource": "phase",
+          "banners": [],
+          "machine": "this run had the machine to itself",
+          "launch": "2026-12-19T08:29:11Z-9169f4ea",
+          "observations": {
+            "ranTotal": null,
+            "countsBasis": "no step printed a summary this reader can count (test), so the size of this gate is not knowable from its output",
+            "treeMutated": [],
+            "treeBasis": "git described the tree before and after",
+            "coverage": [
+              ".github/workflows/ci.yml",
+              ".github/workflows/pages.yml",
+              "commands/build.md",
+              "commands/update.md",
+              "docs/architecture/architecture.files.json",
+              "docs/design.md",
+              "docs/media",
+              "scripts/lib/owner.mjs",
+              "scripts/merge.mjs",
+              "scripts/pipeline.mjs",
+              "site/index.html",
+              "skills/architecture-map/SKILL.md",
+              "skills/architecture-map/references/model-schema.md",
+              "tests/fixtures/repos/bookshop",
+              "tests/manifest.test.mjs",
+              "tools/capture-media.mjs"
+            ],
+            "coverageBasis": "the runner named 167 path(s); the work under test declares 64 file(s); 2 of them are test paths, matched to the files they are named after; among them: --input/--output/--cache-read/--cache-write, -px/100, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo>, <outside-repo> and 157 more; declared but not named by the run: CHANGELOG.md, README.md, agents/archmap-explorer.md, assets/viewer/viewer.js, docs/architecture/architecture.layout.json and 43 more"
+          },
+          "recorderHeld": true,
+          "via": "cli",
+          "sessionId": "a4b4f0ee-7da9-4fc6-a391-f9e812d1cae5",
+          "at": "2026-12-19T08:33:29Z",
+          "testedState": {
+            "head": "5428206",
+            "headBasis": "repository HEAD at execution time; it does not identify the tested state, because a task gate runs before the task commit",
+            "scopeDigest": "sha256:c0ed6675e74c4e2ef91cbecea8ecd89f021cd38defb328ee9922b65c4a0d5510",
+            "scopeBasis": "114 declared file(s); 111 read, 3 missing",
+            "scopeListDigest": "sha256:50440cccd79e194e44cc0d5867d6f3a6080148d9b50d24463b7b5947dfd31289",
+            "dirtyDigest": "sha256:857db58b9cd6067437b66c45476695fbf0aeea5f02bc41ec83fe007734be4ef9",
+            "dirtyBasis": "git described the tree before the run; 2 dirty path(s)"
+          },
+          "steps": [
+            {
+              "name": "test",
+              "exit": 0,
+              "ran": null,
+              "measured": "not-knowable",
+              "durationMs": 250915,
+              "suiteReader": "none",
+              "command": "node --test --test-reporter=./tests/audit-reporter.mjs"
+            }
+          ]
+        },
+        "sharedWithRepeated": [
+          "steps"
+        ],
+        "replacedLaunches": [
+          {
+            "runId": "2026-12-19T08:33:29Z.03d252",
+            "launch": "2026-12-19T08:29:11Z-9169f4ea",
+            "status": "passed",
+            "at": "2026-12-19T08:33:29Z"
+          }
+        ]
+      },
+      "testEvidence": {
+        "runId": "2026-12-19T08:33:32Z.20d6b6",
+        "status": "passed",
+        "at": "2026-12-19T08:33:32Z"
+      }
     }
   ],
   "fileIndex": {
