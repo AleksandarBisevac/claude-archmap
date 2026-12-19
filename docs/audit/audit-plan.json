@@ -43270,18 +43270,22 @@
             "severity": "low",
             "file": "README.md:5-6, 14-20",
             "issue": "The hero link row and the linked picture point at https://aleksandarbisevac.github.io/claude-archmap/, which returned 404 when the writer checked. Pages is not deployed by this diff. The first screen of the README has a dead primary link until the Pages task lands.",
-            "resolution": "Confirm that a later phase task deploys Pages before the phase signs off. Do not release the README alone.",
-            "status": "accepted-open",
-            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
+            "resolution": "fixed in P23.3 (a6b96ba56415): Confirm that a later phase task deploys Pages before the phase signs off. Do not release the README alone.",
+            "status": "fixed",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks",
+            "fixTask": "P23.3",
+            "commit": "a6b96ba56415"
           },
           {
             "id": "P23-R52",
             "severity": "low",
             "file": "README.md:5,10-17",
             "issue": "The link row's \"Live demo\" and the hero picture both point to https://aleksandarbisevac.github.io/claude-archmap/. I fetched it and got HTTP 404. .github/workflows/pages.yml exists in the tree, but the site is not deployed yet. The executor's writerClaim says this 404 has no bug id. The task text and r16 require this exact URL, so the diff is right to use it. Until Pages is deployed, the first link on the page is dead.",
-            "resolution": "Log the 404 as a bug with an id. Fix it in the Pages task: set the repository's Pages source to GitHub Actions and run pages.yml on main. Re-check that the URL returns 200 before phase sign-off.",
-            "status": "accepted-open",
-            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
+            "resolution": "fixed in P23.3 (a6b96ba56415): Log the 404 as a bug with an id. Fix it in the Pages task: set the repository's Pages source to GitHub Actions and run pages.yml on main. Re-check that the URL returns 200 before phase sign-off.",
+            "status": "fixed",
+            "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks",
+            "fixTask": "P23.3",
+            "commit": "a6b96ba56415"
           },
           {
             "id": "P23-R53",
@@ -43560,7 +43564,7 @@
             "acceptedReason": "a note, not a block - a low finding: only a confirmed correctness or requirement finding blocks"
           }
         ],
-        "outcome": "phase review filed at head bc0ec972e5bb [findings: 80 - 0 high, 6 med, 74 low; 73 with a recorded fix commit]",
+        "outcome": "phase review filed at head bc0ec972e5bb [findings: 80 - 0 high, 6 med, 74 low; 75 with a recorded fix commit]",
         "readReturns": [
           {
             "return": "returns/P23/2a6122c03d315cbc1e9cf27cf6a11a49c83cc717.reviewer.json",
@@ -68229,7 +68233,7 @@
     {
       "id": "BUG-148-1t1",
       "title": "The README does not say what leaves the machine",
-      "status": "open",
+      "status": "fixed",
       "severity": "med",
       "reportedAt": "2026-12-18T09:58:08Z",
       "reportedBy": null,
@@ -68241,13 +68245,13 @@
         "README.md"
       ],
       "taskId": null,
-      "fixedIn": null,
-      "notes": null
+      "fixedIn": "5a0be25",
+      "notes": "Fixed by P23.4 (README rewrite): README.md has a Privacy section naming what is sent to the model, what --db connects to, what --publish uploads, and what stays local."
     },
     {
       "id": "BUG-149-1t1",
       "title": "A plugin directory submission would be held for manual review",
-      "status": "open",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-18T09:58:09Z",
       "reportedBy": null,
@@ -68257,8 +68261,8 @@
       "actual": "Submission would be held, with no explanation prepared",
       "files": [],
       "taskId": null,
-      "fixedIn": null,
-      "notes": null
+      "fixedIn": "5a0be25",
+      "notes": "Fixed by P23.4: README.md section 'The vendored ELK bundle' explains the one minified third-party file (why vendored, why minified, its license and notice), which is the expected outcome for a directory submission."
     },
     {
       "id": "BUG-150-1t1",
@@ -68738,7 +68742,7 @@
     {
       "id": "BUG-175-n05",
       "title": "The lineage banner runs two sentences together",
-      "status": "open",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-18T23:03:47Z",
       "reportedBy": null,
@@ -68750,13 +68754,13 @@
         "assets/viewer/viewer.js"
       ],
       "taskId": null,
-      "fixedIn": null,
-      "notes": null
+      "fixedIn": "2a6122c",
+      "notes": "Fixed by P23.30 (second cosmetic cleanup): assets/viewer/viewer.js:2666 says 'its' for one accessing component, and the banner ends the label before the note."
     },
     {
       "id": "BUG-176-n05",
       "title": "The hero graph shot shows the view tab strip scrolled, cutting the first tab's name",
-      "status": "open",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-18T23:03:50Z",
       "reportedBy": null,
@@ -68770,8 +68774,8 @@
         "docs/media/graph-dark.png"
       ],
       "taskId": null,
-      "fixedIn": null,
-      "notes": null
+      "fixedIn": "a51f3d3",
+      "notes": "Fixed by P23.30 (2a6122c) and P23.39 (a51f3d3, R58/R59): the hero shots show every view tab whole and the active tab highlighted; P23.40 added the offline check of WHOLE_TABS."
     },
     {
       "id": "BUG-177-n05",
@@ -68786,6 +68790,24 @@
       "actual": "Every entry stays a gap; the P23 phase review re-opened P23.7, P23.17 and P23.31 for P23-R75, and their writers had nothing to change",
       "files": [
         "docs/audit/audit-plan.json"
+      ],
+      "taskId": null,
+      "fixedIn": null,
+      "notes": null
+    },
+    {
+      "id": "BUG-178",
+      "title": "The Pages landing page declares no favicon, so browsers request one at the domain root and get 404",
+      "status": "open",
+      "severity": "low",
+      "reportedAt": "2026-12-19T08:44:50Z",
+      "reportedBy": null,
+      "description": "site/index.html has no link rel=icon, so a browser asks for /favicon.ico at https://aleksandarbisevac.github.io/ (the user-site root, outside the project site) and logs a 404 on every visit of the landing page.",
+      "repro": "Open https://aleksandarbisevac.github.io/claude-archmap/ with the console open",
+      "expected": "The page declares its icon (an inline SVG data URI keeps the site self-contained) and the console shows no error",
+      "actual": "Console: Failed to load resource 404 at https://aleksandarbisevac.github.io/favicon.ico",
+      "files": [
+        "site/index.html"
       ],
       "taskId": null,
       "fixedIn": null,
