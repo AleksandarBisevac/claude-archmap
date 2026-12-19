@@ -849,14 +849,14 @@ function makePlatformNodes({ nodes, slices, zoneId, reader = null }) {
   // A tail keeps two segments at least: a bare file name would bind the service to an unrelated node at the repo root.
   const workdirOf = (image) => {
     if (typeof image.workdir === 'string' && image.workdir.startsWith('/')) return posix.normalize(image.workdir);
-    if ('workdir' in image) return null; // prescan read the Dockerfile and found no WORKDIR in the final stage
+    if ('workdir' in image) return null; // prescan read the Dockerfile and found no WORKDIR in the final stage (or a $ one)
     const text = reader === null ? null : reader.text(image.file);
     const [, a, b = a] = /^(\d+)(?:-(\d+))?$/.exec(String(image.lines)) ?? [];
     if (text === null || a === undefined) return null;
     let dir = null;
     for (const line of text.split('\n').slice(Number(a) - 1, Number(b))) {
       const m = /^\s*WORKDIR\s+["']?([^\s"']+)/i.exec(line);
-      if (m) dir = posix.normalize(m[1].startsWith('/') || dir === null ? posix.join('/', m[1]) : posix.join(dir, m[1]));
+      if (m && !m[1].includes('$')) dir = posix.normalize(m[1].startsWith('/') || dir === null ? posix.join('/', m[1]) : posix.join(dir, m[1]));
     }
     return dir;
   };

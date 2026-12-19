@@ -1011,7 +1011,8 @@ test('r20 the README names the vendored minified ELK bundle with its version, it
 // --- r21: the always-on token cost has a record in the repo ----------------------------------------------------------
 // The figures are the output of `claude plugin details`, which the suite cannot run; the check holds the README to the
 // recorded total, the record to its own rows and the rows to the components on disk.
-const checkAlwaysOn = (text, evalsReadme = readEvalsReadme()) => {
+const pluginManifestVersion = () => JSON.parse(readFileSync(join(ROOT, '.claude-plugin', 'plugin.json'), 'utf8')).version;
+const checkAlwaysOn = (text, evalsReadme = readEvalsReadme(), manifestVersion = pluginManifestVersion) => {
   const record = section(evalsReadme, 'Always-on token cost');
   const total = Number(flatten(record).match(/(\d+) tokens in total/)?.[1]);
   const { rows } = table(record, 'Component');
@@ -1028,6 +1029,8 @@ const checkAlwaysOn = (text, evalsReadme = readEvalsReadme()) => {
   assert.ok(measured, 'the record names its command, date, plugin version and Claude Code version');
   assert.equal(Number(measured[5]), total, 'the record states one total');
   const [, , , pluginVersion, claudeVersion] = measured; // [0] is the match, then command, date
+  // R68: a release bumps plugin.json; the figure is of the version it was measured on, so a bump flags it as stale until it is measured again
+  assert.equal(pluginVersion, manifestVersion(), 'the always-on measurement is of the plugin version plugin.json carries: measure again after a version bump');
   assert.match(adds, new RegExp(`plugin version ${pluginVersion.replaceAll('.', '\\.')}\\b`), 'the README names the plugin version of the measurement');
   assert.match(adds, new RegExp(`Claude Code ${claudeVersion.replaceAll('.', '\\.')}\\b`), 'the README names the Claude Code version of the measurement');
 };
@@ -1042,4 +1045,6 @@ test('r21 the always-on token cost of the README is the total recorded in the ev
   assert.throws(() => checkAlwaysOn(text.replace('Code 2.1.352', 'Code 2.0.0')), /Claude Code version of the measurement/);
   assert.throws(() => checkAlwaysOn(text.replace('plugin version 1.4.0', 'plugin version 1.3.0')), /plugin version of the measurement/);
   assert.throws(() => checkAlwaysOn(text, evals.replace(/printed on\s+2026-12-18/, 'printed')), /names its command, date/);
+  // a version bump in plugin.json with no new measurement flags the record
+  assert.throws(() => checkAlwaysOn(text, evals, () => '1.5.0'), /measure again after a version bump/);
 });

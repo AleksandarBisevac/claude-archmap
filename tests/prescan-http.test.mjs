@@ -127,7 +127,7 @@ test('ph3 a repo with a detected frontend keeps its extract: the ts-web fixture 
   ];
   const expectedStores = ['getVehicles', 'addVehicle', 'getDriver', 'useVehicles', 'useVehicle', 'useRetireVehicle', 'useTripStore', 'vehicles'];
   // detect runs first and its decision is passed to the extract, the way prescan does it (the extract takes it as `detected` instead of
-  // deriving it); a bare extract with no decision, and extractTsFrontend itself, must give the same result
+  // deriving it); a bare extract with no decision (which decides from the files), and extractTsFrontend itself, give the same result
   const detected = tsPlugin.detect({ files, read });
   assert.equal(detected, true);
   const runs = [
@@ -143,6 +143,28 @@ test('ph3 a repo with a detected frontend keeps its extract: the ts-web fixture 
     assert.ok(frag.routes.some((r) => r.evidence[0].path === 'src/App.tsx'), `${name}: routes of a frontend are kept`);
     assert.ok(frag.stores.some((x) => x.evidence[0].path === 'src/store/tripStore.ts'), `${name}: stores of a frontend are kept`);
   }
+});
+
+// R72, R77: the extract is given the decision of detect (nothing is cached between the two calls), and `detected: false` is the fetch-calls-only result
+test('ph3b extract with detected false on frontend files gives the fetch-calls-only result, and detected true keeps the frontend extract', () => {
+  const src = {
+    'src/App.tsx': [
+      "import { Route, Routes } from 'react-router-dom';",
+      "import { api } from './api';",
+      'export const App = () => <Routes><Route path="/fleet" element={<div />} /></Routes>;',
+      '',
+    ].join('\n'),
+    'src/api.ts': "export const api = () => fetch('/api/vehicles');\nexport const ping = () => fetch('https://mail.example.invalid/v1/ping');\n",
+  };
+  const files = Object.keys(src).sort();
+  const read = (p) => src[p] ?? null;
+  assert.equal(tsPlugin.detect({ files, read }), true, 'the files are a frontend');
+  const calls = tsPlugin.extract(files, read, { detected: false });
+  assert.deepEqual(['routes', 'stores', 'clients', 'envKeys'].map((k) => calls[k].length), [0, 0, 0, 0], 'no frontend rows');
+  assert.ok(calls.apiCalls.length > 0, 'the fetch calls are kept');
+  const full = tsPlugin.extract(files, read, { detected: true });
+  assert.ok(full.routes.length > 0, 'detected true keeps the routes');
+  assert.deepEqual(full.apiCalls.map(row), calls.apiCalls.map(row), 'the calls are the same either way');
 });
 
 test('ph4 a frontend file the stack detection leaves out (under a top-level dot-directory) gives the extract the same fetch-calls-only decision as detect, with and without a scope', async () => {

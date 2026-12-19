@@ -344,12 +344,15 @@ export function areaExtracts(out) {
   // containers, pipelines, infrastructure and data platform: every row of the extract, in the area that owns its first file.
   // merge.mjs makes nodes and edges from them. A row keeps all its fields; `evidence` stays only where it holds several
   // places (an artefact hand-off, a lineage edge), the first place is always file, line and lines.
-  const platformRow = (item) => {
+  const platformRow = (item, kind) => {
     const { evidence, ...rest } = item;
-    return compact({ ...rest, ...where(item), lines: at(item).lines, evidence: evidence.length > 1 ? evidence : null });
+    const row = compact({ ...rest, ...where(item), lines: at(item).lines, evidence: evidence.length > 1 ? evidence : null });
+    // R69: a Dockerfile's null workdir is a finding (no WORKDIR in the final stage, or a $ one), kept so merge.mjs does not read the file again
+    if (kind === 'dockerfiles' && 'workdir' in item) row.workdir = item.workdir ?? null;
+    return row;
   };
   for (const [stack, kind, key] of PLATFORM_KINDS) {
-    for (const item of x[stack]?.[kind] ?? []) put(item, key, platformRow(item));
+    for (const item of x[stack]?.[kind] ?? []) put(item, key, platformRow(item, kind));
   }
 
   // env keys: one row per name and area, with up to four places

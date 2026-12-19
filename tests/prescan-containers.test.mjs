@@ -121,6 +121,28 @@ test('ct2 Dockerfiles: base image, exposed ports and the entrypoint file of the 
   assert.equal(m.skipped.dockerfiles, 1, 'a Dockerfile without a FROM is counted, not guessed');
 });
 
+// R71: the WORKDIR of the final stage is what merge.mjs resolves a relative entry point against
+test('ct2b a relative WORKDIR joins its parent, a stage inherits its parent stage\'s WORKDIR, and a $ WORKDIR gives no workdir', () => {
+  const workdirOf = (text) => memFrag({ Dockerfile: text }).dockerfiles[0].workdir;
+  assert.equal(workdirOf('FROM node:22\nWORKDIR /app\nWORKDIR src\nWORKDIR ./api\nCMD ["node", "server.js"]\n'), '/app/src/api', 'relative WORKDIRs join the one before');
+  assert.equal(workdirOf('FROM node:22\nWORKDIR app\nCMD ["node", "server.js"]\n'), '/app', 'a relative WORKDIR with none before it is under the root');
+  assert.equal(workdirOf('FROM node:22\nWORKDIR /app\nWORKDIR /srv/web\n'), '/srv/web', 'an absolute WORKDIR replaces the one before');
+  assert.equal(
+    workdirOf('FROM node:22 AS base\nWORKDIR /app\nFROM base AS final\nCMD ["node", "server.js"]\n'),
+    '/app',
+    'a stage that starts FROM an earlier stage inherits its WORKDIR',
+  );
+  assert.equal(
+    workdirOf('FROM node:22 AS base\nWORKDIR /app\nFROM base AS final\nWORKDIR dist\nCMD ["node", "server.js"]\n'),
+    '/app/dist',
+    'a relative WORKDIR in the inheriting stage joins the inherited one',
+  );
+  assert.equal(workdirOf('FROM node:22 AS base\nWORKDIR /app\nFROM node:22\nCMD ["node", "server.js"]\n'), null, 'a stage of another image inherits nothing');
+  assert.equal(workdirOf('FROM node:22\nWORKDIR $APP_HOME\nCMD ["node", "server.js"]\n'), null, 'a $ WORKDIR gives no workdir');
+  assert.equal(workdirOf('FROM node:22\nWORKDIR /srv/${SERVICE}\nCMD ["node", "server.js"]\n'), null, 'a ${variable} inside the path gives none either');
+  assert.equal(workdirOf('FROM node:22\nCMD ["node", "server.js"]\n'), null, 'no WORKDIR gives none');
+});
+
 test('ct3 env keys are names only: compose environment (map and list), env_file keys; no value reaches the fragment', () => {
   const text = JSON.stringify(frag);
   for (const value of ['maps,alerts', 'http://api:8000', 'placeholder', 'postgres://'])assert.ok(!text.includes(value), `value ${value} must not be in the fragment`);

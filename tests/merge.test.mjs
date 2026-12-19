@@ -4038,6 +4038,34 @@ test('m57q the WORKDIR of the Dockerfile read at the commit resolves the entry p
   rmSync(dir, { recursive: true, force: true });
 });
 
+// R69: prescan compacts null away from its rows, so a Dockerfile with no WORKDIR (or a $ one) must still carry `workdir: null`:
+// merge.mjs takes it as the answer, and does not read the Dockerfile a second time at the commit to look for one
+test('m57q2 a compacted prescan row of a Dockerfile with no WORKDIR, or a $ WORKDIR, resolves its entry point without a second read of the Dockerfile', async () => {
+  const { prescan, areaExtracts } = await import('../scripts/prescan.mjs');
+  for (const scanned of ['FROM node:22-alpine\nCMD ["node", "server.ts"]\n', 'FROM node:22-alpine\nWORKDIR ${APP_HOME}\nCMD ["node", "server.ts"]\n']) {
+    const dir = tmp();
+    mkdirSync(join(dir, 'src', 'api'), { recursive: true });
+    writeFileSync(join(dir, 'docker-compose.yml'), 'services:\n  api:\n    build:\n      context: .\n      dockerfile: Dockerfile\n');
+    writeFileSync(join(dir, 'Dockerfile'), scanned);
+    writeFileSync(join(dir, 'src', 'api', 'server.ts'), Array.from({ length: 20 }, (_, i) => `// line ${i + 1}`).join('\n') + '\n');
+    assert.equal(git(dir, 'init', '-q').status, 0);
+    const slices = areaExtracts(await prescan(dir)).map((x) => x.slice);
+    const image = slices.flatMap((x) => x.images ?? [])[0];
+    assert.equal(image.entrypoint, 'server.ts');
+    assert.ok('workdir' in image && image.workdir === null, `the compacted row keeps its null workdir: ${JSON.stringify(image)}`);
+    // the Dockerfile at the commit differs from the one scanned: a second read of it would find a WORKDIR the scan did not
+    writeFileSync(join(dir, 'Dockerfile'), 'FROM node:22-alpine\nWORKDIR /app/src/api\nCMD ["node", "server.ts"]\n');
+    for (const args of [['add', '-A'], ['commit', '-q', '-m', 'init']]) assert.equal(git(dir, ...args).status, 0);
+    const meta = { ...META, commit: git(dir, 'rev-parse', 'HEAD').stdout.trim() };
+    const ids = (extracts) => merge({ fragments: [runsFrag()], extracts, repo: dir, meta }).model.nodes.map((n) => n.id).sort();
+    assert.deepEqual(ids(slices), ['api', 'api-server'], 'the scan found no WORKDIR: the entry point is /server.ts and binds no app node');
+    // the control: a row without the key (an older extract) is resolved from the Dockerfile at the commit
+    const older = slices.map((x) => ({ ...x, images: (x.images ?? []).map(({ workdir, ...rest }) => rest) }));
+    assert.deepEqual(ids(older), ['api-server'], 'a row with no workdir key reads the Dockerfile at the commit');
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 // R54: sys and performance_schema are a catalogue only on the engines that make them one
 test('m57r a table in a project schema named sys on PostgreSQL is an entity, and on MySQL or SQL Server it is the catalogue', () => {
   const run = (image) => {

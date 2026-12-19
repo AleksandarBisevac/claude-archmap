@@ -12,7 +12,7 @@ All items carry `evidence: [{path, lines}]`, sorted by path then line, capped pe
 | Kind | What it holds |
 |---|---|
 | `services` | One item per compose service: `image` or `build` (`context` and `dockerfile`, repo-relative), `ports` (`host`, `container`, `protocol`), `volumes` (`source:target[:mode]`), `dependsOn` (service names), `envKeys` (variable names only, from `environment` and from the `env_file` files the repo holds). Evidence is the service block. |
-| `dockerfiles` | One item per Dockerfile, read from its final stage: `base` image, `stages` count, exposed `ports` (`port`, `protocol`), `command` (ENTRYPOINT then CMD words) and `entrypoint`, the file that command runs (`server.js`, `docker-entrypoint.sh`, a jar), else null. Evidence is the final stage. |
+| `dockerfiles` | One item per Dockerfile, read from its final stage: `base` image, `stages` count, exposed `ports` (`port`, `protocol`), `command` (ENTRYPOINT then CMD words) and `entrypoint`, the file that command runs (`server.js`, `docker-entrypoint.sh`, a jar), else null. `workdir`, the absolute WORKDIR the final stage ends in (relative ones joined to the one before, a stage inheriting its parent's), null with none or a `$` variable. Evidence is the final stage. |
 | `skipped`, `truncated` | Services that are a YAML alias or hold a `<<:` merge, Dockerfiles without a `FROM`, and items dropped by the cap. |
 
 Values are never extracted: an environment entry is a name, never what it is set to, and `${VARIABLE}` text in an

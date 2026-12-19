@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 // from the committed map of the example app (tests/fixtures/repos/bookshop).
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const MEDIA = join(ROOT, 'docs', 'media');
-const { SHOTS, MAX_BYTES, MAX_CARD_BYTES, BOOKSHOP_VIEWER, captureAll, reportLine, richestView } = await import('../tools/capture-media.mjs');
+const { SHOTS, MAX_BYTES, MAX_CARD_BYTES, BOOKSHOP_VIEWER, captureAll, reportLine, richestView, WHOLE_TABS } = await import('../tools/capture-media.mjs');
 const { findChromium } = await import('../scripts/export.mjs');
 
 const SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -113,6 +113,37 @@ test('m1d (BUG-157-n05) the data shot is specified as the CRUD tab of the exampl
   const pick = src.match(/const PICK_DATA = `([\s\S]*?)`;/)?.[1] ?? '';
   assert.match(pick, /#navlist \[data-tab="crud"\]/, 'the data picker does not look up the CRUD tab');
   assert.match(pick, /tab\.click\(\)[\s\S]*return 'crud'/, 'the data picker does not open the CRUD tab and report crud');
+});
+
+// R73, R76: the whole-tabs step of the overview shots, checked without Chrome: the order it runs in, and what it does to the page it is given
+test('m1e the overview capture applies WHOLE_TABS after the view is picked, and WHOLE_TABS wraps the strip and removes the fade', () => {
+  const src = readFileSync(join(ROOT, 'tools', 'capture-media.mjs'), 'utf8');
+  const pick = src.indexOf("await page.eval(pickView(richestView(");
+  const whole = src.indexOf('await page.eval(WHOLE_TABS)');
+  assert.ok(pick > 0 && whole > pick, 'WHOLE_TABS runs after the view is picked');
+  assert.match(src.slice(whole - 80, whole), /shot\.prepare === 'overview'/, 'WHOLE_TABS runs on the overview shots only');
+  // run the script against a stand-in for the page: it adds one style element and puts the strip back at its start
+  const sheets = [];
+  const events = [];
+  const strip = { scrollLeft: 40, dispatchEvent: (e) => events.push(e.type) };
+  const document = {
+    createElement: () => ({}),
+    head: { appendChild: (el) => sheets.push(el) },
+    getElementById: (id) => (id === 'arch-tabs' ? strip : null),
+  };
+  const result = new Function('document', 'Event', `return ${WHOLE_TABS};`)(document, class { constructor(type) { this.type = type; } });
+  assert.equal(result, true);
+  assert.equal(sheets.length, 1, 'one style element is added');
+  const css = sheets[0].textContent;
+  const rule = css.match(/#arch-tabs\{([^}]*)\}/)?.[1] ?? '';
+  assert.match(rule, /flex-wrap:\s*wrap\s*!important/, 'the strip wraps instead of scrolling');
+  assert.match(rule, /overflow:\s*visible\s*!important/, 'the strip no longer clips its tabs');
+  assert.match(rule, /flex:\s*1 1 100%\s*!important/, 'the strip takes the whole width of its bar');
+  assert.match(rule, /(?:-webkit-)?mask-image:\s*none\s*!important/, 'the fade at the strip\'s right edge is removed');
+  assert.equal(strip.scrollLeft, 0, 'the strip is back at its start');
+  assert.deepEqual(events, ['scroll'], 'the viewer is told the strip moved');
+  // a page without the strip is not an error
+  assert.equal(new Function('document', 'Event', `return ${WHOLE_TABS};`)({ ...document, getElementById: () => null }, Event), true);
 });
 
 test('m2 every committed PNG is a valid PNG of the declared size, under 600 KB; the social card is 1280x640 and under 1 MB', () => {
