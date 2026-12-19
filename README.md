@@ -139,7 +139,9 @@ List prices of headless runs on the balanced profile, each figure from a tracked
 | Build with `--issues`: eval 2, three runs | 2.40 to 2.61 USD | 2.29 USD | 12 to 14 |
 | Update of this repository's map: three runs | 0.80 to 1.16 USD | - | 7 to 11 |
 
-The no-skill runs are a rough reference, not a like-for-like one: they produce a different output. The `max` profile
+The no-skill runs are a rough reference, not a like-for-like one: they produce a different output. One of the three
+update runs (1.16 USD) left 18 of its 47 nodes without an edge and was not committed; the caveat is in
+[the evals README](skills/architecture-map/evals/README.md#what-a-build-costs). The `max` profile
 costs more: the committed map of this repository took 4.49 USD. Every run, with its caveats, its evidence file and how
 it was measured, is in [the evals README](skills/architecture-map/evals/README.md#what-a-build-costs).
 

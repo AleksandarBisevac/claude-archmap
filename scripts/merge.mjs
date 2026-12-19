@@ -36,9 +36,10 @@
 // the file, else the area's one store node, else a store node made for the area; one queue node per queue name (an
 // explorer's queue node of that name is the node), and a `queue` edge (async) from the node owning each producer and
 // each consumer to it, at that line; a component that calls an exported helper whose body publishes (one hop, the call in a
-// file that imports the helper's file) gets the same edge, cited at the call. A table that SQL statements in the code name and nothing declares (the schema
-// of a program that creates its database file at runtime lives in its queries) becomes an entity with provenance
-// "inferred", no fields and evidence at the first statement that names it; a database's own catalogue (sqlite_master,
+// file that imports the helper's file) gets the same edge, cited at the call. A table that SQL statements in the code
+// name and nothing declares (the schema of a program that creates its database file at runtime lives in its queries)
+// becomes an entity with provenance "inferred", no fields and evidence at the first statement that names it; a
+// database's own catalogue (sqlite_master,
 // information_schema) is no table of the project and makes neither an entity nor an access row. These are not held to
 // the fragment caps.
 // The stores shown to be one database (sameDatabase: the compose service, the code's connection to it, the owner of the
@@ -112,8 +113,8 @@
 // non-empty `notes`) and drops the rest: an update keeps what it did not touch, a build never carries synthesizer content
 // it did not produce. The result (and --json) reports `carried` and `dropped` as {sequences, views} counts; a locked
 // sequence or view the synthesizer rewrites keeps its authored content and is named in one conflict.
-// --keep-synth-content (keepSynthContent) makes such a run keep them all, as an update does: a partition-changed
-// update merges every area without --areas, yet its synthesizer is told to write only what it touched.
+// --keep-synth-content (keepSynthContent) makes such a run keep them all, as an update does: an update that merges
+// without --areas (no area owns a changed file) still briefs its synthesizer to write only what it touched.
 // --areas and the fragment directory must name the same areas: an --areas entry with no fragment, and a fragment
 // whose area is not in --areas, are each reported as a conflict (exit 1 under --strict). An area whose fragment file
 // is unreadable keeps its previous elements (a conflict, and its explorer row marked skipped), and `area:<id>` of an
@@ -781,7 +782,8 @@ const rowEvidence = (r) => {
  * Add the nodes the platform rows declare to `nodes`, in place, and return the edges between them as `links`
  * ({from, to, type, evidence, via, text}, node ids) for deriveLayer to draw, the counts in `made` and what could not be
  * resolved in `skipped`. A node an explorer already made for the same thing (the same id or title for its kind, the same
- * cited block, or the very paths) is used as it is, never repeated or rewritten; an update-mode carried node is such a node.
+ * cited block, or the very paths; a service also matches the app node that runs the entry point of the Dockerfile it
+ * builds) is used as it is, never repeated or rewritten; an update-mode carried node is such a node.
  */
 function makePlatformNodes({ nodes, slices, zoneId }) {
   const made = { containers: 0, pipelines: 0, iac: 0, 'data-platform': 0 };
@@ -2761,7 +2763,7 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
         }));
       return holding.length === 1 ? holding[0] : null;
     };
-    const namedOwner =(area, e, caller) => {
+    const namedOwner = (area, e, caller) => {
       if (!ownerOf.has(area)) ownerOf.set(area, nodeResolver(new Map(areaIds(area).map((nid) => [nid, nodes.get(nid)]))));
       const owner = ownerOf.get(area);
       const cited = new Set();
@@ -3326,8 +3328,8 @@ export function merge({ fragments = [], previous, synth, areas, meta = {}, extra
   // --- what --previous brought in that this run's synthesis did not write. An update keeps every sequence and view it
   // did not touch. A build (--previous without --areas) is a full rebuild: it keeps only what is the user's (locked,
   // notes, pinned) and drops the rest, so the model never carries synthesizer content this build did not produce.
-  // A partition-changed update also merges without --areas (every area is rebuilt over --previous) but briefs the
-  // synthesizer for the touched content only, so it passes keepSynthContent (--keep-synth-content) and keeps them all.
+  // An update that merges without --areas (no area owns a changed file) briefs the synthesizer for the touched content
+  // only, so the driver passes keepSynthContent (--keep-synth-content) and keeps them all.
   const synthCarried = { sequences: 0, views: 0 };
   const synthDropped = { sequences: 0, views: 0 };
   const droppedIds = { sequences: [], views: [] }; // which ones, so a later step can tell a drop the synthesizer then rewrote

@@ -1398,7 +1398,7 @@ test('m24b a relation or foreign key that names its target by table name resolve
 });
 
 // ---------------------------------------------------------------------------------------------
-// P10.17: merge correctness. Zones from the slice containers, access rows from the ORM and queue rows of the
+// P10.17: merge correctness. Zones from the slice containers, access rows from the ORM rows of the
 // slices, wildcard http matches inferred, and an update that neither erases an area whose fragment is unreadable
 // nor loses the edges a re-explored area draws to an untouched one.
 
@@ -3480,7 +3480,7 @@ test('m56 a queue named like a table makes queue edges only: no access row comes
 });
 
 // BUG-164-n05: publishOrderPlaced of tests/fixtures/repos/bookshop, called from orders.service.ts
-test('m57 a call to a publish helper derives an edge from the caller to the queue at the call line', () => {
+test('m56b a call to a publish helper derives an edge from the caller to the queue at the call line', () => {
   const repo = fileURLToPath(new URL('./fixtures/repos/bookshop/', import.meta.url));
   const fragments = [
     frag('src', { nodes: [
@@ -3538,7 +3538,7 @@ test('m21e two queue nodes with overlapping evidence in one file produce no edge
   assert.ok(edgeOf(model, 'api-svc', 'orders-queue', 'queue').length === 1, 'the calling component publishes to the queue');
 });
 
-test('m33d an import to a queue file that a broader component glob also covers still resolves to the queue node and is a queue edge', () => {
+test('m33e an import to a queue file that a broader component glob also covers still resolves to the queue node and is a queue edge', () => {
   const repo = tmp();
   mkdirSync(join(repo, 'api'), { recursive: true });
   writeFileSync(join(repo, 'api', 'orders.ts'), "import { mailQueue } from '../src/queues/mail';\nexport const x = 1;\n");

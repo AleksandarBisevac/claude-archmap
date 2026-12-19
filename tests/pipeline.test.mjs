@@ -2289,7 +2289,7 @@ test('p61 an update over a model with other area names keeps the unlocked sequen
   assert.ok(rebuilt.sequences.some((s) => s.id === 'locked-flow'), 'a plain build keeps the locked one');
 });
 
-test('p34 plan --repo-url writes meta.repoUrl on a first build, rejects a non-https or credentialed URL, and an update without the flag keeps it', () => {
+test('p65 plan --repo-url writes meta.repoUrl on a first build, rejects a non-https or credentialed URL, and an update without the flag keeps it', () => {
   const r = fixtureRepo('repourl-repo');
   const o = join(tmp, 'out-repourl');
   const common = ['--out', o, '--project', 'node-api', '--generated-at', GENERATED_AT];

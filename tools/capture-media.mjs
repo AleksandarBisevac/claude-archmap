@@ -39,6 +39,10 @@ export const DATA_NODE = 'map-artifacts';
 // The smallest zoom an ER shot may be fitted at: below it the field names are too small to read in the picture.
 export const MIN_ER_ZOOM = 55;
 
+// The data shot ends below the CRUD matrix and the evidence panel of the selected cell (the section's top to the foot of that panel, at
+// 1600 px wide), above the coverage tables, which show nothing of the matrix (P23-R48).
+export const DATA_SHOT_HEIGHT = 500;
+
 // file: the name under docs/media; map: whose viewer it is (VIEWERS); hash: the viewer deep link (the part after the file URL);
 // width/height: the CSS px size of the PNG; media: the prefers-color-scheme emulated; prepare: what the page needs besides the link;
 // foot: the id of the drawing whose canvas ends the picture (the page is shown from the section's top to the foot of the drawing);
@@ -49,7 +53,7 @@ export const SHOTS = [
   { file: 'graph-dark.png', map: 'self', collapse: true, hash: '#architecture', width: 1600, height: 900, media: DARK, prepare: 'overview', foot: 'arch' },
   { file: 'er.png', map: 'bookshop', hash: '#er', width: 1600, height: 1000, media: LIGHT, prepare: 'settle', foot: 'ersvg', minZoom: MIN_ER_ZOOM },
   { file: 'sequence.png', map: 'self', collapse: true, hash: '#sequences', width: 1600, height: 900, media: LIGHT, prepare: 'play', foot: 'arch', top: 'bar' },
-  { file: 'data.png', map: 'bookshop', hash: '#crud', width: 1600, height: 900, media: LIGHT, prepare: 'data' },
+  { file: 'data.png', map: 'bookshop', hash: '#crud', width: 1600, height: DATA_SHOT_HEIGHT, media: LIGHT, prepare: 'data' },
   { file: 'lineage.png', map: 'bookshop', collapse: true, hash: '#crud', width: 1600, height: 900, media: LIGHT, prepare: 'lineage', foot: 'arch' },
   { file: 'explorer.png', map: 'self', hash: `#file=${EXPLORER_FILE}`, width: 1280, height: 800, media: LIGHT, prepare: 'settle' },
   { file: 'social-card.png', map: 'self', hash: '#architecture', width: 1280, height: 640, media: LIGHT, prepare: 'card' },
@@ -64,10 +68,12 @@ const COLLAPSE = `(function(){var b=document.getElementById('xrail');if(b&&b.get
 // the view tab of the architecture pane with the given id
 const pickView = (id) => `(function(){var t=document.querySelector('#arch-tabs .tab[data-view="${id}"]'); if(!t) throw new Error('no view tab ${id}'); t.click(); return true;})()`;
 // BUG-176-n05: picking a view scrolls the tab strip to the active tab, which leaves the first visible tab cut at the strip's left edge
-// (the strip cannot hold the tabs from the first whole one to the active, last one). The strip is put back at its start, where no
-// tab is cut on the left; the tabs that do not fit are faded at the right edge by the viewer itself.
+// (the strip cannot hold the tabs from the first whole one to the active, last one). The view is therefore chosen among the tabs that
+// sit whole in the strip at its start, clear of the fade the viewer keeps at the right edge (its 32 px reveal margin), so picking one
+// scrolls nothing: the active tab is whole and no tab is cut. The strip is put back at its start before the picture is taken.
 const RESET_TABS = `(function(){var s=document.getElementById('arch-tabs'); if(s){s.scrollLeft=0; s.dispatchEvent(new Event('scroll'));} return true;})()`;
-const VIEW_IDS = `[].map.call(document.querySelectorAll('#arch-tabs .tab[data-view]'),function(t){return t.dataset.view;})`;
+const VIEW_IDS = `(function(){var s=document.getElementById('arch-tabs'); s.scrollLeft=0; var a=s.getBoundingClientRect();
+  return [].filter.call(s.querySelectorAll('.tab[data-view]'),function(t){var b=t.getBoundingClientRect(); return b.width>0&&b.left>=a.left&&b.right<=a.right-32;}).map(function(t){return t.dataset.view;});})()`;
 // The data shot. A map with access rows has the CRUD tab: it is opened (the branch is 'crud'). A map without them has no CRUD tab
 // and no lineage, so the shot is the graph with one data store selected (the branch is 'store').
 // the CRUD cell with the most operations, then the table with the most accessors; the first on a tie

@@ -9,4 +9,5 @@ unchanged: `$ARGUMENTS`
 
 The skill holds the whole procedure, the evidence rules and the token rules. Do not improvise a different flow here:
 the build is the driver `node "${CLAUDE_PLUGIN_ROOT}/scripts/pipeline.mjs"` (plan, finish, render) with one foreground
-dispatch message after plan and one after finish. Never poll, ScheduleWakeup or Monitor during the build.
+dispatch message after plan and one after finish (finish may first return calls for thin areas once: dispatch
+those, run finish again, then dispatch its last call). Never poll, ScheduleWakeup or Monitor during the build.
