@@ -69255,7 +69255,7 @@
     {
       "id": "BUG-150-1t1",
       "title": "The GitHub repository has no topics, website or social preview, and Pages is off",
-      "status": "open",
+      "status": "fixed",
       "severity": "low",
       "reportedAt": "2026-12-18T09:58:11Z",
       "reportedBy": null,
@@ -69266,7 +69266,7 @@
       "files": [],
       "taskId": null,
       "fixedIn": null,
-      "notes": null
+      "notes": "Owner: \"resio sam bug-150, uploadovao karticu\". Verified 2026-12-20: usesCustomOpenGraphImage true, homepage https://aleksandarbisevac.github.io/claude-archmap/, 18 topics, Pages build_type workflow. Repository settings, no commit."
     },
     {
       "id": "BUG-151-1t1",
